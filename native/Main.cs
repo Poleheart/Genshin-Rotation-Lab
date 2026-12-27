@@ -74,6 +74,7 @@ partial class MainWin:Window {
     ((Border)Content).Child=null;Layout();PreferenceTheme.Scale(this);AttachPreferences();Reload();
     if(InLesson){await BeginLesson();return;}
     ShowFirstNotice();
+    if(Environment.GetCommandLineArgs().Contains("--miyoushe"))OpenMiyoushe();
     await SimulateIfReady();OfferTutorials();
    }catch(Exception e){Warn("启动遇到问题\n"+e.Message);}
   };

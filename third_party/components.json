@@ -514,6 +514,20 @@
       "note": "仅核对导入字段，不代表合作或捆绑。"
     },
     {
+      "group": "资料与数据",
+      "name": "genshin-db 圣遗物部件表",
+      "version": "5.2.18",
+      "use": "手机角色详情的套装与部位匹配",
+      "change": "本地整理",
+      "location": "sync/artifact-names.json",
+      "source": "sync/mobile.py",
+      "upstream": "https://github.com/theBowja/genshin-db/tree/e6c893cb33a7bcdc827b4ac8aec499ba6292b08e",
+      "texts": [
+        "core/inventory-data.LICENSE.txt"
+      ],
+      "note": "仅收录已支持的圣遗物部件名和套装编号。Android SDK 平台工具由用户自行安装。"
+    },
+    {
       "group": "发行工具",
       "name": "NSIS",
       "version": "3.13",

@@ -9,25 +9,48 @@ partial class MainWin {
    return c;
  }
  void Accounts()=>Accounts(0);
+ void OpenMiyoushe()=>OpenSync(false);
+ void OpenSync(bool phone){
+   var outcome=ReadMiyoushe(this,phone);
+   if(outcome!=null){status.Text=outcome.Message;OpenAccounts(0,false,outcome.Uid);}
+ }
+ internal record AccountUpdate(string Uid,int Saved,int Skipped,string Source){
+   public string Message=>$"{Source}  ·  UID {InventoryUid(Uid)}  更新 {Saved} 人，跳过 {Skipped} 人。";
+ }
+ AccountUpdate ReadMiyoushe(Window owner,bool phone){
+   if(InLesson){Warn("请退出练习，再使用个人账号。");return null;}
+   string uid=null;
+   if(!phone){
+     if(!MiyousheImport.Available){Warn(MiyousheImport.SetupHint);return null;}
+     var flow=new MiyousheImport(owner);
+     flow.Window.ShowDialog();
+     if(!flow.UsePhone)return flow.SavedUid==null?null:new(flow.SavedUid,flow.Saved,flow.Skipped,"米游社");
+     uid=flow.SelectedUid;
+   }
+   if(!MiyousheImport.PhoneAvailable){Warn(MiyousheImport.SetupHint);return null;}
+   AccountUpdate saved=null;
+   PhoneImport(owner,uid,receipt=>saved=receipt).ShowDialog();
+   return saved;
+ }
  void Accounts(int slot)=>OpenAccounts(slot,false);
  void OpenArtifactImport()=>OpenAccounts(0,true);
- void OpenAccounts(int slot,bool importing){
+ void OpenAccounts(int slot,bool importing,string prefer=null){
    if(InLesson){Warn("练习只使用示例库存。查看或导入个人资料请返回原工作区。");return;}
-   var d=Dialog(this,"练度库  /  公开展柜与本机背包",1120,754);
-   d.Content=AccountsPane(slot,d.Close,!importing,importing);d.ShowDialog();
+   var d=Dialog(this,"练度库  /  角色同步与本机背包",1120,754);
+   d.Content=AccountsPane(slot,d.Close,!importing,importing,prefer);d.ShowDialog();
  }
  FrameworkElement CreateInventoryPane()=>AccountsPane();
- FrameworkElement AccountsPane(int slot=0,Action close=null,bool showcase=false,bool importing=false){
+ FrameworkElement AccountsPane(int slot=0,Action close=null,bool showcase=false,bool importing=false,string prefer=null){
    if(InLesson)return Block(T("练习只使用示例库存，公开展柜和个人档案已关闭。",Dim),PanelBg,8);
    var shelf=new InventoryShelf(this,importing);
    var tabs=new TabControl{Background=B(PanelBg),BorderThickness=new Thickness(0),Padding=new Thickness(0)};
-   tabs.Items.Add(new TabItem{Header="公开展柜",Content=InventoryView.Fit(ShowcasePane(slot,close),720,438)});
+   tabs.Items.Add(new TabItem{Header="角色同步",Content=InventoryView.Fit(ShowcasePane(slot,close,prefer),720,438)});
    tabs.Items.Add(new TabItem{Header="练度与背包",Content=shelf});
    tabs.SelectedIndex=showcase?0:1;
    return tabs;
  }
  static string InventoryUid(string uid)=>Preferences.ShowUid(uid);
- FrameworkElement ShowcasePane(int slot,Action close){
+ FrameworkElement ShowcasePane(int slot,Action close,string prefer){
    var folder=Path.Combine(Home,"roster");
    var select=Pick([], -1,null,182);var uidBox=Box("",126);uidBox.ToolTip="输入 9 或 10 位游戏 UID 查看公开展柜";
    var lookup=Box("",152);lookup.ToolTip="搜索中文名、别名、地区、武器或元素";
@@ -35,14 +58,29 @@ partial class MainWin {
    var order=Pick(["等级优先","命之座优先","最近更新"],0,null,122);
    var position=Pick(Team.Select((c,i)=>(i+1)+"  "+Name(c["id"].Str())).Concat(Team.Count<4?new[]{"＋ 添加到队伍"}:Array.Empty<string>()),slot,null,165);
    var statusLine=Para("同步后按 UID 保存在本机。公开展柜只更新本次返回的角色，原有角色保留。",Blue);
-   var scan=new Button{Content="米游社扫码（未实现）",IsEnabled=false,Focusable=false,
-     Background=B("#454545"),Foreground=B(White),Padding=M(9,5),Margin=M(2,2),
-     VerticalAlignment=VerticalAlignment.Center,ToolTip="米游社扫码未实现，可输入游戏 UID 同步公开展柜。"};
-   ToolTipService.SetShowOnDisabled(scan,true);
    var preview=Para("");
    var table=Table(("角色","Name",0),("元素","Element",52),("等级","Level",55),("命座","Cons",55),("武器","Weapon",126),("来源","Source",74),("同步时间","Time",135));
-   string[] uids=[];string selected=null;Obj stash=null;
-   Process process=null;bool closed=false,subtract=false;
+   string[] uids=[];string selected=prefer;Obj stash=null;
+   Process process=null;bool closed=false;
+   bool scanReady=MiyousheImport.Available,phoneReady=MiyousheImport.PhoneAvailable;
+   var scan=Btn("米游社扫码",()=>Scan(false),true,"使用米游社 App 确认登录，选择一个国服 UID，预览后再保存。");
+   if(!scanReady){
+     scan.IsEnabled=false;scan.Focusable=false;scan.ToolTip=MiyousheImport.SetupHint;
+   }
+   ToolTipService.SetShowOnDisabled(scan,true);
+   var phonePage=Btn("手机详情页",()=>Scan(true));
+   if(!phoneReady){
+     phonePage.IsEnabled=false;phonePage.Focusable=false;phonePage.ToolTip=MiyousheImport.SetupHint;
+     ToolTipService.SetShowOnDisabled(phonePage,true);
+   }
+   void Scan(bool phone){
+    if(process!=null||closed){statusLine.Text="请先等待展柜同步完成或取消同步。";return;}
+    var update=ReadMiyoushe(Window.GetWindow(select)??this,phone);
+    if(update!=null&&!closed){
+      lookup.Clear();el.SelectedIndex=0;LoadUids(update.Uid);
+      statusLine.Text=update.Message;
+    }
+   }
    void Show(){
     var id=table.SelectedValue as string;if(id==null||stash==null){preview.Text="选择一个角色查看练度。";return;}
     var row=stash["characters"][id];var c=row["c"];
@@ -66,7 +104,7 @@ partial class MainWin {
    void LoadUids(string prefer=null){
     uids=(Directory.Exists(folder)?Directory.EnumerateFiles(folder,"*.json"):Array.Empty<string>()).Select(Path.GetFileNameWithoutExtension).Where(n=>Regex.IsMatch(n,"^[0-9]{9,10}$")).Order().ToArray();
     select.ItemsSource=uids.Select(s=>"UID  "+InventoryUid(s)).ToArray();select.SelectedIndex=uids.Length==0?-1:Math.Max(0,Array.IndexOf(uids,prefer));Switch();
-    if(uids.Length==0)preview.Text="本机暂无练度。\n\n输入 9 或 10 位游戏 UID，点击「同步公开展柜」导入角色。";
+    if(uids.Length==0)preview.Text="本机暂无练度。\n\n输入游戏 UID 可同步公开展柜。"+(scanReady||phoneReady?"也可使用已启用的角色同步入口。":"扫码和手机详情页需安装可选组件，悬停按钮查看说明。");
    }
    void Equip(){if(table.SelectedValue is string id&&stash!=null&&SetMember(position.SelectedIndex,ImportedBuild(Team.At(position.SelectedIndex),stash["characters"][id]["c"])))close?.Invoke();}
    void EquipTeam(){
@@ -94,7 +132,7 @@ partial class MainWin {
         got=true;
         string uid=v["uid"].Str();
         if(v["rows"] is not Arr a||a.Count==0){statusLine.Text=InventoryUid(uid)+"  "+(v["error"].Str()==""?"暂无可见角色":v["error"].Str());continue;}
-        var records=await Bridge("import",extra:new Obj{{"rows",a.Copy()},{"enka",true},{"subtract",subtract}});
+        var records=await Bridge("import",extra:new Obj{{"rows",a.Copy()},{"enka",true}});
         if(closed)return;
         var (saved,skipped)=SaveRoster(uid,records,"公开展柜");
         LoadUids(saved>0?uid:selected);statusLine.Text=$"UID {InventoryUid(uid)}  更新 {saved} 人，跳过 {skipped} 人";
@@ -112,7 +150,7 @@ partial class MainWin {
     File.Delete(RosterPath(selected));LoadUids();statusLine.Text="已删除选中 UID 的本机记录。";
    }
    lookup.TextChanged+=(_,_)=>Refresh();el.SelectionChanged+=(_,_)=>Refresh();order.SelectionChanged+=(_,_)=>Refresh();select.SelectionChanged+=(_,_)=>Switch();table.SelectionChanged+=(_,_)=>Show();table.MouseDoubleClick+=(_,_)=>Equip();
-   var header=Col(Block(Wrap(scan,uidBox,Btn("同步公开展柜",async()=>await SyncShowcase(),true),Btn("取消同步",Cancel),Check("扣除命座天赋加成",false,b=>subtract=b)),Bar,4),statusLine,Wrap(T("本机账号"),select,el,order,T("查找"),lookup));
+   var header=Col(Block(Wrap(scan,phonePage,T("或",Dim),uidBox,Btn("同步公开展柜",async()=>await SyncShowcase()),Btn("取消同步",Cancel)),Bar,4),statusLine,Wrap(T("本机账号"),select,el,order,T("查找"),lookup));
    var pane=Docked(Split(true,table,Scroll(Block(preview,PanelBg,6)),.73,398,210),header,Block(Wrap(T("应用至"),position,Btn("载入选中角色",Equip,true),Btn("载入全队同名角色",EquipTeam),Btn("删除本机记录",Forget),T("不保存登录凭据",Dim,12)),Bar,5));
    pane.Unloaded+=(_,_)=>{closed=true;Cancel();};pane.Loaded+=(_,_)=>{closed=false;LoadUids(selected);};return pane;
  }

@@ -82,6 +82,8 @@ partial class MainWin {
    if(FeatureAction("OpenPreferences") is {} prefs)
      yield return new("preferences","首选项…","编辑",app,prefs,ShortcutLabel("preferences","Ctrl+,"),"","设置 默认值 选项");
    yield return new("inventory.open","打开练度库…","练度库",app,Accounts,"","","UID 背包 公开展柜");
+   yield return new("inventory.miyoushe","米游社扫码…","练度库",app,OpenMiyoushe,"","","国服 角色同步 扫码登录 练度");
+   yield return new("inventory.phone","从手机详情页导入…","练度库",app,()=>OpenSync(true),"","","米游社 安卓 ADB 角色详情");
    if(FeatureAction("OpenArtifactImport") is {} import)
      yield return new("inventory.import","导入圣遗物…","练度库",app,import,"","","GOOD 背包 预检");
    else yield return new("inventory.import","导入圣遗物…","练度库",app,Accounts,"","此版本未提供背包导入。","GOOD 背包 预检");

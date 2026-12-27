@@ -24,6 +24,8 @@ __pycache__/
 /roster/
 /accounts/
 /sync/*.json
+!/sync/artifact-names.json
+/sync/runtime/
 /tests/
 *.zip
 /all-mods.csv

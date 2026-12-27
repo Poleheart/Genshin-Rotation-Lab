@@ -1,0 +1,35 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>原神排轴 · 战绩人机验证</title>
+<style>
+body{background:#10141b;color:#edf3fa;font:16px/1.8 "Microsoft YaHei",sans-serif;margin:12vh auto;max-width:510px;padding:20px}
+main{background:#1a212b;border:1px solid #334454;border-radius:16px;padding:26px}
+h1{font-size:21px;margin:0}p{font-size:14px;color:#b9c6d7}button{color:#14342a;background:#64e5bb;border:0;border-radius:8px;padding:11px 20px;font-size:16px;cursor:pointer}button:disabled{opacity:.5}#msg{color:#64e5bb;margin:18px 0}
+</style></head>
+<body><main><h1>原神排轴 · 米游社战绩验证</h1><p>登录已确认。请在本页完成极验人机验证，并保持电脑端「米游社扫码」窗口开启。无需等待手机推送，也无需填写密码或短信验证码。</p>
+<div id="msg" role="status">正在载入验证组件…</div><button id="go" disabled>开始验证</button>
+<p>一次性本机页面，仅用于本次读取。若已取消同步，请关闭此页。</p></main>
+<script>
+const msg=document.querySelector('#msg'),go=document.querySelector('#go');
+function failed(){msg.textContent='验证组件未加载或已失效。请检查网络，再回到排轴工具重新同步。'}
+async function begin(){
+ const res=await fetch('challenge',{cache:'no-store'});if(!res.ok)throw Error();
+ const m=await res.json();
+ const timer=setTimeout(failed,16000);
+ initGeetest({gt:m.gt,challenge:m.challenge,new_captcha:!!m.new_captcha,offline:false,product:'bind',lang:'zh-cn',https:true,api_server:'api.geetest.com'},captcha=>{
+   captcha.onReady(()=>{clearTimeout(timer);go.disabled=false;msg.textContent='点击下方按钮，按提示完成验证。';go.onclick=()=>captcha.verify()});
+   captcha.onError(failed);
+   captcha.onSuccess(async()=>{
+    const result=captcha.getValidate();if(!result)return;
+    go.disabled=true;msg.textContent='正在提交验证…';
+    try{
+     const r=await fetch('answer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(result)});
+     if(!r.ok)throw Error();
+     msg.textContent='已提交，请回到原神排轴查看米游社返回结果。可以关闭此页。';
+    }catch{msg.textContent='本次同步已失效，请关闭此页并回到排轴工具重新开始。'}
+   });
+ });
+}
+const script=document.createElement('script');script.src='https://static.geetest.com/static/js/gt.0.5.0.js';script.onload=()=>begin().catch(failed);script.onerror=failed;document.head.append(script);
+</script></body></html>

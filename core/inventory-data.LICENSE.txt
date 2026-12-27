@@ -1,8 +1,9 @@
 背包数据来源与声明
 core/inventory-data.json 记录培养所需的名称、编号、数量、套装星级和累计经验。
+sync/artifact-names.json 记录手机详情页识别所需的圣遗物部件名称、部位顺序与套装编号。
 以下 MIT 文本分别对应所列的两个开源项目。原神游戏数据和商标归各自权利人，未随附识别工具程序、图像、游戏文本说明或完整导出库。
 
-1. 培养成本、材料名与合成数量
+1. 培养成本、材料名、合成数量与圣遗物部件名
 genshin-db 5.2.18 · https://github.com/theBowja/genshin-db/tree/e6c893cb33a7bcdc827b4ac8aec499ba6292b08e
 MIT License
 

@@ -167,6 +167,25 @@ function execute(q){
  if(q.cmd==='newAvatar')return api.newAvatar(q.id,q.base);
  if(q.cmd==='avatarMember')return api.avatarMember(q.avatar);
  if(q.cmd==='catalog')return catalog();
+ if(q.cmd==='mobile-character'){
+  const {key,page,subtract}=q, meta=api.IDS.c[key], role=api.chars[key]
+  if(!Array.isArray(meta)||!role)throw Error('请指定对应的原神角色。')
+  if(!Array.isArray(page.talentLevels)||page.talentLevels.length!==3||!page.talentLevels.every(n=>Number.isInteger(n)&&n>=1&&n<=15))
+   throw Error('请核对三项天赋等级。')
+  const valid=(n,low,high)=>Number.isInteger(n)&&n>=low&&n<=high
+  if(!valid(page.actived_constellation_num,0,6)||!valid(page.weapon?.affix_level,1,5)||!valid(page.level,1,100)||!valid(page.weapon.level,1,90))
+   throw Error('请核对命之座、武器精炼与等级。')
+  const weapon=Object.entries(api.IDS.w).find(([k,id])=>api.weapons[id]?.name===page.weapon.name&&api.weapons[id].type===role.type)
+  if(!weapon)throw Error('武器未识别或与角色不匹配，请核对角色选择和武器名称。')
+  const [id,depot,skills]=meta
+  const row={id,depot,name:role.name,element:role.el,level:page.level,actived_constellation_num:page.actived_constellation_num,
+   weapon:{id:+weapon[0],name:page.weapon.name,level:page.weapon.level,affix_level:page.weapon.affix_level},
+   skills:skills.map((id,i)=>[id,page.talentLevels[i]]),relics:page.relics}
+  const record=api.buildRecord(row,false,!!subtract)
+  if(record.c?.id!==key||record.count!==row.relics.length||record.notes.some(n=>/未识别|未知套装|缺少/.test(n)))
+   throw Error('角色或装备字段存在未识别项，本次未加入。')
+  return {row,record}
+ }
  if(q.cmd==='import')return q.rows.map(x=>{try{return api.buildRecord(x,q.enka,q.subtract)}catch{return {unknown:x.name||'未识别'}}});
  if(q.cmd==='tech')return api.techniqueSteps(p,q.index);
  if(q.cmd==='manifest'||q.cmd==='check'){

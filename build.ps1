@@ -66,10 +66,13 @@ Copy-Item -LiteralPath "$src/packaging/desktop.xml" -Destination "$work/native/R
 & $dotnet publish "$work/native/Rotation.csproj" -c Release --nologo --self-contained false -v:q -o $app
 if ($LASTEXITCODE) { throw '桌面编译失败。' }
 Write-Host "3/4  准备运行库与示例   .NET $runtime   Node $node"
-foreach ($folder in 'core','sync','docs','mcp','examples','third_party') {
+foreach ($file in 'showcase.cjs','account.py','mobile.py','verify.html','artifact-names.json','requirements.txt') {
+    Stage-File "sync/$file"
+}
+foreach ($folder in 'core','docs','mcp','examples','third_party') {
     foreach ($file in Get-ChildItem -LiteralPath "$src/$folder" -Recurse -File) {
         $key=[IO.Path]::GetRelativePath($src,$file.FullName).Replace('\','/')
-        if ($key -match '^(core/[^/]+\.(c?js|json|txt)|sync/showcase\.cjs|mcp/(README\.md|server\.cjs|client-config\.example\.json)|docs/.+\.(md|png|csv)|examples/.+\.(md|json|csv)|third_party/[^/]+\.(txt|json))$') {
+        if ($key -match '^(core/[^/]+\.(c?js|json|txt)|mcp/(README\.md|server\.cjs|client-config\.example\.json)|docs/.+\.(md|png|csv)|examples/.+\.(md|json|csv)|third_party/[^/]+\.(txt|json))$') {
             Stage-File $key
         }
     }
