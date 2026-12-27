@@ -4,6 +4,8 @@ param(
     [string]$OutputDirectory,
     [string]$NodePath = (Get-Command node.exe -ErrorAction SilentlyContinue).Source,
     [switch]$Bundle,
+    [switch]$WithSync,
+    [string]$SyncCache,
     [string]$MakeNSIS
 )
 $ErrorActionPreference = 'Stop'
@@ -85,6 +87,10 @@ foreach ($folder in 'host/fxr','shared/Microsoft.NETCore.App','shared/Microsoft.
 }
 foreach ($file in 'LICENSE.txt','ThirdPartyNotices.txt') { Copy-Item -LiteralPath "$fx/$file" -Destination "$app/runtime" }
 $manifest=Get-Content -LiteralPath "$src/third_party/components.json" -Raw | ConvertFrom-Json -Depth 16
+if ($Bundle -or $WithSync) {
+    Write-Host '准备角色同步组件并核对 SHA256'
+    & "$src/packaging/sync-runtime.ps1" -App $app -Work $work -Cache $SyncCache -Manifest $manifest
+}
 foreach ($entry in $manifest.items) {
     if ($entry.name -eq '.NET Desktop') {
         $entry.version = $runtime

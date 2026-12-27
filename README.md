@@ -2,7 +2,7 @@
 
 一款由粉丝制作的 Windows 战斗模拟工作台。编排队伍的技能顺序，逐帧看伤害、附着和增益，或把同一套操作换成不同配装，比较结果。
 
-[**下载安装版**](https://github.com/Poleheart/Genshin-Rotation-Lab/releases/download/v0.8.0/Genshin-Rotation-Lab-v0.8.0-win-x64-setup.exe)　·　[**下载便携版**](https://github.com/Poleheart/Genshin-Rotation-Lab/releases/download/v0.8.0/Genshin-Rotation-Lab-v0.8.0-win-x64-portable.zip)　·　[全部版本与校验文件](https://github.com/Poleheart/Genshin-Rotation-Lab/releases)　·　[中文手册](docs/README.md)
+[**下载安装版**](https://github.com/Poleheart/Genshin-Rotation-Lab/releases/download/v0.8.1/Genshin-Rotation-Lab-v0.8.1-win-x64-setup.exe)　·　[**下载便携版**](https://github.com/Poleheart/Genshin-Rotation-Lab/releases/download/v0.8.1/Genshin-Rotation-Lab-v0.8.1-win-x64-portable.zip)　·　[全部版本与校验文件](https://github.com/Poleheart/Genshin-Rotation-Lab/releases)　·　[中文手册](docs/README.md)
 
 ![二维战场中的三目标命中判定](docs/images/battlefield.png)
 
@@ -12,14 +12,14 @@
 
 两个版本均面向 Windows 10 / 11 x64，内含运行库。解压或安装后即可离线模拟，无需启动游戏或登录账号。GitHub 自动生成的 Source code 压缩包供自行编译使用。
 
-`main` 已更新像素头像，新增米游社扫码和安卓角色详情导入。上方的 v0.8.0 下载包尚未包含这些改动。自行构建后可按[角色同步组件说明](docs/开发/构建与复测.md#可选的角色同步组件)启用这两个入口。
+**v0.8.1** 换上了八重神子像素图标。安装版和便携版都内置了角色同步组件，无需另装 Python。打开「练度库」可选[米游社扫码](docs/使用/练度库与背包.md#米游社扫码同步)或[手机详情页](docs/使用/练度库与背包.md#从手机详情页导入)。手机详情导入还需电脑上的 ADB 和已授权的安卓设备。
 
 | 版本 | 启动 | 个人资料与更新 |
 | --- | --- | --- |
 | 安装版 · EXE | 按向导安装，从开始菜单打开「原神排轴」 | 资料位于 `%LOCALAPPDATA%\GenshinRotationLab\Desktop`。升级前关闭程序，在原位置安装。卸载保留个人资料。 |
 | 便携版 · ZIP | 完整解压到可写目录，打开「原神排轴.exe」 | 资料位于程序旁的 `Data`。更新时解压到新目录，关闭程序后将旧版的 `Data` 复制过去。保留 `portable.flag`。 |
 
-首次公开版为 **v0.8.0**。两个版本的存档独立，能用方案、模组包和布局文件互相导入。程序与安装器未做发布者数字签名。可用 PowerShell 的 `Get-FileHash -Algorithm SHA256` 核对下载文件与 [SHA256SUMS.txt](https://github.com/Poleheart/Genshin-Rotation-Lab/releases/download/v0.8.0/SHA256SUMS.txt)。
+安装版与便携版的存档独立，能用方案、模组包和布局文件互相导入。程序与安装器未做发布者数字签名。可用 PowerShell 的 `Get-FileHash -Algorithm SHA256` 核对下载文件与 [SHA256SUMS.txt](https://github.com/Poleheart/Genshin-Rotation-Lab/releases/download/v0.8.1/SHA256SUMS.txt)。
 
 ## 从一次命中开始
 

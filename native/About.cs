@@ -49,6 +49,11 @@ internal static class AboutInfo {
   // Component manifests are local data. Do not open URLs, launch files, or
   // load arbitrary paths into the licence reader, even for a modified manifest.
   internal static string Text(string reference){
+    if(reference.StartsWith("sync:",StringComparison.Ordinal)){
+      var notices=ReadManifest("third_party/sync-notices.json","genshin-rotation/sync-notices");
+      var entry=notices?["items"]?.AsArray().FirstOrDefault(x=>x["name"].Str()==reference[5..]);
+      return entry?["text"]?.GetValue<string>()??throw new InvalidDataException("未找到角色同步组件的许可原文。");
+    }
     if(reference.StartsWith("go:",StringComparison.Ordinal)){
       var go=ReadManifest("third_party/go-notices.json","genshin-rotation/go-notices");
       var group=reference=="go:runtime"?go:go?["modules"]?.AsArray().FirstOrDefault(m=>m["module"].Str()==reference[3..]);
@@ -158,7 +163,8 @@ partial class MainWin {
       var meta=Col(heading,details);if(row["note"].Str().Length>0)meta.Children.Add(Para(row["note"].Str()));
       summary.Child=meta;link.IsEnabled=upstream.StartsWith("https://",StringComparison.Ordinal);
       references=row["texts"].AsArray().Select(x=>x.Str()).ToArray();
-      choose.ItemsSource=references.Select(p=>p.StartsWith("go:")?"模块许可原文　·　third_party/go-notices.json":p).ToArray();
+      choose.ItemsSource=references.Select(p=>p.StartsWith("go:")?"模块许可原文　·　third_party/go-notices.json":
+        p.StartsWith("sync:")?"同步组件许可原文　·　third_party/sync-notices.json":p).ToArray();
       choose.SelectedIndex=0;
     }
     link.Click+=(_,_)=>{if(list.SelectedIndex>=0)copy(matches[list.SelectedIndex]["upstream"].Str());};

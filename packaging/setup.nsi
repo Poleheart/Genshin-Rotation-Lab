@@ -25,6 +25,8 @@ VIAddVersionKey /LANG=2052 "ProductName" "原神排轴"
 VIAddVersionKey /LANG=2052 "ProductVersion" "${APPVERSION}"
 VIAddVersionKey /LANG=2052 "FileVersion" "${APPVERSION}.0"
 VIAddVersionKey /LANG=2052 "LegalCopyright" "© 2026 Genshin Rotation Lab contributors"
+!define MUI_ICON "${ROOT}\genshin排轴.ico"
+!define MUI_UNICON "${ROOT}\genshin排轴.ico"
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "欢迎使用原神排轴"
 !define MUI_WELCOMEPAGE_TEXT "在工作台里编排技能、查看逐帧伤害，或在二维战场上练习走位。$\r$\n$\r$\n只为当前用户安装。内含运行库，可离线模拟。升级前请关闭正在运行的工作台。$\r$\n$\r$\n本工具由粉丝制作，与米哈游及其关联公司无隶属或合作关系。模拟结果仅供参考。"
@@ -113,6 +115,7 @@ FunctionEnd
   !insertmacro RequireClosed "原神排轴.dll"
   !insertmacro RequireClosed "engine\gcsim.exe"
   !insertmacro RequireClosed "engine\js\node.exe"
+  !insertmacro RequireClosed "sync\runtime\python.exe"
 !macroend
 
 Section "原神排轴"
