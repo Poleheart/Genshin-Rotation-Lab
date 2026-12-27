@@ -1,0 +1,493 @@
+{
+  "version": 1,
+  "title": "达妮卡 · 凯亚协同与单体教学（零命校准）",
+  "duration": 22,
+  "polestarFrames": 480,
+  "iterations": 1,
+  "delay": 12,
+  "cycles": 1,
+  "ignore": false,
+  "hitlag": false,
+  "particles": 0,
+  "hurt": 0,
+  "hurtEvery": 3,
+  "hurtPoise": 0,
+  "enemy": 85,
+  "res": 10,
+  "overrides": {},
+  "targets": 1,
+  "radius": 2,
+  "distance": 2.4,
+  "freeze": 0,
+  "script": "",
+  "custom": false,
+  "team": [
+    {
+      "id": "danica",
+      "weapon": "torrentsofspring",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 0,
+      "talents": [
+        8,
+        8,
+        8
+      ],
+      "hp": 100,
+      "energy": 60,
+      "pieces": [
+        {
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "atk%",
+              9.4
+            ],
+            [
+              "cr",
+              5.6
+            ],
+            [
+              "cd",
+              12.58
+            ],
+            [
+              "er",
+              10.2
+            ]
+          ],
+          "set": "heartofthefurnace"
+        },
+        {
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "atk%",
+              9.55
+            ],
+            [
+              "cr",
+              5.6
+            ],
+            [
+              "cd",
+              12.58
+            ],
+            [
+              "er",
+              10.2
+            ]
+          ],
+          "set": "heartofthefurnace"
+        },
+        {
+          "main": "er",
+          "value": 51.8,
+          "subs": [
+            [
+              "hp",
+              2176
+            ],
+            [
+              "cr",
+              5.6
+            ],
+            [
+              "cd",
+              12.58
+            ],
+            [
+              "em",
+              35
+            ]
+          ],
+          "set": "heartofthefurnace"
+        },
+        {
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "def",
+              246
+            ],
+            [
+              "cr",
+              5.6
+            ],
+            [
+              "cd",
+              12.58
+            ],
+            [
+              "er",
+              10.2
+            ]
+          ],
+          "set": "heartofthefurnace"
+        },
+        {
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "em",
+              70
+            ],
+            [
+              "cr",
+              5.6
+            ],
+            [
+              "cd",
+              12.58
+            ],
+            [
+              "er",
+              10.2
+            ]
+          ],
+          "set": ""
+        }
+      ],
+      "params": "",
+      "wp": ""
+    },
+    {
+      "id": "lisa",
+      "weapon": "thewidsith",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 0,
+      "talents": [
+        8,
+        8,
+        8
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "thunderingfury",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              5.25
+            ],
+            [
+              "cd",
+              12.58
+            ],
+            [
+              "atk%",
+              9.58
+            ],
+            [
+              "er",
+              8.15
+            ]
+          ]
+        },
+        {
+          "set": "thunderingfury",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              5.25
+            ],
+            [
+              "cd",
+              12.58
+            ],
+            [
+              "atk%",
+              9.56
+            ],
+            [
+              "er",
+              8.15
+            ]
+          ]
+        },
+        {
+          "set": "thunderingfury",
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              5.25
+            ],
+            [
+              "cd",
+              12.58
+            ],
+            [
+              "hp",
+              1811
+            ],
+            [
+              "er",
+              8.15
+            ]
+          ]
+        },
+        {
+          "set": "thunderingfury",
+          "main": "electro%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              5.25
+            ],
+            [
+              "cd",
+              12.58
+            ],
+            [
+              "def",
+              117
+            ],
+            [
+              "er",
+              8.15
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "atk",
+              165.55
+            ],
+            [
+              "cd",
+              12.58
+            ],
+            [
+              "em",
+              105
+            ],
+            [
+              "er",
+              8.15
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": ""
+    },
+    {
+      "id": "kaeya",
+      "weapon": "favoniussword",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 0,
+      "talents": [
+        8,
+        8,
+        8
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "blizzardstrayer",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              5.25
+            ],
+            [
+              "cd",
+              12.58
+            ],
+            [
+              "atk%",
+              9.58
+            ],
+            [
+              "er",
+              8.15
+            ]
+          ]
+        },
+        {
+          "set": "blizzardstrayer",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              5.25
+            ],
+            [
+              "cd",
+              12.58
+            ],
+            [
+              "atk%",
+              9.56
+            ],
+            [
+              "er",
+              8.15
+            ]
+          ]
+        },
+        {
+          "set": "blizzardstrayer",
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              5.25
+            ],
+            [
+              "cd",
+              12.58
+            ],
+            [
+              "hp",
+              2029
+            ],
+            [
+              "er",
+              8.15
+            ]
+          ]
+        },
+        {
+          "set": "blizzardstrayer",
+          "main": "cryo%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              5.25
+            ],
+            [
+              "cd",
+              12.58
+            ],
+            [
+              "def",
+              145.6
+            ],
+            [
+              "er",
+              8.15
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "atk",
+              154.28
+            ],
+            [
+              "cd",
+              12.58
+            ],
+            [
+              "em",
+              105
+            ],
+            [
+              "er",
+              8.15
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": ""
+    }
+  ],
+  "steps": [
+    {
+      "who": 0,
+      "key": "skill",
+      "times": 1,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 0,
+      "key": "wait",
+      "times": 25,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 2,
+      "key": "burst",
+      "times": 1,
+      "params": "ice2=0,ice9=377,ice13=524",
+      "zone": 1
+    },
+    {
+      "who": 2,
+      "key": "skill",
+      "times": 1,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 2,
+      "key": "wait",
+      "times": 431,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 0,
+      "key": "swap",
+      "times": 1,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 0,
+      "key": "wait",
+      "times": 79,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 0,
+      "key": "burst",
+      "times": 1,
+      "params": "tutorial=1",
+      "zone": 1
+    }
+  ],
+  "fixedSeed": 56127
+}

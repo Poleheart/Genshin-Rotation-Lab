@@ -1,0 +1,2552 @@
+{
+  "version": 1,
+  "title": "双目标 · 普通直伤对照",
+  "duration": 12,
+  "iterations": 1,
+  "delay": 12,
+  "cycles": 1,
+  "ignore": false,
+  "hitlag": false,
+  "particles": 0,
+  "hurt": 0,
+  "hurtEvery": 3,
+  "enemy": 100,
+  "res": 10,
+  "overrides": {},
+  "targets": 2,
+  "radius": 2,
+  "distance": 2.4,
+  "freeze": 0,
+  "script": "",
+  "custom": false,
+  "team": [
+    {
+      "id": "labactor25e4a1858b914db193a6032cc5997b3f",
+      "weapon": "favoniuscodex",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 0,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "emblemofseveredfate",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ],
+          "modifiers": [
+            {
+              "id": "mod_05dd10975c42471a851b13864564a18e",
+              "revision": 1,
+              "enabled": true,
+              "inputs": [
+                {
+                  "id": "value",
+                  "name": "每次提供",
+                  "unit": "percent",
+                  "default": 20,
+                  "value": 20
+                }
+              ],
+              "kind": "modifier",
+              "name": "独立乘区 20% · 一次",
+              "spec": {
+                "id": "mod_05dd10975c42471a851b13864564a18e",
+                "name": "独立乘区 20% · 一次",
+                "rules": [
+                  {
+                    "event": "listen",
+                    "listen": {
+                      "signal": {
+                        "id": "core.begin",
+                        "version": 1,
+                        "scope": "team",
+                        "name": "战斗开始",
+                        "fields": []
+                      },
+                      "node": "begin",
+                      "priority": 0,
+                      "temporary": false
+                    },
+                    "do": [
+                      {
+                        "type": "createBuff",
+                        "spawn": {
+                          "key": "grant",
+                          "duration": 0,
+                          "span": 0,
+                          "limit": 1,
+                          "policy": "replace",
+                          "effects": [
+                            {
+                              "id": "first",
+                              "source": {
+                                "kind": "port",
+                                "stat": "em",
+                                "value": {
+                                  "inputId": "value"
+                                },
+                                "provide": {
+                                  "port": "zone",
+                                  "unit": "percent",
+                                  "priority": 0,
+                                  "quota": "uses",
+                                  "limit": 1,
+                                  "policy": "hit"
+                                }
+                              },
+                              "formula": {
+                                "local": "stored.first"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "mount": "once"
+            }
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "cryo%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": "",
+      "avatar": {
+        "version": 1,
+        "revision": 1,
+        "id": "labactor25e4a1858b914db193a6032cc5997b3f",
+        "base": "",
+        "name": "试作 · 霜印",
+        "stars": 5,
+        "el": "cryo",
+        "type": "CATALYST",
+        "asc": "cr",
+        "charges": 2,
+        "energy": 60,
+        "stamina": 50,
+        "normals": 3,
+        "passives": {
+          "c1": {
+            "id": "bp_dc091030",
+            "name": "元素精通加成",
+            "rules": [
+              {
+                "event": "equip",
+                "who": "self",
+                "do": [
+                  {
+                    "type": "createBuff",
+                    "spawn": {
+                      "key": "bonus",
+                      "duration": 0,
+                      "span": 0,
+                      "limit": 1,
+                      "policy": "replace",
+                      "effects": [
+                        {
+                          "id": "first",
+                          "source": {
+                            "kind": "stat",
+                            "stat": "em",
+                            "value": {
+                              "const": 80
+                            }
+                          },
+                          "formula": {
+                            "local": "live.first"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "moves": {
+          "attack1": {
+            "name": "普通攻击·第1段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 80,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack2": {
+            "name": "普通攻击·第2段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 90,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack3": {
+            "name": "普通攻击·第3段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 100,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack4": {
+            "name": "普通攻击·第4段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 110,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack5": {
+            "name": "普通攻击·第5段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 120,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack6": {
+            "name": "普通攻击·第6段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 130,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "charge": {
+            "name": "化霜",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0,
+            "graph": {
+              "firstTick": 18,
+              "overdriveFirstTick": 21,
+              "windup": 25,
+              "beamRate": 60,
+              "maxBeams": 3,
+              "maxBeamsC1": 6,
+              "variables": [
+                {
+                  "id": "霜印",
+                  "initial": 0,
+                  "max": 3,
+                  "shared": true
+                }
+              ],
+              "rules": [
+                {
+                  "after": 0,
+                  "do": [
+                    {
+                      "type": "submit",
+                      "node": "n_cc8d29",
+                      "submit": {
+                        "probe": "n_6c0003",
+                        "area": {
+                          "shape": "circle",
+                          "width": 8,
+                          "length": 15,
+                          "offsetX": 0,
+                          "offsetY": 0,
+                          "angle": 90,
+                          "limit": 0,
+                          "pick": "all"
+                        },
+                        "damage": {
+                          "mult": {
+                            "talent": [
+                              1.8,
+                              1.9,
+                              2,
+                              2.1,
+                              2.2,
+                              2.3,
+                              2.4,
+                              2.5,
+                              2.6,
+                              2.7,
+                              2.8,
+                              2.9,
+                              3,
+                              3.1,
+                              3.2
+                            ]
+                          },
+                          "element": "cryo",
+                          "tag": "charge",
+                          "label": "化霜"
+                        },
+                        "aura": {
+                          "element": "cryo",
+                          "units": 1,
+                          "frames": 0,
+                          "every": 1,
+                          "timerOnly": false,
+                          "group": "node:n_aad71a"
+                        }
+                      }
+                    },
+                    {
+                      "type": "add",
+                      "var": "霜印",
+                      "amount": {
+                        "const": -1
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "low_plunge": {
+            "name": "低空下落攻击",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "high_plunge": {
+            "name": "高空下落攻击",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "skill": {
+            "name": "凝霜",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 360,
+            "recovery": 15,
+            "graph": {
+              "firstTick": 18,
+              "overdriveFirstTick": 21,
+              "windup": 25,
+              "beamRate": 60,
+              "maxBeams": 3,
+              "maxBeamsC1": 6,
+              "variables": [
+                {
+                  "id": "霜印",
+                  "initial": 0,
+                  "max": 3,
+                  "shared": true
+                }
+              ],
+              "rules": [
+                {
+                  "after": 0,
+                  "do": [
+                    {
+                      "type": "submit",
+                      "node": "n_a7a94e",
+                      "submit": {
+                        "probe": "n_0a9c03",
+                        "area": {
+                          "shape": "circle",
+                          "width": 8,
+                          "length": 15,
+                          "offsetX": 0,
+                          "offsetY": 0,
+                          "angle": 90,
+                          "limit": 0,
+                          "pick": "all"
+                        },
+                        "damage": {
+                          "mult": {
+                            "talent": [
+                              1.8,
+                              1.9,
+                              2,
+                              2.1,
+                              2.2,
+                              2.3,
+                              2.4,
+                              2.5,
+                              2.6,
+                              2.7,
+                              2.8,
+                              2.9,
+                              3,
+                              3.1,
+                              3.2
+                            ]
+                          },
+                          "element": "cryo",
+                          "tag": "skill",
+                          "label": "凝霜"
+                        },
+                        "aura": {
+                          "element": "cryo",
+                          "units": 1,
+                          "frames": 0,
+                          "every": 1,
+                          "timerOnly": false,
+                          "group": "node:n_2671f4"
+                        }
+                      }
+                    },
+                    {
+                      "type": "add",
+                      "var": "霜印",
+                      "amount": {
+                        "const": 2
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "burst": {
+            "name": "元素爆发",
+            "frames": 90,
+            "hit": 20,
+            "ratio": 400,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 720,
+            "recovery": 0
+          }
+        },
+        "curve": [
+          [
+            900,
+            20,
+            50,
+            0
+          ],
+          [
+            3275,
+            77,
+            202,
+            0
+          ],
+          [
+            5775,
+            137,
+            362,
+            0
+          ],
+          [
+            7025,
+            167,
+            442,
+            4.8
+          ],
+          [
+            8275,
+            197,
+            522,
+            9.6
+          ],
+          [
+            9525,
+            227,
+            602,
+            9.6
+          ],
+          [
+            10775,
+            257,
+            682,
+            14.4
+          ],
+          [
+            12025,
+            287,
+            762,
+            19.2
+          ],
+          [
+            12650,
+            302,
+            802,
+            19.2
+          ],
+          [
+            13275,
+            317,
+            842,
+            19.2
+          ]
+        ]
+      }
+    }
+  ],
+  "steps": [
+    {
+      "who": 0,
+      "key": "skill",
+      "times": 2,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 0,
+      "key": "charge",
+      "times": 2,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 0,
+      "key": "attack",
+      "times": 3,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 0,
+      "key": "burst",
+      "times": 1,
+      "params": "",
+      "zone": 1
+    }
+  ],
+  "fixedSeed": 12345,
+  "rules": {
+    "mode": "local",
+    "package": {
+      "source": {
+        "id": "lab.direct.reference",
+        "name": "普通直伤 · 原生等价",
+        "format": "genshin-rotation/rules",
+        "version": 1,
+        "revision": 1,
+        "requires": [
+          {
+            "type": "context",
+            "id": "direct.v1",
+            "version": 1
+          },
+          {
+            "type": "operators",
+            "id": "pure.v1",
+            "version": 1
+          },
+          {
+            "type": "element",
+            "id": "native",
+            "version": 1
+          },
+          {
+            "type": "resource",
+            "id": "native",
+            "version": 1
+          },
+          {
+            "type": "object",
+            "id": "native",
+            "version": 1
+          }
+        ],
+        "steps": [
+          {
+            "id": "direct.damage",
+            "context": "direct.v1",
+            "capability": "pure",
+            "output": "path",
+            "crit": "judgment"
+          }
+        ],
+        "attributes": [
+          {
+            "id": "adjust",
+            "name": "技能倍率调整",
+            "unit": "factor",
+            "value": 1,
+            "min": -1000,
+            "max": 1000
+          }
+        ],
+        "ports": [
+          {
+            "id": "extra",
+            "name": "基础伤害附加值",
+            "unit": "amount",
+            "combine": "sum",
+            "public": true
+          },
+          {
+            "id": "bonus",
+            "name": "额外伤害加成",
+            "unit": "percent",
+            "combine": "sum",
+            "public": true
+          },
+          {
+            "id": "force",
+            "name": "强制暴击",
+            "unit": "boolean",
+            "combine": "any",
+            "public": true
+          },
+          {
+            "id": "zone",
+            "name": "独立乘区 A",
+            "unit": "percent",
+            "combine": "sumFactor",
+            "public": true
+          },
+          {
+            "id": "zoneB",
+            "name": "独立乘区 B",
+            "unit": "percent",
+            "combine": "sumFactor",
+            "public": true
+          }
+        ],
+        "groups": [
+          {
+            "id": "path",
+            "name": "普通直伤",
+            "capability": "pure",
+            "result": "amount",
+            "output": "result",
+            "nodes": [
+              {
+                "id": "dmg",
+                "name": "基础与增伤",
+                "op": "call",
+                "ref": "amplify",
+                "x": 40,
+                "y": 55
+              },
+              {
+                "id": "def",
+                "name": "防御系数",
+                "op": "call",
+                "ref": "defense",
+                "x": 40,
+                "y": 184.8
+              },
+              {
+                "id": "byDef",
+                "name": "防御后伤害",
+                "op": "mul",
+                "args": [
+                  "dmg",
+                  "def"
+                ],
+                "x": 285,
+                "y": 90.4
+              },
+              {
+                "id": "res",
+                "name": "抗性系数",
+                "op": "call",
+                "ref": "resistance",
+                "x": 285,
+                "y": 237.9
+              },
+              {
+                "id": "byRes",
+                "name": "暴击前伤害",
+                "op": "mul",
+                "args": [
+                  "byDef",
+                  "res"
+                ],
+                "probe": "preCrit",
+                "x": 530,
+                "y": 143.5
+              },
+              {
+                "id": "crit",
+                "name": "暴击倍率",
+                "op": "call",
+                "ref": "critical",
+                "x": 530,
+                "y": 291
+              },
+              {
+                "id": "byCrit",
+                "name": "暴击后伤害",
+                "op": "mul",
+                "args": [
+                  "byRes",
+                  "crit"
+                ],
+                "probe": "postCrit",
+                "x": 775,
+                "y": 184.8
+              },
+              {
+                "id": "after",
+                "name": "后续系数",
+                "op": "call",
+                "ref": "post",
+                "x": 775,
+                "y": 332.3
+              },
+              {
+                "id": "byAfter",
+                "name": "伤害组系数",
+                "op": "mul",
+                "args": [
+                  "byCrit",
+                  "after"
+                ],
+                "x": 1020,
+                "y": 243.8
+              },
+              {
+                "id": "elevation",
+                "name": "原生 · 伤害擢升",
+                "op": "input",
+                "ref": "elevation",
+                "x": 775,
+                "y": 468
+              },
+              {
+                "id": "up",
+                "name": "擢升因子",
+                "op": "onePlus",
+                "args": [
+                  "elevation"
+                ],
+                "x": 1020,
+                "y": 438.5
+              },
+              {
+                "id": "asNative",
+                "name": "原生步骤结束",
+                "op": "mul",
+                "args": [
+                  "byAfter",
+                  "up"
+                ],
+                "probe": "native",
+                "x": 1265,
+                "y": 291
+              },
+              {
+                "id": "zones",
+                "name": "独立乘区",
+                "op": "call",
+                "ref": "area",
+                "x": 1265,
+                "y": 438.5
+              },
+              {
+                "id": "result",
+                "name": "进入怪物判定前",
+                "op": "mul",
+                "args": [
+                  "asNative",
+                  "zones"
+                ],
+                "probe": "final",
+                "x": 1510,
+                "y": 350
+              }
+            ]
+          },
+          {
+            "id": "amplify",
+            "name": "基础与增伤",
+            "capability": "pure",
+            "result": "amount",
+            "output": "boosted",
+            "nodes": [
+              {
+                "id": "talentPower",
+                "name": "基础伤害",
+                "op": "call",
+                "ref": "base",
+                "x": 40,
+                "y": 55
+              },
+              {
+                "id": "elementBonus",
+                "name": "原生 · 元素伤害加成",
+                "op": "input",
+                "ref": "elementBonus",
+                "x": 40,
+                "y": 190.7
+              },
+              {
+                "id": "universal",
+                "name": "原生 · 通用伤害加成",
+                "op": "input",
+                "ref": "universalBonus",
+                "x": 40,
+                "y": 326.4
+              },
+              {
+                "id": "nativeBoost",
+                "name": "已合入伤害加成",
+                "op": "add",
+                "args": [
+                  "elementBonus",
+                  "universal"
+                ],
+                "x": 285,
+                "y": 226.1
+              },
+              {
+                "id": "increase",
+                "name": "额外伤害加成",
+                "op": "port",
+                "ref": "bonus",
+                "x": 285,
+                "y": 379.5
+              },
+              {
+                "id": "dmgBonus",
+                "name": "总伤害加成",
+                "op": "add",
+                "args": [
+                  "nativeBoost",
+                  "increase"
+                ],
+                "probe": "bonus",
+                "x": 530,
+                "y": 255.6
+              },
+              {
+                "id": "bonusFactor",
+                "name": "增伤因子",
+                "op": "onePlus",
+                "args": [
+                  "dmgBonus"
+                ],
+                "x": 775,
+                "y": 243.8
+              },
+              {
+                "id": "boosted",
+                "name": "增伤后伤害",
+                "op": "mul",
+                "args": [
+                  "talentPower",
+                  "bonusFactor"
+                ],
+                "probe": "boosted",
+                "x": 1020,
+                "y": 125.8
+              }
+            ]
+          },
+          {
+            "id": "base",
+            "name": "基础伤害",
+            "capability": "pure",
+            "result": "amount",
+            "output": "baseEnd",
+            "nodes": [
+              {
+                "id": "mult",
+                "name": "原生 · 技能倍率",
+                "op": "input",
+                "ref": "talent",
+                "x": 40,
+                "y": 55
+              },
+              {
+                "id": "tune",
+                "name": "技能倍率调整",
+                "op": "attr",
+                "ref": "adjust",
+                "x": 40,
+                "y": 184.8
+              },
+              {
+                "id": "configured",
+                "name": "采用倍率",
+                "op": "mul",
+                "args": [
+                  "mult",
+                  "tune"
+                ],
+                "probe": "talent",
+                "x": 285,
+                "y": 96.3
+              },
+              {
+                "id": "source",
+                "name": "原生 · 倍率计算基础",
+                "op": "input",
+                "ref": "scaling",
+                "x": 285,
+                "y": 237.9
+              },
+              {
+                "id": "raw",
+                "name": "倍率伤害",
+                "op": "mul",
+                "args": [
+                  "configured",
+                  "source"
+                ],
+                "x": 530,
+                "y": 137.6
+              },
+              {
+                "id": "special",
+                "name": "原生 · 基础倍率修正",
+                "op": "input",
+                "ref": "baseBonus",
+                "x": 285,
+                "y": 379.5
+              },
+              {
+                "id": "specialFactor",
+                "name": "基础倍率因子",
+                "op": "onePlus",
+                "args": [
+                  "special"
+                ],
+                "x": 530,
+                "y": 320.5
+              },
+              {
+                "id": "scaled",
+                "name": "修正后倍率伤害",
+                "op": "mul",
+                "args": [
+                  "raw",
+                  "specialFactor"
+                ],
+                "probe": "scaled",
+                "x": 775,
+                "y": 173
+              },
+              {
+                "id": "known",
+                "name": "原生 · 已合入附加值",
+                "op": "input",
+                "ref": "flat",
+                "x": 530,
+                "y": 473.9
+              },
+              {
+                "id": "plus",
+                "name": "收集附加值",
+                "op": "port",
+                "ref": "extra",
+                "x": 530,
+                "y": 603.7
+              },
+              {
+                "id": "added",
+                "name": "附加值合计",
+                "op": "add",
+                "args": [
+                  "known",
+                  "plus"
+                ],
+                "probe": "flat",
+                "x": 775,
+                "y": 450.3
+              },
+              {
+                "id": "baseEnd",
+                "name": "基础伤害",
+                "op": "add",
+                "args": [
+                  "scaled",
+                  "added"
+                ],
+                "probe": "base",
+                "x": 1020,
+                "y": 291
+              }
+            ]
+          },
+          {
+            "id": "defense",
+            "name": "防御系数",
+            "capability": "pure",
+            "result": "factor",
+            "output": "defFactor",
+            "nodes": [
+              {
+                "id": "lv",
+                "name": "原生 · 角色等级",
+                "op": "input",
+                "ref": "actorLevel",
+                "x": 40,
+                "y": 55
+              },
+              {
+                "id": "hundred",
+                "name": "100",
+                "op": "const",
+                "unit": "number",
+                "value": 100,
+                "x": 40,
+                "y": 184.8
+              },
+              {
+                "id": "mob",
+                "name": "原生 · 敌人等级",
+                "op": "input",
+                "ref": "targetLevel",
+                "x": 40,
+                "y": 314.6
+              },
+              {
+                "id": "left",
+                "name": "角色等级 ＋ 100",
+                "op": "add",
+                "args": [
+                  "lv",
+                  "hundred"
+                ],
+                "x": 285,
+                "y": 78.6
+              },
+              {
+                "id": "right",
+                "name": "敌人等级 ＋ 100",
+                "op": "add",
+                "args": [
+                  "mob",
+                  "hundred"
+                ],
+                "x": 285,
+                "y": 249.7
+              },
+              {
+                "id": "adj",
+                "name": "原生 · 防御调整",
+                "op": "input",
+                "ref": "defAdj",
+                "x": 40,
+                "y": 450.3
+              },
+              {
+                "id": "upper",
+                "name": "0.9",
+                "op": "const",
+                "unit": "percent",
+                "value": 0.9,
+                "x": 40,
+                "y": 580.1
+              },
+              {
+                "id": "adjBound",
+                "name": "防御调整上限",
+                "op": "min",
+                "args": [
+                  "adj",
+                  "upper"
+                ],
+                "x": 285,
+                "y": 456.2
+              },
+              {
+                "id": "adjFactor",
+                "name": "防御调整因子",
+                "op": "onePlus",
+                "args": [
+                  "adjBound"
+                ],
+                "x": 530,
+                "y": 438.5
+              },
+              {
+                "id": "adjN",
+                "name": "因子取值",
+                "op": "scalar",
+                "args": [
+                  "adjFactor"
+                ],
+                "x": 530,
+                "y": 302.8
+              },
+              {
+                "id": "rightAdj",
+                "name": "敌人防御",
+                "op": "mul",
+                "args": [
+                  "right",
+                  "adjN"
+                ],
+                "x": 775,
+                "y": 285.1
+              },
+              {
+                "id": "ignore",
+                "name": "原生 · 无视防御",
+                "op": "input",
+                "ref": "ignoreDef",
+                "x": 285,
+                "y": 674.5
+              },
+              {
+                "id": "full",
+                "name": "1",
+                "op": "const",
+                "unit": "percent",
+                "value": 1,
+                "x": 285,
+                "y": 804.3
+              },
+              {
+                "id": "ignBound",
+                "name": "无视防御上限",
+                "op": "min",
+                "args": [
+                  "ignore",
+                  "full"
+                ],
+                "x": 530,
+                "y": 704
+              },
+              {
+                "id": "effective",
+                "name": "有效比例",
+                "op": "sub",
+                "args": [
+                  "full",
+                  "ignBound"
+                ],
+                "x": 775,
+                "y": 656.8
+              },
+              {
+                "id": "effN",
+                "name": "比例取值",
+                "op": "scalar",
+                "args": [
+                  "effective"
+                ],
+                "x": 775,
+                "y": 521.1
+              },
+              {
+                "id": "rightIgn",
+                "name": "剩余防御",
+                "op": "mul",
+                "args": [
+                  "rightAdj",
+                  "effN"
+                ],
+                "x": 1020,
+                "y": 355.9
+              },
+              {
+                "id": "denom",
+                "name": "防御分母",
+                "op": "add",
+                "args": [
+                  "left",
+                  "rightIgn"
+                ],
+                "x": 1265,
+                "y": 249.7
+              },
+              {
+                "id": "defN",
+                "name": "防御比",
+                "op": "div",
+                "args": [
+                  "left",
+                  "denom"
+                ],
+                "x": 1510,
+                "y": 155.3
+              },
+              {
+                "id": "defFactor",
+                "name": "防御系数",
+                "op": "factor",
+                "args": [
+                  "defN"
+                ],
+                "probe": "defense",
+                "x": 1755,
+                "y": 155.3
+              }
+            ]
+          },
+          {
+            "id": "resistance",
+            "name": "抗性系数",
+            "capability": "pure",
+            "result": "factor",
+            "output": "resFactor",
+            "nodes": [
+              {
+                "id": "r",
+                "name": "原生 · 敌人抗性",
+                "op": "input",
+                "ref": "resistance",
+                "x": 40,
+                "y": 350
+              },
+              {
+                "id": "rs",
+                "name": "抗性取值",
+                "op": "scalar",
+                "args": [
+                  "r"
+                ],
+                "x": 285,
+                "y": 350
+              },
+              {
+                "id": "zero",
+                "name": "0",
+                "op": "const",
+                "unit": "number",
+                "x": 285,
+                "y": 55
+              },
+              {
+                "id": "low",
+                "name": "低于 0",
+                "op": "lt",
+                "args": [
+                  "rs",
+                  "zero"
+                ],
+                "x": 530,
+                "y": 55
+              },
+              {
+                "id": "two",
+                "name": "2",
+                "op": "const",
+                "unit": "number",
+                "value": 2,
+                "x": 285,
+                "y": 196.6
+              },
+              {
+                "id": "half",
+                "name": "负抗减半",
+                "op": "div",
+                "args": [
+                  "rs",
+                  "two"
+                ],
+                "x": 530,
+                "y": 208.4
+              },
+              {
+                "id": "one",
+                "name": "1",
+                "op": "const",
+                "unit": "number",
+                "value": 1,
+                "x": 530,
+                "y": 355.9
+              },
+              {
+                "id": "loRes",
+                "name": "低抗区间",
+                "op": "sub",
+                "args": [
+                  "one",
+                  "half"
+                ],
+                "x": 775,
+                "y": 178.9
+              },
+              {
+                "id": "medRes",
+                "name": "常规区间",
+                "op": "sub",
+                "args": [
+                  "one",
+                  "rs"
+                ],
+                "x": 775,
+                "y": 338.2
+              },
+              {
+                "id": "limit",
+                "name": "0.75",
+                "op": "const",
+                "unit": "number",
+                "value": 0.75,
+                "x": 285,
+                "y": 491.6
+              },
+              {
+                "id": "med",
+                "name": "低于 75%",
+                "op": "lt",
+                "args": [
+                  "rs",
+                  "limit"
+                ],
+                "x": 530,
+                "y": 491.6
+              },
+              {
+                "id": "four",
+                "name": "4",
+                "op": "const",
+                "unit": "number",
+                "value": 4,
+                "x": 285,
+                "y": 645
+              },
+              {
+                "id": "fourR",
+                "name": "四倍抗性",
+                "op": "mul",
+                "args": [
+                  "four",
+                  "rs"
+                ],
+                "x": 530,
+                "y": 645
+              },
+              {
+                "id": "resDenom",
+                "name": "高抗分母",
+                "op": "add",
+                "args": [
+                  "fourR",
+                  "one"
+                ],
+                "x": 775,
+                "y": 621.4
+              },
+              {
+                "id": "hiRes",
+                "name": "高抗区间",
+                "op": "div",
+                "args": [
+                  "one",
+                  "resDenom"
+                ],
+                "x": 1020,
+                "y": 591.9
+              },
+              {
+                "id": "nonNeg",
+                "name": "非负抗性",
+                "op": "select",
+                "args": [
+                  "med",
+                  "medRes",
+                  "hiRes"
+                ],
+                "x": 1265,
+                "y": 414.9
+              },
+              {
+                "id": "resN",
+                "name": "分段选择",
+                "op": "select",
+                "args": [
+                  "low",
+                  "loRes",
+                  "nonNeg"
+                ],
+                "x": 1510,
+                "y": 243.8
+              },
+              {
+                "id": "resFactor",
+                "name": "抗性系数",
+                "op": "factor",
+                "args": [
+                  "resN"
+                ],
+                "probe": "resist",
+                "x": 1755,
+                "y": 243.8
+              }
+            ]
+          },
+          {
+            "id": "judgment",
+            "name": "暴击判定",
+            "capability": "pure",
+            "result": "boolean",
+            "output": "isCrit",
+            "nodes": [
+              {
+                "id": "point",
+                "name": "原生 · 命中弱点",
+                "op": "input",
+                "ref": "weakPoint",
+                "x": 40,
+                "y": 55
+              },
+              {
+                "id": "sample",
+                "name": "原生 · 本击随机样本",
+                "op": "input",
+                "ref": "roll",
+                "x": 40,
+                "y": 196.6
+              },
+              {
+                "id": "rate",
+                "name": "原生 · 暴击率",
+                "op": "input",
+                "ref": "critRate",
+                "x": 40,
+                "y": 338.2
+              },
+              {
+                "id": "floorRate",
+                "name": "0",
+                "op": "const",
+                "unit": "percent",
+                "x": 40,
+                "y": 479.8
+              },
+              {
+                "id": "ceilRate",
+                "name": "1",
+                "op": "const",
+                "unit": "percent",
+                "value": 1,
+                "x": 40,
+                "y": 621.4
+              },
+              {
+                "id": "rangeRate",
+                "name": "限制到 0 至 100%",
+                "op": "clamp",
+                "args": [
+                  "rate",
+                  "floorRate",
+                  "ceilRate"
+                ],
+                "x": 285,
+                "y": 373.6
+              },
+              {
+                "id": "lucky",
+                "name": "随机样本 ≤ 暴击率",
+                "op": "le",
+                "args": [
+                  "sample",
+                  "rangeRate"
+                ],
+                "x": 530,
+                "y": 232
+              },
+              {
+                "id": "natural",
+                "name": "原生判定",
+                "op": "or",
+                "args": [
+                  "point",
+                  "lucky"
+                ],
+                "x": 775,
+                "y": 119.9
+              },
+              {
+                "id": "forceCrit",
+                "name": "强制暴击",
+                "op": "port",
+                "ref": "force",
+                "x": 775,
+                "y": 291
+              },
+              {
+                "id": "isCrit",
+                "name": "暴击",
+                "op": "or",
+                "args": [
+                  "natural",
+                  "forceCrit"
+                ],
+                "probe": "crit",
+                "x": 1020,
+                "y": 173
+              }
+            ]
+          },
+          {
+            "id": "critical",
+            "name": "暴击倍率",
+            "capability": "pure",
+            "result": "factor",
+            "output": "critFactor",
+            "nodes": [
+              {
+                "id": "judged",
+                "name": "暴击判定",
+                "op": "call",
+                "ref": "judgment",
+                "x": 40,
+                "y": 55
+              },
+              {
+                "id": "cd",
+                "name": "原生 · 暴击伤害",
+                "op": "input",
+                "ref": "critDamage",
+                "x": 40,
+                "y": 196.6
+              },
+              {
+                "id": "criticalFactor",
+                "name": "暴击时倍率",
+                "op": "onePlus",
+                "args": [
+                  "cd"
+                ],
+                "x": 285,
+                "y": 196.6
+              },
+              {
+                "id": "neutral",
+                "name": "1",
+                "op": "const",
+                "unit": "factor",
+                "value": 1,
+                "x": 285,
+                "y": 338.2
+              },
+              {
+                "id": "critFactor",
+                "name": "暴击倍率",
+                "op": "select",
+                "args": [
+                  "judged",
+                  "criticalFactor",
+                  "neutral"
+                ],
+                "x": 530,
+                "y": 137.6
+              }
+            ]
+          },
+          {
+            "id": "post",
+            "name": "后续系数",
+            "capability": "pure",
+            "result": "factor",
+            "output": "icd",
+            "nodes": [
+              {
+                "id": "icd",
+                "name": "原生 · 伤害组系数",
+                "op": "input",
+                "ref": "group",
+                "x": 40,
+                "y": 55
+              }
+            ]
+          },
+          {
+            "id": "area",
+            "name": "独立乘区",
+            "capability": "pure",
+            "result": "factor",
+            "output": "zoneEnd",
+            "nodes": [
+              {
+                "id": "first",
+                "name": "独立乘区 A",
+                "op": "port",
+                "ref": "zone",
+                "x": 40,
+                "y": 55
+              },
+              {
+                "id": "second",
+                "name": "独立乘区 B",
+                "op": "port",
+                "ref": "zoneB",
+                "x": 40,
+                "y": 196.6
+              },
+              {
+                "id": "zoneEnd",
+                "name": "各区相乘",
+                "op": "mul",
+                "args": [
+                  "first",
+                  "second"
+                ],
+                "x": 285,
+                "y": 108.1
+              }
+            ]
+          }
+        ]
+      },
+      "hash": "0e32d39da9fce30f1d0de638ef247b836d60c470225cc719382865b5aa662a84",
+      "code": [
+        {
+          "node": "mult",
+          "group": "base",
+          "op": "input",
+          "unit": "factor",
+          "ref": "talent"
+        },
+        {
+          "node": "tune",
+          "group": "base",
+          "op": "attr",
+          "unit": "factor",
+          "ref": "adjust"
+        },
+        {
+          "node": "configured",
+          "group": "base",
+          "op": "mul",
+          "unit": "factor",
+          "args": [
+            0,
+            1
+          ],
+          "probe": "talent"
+        },
+        {
+          "node": "source",
+          "group": "base",
+          "op": "input",
+          "unit": "amount",
+          "ref": "scaling"
+        },
+        {
+          "node": "raw",
+          "group": "base",
+          "op": "mul",
+          "unit": "amount",
+          "args": [
+            2,
+            3
+          ]
+        },
+        {
+          "node": "special",
+          "group": "base",
+          "op": "input",
+          "unit": "percent",
+          "ref": "baseBonus"
+        },
+        {
+          "node": "specialFactor",
+          "group": "base",
+          "op": "onePlus",
+          "unit": "factor",
+          "args": [
+            5
+          ]
+        },
+        {
+          "node": "scaled",
+          "group": "base",
+          "op": "mul",
+          "unit": "amount",
+          "args": [
+            4,
+            6
+          ],
+          "probe": "scaled"
+        },
+        {
+          "node": "known",
+          "group": "base",
+          "op": "input",
+          "unit": "amount",
+          "ref": "flat"
+        },
+        {
+          "node": "plus",
+          "group": "base",
+          "op": "port",
+          "unit": "amount",
+          "ref": "extra"
+        },
+        {
+          "node": "added",
+          "group": "base",
+          "op": "add",
+          "unit": "amount",
+          "args": [
+            8,
+            9
+          ],
+          "probe": "flat"
+        },
+        {
+          "node": "baseEnd",
+          "group": "base",
+          "op": "add",
+          "unit": "amount",
+          "args": [
+            7,
+            10
+          ],
+          "probe": "base"
+        },
+        {
+          "node": "talentPower",
+          "group": "amplify",
+          "op": "call",
+          "unit": "amount",
+          "ref": "base",
+          "args": [
+            11
+          ]
+        },
+        {
+          "node": "elementBonus",
+          "group": "amplify",
+          "op": "input",
+          "unit": "percent",
+          "ref": "elementBonus"
+        },
+        {
+          "node": "universal",
+          "group": "amplify",
+          "op": "input",
+          "unit": "percent",
+          "ref": "universalBonus"
+        },
+        {
+          "node": "nativeBoost",
+          "group": "amplify",
+          "op": "add",
+          "unit": "percent",
+          "args": [
+            13,
+            14
+          ]
+        },
+        {
+          "node": "increase",
+          "group": "amplify",
+          "op": "port",
+          "unit": "percent",
+          "ref": "bonus"
+        },
+        {
+          "node": "dmgBonus",
+          "group": "amplify",
+          "op": "add",
+          "unit": "percent",
+          "args": [
+            15,
+            16
+          ],
+          "probe": "bonus"
+        },
+        {
+          "node": "bonusFactor",
+          "group": "amplify",
+          "op": "onePlus",
+          "unit": "factor",
+          "args": [
+            17
+          ]
+        },
+        {
+          "node": "boosted",
+          "group": "amplify",
+          "op": "mul",
+          "unit": "amount",
+          "args": [
+            12,
+            18
+          ],
+          "probe": "boosted"
+        },
+        {
+          "node": "dmg",
+          "group": "path",
+          "op": "call",
+          "unit": "amount",
+          "ref": "amplify",
+          "args": [
+            19
+          ]
+        },
+        {
+          "node": "lv",
+          "group": "defense",
+          "op": "input",
+          "unit": "number",
+          "ref": "actorLevel"
+        },
+        {
+          "node": "hundred",
+          "group": "defense",
+          "op": "const",
+          "unit": "number",
+          "value": 100
+        },
+        {
+          "node": "left",
+          "group": "defense",
+          "op": "add",
+          "unit": "number",
+          "args": [
+            21,
+            22
+          ]
+        },
+        {
+          "node": "mob",
+          "group": "defense",
+          "op": "input",
+          "unit": "number",
+          "ref": "targetLevel"
+        },
+        {
+          "node": "right",
+          "group": "defense",
+          "op": "add",
+          "unit": "number",
+          "args": [
+            24,
+            22
+          ]
+        },
+        {
+          "node": "adj",
+          "group": "defense",
+          "op": "input",
+          "unit": "percent",
+          "ref": "defAdj"
+        },
+        {
+          "node": "upper",
+          "group": "defense",
+          "op": "const",
+          "unit": "percent",
+          "value": 0.9
+        },
+        {
+          "node": "adjBound",
+          "group": "defense",
+          "op": "min",
+          "unit": "percent",
+          "args": [
+            26,
+            27
+          ]
+        },
+        {
+          "node": "adjFactor",
+          "group": "defense",
+          "op": "onePlus",
+          "unit": "factor",
+          "args": [
+            28
+          ]
+        },
+        {
+          "node": "adjN",
+          "group": "defense",
+          "op": "scalar",
+          "unit": "number",
+          "args": [
+            29
+          ]
+        },
+        {
+          "node": "rightAdj",
+          "group": "defense",
+          "op": "mul",
+          "unit": "number",
+          "args": [
+            25,
+            30
+          ]
+        },
+        {
+          "node": "full",
+          "group": "defense",
+          "op": "const",
+          "unit": "percent",
+          "value": 1
+        },
+        {
+          "node": "ignore",
+          "group": "defense",
+          "op": "input",
+          "unit": "percent",
+          "ref": "ignoreDef"
+        },
+        {
+          "node": "ignBound",
+          "group": "defense",
+          "op": "min",
+          "unit": "percent",
+          "args": [
+            33,
+            32
+          ]
+        },
+        {
+          "node": "effective",
+          "group": "defense",
+          "op": "sub",
+          "unit": "percent",
+          "args": [
+            32,
+            34
+          ]
+        },
+        {
+          "node": "effN",
+          "group": "defense",
+          "op": "scalar",
+          "unit": "number",
+          "args": [
+            35
+          ]
+        },
+        {
+          "node": "rightIgn",
+          "group": "defense",
+          "op": "mul",
+          "unit": "number",
+          "args": [
+            31,
+            36
+          ]
+        },
+        {
+          "node": "denom",
+          "group": "defense",
+          "op": "add",
+          "unit": "number",
+          "args": [
+            23,
+            37
+          ]
+        },
+        {
+          "node": "defN",
+          "group": "defense",
+          "op": "div",
+          "unit": "number",
+          "args": [
+            23,
+            38
+          ]
+        },
+        {
+          "node": "defFactor",
+          "group": "defense",
+          "op": "factor",
+          "unit": "factor",
+          "args": [
+            39
+          ],
+          "probe": "defense"
+        },
+        {
+          "node": "def",
+          "group": "path",
+          "op": "call",
+          "unit": "factor",
+          "ref": "defense",
+          "args": [
+            40
+          ]
+        },
+        {
+          "node": "byDef",
+          "group": "path",
+          "op": "mul",
+          "unit": "amount",
+          "args": [
+            20,
+            41
+          ]
+        },
+        {
+          "node": "r",
+          "group": "resistance",
+          "op": "input",
+          "unit": "percent",
+          "ref": "resistance"
+        },
+        {
+          "node": "rs",
+          "group": "resistance",
+          "op": "scalar",
+          "unit": "number",
+          "args": [
+            43
+          ]
+        },
+        {
+          "node": "zero",
+          "group": "resistance",
+          "op": "const",
+          "unit": "number"
+        },
+        {
+          "node": "low",
+          "group": "resistance",
+          "op": "lt",
+          "unit": "boolean",
+          "args": [
+            44,
+            45
+          ]
+        },
+        {
+          "node": "one",
+          "group": "resistance",
+          "op": "const",
+          "unit": "number",
+          "value": 1
+        },
+        {
+          "node": "two",
+          "group": "resistance",
+          "op": "const",
+          "unit": "number",
+          "value": 2
+        },
+        {
+          "node": "half",
+          "group": "resistance",
+          "op": "div",
+          "unit": "number",
+          "args": [
+            44,
+            48
+          ]
+        },
+        {
+          "node": "loRes",
+          "group": "resistance",
+          "op": "sub",
+          "unit": "number",
+          "args": [
+            47,
+            49
+          ]
+        },
+        {
+          "node": "limit",
+          "group": "resistance",
+          "op": "const",
+          "unit": "number",
+          "value": 0.75
+        },
+        {
+          "node": "med",
+          "group": "resistance",
+          "op": "lt",
+          "unit": "boolean",
+          "args": [
+            44,
+            51
+          ]
+        },
+        {
+          "node": "medRes",
+          "group": "resistance",
+          "op": "sub",
+          "unit": "number",
+          "args": [
+            47,
+            44
+          ]
+        },
+        {
+          "node": "four",
+          "group": "resistance",
+          "op": "const",
+          "unit": "number",
+          "value": 4
+        },
+        {
+          "node": "fourR",
+          "group": "resistance",
+          "op": "mul",
+          "unit": "number",
+          "args": [
+            54,
+            44
+          ]
+        },
+        {
+          "node": "resDenom",
+          "group": "resistance",
+          "op": "add",
+          "unit": "number",
+          "args": [
+            55,
+            47
+          ]
+        },
+        {
+          "node": "hiRes",
+          "group": "resistance",
+          "op": "div",
+          "unit": "number",
+          "args": [
+            47,
+            56
+          ]
+        },
+        {
+          "node": "nonNeg",
+          "group": "resistance",
+          "op": "select",
+          "unit": "number",
+          "args": [
+            52,
+            53,
+            57
+          ]
+        },
+        {
+          "node": "resN",
+          "group": "resistance",
+          "op": "select",
+          "unit": "number",
+          "args": [
+            46,
+            50,
+            58
+          ]
+        },
+        {
+          "node": "resFactor",
+          "group": "resistance",
+          "op": "factor",
+          "unit": "factor",
+          "args": [
+            59
+          ],
+          "probe": "resist"
+        },
+        {
+          "node": "res",
+          "group": "path",
+          "op": "call",
+          "unit": "factor",
+          "ref": "resistance",
+          "args": [
+            60
+          ]
+        },
+        {
+          "node": "byRes",
+          "group": "path",
+          "op": "mul",
+          "unit": "amount",
+          "args": [
+            42,
+            61
+          ],
+          "probe": "preCrit"
+        },
+        {
+          "node": "point",
+          "group": "judgment",
+          "op": "input",
+          "unit": "boolean",
+          "ref": "weakPoint"
+        },
+        {
+          "node": "sample",
+          "group": "judgment",
+          "op": "input",
+          "unit": "percent",
+          "ref": "roll"
+        },
+        {
+          "node": "rate",
+          "group": "judgment",
+          "op": "input",
+          "unit": "percent",
+          "ref": "critRate"
+        },
+        {
+          "node": "floorRate",
+          "group": "judgment",
+          "op": "const",
+          "unit": "percent"
+        },
+        {
+          "node": "ceilRate",
+          "group": "judgment",
+          "op": "const",
+          "unit": "percent",
+          "value": 1
+        },
+        {
+          "node": "rangeRate",
+          "group": "judgment",
+          "op": "clamp",
+          "unit": "percent",
+          "args": [
+            65,
+            66,
+            67
+          ]
+        },
+        {
+          "node": "lucky",
+          "group": "judgment",
+          "op": "le",
+          "unit": "boolean",
+          "args": [
+            64,
+            68
+          ]
+        },
+        {
+          "node": "natural",
+          "group": "judgment",
+          "op": "or",
+          "unit": "boolean",
+          "args": [
+            63,
+            69
+          ]
+        },
+        {
+          "node": "forceCrit",
+          "group": "judgment",
+          "op": "port",
+          "unit": "boolean",
+          "ref": "force"
+        },
+        {
+          "node": "isCrit",
+          "group": "judgment",
+          "op": "or",
+          "unit": "boolean",
+          "args": [
+            70,
+            71
+          ],
+          "probe": "crit"
+        },
+        {
+          "node": "judged",
+          "group": "critical",
+          "op": "call",
+          "unit": "boolean",
+          "ref": "judgment",
+          "args": [
+            72
+          ]
+        },
+        {
+          "node": "cd",
+          "group": "critical",
+          "op": "input",
+          "unit": "percent",
+          "ref": "critDamage"
+        },
+        {
+          "node": "criticalFactor",
+          "group": "critical",
+          "op": "onePlus",
+          "unit": "factor",
+          "args": [
+            74
+          ]
+        },
+        {
+          "node": "neutral",
+          "group": "critical",
+          "op": "const",
+          "unit": "factor",
+          "value": 1
+        },
+        {
+          "node": "critFactor",
+          "group": "critical",
+          "op": "select",
+          "unit": "factor",
+          "args": [
+            73,
+            75,
+            76
+          ]
+        },
+        {
+          "node": "crit",
+          "group": "path",
+          "op": "call",
+          "unit": "factor",
+          "ref": "critical",
+          "args": [
+            77
+          ]
+        },
+        {
+          "node": "byCrit",
+          "group": "path",
+          "op": "mul",
+          "unit": "amount",
+          "args": [
+            62,
+            78
+          ],
+          "probe": "postCrit"
+        },
+        {
+          "node": "icd",
+          "group": "post",
+          "op": "input",
+          "unit": "factor",
+          "ref": "group"
+        },
+        {
+          "node": "after",
+          "group": "path",
+          "op": "call",
+          "unit": "factor",
+          "ref": "post",
+          "args": [
+            80
+          ]
+        },
+        {
+          "node": "byAfter",
+          "group": "path",
+          "op": "mul",
+          "unit": "amount",
+          "args": [
+            79,
+            81
+          ]
+        },
+        {
+          "node": "elevation",
+          "group": "path",
+          "op": "input",
+          "unit": "percent",
+          "ref": "elevation"
+        },
+        {
+          "node": "up",
+          "group": "path",
+          "op": "onePlus",
+          "unit": "factor",
+          "args": [
+            83
+          ]
+        },
+        {
+          "node": "asNative",
+          "group": "path",
+          "op": "mul",
+          "unit": "amount",
+          "args": [
+            82,
+            84
+          ],
+          "probe": "native"
+        },
+        {
+          "node": "first",
+          "group": "area",
+          "op": "port",
+          "unit": "factor",
+          "ref": "zone"
+        },
+        {
+          "node": "second",
+          "group": "area",
+          "op": "port",
+          "unit": "factor",
+          "ref": "zoneB"
+        },
+        {
+          "node": "zoneEnd",
+          "group": "area",
+          "op": "mul",
+          "unit": "factor",
+          "args": [
+            86,
+            87
+          ]
+        },
+        {
+          "node": "zones",
+          "group": "path",
+          "op": "call",
+          "unit": "factor",
+          "ref": "area",
+          "args": [
+            88
+          ]
+        },
+        {
+          "node": "result",
+          "group": "path",
+          "op": "mul",
+          "unit": "amount",
+          "args": [
+            85,
+            89
+          ],
+          "probe": "final"
+        }
+      ]
+    },
+    "trace": true,
+    "steps": [
+      "direct.damage"
+    ]
+  }
+}

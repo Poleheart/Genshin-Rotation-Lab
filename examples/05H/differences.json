@@ -1,0 +1,38 @@
+[
+  {
+    "actor": 0,
+    "frame": 267,
+    "seq": 1948,
+    "node": "n_7ed726",
+    "port": "arg.n_4ba3b5",
+    "before": "F267 value 常量 / n_7ed726/arg.n_4ba3b5 97.5858 ",
+    "after": "F267 value 常量 / n_7ed726/arg.n_4ba3b5 98.5858 "
+  },
+  {
+    "actor": 1,
+    "frame": 1061,
+    "seq": 21037,
+    "node": "n_539c32",
+    "port": "arg.n_b680e5",
+    "before": "F1061 value 常量 / n_539c32/arg.n_b680e5 4 ",
+    "after": "F1061 value 常量 / n_539c32/arg.n_b680e5 3 "
+  },
+  {
+    "actor": 2,
+    "frame": 295,
+    "seq": 2298,
+    "node": "n_96fea5",
+    "port": "in",
+    "before": "F295 exec 授予领域效果 n_96fea5/in n_96fea5/in  ",
+    "after": "F295 exec 创建周期 n_f0066f/ n_f0066f/  pulse"
+  },
+  {
+    "actor": 3,
+    "frame": 0,
+    "seq": 74,
+    "node": "setBirths",
+    "port": "value",
+    "before": "F0 input 生成阈值 setBirths/value setBirths/value 4 ",
+    "after": "F0 input 生成阈值 setBirths/value setBirths/value 5 "
+  }
+]

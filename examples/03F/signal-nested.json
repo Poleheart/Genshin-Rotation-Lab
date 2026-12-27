@@ -1,0 +1,234 @@
+{
+  "format": "genshin-rotation/equipment",
+  "version": 1,
+  "enabled": true,
+  "graph": {
+    "format": "genshin-rotation/blueprint",
+    "version": 2,
+    "id": "bp_7b1e936e",
+    "name": "跨组 · 读写",
+    "kind": "modifier",
+    "gear": {
+      "id": "mod_a64ddc600dbb4811b084542b11695829",
+      "revision": 1,
+      "type": "CATALYST",
+      "star": 5,
+      "minStar": 4,
+      "parts": [
+        "生之花",
+        "死之羽",
+        "时之沙",
+        "空之杯",
+        "理之冠"
+      ],
+      "modifiers": [
+        {
+          "id": "mod_1a5b27efc2b842f082fe803997534056",
+          "revision": 1,
+          "enabled": true,
+          "inputs": [
+            {
+              "id": "amount",
+              "name": "初始精通",
+              "unit": "number",
+              "default": 5,
+              "value": 5
+            }
+          ],
+          "kind": "modifier",
+          "name": "提供者",
+          "spec": {
+            "id": "mod_1a5b27efc2b842f082fe803997534056",
+            "name": "提供者",
+            "exports": [
+              {
+                "key": "grant",
+                "name": "effect",
+                "client": "writer",
+                "slot": "first",
+                "unit": "number",
+                "version": 1,
+                "write": true
+              }
+            ],
+            "rules": [
+              {
+                "event": "listen",
+                "listen": {
+                  "signal": {
+                    "id": "core.begin",
+                    "version": 1,
+                    "scope": "team",
+                    "name": "战斗开始",
+                    "fields": []
+                  },
+                  "node": "entry",
+                  "priority": 0,
+                  "temporary": false
+                },
+                "do": [
+                  {
+                    "type": "createBuff",
+                    "spawn": {
+                      "key": "grant",
+                      "duration": 0,
+                      "span": 0,
+                      "limit": 1,
+                      "policy": "replace",
+                      "effects": [
+                        {
+                          "id": "first",
+                          "source": {
+                            "kind": "stat",
+                            "stat": "em",
+                            "value": {
+                              "inputId": "amount"
+                            }
+                          },
+                          "formula": {
+                            "local": "stored.first"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "mount": "reader"
+        },
+        {
+          "id": "mod_14f4e956c1aa4661bb6d6980991d65ba",
+          "revision": 1,
+          "enabled": true,
+          "inputs": [
+            {
+              "id": "amount",
+              "name": "增量",
+              "unit": "number",
+              "default": 7,
+              "value": 7
+            }
+          ],
+          "kind": "modifier",
+          "name": "调用者",
+          "spec": {
+            "id": "mod_14f4e956c1aa4661bb6d6980991d65ba",
+            "name": "调用者",
+            "rules": [
+              {
+                "event": "listen",
+                "listen": {
+                  "signal": {
+                    "id": "frost.pulse",
+                    "version": 1,
+                    "scope": "team",
+                    "name": "霜印脉冲",
+                    "fields": [
+                      {
+                        "id": "amount",
+                        "unit": "number",
+                        "optional": false
+                      },
+                      {
+                        "id": "caster",
+                        "unit": "object",
+                        "optional": false
+                      }
+                    ]
+                  },
+                  "node": "entry",
+                  "priority": 0,
+                  "temporary": false
+                },
+                "do": [
+                  {
+                    "type": "shared",
+                    "operation": {
+                      "node": "write",
+                      "op": "store",
+                      "access": {
+                        "host": "reader",
+                        "slot": "first",
+                        "name": "effect",
+                        "version": 1,
+                        "unit": "number"
+                      },
+                      "values": {
+                        "value": {
+                          "add": [
+                            {
+                              "source": {
+                                "op": "read",
+                                "field": "stored",
+                                "access": {
+                                  "host": "reader",
+                                  "slot": "first",
+                                  "name": "effect",
+                                  "version": 1,
+                                  "unit": "number"
+                                }
+                              }
+                            },
+                            {
+                              "inputId": "amount"
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "do": [],
+                    "else": []
+                  }
+                ]
+              }
+            ]
+          },
+          "mount": "writer"
+        }
+      ],
+      "curve": "",
+      "substat": "cd",
+      "attack": [
+        44,
+        110,
+        187,
+        225,
+        263,
+        301,
+        339,
+        377
+      ],
+      "secondary": [
+        19.2,
+        33.9,
+        49.4,
+        57.2,
+        65,
+        72.7,
+        80.4,
+        88.2
+      ],
+      "ascension": [
+        0,
+        31,
+        62,
+        93,
+        124,
+        155,
+        186
+      ]
+    },
+    "ability": null,
+    "created": "",
+    "updated": "",
+    "zoom": 1,
+    "panX": 0,
+    "panY": 0,
+    "nodes": [],
+    "links": [],
+    "groups": [],
+    "tracks": []
+  }
+}

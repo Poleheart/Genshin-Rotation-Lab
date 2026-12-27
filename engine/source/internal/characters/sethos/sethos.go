@@ -1,0 +1,77 @@
+package sethos
+
+import (
+	tmpl "github.com/genshinsim/gcsim/internal/template/character"
+	"github.com/genshinsim/gcsim/pkg/core"
+	"github.com/genshinsim/gcsim/pkg/core/event"
+	"github.com/genshinsim/gcsim/pkg/core/info"
+	"github.com/genshinsim/gcsim/pkg/core/player/character"
+)
+
+type char struct {
+	*tmpl.Character
+	lastSkillFrame int
+	a4Count        int
+	c4Buff         []float64
+}
+
+func NewChar(s *core.Core, w *character.CharWrapper, _ info.CharacterProfile) error {
+	c := char{}
+
+	c.Character = tmpl.NewWithWrapper(s, w)
+
+	c.EnergyMax = 60
+	c.NormalHitNum = normalHitNum
+	c.BurstCon = 5
+	c.NormalCon = 3
+
+	c.lastSkillFrame = -1
+
+	w.Character = &c
+
+	return nil
+}
+
+func (c *char) Condition(fields []string) (any, error) {
+	switch fields[0] {
+	case "sand":
+		if c.StatusIsActive(a4Key) {
+			return max(0, 4-c.a4Count), nil
+		}
+		return 0, nil
+	case "stacks":
+		return c.c2Stacks(), nil
+	case "refund-cd":
+		return max(0, c.StatusDuration(c6IcdKey)), nil
+	}
+	return c.Character.Condition(fields)
+}
+
+func (c *char) Init() error {
+	c.skillRefundHook()
+	c.a4()
+	c.c1()
+	c.c2()
+	c.c4()
+	c.onExitField()
+	return nil
+}
+
+func (c *char) AnimationStartDelay(k info.AnimationDelayKey) int {
+	switch k {
+	case info.AnimationXingqiuN0StartDelay:
+		return 5
+	case info.AnimationYelanN0StartDelay:
+		return 4
+	default:
+		return c.Character.AnimationStartDelay(k)
+	}
+}
+
+func (c *char) onExitField() {
+	c.Core.Events.Subscribe(event.OnCharacterSwap, func(_ ...any) {
+		if c.StatusIsActive(burstBuffKey) {
+			c.DeleteStatus(burstBuffKey)
+		}
+	}, "sethos-exit")
+}

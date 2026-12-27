@@ -1,0 +1,90 @@
+{
+  "engine": "692D2C912E6F43D0A4EDE3A371D16FD2BC4987D3A18ED1E5155F1FB90D6F047D",
+  "runs": 3,
+  "duration": 120,
+  "seed": 12345,
+  "cases": [
+    {
+      "samples": 6,
+      "batchMs": 60.37,
+      "msPerSample": 10.06,
+      "peakMiB": 29.39,
+      "mode": "native",
+      "targets": 1,
+      "trace": 0
+    },
+    {
+      "samples": 6,
+      "batchMs": 62.29,
+      "msPerSample": 10.38,
+      "peakMiB": 31.14,
+      "mode": "native",
+      "targets": 3,
+      "trace": 0
+    },
+    {
+      "samples": 6,
+      "batchMs": 64.27,
+      "msPerSample": 10.71,
+      "peakMiB": 30.23,
+      "mode": "compare",
+      "targets": 1,
+      "trace": 0
+    },
+    {
+      "samples": 6,
+      "batchMs": 81.7,
+      "msPerSample": 13.62,
+      "peakMiB": 39.36,
+      "mode": "compare",
+      "targets": 1,
+      "trace": 1
+    },
+    {
+      "samples": 6,
+      "batchMs": 67.47,
+      "msPerSample": 11.24,
+      "peakMiB": 30.12,
+      "mode": "compare",
+      "targets": 3,
+      "trace": 0
+    },
+    {
+      "samples": 6,
+      "batchMs": 108.08,
+      "msPerSample": 18.01,
+      "peakMiB": 49.73,
+      "mode": "compare",
+      "targets": 3,
+      "trace": 1
+    }
+  ],
+  "search": [
+    {
+      "mode": "native",
+      "targets": 3,
+      "candidates": 6,
+      "samples": 3,
+      "ms": 289,
+      "base": [
+        870849.7877866992
+      ]
+    },
+    {
+      "mode": "compare",
+      "targets": 3,
+      "candidates": 6,
+      "samples": 3,
+      "ms": 323,
+      "base": [
+        870849.7877866992
+      ]
+    }
+  ],
+  "compiler": {
+    "samples": 1,
+    "batchMs": 49.35,
+    "msPerSample": 49.35,
+    "peakMiB": 25.1
+  }
+}

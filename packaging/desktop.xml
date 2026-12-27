@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup>
+<OutputType>WinExe</OutputType>
+<TargetFramework>net11.0-windows</TargetFramework>
+<UseWPF>true</UseWPF>
+<ApplicationManifest>Rotation.manifest</ApplicationManifest>
+<PlatformTarget>x64</PlatformTarget>
+<Nullable>disable</Nullable>
+<ImplicitUsings>enable</ImplicitUsings>
+<AssemblyName>原神排轴</AssemblyName>
+<ApplicationIcon>..\genshin排轴.ico</ApplicationIcon>
+<DebugType>none</DebugType>
+<Product>原神排轴</Product>
+<Company>Genshin Rotation Lab contributors</Company>
+<Description>原神排轴 · 由粉丝制作的战斗模拟工作台</Description>
+<Version>0.8.0</Version><Deterministic>true</Deterministic>
+<UseAppHost>true</UseAppHost><AppHostDotNetSearch>AppRelative</AppHostDotNetSearch>
+<AppHostRelativeDotNet>runtime</AppHostRelativeDotNet>
+<NuGetAudit>false</NuGetAudit>
+<DefineConstants Condition="Exists('InventoryDigest.cs')">$(DefineConstants);LESSON_INVENTORY</DefineConstants>
+</PropertyGroup>
+<ItemGroup>
+<EmbeddedResource Include="..\examples\全量节点\蓝图索引.json" LogicalName="Rotation.ObjectGuide.json"/>
+<EmbeddedResource Include="..\docs\使用\*.md" LogicalName="Rotation.Manual.%(Filename)%(Extension)"/>
+<EmbeddedResource Include="HandbookSections.json" LogicalName="Rotation.HandbookSections.json"/>
+<EmbeddedResource Include="HandbookDiagnostics.json" LogicalName="Rotation.ManualIssues.json"/>
+<EmbeddedResource Include="HandbookTips.json" LogicalName="Rotation.HandbookTips.json"/>
+<EmbeddedResource Include="..\examples\06\original.element-set.json" LogicalName="Rotation.OriginalRuleGuide.json"/>
+<EmbeddedResource Include="StrikePairs.json" LogicalName="Rotation.StrikePairs.json"/>
+<EmbeddedResource Include="AtomicContacts.json" LogicalName="Rotation.AtomicContacts.json"/>
+<EmbeddedResource Include="AtomicReviews.json" LogicalName="Rotation.AtomicReviews.json"/>
+<EmbeddedResource Include="AtomicSpells.json" LogicalName="Rotation.AtomicSpells.json"/>
+<EmbeddedResource Include="AtomicMoves.json" LogicalName="Rotation.AtomicMoves.json"/>
+<EmbeddedResource Include="AtomicNormals.json" LogicalName="Rotation.AtomicNormals.json"/>
+<EmbeddedResource Include="AtomicGrowth.json" LogicalName="Rotation.AtomicGrowth.json"/>
+<EmbeddedResource Include="..\engine\source\pkg\blueprint\signals.json" LogicalName="Rotation.signals.json"/>
+</ItemGroup>
+</Project>

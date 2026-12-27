@@ -1,0 +1,339 @@
+{
+  "version": 1,
+  "title": "凤缕随翦舞 · 触敌反弹与动能标示",
+  "duration": 13,
+  "iterations": 1,
+  "delay": 12,
+  "cycles": 1,
+  "ignore": true,
+  "hitlag": false,
+  "simulateDisplacement": true,
+  "particles": 0,
+  "hurt": 0,
+  "hurtEvery": 3,
+  "hurtPoise": 0,
+  "hurtElement": "physical",
+  "hurtEnemy": 0,
+  "pullWeight": 0,
+  "enemy": 100,
+  "res": 10,
+  "overrides": {},
+  "targets": 1,
+  "radius": 0.6,
+  "distance": 5,
+  "freeze": 0,
+  "script": "",
+  "custom": false,
+  "team": [
+    {
+      "id": "iansan",
+      "weapon": "favoniuslance",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 0,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "emblemofseveredfate",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "electro%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": ""
+    },
+    {
+      "id": "lanyan",
+      "weapon": "favoniuscodex",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 0,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "emblemofseveredfate",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "anemo%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": ""
+    }
+  ],
+  "steps": [
+    {
+      "who": 0,
+      "key": "burst",
+      "times": 1,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 0,
+      "key": "wait",
+      "times": 23,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 1,
+      "key": "skill",
+      "times": 1,
+      "params": "rush_cm=600,retreat_cm=200",
+      "zone": 1
+    },
+    {
+      "who": 1,
+      "key": "attack",
+      "times": 1,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 1,
+      "key": "returnpos",
+      "times": 60,
+      "params": "",
+      "zone": 1
+    }
+  ],
+  "fixedSeed": 1747
+}

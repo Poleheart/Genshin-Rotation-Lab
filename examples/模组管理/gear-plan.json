@@ -1,0 +1,498 @@
+{
+  "version": 1,
+  "title": "模组管理 · 共用精通组",
+  "duration": 6,
+  "iterations": 1,
+  "delay": 12,
+  "cycles": 1,
+  "ignore": false,
+  "hitlag": false,
+  "particles": 0,
+  "hurt": 0,
+  "hurtEvery": 3,
+  "enemy": 100,
+  "res": 10,
+  "overrides": {},
+  "targets": 1,
+  "radius": 2,
+  "distance": 2.4,
+  "freeze": 0,
+  "script": "",
+  "custom": false,
+  "team": [
+    {
+      "id": "lisa",
+      "weapon": "mod_e1f625330e01485aa3908bc0bbecf545",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 0,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "mod_4a22d1d489a74f22a8c792fddfd9c2bd",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "mod_4a22d1d489a74f22a8c792fddfd9c2bd",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "mod_4a22d1d489a74f22a8c792fddfd9c2bd",
+          "main": "em",
+          "value": 187,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "mod_4a22d1d489a74f22a8c792fddfd9c2bd",
+          "main": "em",
+          "value": 187,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": "",
+      "equipment": {
+        "mod_e1f625330e01485aa3908bc0bbecf545": {
+          "id": "mod_e1f625330e01485aa3908bc0bbecf545",
+          "revision": 1,
+          "type": "CATALYST",
+          "star": 5,
+          "minStar": 4,
+          "parts": [
+            "生之花",
+            "死之羽",
+            "时之沙",
+            "空之杯",
+            "理之冠"
+          ],
+          "modifiers": [
+            {
+              "id": "mod_b1748e1344394122baae54d4ffab87c0",
+              "revision": 1,
+              "enabled": true,
+              "inputs": [
+                {
+                  "id": "amount",
+                  "name": "元素精通",
+                  "unit": "number",
+                  "default": 80,
+                  "value": 30
+                }
+              ],
+              "kind": "modifier",
+              "name": "试作 · 共通精通",
+              "spec": {
+                "id": "mod_b1748e1344394122baae54d4ffab87c0",
+                "name": "试作 · 共通精通",
+                "rules": [
+                  {
+                    "event": "equip",
+                    "who": "self",
+                    "do": [
+                      {
+                        "type": "createBuff",
+                        "spawn": {
+                          "key": "bonus",
+                          "duration": 0,
+                          "span": 0,
+                          "limit": 1,
+                          "policy": "replace",
+                          "effects": [
+                            {
+                              "id": "first",
+                              "source": {
+                                "kind": "stat",
+                                "stat": "em",
+                                "value": {
+                                  "inputId": "amount"
+                                }
+                              },
+                              "formula": {
+                                "local": "live.first"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "mount": "m_0e419178060c"
+            },
+            {
+              "id": "mod_b1748e1344394122baae54d4ffab87c0",
+              "revision": 1,
+              "enabled": true,
+              "inputs": [
+                {
+                  "id": "amount",
+                  "name": "元素精通",
+                  "unit": "number",
+                  "default": 80,
+                  "value": 20
+                }
+              ],
+              "kind": "modifier",
+              "name": "试作 · 共通精通",
+              "spec": {
+                "id": "mod_b1748e1344394122baae54d4ffab87c0",
+                "name": "试作 · 共通精通",
+                "rules": [
+                  {
+                    "event": "equip",
+                    "who": "self",
+                    "do": [
+                      {
+                        "type": "createBuff",
+                        "spawn": {
+                          "key": "bonus",
+                          "duration": 0,
+                          "span": 0,
+                          "limit": 1,
+                          "policy": "replace",
+                          "effects": [
+                            {
+                              "id": "first",
+                              "source": {
+                                "kind": "stat",
+                                "stat": "em",
+                                "value": {
+                                  "inputId": "amount"
+                                }
+                              },
+                              "formula": {
+                                "local": "live.first"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "mount": "m_ff697550d70a"
+            }
+          ],
+          "curve": "",
+          "substat": "cd",
+          "attack": [
+            44,
+            110,
+            187,
+            225,
+            263,
+            301,
+            339,
+            377
+          ],
+          "secondary": [
+            19.2,
+            33.9,
+            49.4,
+            57.2,
+            65,
+            72.7,
+            80.4,
+            88.2
+          ],
+          "ascension": [
+            0,
+            31,
+            62,
+            93,
+            124,
+            155,
+            186
+          ],
+          "inputs": [],
+          "kind": "weapon",
+          "name": "澄光试作",
+          "spec": {
+            "id": "mod_e1f625330e01485aa3908bc0bbecf545",
+            "name": "澄光试作"
+          }
+        },
+        "mod_4a22d1d489a74f22a8c792fddfd9c2bd": {
+          "id": "mod_4a22d1d489a74f22a8c792fddfd9c2bd",
+          "revision": 1,
+          "type": "CATALYST",
+          "star": 5,
+          "minStar": 4,
+          "parts": [
+            "生之花",
+            "死之羽",
+            "时之沙",
+            "空之杯",
+            "理之冠"
+          ],
+          "modifiers": [
+            {
+              "id": "mod_b1748e1344394122baae54d4ffab87c0",
+              "revision": 1,
+              "enabled": true,
+              "inputs": [
+                {
+                  "id": "amount",
+                  "name": "元素精通",
+                  "unit": "number",
+                  "default": 80,
+                  "value": 40
+                }
+              ],
+              "kind": "modifier",
+              "name": "试作 · 共通精通",
+              "spec": {
+                "id": "mod_b1748e1344394122baae54d4ffab87c0",
+                "name": "试作 · 共通精通",
+                "rules": [
+                  {
+                    "event": "equip",
+                    "who": "self",
+                    "do": [
+                      {
+                        "type": "createBuff",
+                        "spawn": {
+                          "key": "bonus",
+                          "duration": 0,
+                          "span": 0,
+                          "limit": 1,
+                          "policy": "replace",
+                          "effects": [
+                            {
+                              "id": "first",
+                              "source": {
+                                "kind": "stat",
+                                "stat": "em",
+                                "value": {
+                                  "inputId": "amount"
+                                }
+                              },
+                              "formula": {
+                                "local": "live.first"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "mount": "m_e9bd3edc5c87",
+              "minPieces": 2
+            },
+            {
+              "id": "mod_b1748e1344394122baae54d4ffab87c0",
+              "revision": 1,
+              "enabled": true,
+              "inputs": [
+                {
+                  "id": "amount",
+                  "name": "元素精通",
+                  "unit": "number",
+                  "default": 80,
+                  "value": 50
+                }
+              ],
+              "kind": "modifier",
+              "name": "试作 · 共通精通",
+              "spec": {
+                "id": "mod_b1748e1344394122baae54d4ffab87c0",
+                "name": "试作 · 共通精通",
+                "rules": [
+                  {
+                    "event": "equip",
+                    "who": "self",
+                    "do": [
+                      {
+                        "type": "createBuff",
+                        "spawn": {
+                          "key": "bonus",
+                          "duration": 0,
+                          "span": 0,
+                          "limit": 1,
+                          "policy": "replace",
+                          "effects": [
+                            {
+                              "id": "first",
+                              "source": {
+                                "kind": "stat",
+                                "stat": "em",
+                                "value": {
+                                  "inputId": "amount"
+                                }
+                              },
+                              "formula": {
+                                "local": "live.first"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "mount": "m_84e5d3aa6413",
+              "minPieces": 4
+            }
+          ],
+          "curve": "",
+          "substat": "cd",
+          "attack": [
+            44,
+            110,
+            187,
+            225,
+            263,
+            301,
+            339,
+            377
+          ],
+          "secondary": [
+            19.2,
+            33.9,
+            49.4,
+            57.2,
+            65,
+            72.7,
+            80.4,
+            88.2
+          ],
+          "ascension": [
+            0,
+            31,
+            62,
+            93,
+            124,
+            155,
+            186
+          ],
+          "inputs": [],
+          "kind": "set",
+          "name": "泊岸旧梦",
+          "spec": {
+            "id": "mod_4a22d1d489a74f22a8c792fddfd9c2bd",
+            "name": "泊岸旧梦"
+          }
+        }
+      }
+    }
+  ],
+  "steps": [
+    {
+      "who": 0,
+      "key": "attack",
+      "times": 3,
+      "params": "",
+      "zone": 1
+    }
+  ],
+  "fixedSeed": 12345
+}

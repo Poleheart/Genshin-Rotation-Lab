@@ -1,0 +1,550 @@
+{
+  "version": 1,
+  "title": "霜脉 · 验证轴",
+  "duration": 7,
+  "iterations": 1,
+  "delay": 12,
+  "cycles": 1,
+  "ignore": true,
+  "hitlag": false,
+  "particles": 0,
+  "hurt": 0,
+  "hurtEvery": 3,
+  "hurtPoise": 0,
+  "hurtElement": "physical",
+  "hurtEnemy": 0,
+  "pullWeight": 0,
+  "enemy": 100,
+  "res": 10,
+  "overrides": {},
+  "targets": 1,
+  "radius": 2,
+  "distance": 2.4,
+  "freeze": 0,
+  "script": "",
+  "custom": false,
+  "team": [
+    {
+      "id": "labactor07000000000000000000000000000001",
+      "weapon": "favoniuscodex",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 0,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "emblemofseveredfate",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "cryo%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": "",
+      "avatar": {
+        "version": 1,
+        "revision": 1,
+        "id": "labactor07000000000000000000000000000001",
+        "base": "",
+        "name": "试作 · 霜脉",
+        "stars": 5,
+        "el": "cryo",
+        "type": "CATALYST",
+        "asc": "cr",
+        "charges": 2,
+        "energy": 60,
+        "stamina": 50,
+        "particleDelay": 100,
+        "normals": 3,
+        "passives": {},
+        "moves": {
+          "attack1": {
+            "name": "普通攻击·第1段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 80,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack2": {
+            "name": "普通攻击·第2段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 90,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack3": {
+            "name": "普通攻击·第3段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 100,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack4": {
+            "name": "普通攻击·第4段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 110,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack5": {
+            "name": "普通攻击·第5段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 120,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack6": {
+            "name": "普通攻击·第6段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 130,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "charge": {
+            "name": "重击",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "low_plunge": {
+            "name": "低空下落攻击",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "high_plunge": {
+            "name": "高空下落攻击",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "skill": {
+            "name": "凝霜",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 360,
+            "recovery": 15,
+            "graph": {
+              "firstTick": 18,
+              "overdriveFirstTick": 21,
+              "windup": 25,
+              "beamRate": 60,
+              "maxBeams": 3,
+              "maxBeamsC1": 6,
+              "variables": [],
+              "rules": [
+                {
+                  "after": 0,
+                  "do": [
+                    {
+                      "type": "launch",
+                      "node": "n_6039c5e52d59407b",
+                      "launch": {
+                        "probe": "n_5b39c5e52d59407b",
+                        "area": {
+                          "shape": "circle",
+                          "width": 8,
+                          "length": 15,
+                          "angle": 90,
+                          "offsetX": 0,
+                          "offsetY": 0,
+                          "pick": "all"
+                        },
+                        "timing": "lock",
+                        "version": 2,
+                        "order": "near",
+                        "center": "owner",
+                        "damage": {
+                          "node": "n_5e39c5e52d59407b",
+                          "mult": {
+                            "const": 1.8,
+                            "inputId": "n_5d39c5e52d59407b"
+                          },
+                          "element": "cryo",
+                          "tag": "skill",
+                          "label": "凝霜"
+                        },
+                        "icd": "custom",
+                        "aura": {
+                          "node": "n_6439c5e52d59407b",
+                          "element": "cryo",
+                          "units": 1,
+                          "group": "node:n_6839c5e52d59407b",
+                          "frames": 0,
+                          "every": 1,
+                          "timerOnly": false
+                        },
+                        "clock": "delay",
+                        "delay": 0,
+                        "sites": {
+                          "order": "n_6639c5e52d59407b",
+                          "icd": "n_6839c5e52d59407b",
+                          "group": "n_6839c5e52d59407b",
+                          "frames": "n_6839c5e52d59407b",
+                          "every": "n_6839c5e52d59407b",
+                          "timerOnly": "n_6839c5e52d59407b"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "burst": {
+            "name": "冰河",
+            "frames": 90,
+            "hit": 20,
+            "ratio": 400,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 720,
+            "recovery": 0,
+            "graph": {
+              "firstTick": 18,
+              "overdriveFirstTick": 21,
+              "windup": 25,
+              "beamRate": 60,
+              "maxBeams": 3,
+              "maxBeamsC1": 6,
+              "variables": [],
+              "rules": [
+                {
+                  "after": 0,
+                  "do": [
+                    {
+                      "type": "launch",
+                      "node": "n_7239c5e52d59407b",
+                      "launch": {
+                        "probe": "n_6d39c5e52d59407b",
+                        "area": {
+                          "shape": "circle",
+                          "width": 8,
+                          "length": 15,
+                          "angle": 90,
+                          "offsetX": 0,
+                          "offsetY": 0,
+                          "pick": "all"
+                        },
+                        "timing": "lock",
+                        "version": 2,
+                        "order": "near",
+                        "center": "owner",
+                        "damage": {
+                          "node": "n_7039c5e52d59407b",
+                          "mult": {
+                            "const": 3.3,
+                            "inputId": "n_6f39c5e52d59407b"
+                          },
+                          "element": "cryo",
+                          "tag": "burst",
+                          "label": "冰河"
+                        },
+                        "icd": "custom",
+                        "aura": {
+                          "node": "n_7639c5e52d59407b",
+                          "element": "cryo",
+                          "units": 1,
+                          "group": "node:n_7a39c5e52d59407b",
+                          "frames": 0,
+                          "every": 1,
+                          "timerOnly": false
+                        },
+                        "clock": "delay",
+                        "delay": 0,
+                        "sites": {
+                          "order": "n_7839c5e52d59407b",
+                          "icd": "n_7a39c5e52d59407b",
+                          "group": "n_7a39c5e52d59407b",
+                          "frames": "n_7a39c5e52d59407b",
+                          "every": "n_7a39c5e52d59407b",
+                          "timerOnly": "n_7a39c5e52d59407b"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        "curve": [
+          [
+            900,
+            20,
+            50,
+            0
+          ],
+          [
+            3275,
+            77,
+            202,
+            0
+          ],
+          [
+            5775,
+            137,
+            362,
+            0
+          ],
+          [
+            7025,
+            167,
+            442,
+            4.8
+          ],
+          [
+            8275,
+            197,
+            522,
+            9.6
+          ],
+          [
+            9525,
+            227,
+            602,
+            9.6
+          ],
+          [
+            10775,
+            257,
+            682,
+            14.4
+          ],
+          [
+            12025,
+            287,
+            762,
+            19.2
+          ],
+          [
+            12650,
+            302,
+            802,
+            19.2
+          ],
+          [
+            13275,
+            317,
+            842,
+            19.2
+          ]
+        ],
+        "traitNames": {},
+        "publicInputs": {
+          "skill": {
+            "id": "bp_5839c5e52d59407b",
+            "name": "凝霜",
+            "inputs": [
+              {
+                "id": "n_5d39c5e52d59407b",
+                "name": "技能倍率",
+                "unit": "percent",
+                "default": 180,
+                "value": 180
+              }
+            ]
+          },
+          "burst": {
+            "id": "bp_6a39c5e52d59407b",
+            "name": "冰河",
+            "inputs": [
+              {
+                "id": "n_6f39c5e52d59407b",
+                "name": "技能倍率",
+                "unit": "percent",
+                "default": 330,
+                "value": 330
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "steps": [
+    {
+      "who": 0,
+      "key": "attack",
+      "times": 3,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 0,
+      "key": "burst",
+      "times": 1,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 0,
+      "key": "skill",
+      "times": 2,
+      "params": "",
+      "zone": 1
+    }
+  ]
+}

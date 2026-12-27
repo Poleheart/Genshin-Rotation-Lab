@@ -1,0 +1,590 @@
+{
+  "format": "genshin-rotation/components",
+  "version": 1,
+  "target": "win-x64",
+  "items": [
+    {
+      "group": "工作台",
+      "name": "原神排轴",
+      "version": "0.8.0",
+      "use": "桌面、排轴与分析",
+      "change": "本项目",
+      "location": "原神排轴.dll",
+      "source": "native/Main.cs",
+      "upstream": "https://github.com/Poleheart/Genshin-Rotation-Lab",
+      "texts": [
+        "LICENSE.txt"
+      ],
+      "note": "项目源码与构建说明见本版本的公开仓库。"
+    },
+    {
+      "group": "模拟引擎",
+      "name": "gcsim",
+      "version": "v2.50.0 基础版本",
+      "use": "模拟与逐帧战斗结算",
+      "change": "本地修改",
+      "location": "engine/gcsim.exe",
+      "source": "engine/source/go.mod",
+      "upstream": "https://github.com/genshinsim/gcsim/tree/v2.50.0",
+      "texts": [
+        "engine/LICENSE",
+        "engine/LICENSE-MIT",
+        "docs/开发/构建与复测.md",
+        "docs/校准/机制与资料.md"
+      ],
+      "note": "对应源码见公开仓库同版本标签的 engine/source，含角色、敌人、蓝图、采样、逐帧与空间模型。"
+    },
+    {
+      "group": "模拟引擎",
+      "name": "Go 运行时与标准库",
+      "version": "go1.27.5",
+      "use": "编入模拟器",
+      "change": "未记录本地修改",
+      "location": "engine/gcsim.exe",
+      "source": "third_party/go-notices.json",
+      "upstream": "https://go.dev/src/",
+      "texts": [
+        "go:runtime"
+      ],
+      "note": ""
+    },
+    {
+      "group": "Go 编译依赖",
+      "name": "code.gitea.io/sdk/gitea",
+      "version": "v0.17.1",
+      "use": "实际编入模拟器",
+      "change": "未记录本地修改",
+      "location": "engine/gcsim.exe",
+      "source": "engine/source/go.mod",
+      "upstream": "https://pkg.go.dev/code.gitea.io/sdk/gitea@v0.17.1",
+      "texts": [
+        "go:code.gitea.io/sdk/gitea"
+      ],
+      "note": "依据 go version -m 与模块校验记录。源码依赖列表包含构建工具，只有实际编入的模块列在此处。"
+    },
+    {
+      "group": "Go 编译依赖",
+      "name": "github.com/Masterminds/semver/v3",
+      "version": "v3.2.1",
+      "use": "实际编入模拟器",
+      "change": "未记录本地修改",
+      "location": "engine/gcsim.exe",
+      "source": "engine/source/go.mod",
+      "upstream": "https://pkg.go.dev/github.com/Masterminds/semver/v3@v3.2.1",
+      "texts": [
+        "go:github.com/Masterminds/semver/v3"
+      ],
+      "note": "依据 go version -m 与模块校验记录。源码依赖列表包含构建工具，只有实际编入的模块列在此处。"
+    },
+    {
+      "group": "Go 编译依赖",
+      "name": "github.com/aclements/go-moremath",
+      "version": "v0.0.0-20210112150236-f10218a38794",
+      "use": "实际编入模拟器",
+      "change": "未记录本地修改",
+      "location": "engine/gcsim.exe",
+      "source": "engine/source/go.mod",
+      "upstream": "https://pkg.go.dev/github.com/aclements/go-moremath@v0.0.0-20210112150236-f10218a38794",
+      "texts": [
+        "go:github.com/aclements/go-moremath"
+      ],
+      "note": "依据 go version -m 与模块校验记录。源码依赖列表包含构建工具，只有实际编入的模块列在此处。"
+    },
+    {
+      "group": "Go 编译依赖",
+      "name": "github.com/creativeprojects/go-selfupdate",
+      "version": "v1.1.3",
+      "use": "实际编入模拟器",
+      "change": "未记录本地修改",
+      "location": "engine/gcsim.exe",
+      "source": "engine/source/go.mod",
+      "upstream": "https://pkg.go.dev/github.com/creativeprojects/go-selfupdate@v1.1.3",
+      "texts": [
+        "go:github.com/creativeprojects/go-selfupdate"
+      ],
+      "note": "依据 go version -m 与模块校验记录。源码依赖列表包含构建工具，只有实际编入的模块列在此处。"
+    },
+    {
+      "group": "Go 编译依赖",
+      "name": "github.com/davidmz/go-pageant",
+      "version": "v1.0.2",
+      "use": "实际编入模拟器",
+      "change": "未记录本地修改",
+      "location": "engine/gcsim.exe",
+      "source": "engine/source/go.mod",
+      "upstream": "https://pkg.go.dev/github.com/davidmz/go-pageant@v1.0.2",
+      "texts": [
+        "go:github.com/davidmz/go-pageant"
+      ],
+      "note": "依据 go version -m 与模块校验记录。源码依赖列表包含构建工具，只有实际编入的模块列在此处。"
+    },
+    {
+      "group": "Go 编译依赖",
+      "name": "github.com/go-fed/httpsig",
+      "version": "v1.1.0",
+      "use": "实际编入模拟器",
+      "change": "未记录本地修改",
+      "location": "engine/gcsim.exe",
+      "source": "engine/source/go.mod",
+      "upstream": "https://pkg.go.dev/github.com/go-fed/httpsig@v1.1.0",
+      "texts": [
+        "go:github.com/go-fed/httpsig"
+      ],
+      "note": "依据 go version -m 与模块校验记录。源码依赖列表包含构建工具，只有实际编入的模块列在此处。"
+    },
+    {
+      "group": "Go 编译依赖",
+      "name": "github.com/google/go-github/v30",
+      "version": "v30.1.0",
+      "use": "实际编入模拟器",
+      "change": "未记录本地修改",
+      "location": "engine/gcsim.exe",
+      "source": "engine/source/go.mod",
+      "upstream": "https://pkg.go.dev/github.com/google/go-github/v30@v30.1.0",
+      "texts": [
+        "go:github.com/google/go-github/v30"
+      ],
+      "note": "依据 go version -m 与模块校验记录。源码依赖列表包含构建工具，只有实际编入的模块列在此处。"
+    },
+    {
+      "group": "Go 编译依赖",
+      "name": "github.com/google/go-querystring",
+      "version": "v1.1.0",
+      "use": "实际编入模拟器",
+      "change": "未记录本地修改",
+      "location": "engine/gcsim.exe",
+      "source": "engine/source/go.mod",
+      "upstream": "https://pkg.go.dev/github.com/google/go-querystring@v1.1.0",
+      "texts": [
+        "go:github.com/google/go-querystring"
+      ],
+      "note": "依据 go version -m 与模块校验记录。源码依赖列表包含构建工具，只有实际编入的模块列在此处。"
+    },
+    {
+      "group": "Go 编译依赖",
+      "name": "github.com/hashicorp/go-cleanhttp",
+      "version": "v0.5.2",
+      "use": "实际编入模拟器",
+      "change": "未记录本地修改",
+      "location": "engine/gcsim.exe",
+      "source": "engine/source/go.mod",
+      "upstream": "https://pkg.go.dev/github.com/hashicorp/go-cleanhttp@v0.5.2",
+      "texts": [
+        "go:github.com/hashicorp/go-cleanhttp"
+      ],
+      "note": "依据 go version -m 与模块校验记录。源码依赖列表包含构建工具，只有实际编入的模块列在此处。"
+    },
+    {
+      "group": "Go 编译依赖",
+      "name": "github.com/hashicorp/go-retryablehttp",
+      "version": "v0.7.4",
+      "use": "实际编入模拟器",
+      "change": "未记录本地修改",
+      "location": "engine/gcsim.exe",
+      "source": "engine/source/go.mod",
+      "upstream": "https://pkg.go.dev/github.com/hashicorp/go-retryablehttp@v0.7.4",
+      "texts": [
+        "go:github.com/hashicorp/go-retryablehttp"
+      ],
+      "note": "依据 go version -m 与模块校验记录。源码依赖列表包含构建工具，只有实际编入的模块列在此处。"
+    },
+    {
+      "group": "Go 编译依赖",
+      "name": "github.com/hashicorp/go-version",
+      "version": "v1.6.0",
+      "use": "实际编入模拟器",
+      "change": "未记录本地修改",
+      "location": "engine/gcsim.exe",
+      "source": "engine/source/go.mod",
+      "upstream": "https://pkg.go.dev/github.com/hashicorp/go-version@v1.6.0",
+      "texts": [
+        "go:github.com/hashicorp/go-version"
+      ],
+      "note": "依据 go version -m 与模块校验记录。源码依赖列表包含构建工具，只有实际编入的模块列在此处。"
+    },
+    {
+      "group": "Go 编译依赖",
+      "name": "github.com/josharian/intern",
+      "version": "v1.0.0",
+      "use": "实际编入模拟器",
+      "change": "未记录本地修改",
+      "location": "engine/gcsim.exe",
+      "source": "engine/source/go.mod",
+      "upstream": "https://pkg.go.dev/github.com/josharian/intern@v1.0.0",
+      "texts": [
+        "go:github.com/josharian/intern"
+      ],
+      "note": "依据 go version -m 与模块校验记录。源码依赖列表包含构建工具，只有实际编入的模块列在此处。"
+    },
+    {
+      "group": "Go 编译依赖",
+      "name": "github.com/mailru/easyjson",
+      "version": "v0.7.7",
+      "use": "实际编入模拟器",
+      "change": "未记录本地修改",
+      "location": "engine/gcsim.exe",
+      "source": "engine/source/go.mod",
+      "upstream": "https://pkg.go.dev/github.com/mailru/easyjson@v0.7.7",
+      "texts": [
+        "go:github.com/mailru/easyjson"
+      ],
+      "note": "依据 go version -m 与模块校验记录。源码依赖列表包含构建工具，只有实际编入的模块列在此处。"
+    },
+    {
+      "group": "Go 编译依赖",
+      "name": "github.com/philhofer/fwd",
+      "version": "v1.1.2",
+      "use": "实际编入模拟器",
+      "change": "未记录本地修改",
+      "location": "engine/gcsim.exe",
+      "source": "engine/source/go.mod",
+      "upstream": "https://pkg.go.dev/github.com/philhofer/fwd@v1.1.2",
+      "texts": [
+        "go:github.com/philhofer/fwd"
+      ],
+      "note": "依据 go version -m 与模块校验记录。源码依赖列表包含构建工具，只有实际编入的模块列在此处。"
+    },
+    {
+      "group": "Go 编译依赖",
+      "name": "github.com/tinylib/msgp",
+      "version": "v1.1.9",
+      "use": "实际编入模拟器",
+      "change": "未记录本地修改",
+      "location": "engine/gcsim.exe",
+      "source": "engine/source/go.mod",
+      "upstream": "https://pkg.go.dev/github.com/tinylib/msgp@v1.1.9",
+      "texts": [
+        "go:github.com/tinylib/msgp"
+      ],
+      "note": "依据 go version -m 与模块校验记录。源码依赖列表包含构建工具，只有实际编入的模块列在此处。"
+    },
+    {
+      "group": "Go 编译依赖",
+      "name": "github.com/ulikunitz/xz",
+      "version": "v0.5.11",
+      "use": "实际编入模拟器",
+      "change": "未记录本地修改",
+      "location": "engine/gcsim.exe",
+      "source": "engine/source/go.mod",
+      "upstream": "https://pkg.go.dev/github.com/ulikunitz/xz@v0.5.11",
+      "texts": [
+        "go:github.com/ulikunitz/xz"
+      ],
+      "note": "依据 go version -m 与模块校验记录。源码依赖列表包含构建工具，只有实际编入的模块列在此处。"
+    },
+    {
+      "group": "Go 编译依赖",
+      "name": "github.com/xanzy/go-gitlab",
+      "version": "v0.95.2",
+      "use": "实际编入模拟器",
+      "change": "未记录本地修改",
+      "location": "engine/gcsim.exe",
+      "source": "engine/source/go.mod",
+      "upstream": "https://pkg.go.dev/github.com/xanzy/go-gitlab@v0.95.2",
+      "texts": [
+        "go:github.com/xanzy/go-gitlab"
+      ],
+      "note": "依据 go version -m 与模块校验记录。源码依赖列表包含构建工具，只有实际编入的模块列在此处。"
+    },
+    {
+      "group": "Go 编译依赖",
+      "name": "go.uber.org/multierr",
+      "version": "v1.11.0",
+      "use": "实际编入模拟器",
+      "change": "未记录本地修改",
+      "location": "engine/gcsim.exe",
+      "source": "engine/source/go.mod",
+      "upstream": "https://pkg.go.dev/go.uber.org/multierr@v1.11.0",
+      "texts": [
+        "go:go.uber.org/multierr"
+      ],
+      "note": "依据 go version -m 与模块校验记录。源码依赖列表包含构建工具，只有实际编入的模块列在此处。"
+    },
+    {
+      "group": "Go 编译依赖",
+      "name": "go.uber.org/zap",
+      "version": "v1.26.0",
+      "use": "实际编入模拟器",
+      "change": "未记录本地修改",
+      "location": "engine/gcsim.exe",
+      "source": "engine/source/go.mod",
+      "upstream": "https://pkg.go.dev/go.uber.org/zap@v1.26.0",
+      "texts": [
+        "go:go.uber.org/zap"
+      ],
+      "note": "依据 go version -m 与模块校验记录。源码依赖列表包含构建工具，只有实际编入的模块列在此处。"
+    },
+    {
+      "group": "Go 编译依赖",
+      "name": "golang.org/x/crypto",
+      "version": "v0.50.0",
+      "use": "实际编入模拟器",
+      "change": "未记录本地修改",
+      "location": "engine/gcsim.exe",
+      "source": "engine/source/go.mod",
+      "upstream": "https://pkg.go.dev/golang.org/x/crypto@v0.50.0",
+      "texts": [
+        "go:golang.org/x/crypto"
+      ],
+      "note": "依据 go version -m 与模块校验记录。源码依赖列表包含构建工具，只有实际编入的模块列在此处。"
+    },
+    {
+      "group": "Go 编译依赖",
+      "name": "golang.org/x/oauth2",
+      "version": "v0.22.0",
+      "use": "实际编入模拟器",
+      "change": "未记录本地修改",
+      "location": "engine/gcsim.exe",
+      "source": "engine/source/go.mod",
+      "upstream": "https://pkg.go.dev/golang.org/x/oauth2@v0.22.0",
+      "texts": [
+        "go:golang.org/x/oauth2"
+      ],
+      "note": "依据 go version -m 与模块校验记录。源码依赖列表包含构建工具，只有实际编入的模块列在此处。"
+    },
+    {
+      "group": "Go 编译依赖",
+      "name": "golang.org/x/sys",
+      "version": "v0.51.0",
+      "use": "实际编入模拟器",
+      "change": "未记录本地修改",
+      "location": "engine/gcsim.exe",
+      "source": "engine/source/go.mod",
+      "upstream": "https://pkg.go.dev/golang.org/x/sys@v0.51.0",
+      "texts": [
+        "go:golang.org/x/sys"
+      ],
+      "note": "依据 go version -m 与模块校验记录。源码依赖列表包含构建工具，只有实际编入的模块列在此处。"
+    },
+    {
+      "group": "Go 编译依赖",
+      "name": "golang.org/x/time",
+      "version": "v0.3.0",
+      "use": "实际编入模拟器",
+      "change": "未记录本地修改",
+      "location": "engine/gcsim.exe",
+      "source": "engine/source/go.mod",
+      "upstream": "https://pkg.go.dev/golang.org/x/time@v0.3.0",
+      "texts": [
+        "go:golang.org/x/time"
+      ],
+      "note": "依据 go version -m 与模块校验记录。源码依赖列表包含构建工具，只有实际编入的模块列在此处。"
+    },
+    {
+      "group": "Go 编译依赖",
+      "name": "google.golang.org/protobuf",
+      "version": "v1.36.12",
+      "use": "实际编入模拟器",
+      "change": "未记录本地修改",
+      "location": "engine/gcsim.exe",
+      "source": "engine/source/go.mod",
+      "upstream": "https://pkg.go.dev/google.golang.org/protobuf@v1.36.12",
+      "texts": [
+        "go:google.golang.org/protobuf"
+      ],
+      "note": "依据 go version -m 与模块校验记录。源码依赖列表包含构建工具，只有实际编入的模块列在此处。"
+    },
+    {
+      "group": "运行库",
+      "name": "Node.js",
+      "version": "24.14.0",
+      "use": "本地数据桥接，随包分发",
+      "change": "未记录本地修改",
+      "location": "engine/js/node.exe",
+      "source": "core/bridge.cjs",
+      "upstream": "https://github.com/nodejs/node/tree/v24.14.0",
+      "texts": [
+        "engine/js/LICENSE"
+      ],
+      "note": "包含 Node.js 内附组件声明。"
+    },
+    {
+      "group": "运行库",
+      "name": ".NET Desktop",
+      "version": "11.0.1",
+      "use": "随安装版和便携版分发",
+      "change": "未记录本地修改",
+      "location": "runtime/shared/Microsoft.WindowsDesktop.App/11.0.1/PresentationFramework.dll",
+      "source": "runtime/ThirdPartyNotices.txt",
+      "upstream": "https://github.com/dotnet/wpf/tree/v11.0.1",
+      "texts": [
+        "runtime/LICENSE.txt",
+        "runtime/ThirdPartyNotices.txt"
+      ],
+      "note": "含核心运行库、Windows 桌面运行库与 hostfxr。"
+    },
+    {
+      "group": "资料与数据",
+      "name": "genshin-db",
+      "version": "本地资料快照",
+      "use": "引用角色、天赋与成长数据",
+      "change": "本地整理",
+      "location": "core/extras.js",
+      "source": "docs/校准/机制与资料.md",
+      "upstream": "https://github.com/theBowja/genshin-db/tree/main/src/data",
+      "texts": [
+        "docs/校准/机制与资料.md"
+      ],
+      "note": "引用范围和授权待核对，不将资料索引作为许可文本。"
+    },
+    {
+      "group": "资料与数据",
+      "name": "原模拟与机制校准",
+      "version": "gcsim v2.50.0 与 7.3 校准记录",
+      "use": "原模拟数据与机制参考",
+      "change": "本地整理与校准",
+      "location": "core/data.js",
+      "source": "docs/校准/机制与资料.md",
+      "upstream": "https://github.com/genshinsim/gcsim/tree/v2.50.0",
+      "texts": [
+        "docs/校准/机制与资料.md",
+        "engine/LICENSE",
+        "engine/LICENSE-MIT"
+      ],
+      "note": "逐项资料链接、上游贡献者及实测差异见本地索引。"
+    },
+    {
+      "group": "接口与格式",
+      "name": "Enka.Network 展柜数据",
+      "version": "接口格式",
+      "use": "可选公开展柜查询与数据转换",
+      "change": "未捆绑外部服务",
+      "location": "sync/showcase.cjs",
+      "source": "core/account.js",
+      "upstream": "https://github.com/EnkaNetwork/API-docs/blob/master/api.md",
+      "texts": [
+        "docs/校准/机制与资料.md"
+      ],
+      "note": "仅表示接口与数据兼容，不代表合作或背书。"
+    },
+    {
+      "group": "资料与数据",
+      "name": "genshin-db 材料表",
+      "version": "5.2.18",
+      "use": "材料名称、稀有度、配方与成本",
+      "change": "本地整理",
+      "location": "core/inventory-data.json",
+      "source": "core/inventory-data.json",
+      "upstream": "https://github.com/theBowja/genshin-db/tree/e6c893cb33a7bcdc827b4ac8aec499ba6292b08e",
+      "texts": [
+        "core/inventory-data.LICENSE.txt"
+      ],
+      "note": "作品署名和适用范围见随包文本。"
+    },
+    {
+      "group": "资料与数据",
+      "name": "Genshin Optimizer 材料编号",
+      "version": "07f25c1",
+      "use": "核对材料编号及导入映射",
+      "change": "本地整理",
+      "location": "core/inventory-data.json",
+      "source": "core/inventory-data.json",
+      "upstream": "https://github.com/frzyc/genshin-optimizer/tree/07f25c1f180a9ee9abcb307bcaca3bae25ae82f0",
+      "texts": [
+        "core/inventory-data.LICENSE.txt"
+      ],
+      "note": "未捆绑外部优化器。"
+    },
+    {
+      "group": "资料与数据",
+      "name": "升级经验与材料数值",
+      "version": "433284d 参考快照",
+      "use": "公开资料核对",
+      "change": "本地计算累计值",
+      "location": "core/inventory-data.json",
+      "source": "core/inventory-data.json",
+      "upstream": "https://github.com/DimbreathBot/AnimeGameData/tree/433284d22ef1a704e9d49ae22fb96cf7a245828e",
+      "texts": [
+        "core/inventory-data.LICENSE.txt"
+      ],
+      "note": "另参考 BWiki 与 Brandon Fowler。游戏数据归各自权利人，此处不将游戏数据标作 MIT。"
+    },
+    {
+      "group": "接口与格式",
+      "name": "YAS、Amenoma、Inventory Kamera",
+      "version": "字段格式",
+      "use": "识别数据的格式参考",
+      "change": "不分发相关程序",
+      "location": "core/inventory-data.json",
+      "source": "core/inventory-data.LICENSE.txt",
+      "upstream": "",
+      "texts": [
+        "core/inventory-data.LICENSE.txt"
+      ],
+      "note": "仅核对导入字段，不代表合作或捆绑。"
+    },
+    {
+      "group": "发行工具",
+      "name": "NSIS",
+      "version": "3.13",
+      "use": "生成 Windows 安装器",
+      "change": "未修改",
+      "location": "安装器",
+      "source": "packaging/setup.nsi",
+      "upstream": "https://nsis.sourceforge.io/",
+      "texts": [
+        "third_party/NSIS-LICENSE.txt"
+      ],
+      "note": "便携版无需使用安装器。"
+    }
+  ],
+  "runtimeFiles": [
+    "sync/runtime/_asyncio.pyd",
+    "sync/runtime/_bz2.pyd",
+    "sync/runtime/_ctypes.pyd",
+    "sync/runtime/_decimal.pyd",
+    "sync/runtime/_elementtree.pyd",
+    "sync/runtime/_hashlib.pyd",
+    "sync/runtime/_lzma.pyd",
+    "sync/runtime/_multiprocessing.pyd",
+    "sync/runtime/_overlapped.pyd",
+    "sync/runtime/_queue.pyd",
+    "sync/runtime/_remote_debugging.pyd",
+    "sync/runtime/_socket.pyd",
+    "sync/runtime/_sqlite3.pyd",
+    "sync/runtime/_ssl.pyd",
+    "sync/runtime/_uuid.pyd",
+    "sync/runtime/_wmi.pyd",
+    "sync/runtime/_zoneinfo.pyd",
+    "sync/runtime/_zstd.pyd",
+    "sync/runtime/aiohttp/_http_parser.cp314-win_amd64.pyd",
+    "sync/runtime/aiohttp/_http_writer.cp314-win_amd64.pyd",
+    "sync/runtime/aiohttp/_websocket/mask.cp314-win_amd64.pyd",
+    "sync/runtime/aiohttp/_websocket/reader_c.cp314-win_amd64.pyd",
+    "sync/runtime/frozenlist/_frozenlist.cp314-win_amd64.pyd",
+    "sync/runtime/libcrypto-3.dll",
+    "sync/runtime/libffi-8.dll",
+    "sync/runtime/libssl-3.dll",
+    "sync/runtime/libtommath.dll",
+    "sync/runtime/multidict/_multidict.cp314-win_amd64.pyd",
+    "sync/runtime/multidict/_testcapi.cp314-win_amd64.pyd",
+    "sync/runtime/PIL/_avif.cp314-win_amd64.pyd",
+    "sync/runtime/PIL/_imaging.cp314-win_amd64.pyd",
+    "sync/runtime/PIL/_imagingcms.cp314-win_amd64.pyd",
+    "sync/runtime/PIL/_imagingft.cp314-win_amd64.pyd",
+    "sync/runtime/PIL/_imagingmath.cp314-win_amd64.pyd",
+    "sync/runtime/PIL/_imagingmorph.cp314-win_amd64.pyd",
+    "sync/runtime/PIL/_imagingtk.cp314-win_amd64.pyd",
+    "sync/runtime/PIL/_webp.cp314-win_amd64.pyd",
+    "sync/runtime/propcache/_helpers_c.cp314-win_amd64.pyd",
+    "sync/runtime/pydantic_core/_pydantic_core.cp314-win_amd64.pyd",
+    "sync/runtime/pyexpat.pyd",
+    "sync/runtime/python.exe",
+    "sync/runtime/python3.dll",
+    "sync/runtime/python314.dll",
+    "sync/runtime/python314.zip",
+    "sync/runtime/pythonw.exe",
+    "sync/runtime/select.pyd",
+    "sync/runtime/sqlite3.dll",
+    "sync/runtime/unicodedata.pyd",
+    "sync/runtime/vcruntime140_1.dll",
+    "sync/runtime/vcruntime140.dll",
+    "sync/runtime/winsound.pyd",
+    "sync/runtime/yarl/_quoting_c.cp314-win_amd64.pyd"
+  ],
+  "review": [
+    "由粉丝制作。游戏名称、角色名及游戏资料归各自权利人所有。",
+    "公开仓库同名标签提供本版本完整的修改版 gcsim 源码与构建步骤。",
+    "仅在主动同步公开展柜时将所填 UID 发送给 Enka.Network。"
+  ]
+}

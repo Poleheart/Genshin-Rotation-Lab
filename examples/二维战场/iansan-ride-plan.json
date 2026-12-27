@@ -1,0 +1,345 @@
+{
+  "version": 1,
+  "title": "伊安珊 · 驰轮车移动距离对照（测试值每段 10 米）",
+  "duration": 16,
+  "iterations": 1,
+  "delay": 12,
+  "cycles": 1,
+  "ignore": true,
+  "hitlag": false,
+  "particles": 0,
+  "hurt": 0,
+  "hurtEvery": 3,
+  "hurtPoise": 0,
+  "hurtElement": "physical",
+  "hurtEnemy": 0,
+  "pullWeight": 0,
+  "enemy": 100,
+  "res": 10,
+  "overrides": {},
+  "targets": 1,
+  "radius": 0.6,
+  "distance": 2.4,
+  "freeze": 0,
+  "script": "",
+  "custom": false,
+  "team": [
+    {
+      "id": "iansan",
+      "weapon": "beginnersprotector",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 0,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "electro%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": ""
+    },
+    {
+      "id": "mavuika",
+      "weapon": "wastergreatsword",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 0,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "pyro%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": ""
+    }
+  ],
+  "steps": [
+    {
+      "who": 0,
+      "key": "skill",
+      "times": 1,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 0,
+      "key": "attack",
+      "times": 1,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 0,
+      "key": "burst",
+      "times": 1,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 1,
+      "key": "burst",
+      "times": 1,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 1,
+      "key": "charge",
+      "times": 8,
+      "params": "movement=10",
+      "zone": 1
+    },
+    {
+      "who": 1,
+      "key": "charge",
+      "times": 1,
+      "params": "final=1",
+      "zone": 1
+    }
+  ],
+  "fixedSeed": 1747
+}

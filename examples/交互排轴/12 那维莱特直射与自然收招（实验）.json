@@ -1,0 +1,206 @@
+{
+  "version": 1,
+  "title": "那维莱特直射与自然收招（实验）",
+  "duration": 11,
+  "iterations": 1,
+  "delay": 12,
+  "cycles": 1,
+  "ignore": false,
+  "hitlag": false,
+  "simulateDisplacement": true,
+  "particles": 0,
+  "hurt": 0,
+  "hurtEvery": 3,
+  "hurtPoise": 0,
+  "hurtElement": "physical",
+  "hurtEnemy": 0,
+  "pullWeight": 0,
+  "enemy": 100,
+  "res": 10,
+  "overrides": {},
+  "targets": 3,
+  "radius": 1,
+  "distance": 5,
+  "freeze": 0,
+  "script": "",
+  "custom": false,
+  "team": [
+    {
+      "id": "neuvillette",
+      "weapon": "favoniuscodex",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 0,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "emblemofseveredfate",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "hydro%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": ""
+    }
+  ],
+  "steps": [
+    {
+      "who": 0,
+      "key": "charge",
+      "times": 1,
+      "params": ""
+    }
+  ],
+  "fixedSeed": 7741,
+  "interactive": {
+    "version": 1,
+    "initial": 0,
+    "placement": [
+      {
+        "x": -5,
+        "y": 5,
+        "radius": 0.5
+      },
+      {
+        "x": 5,
+        "y": 5,
+        "radius": 0.5
+      },
+      {
+        "x": 0,
+        "y": -5,
+        "radius": 0.5
+      }
+    ],
+    "aims": [
+      {
+        "at": 1,
+        "angle": -45
+      }
+    ],
+    "sweep": {
+      "mode": "sample",
+      "waterInterval": 24,
+      "waterFinish": true
+    }
+  }
+}

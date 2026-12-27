@@ -1,0 +1,180 @@
+{
+  "format": "genshin-rotation/equipment",
+  "version": 1,
+  "enabled": true,
+  "graph": {
+    "format": "genshin-rotation/blueprint",
+    "version": 2,
+    "id": "bp_3ef5e747",
+    "name": "试作 · 霜印",
+    "kind": "set",
+    "gear": {
+      "id": "mod_4b908278487d407494d534e7ed9ac8e7",
+      "revision": 1,
+      "type": "CATALYST",
+      "star": 5,
+      "minStar": 4,
+      "parts": [
+        "生之花",
+        "死之羽",
+        "时之沙",
+        "空之杯",
+        "理之冠"
+      ],
+      "modifiers": [
+        {
+          "id": "mod_1c16aa03868f4737a30a5462cf50fe4d",
+          "revision": 1,
+          "enabled": true,
+          "inputs": [
+            {
+              "id": "amount",
+              "name": "每个目标 · 元素精通",
+              "unit": "number",
+              "default": 10,
+              "value": 20
+            }
+          ],
+          "kind": "modifier",
+          "name": "霜印 · 监听并授予全队",
+          "spec": {
+            "id": "mod_1c16aa03868f4737a30a5462cf50fe4d",
+            "name": "霜印 · 监听并授予全队",
+            "rules": [
+              {
+                "event": "listen",
+                "listen": {
+                  "signal": {
+                    "id": "frost.pulse",
+                    "version": 1,
+                    "scope": "team",
+                    "name": "霜印脉冲",
+                    "fields": [
+                      {
+                        "id": "amount",
+                        "unit": "number",
+                        "optional": false
+                      },
+                      {
+                        "id": "caster",
+                        "unit": "object",
+                        "optional": false
+                      }
+                    ]
+                  },
+                  "node": "entry",
+                  "priority": 0,
+                  "temporary": false
+                },
+                "do": [
+                  {
+                    "type": "choose",
+                    "test": {
+                      "source": {
+                        "op": "contains",
+                        "set": {
+                          "group": "active",
+                          "index": 0
+                        },
+                        "at": {
+                          "source": {
+                            "op": "event",
+                            "field": "field.caster"
+                          }
+                        }
+                      }
+                    },
+                    "do": [
+                      {
+                        "type": "createBuff",
+                        "spawn": {
+                          "key": "grant",
+                          "duration": 120,
+                          "span": 0,
+                          "limit": 1,
+                          "policy": "replace",
+                          "effects": [
+                            {
+                              "id": "first",
+                              "source": {
+                                "kind": "stat",
+                                "stat": "em",
+                                "value": {
+                                  "mul": [
+                                    {
+                                      "source": {
+                                        "op": "event",
+                                        "field": "field.amount"
+                                      }
+                                    },
+                                    {
+                                      "inputId": "amount"
+                                    }
+                                  ]
+                                }
+                              },
+                              "formula": {
+                                "local": "stored.first"
+                              }
+                            }
+                          ]
+                        },
+                        "targets": {
+                          "group": "team",
+                          "index": 0
+                        }
+                      }
+                    ],
+                    "else": []
+                  }
+                ]
+              }
+            ]
+          },
+          "mount": "setBuff"
+        }
+      ],
+      "curve": "",
+      "substat": "cd",
+      "attack": [
+        44,
+        110,
+        187,
+        225,
+        263,
+        301,
+        339,
+        377
+      ],
+      "secondary": [
+        19.2,
+        33.9,
+        49.4,
+        57.2,
+        65,
+        72.7,
+        80.4,
+        88.2
+      ],
+      "ascension": [
+        0,
+        31,
+        62,
+        93,
+        124,
+        155,
+        186
+      ]
+    },
+    "ability": null,
+    "created": "",
+    "updated": "",
+    "zoom": 1,
+    "panX": 0,
+    "panY": 0,
+    "nodes": [],
+    "links": [],
+    "groups": [],
+    "tracks": []
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "Name": "霜印脉冲",
+  "Id": "frost.pulse",
+  "Version": 1,
+  "Scope": "team",
+  "Fields": [
+    {
+      "Id": "amount",
+      "Unit": "number",
+      "Optional": false
+    },
+    {
+      "Id": "caster",
+      "Unit": "object",
+      "Optional": false
+    }
+  ]
+}

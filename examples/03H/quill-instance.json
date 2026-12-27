@@ -1,0 +1,564 @@
+{
+  "id": "mod_af01fb2cbf32403baba616533bc9b8d8",
+  "revision": 1,
+  "enabled": true,
+  "inputs": [],
+  "kind": "modifier",
+  "name": "申鹤 · 冰翎（按次）",
+  "spec": {
+    "id": "mod_af01fb2cbf32403baba616533bc9b8d8",
+    "name": "申鹤 · 冰翎（按次）",
+    "rules": [
+      {
+        "event": "listen",
+        "listen": {
+          "signal": {
+            "id": "core.effectGrant",
+            "version": 1,
+            "scope": "team",
+            "name": "授予按次效果",
+            "fields": [
+              {
+                "id": "limit",
+                "unit": "integer",
+                "optional": false
+              },
+              {
+                "id": "duration",
+                "unit": "integer",
+                "optional": false
+              },
+              {
+                "id": "hold",
+                "unit": "boolean",
+                "optional": false
+              }
+            ]
+          },
+          "node": "event",
+          "priority": 0,
+          "temporary": false
+        },
+        "do": [
+          {
+            "type": "choose",
+            "test": {
+              "op": "and",
+              "args": [
+                {
+                  "source": {
+                    "op": "field",
+                    "field": "isSelf",
+                    "at": {
+                      "source": {
+                        "op": "event",
+                        "field": "source"
+                      }
+                    },
+                    "stat": "em"
+                  }
+                },
+                {
+                  "source": {
+                    "op": "event",
+                    "field": "key",
+                    "ref": "shenhe.quill"
+                  }
+                }
+              ]
+            },
+            "do": [
+              {
+                "type": "choose",
+                "test": {
+                  "source": {
+                    "op": "event",
+                    "field": "field.hold"
+                  }
+                },
+                "do": [
+                  {
+                    "type": "createBuff",
+                    "spawn": {
+                      "key": "held",
+                      "duration": 900,
+                      "span": 0,
+                      "limit": 1,
+                      "policy": "replace",
+                      "effects": [
+                        {
+                          "id": "first",
+                          "source": {
+                            "kind": "port",
+                            "stat": "em",
+                            "value": {
+                              "mul": [
+                                {
+                                  "source": {
+                                    "op": "field",
+                                    "field": "atk",
+                                    "at": {
+                                      "source": {
+                                        "op": "item",
+                                        "field": "id",
+                                        "at": {
+                                          "const": 0
+                                        },
+                                        "set": {
+                                          "group": "self",
+                                          "index": 0
+                                        }
+                                      }
+                                    },
+                                    "stat": "em"
+                                  }
+                                },
+                                {
+                                  "source": {
+                                    "op": "list",
+                                    "field": "index",
+                                    "table": [
+                                      0.45656,
+                                      0.490802,
+                                      0.525044,
+                                      0.5707,
+                                      0.604942,
+                                      0.639184,
+                                      0.68484,
+                                      0.730496,
+                                      0.776152,
+                                      0.821808,
+                                      0.867464,
+                                      0.91312,
+                                      0.97019,
+                                      1.02726,
+                                      1.08433
+                                    ],
+                                    "at": {
+                                      "source": {
+                                        "op": "field",
+                                        "field": "skill",
+                                        "at": {
+                                          "source": {
+                                            "op": "item",
+                                            "field": "id",
+                                            "at": {
+                                              "const": 0
+                                            },
+                                            "set": {
+                                              "group": "self",
+                                              "index": 0
+                                            }
+                                          }
+                                        },
+                                        "stat": "em"
+                                      }
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            "provide": {
+                              "port": "extra",
+                              "unit": "amount",
+                              "priority": 0,
+                              "quota": "uses",
+                              "limit": 7,
+                              "policy": "hit",
+                              "native": "shenhe.quill",
+                              "free": {
+                                "op": "and",
+                                "args": [
+                                  {
+                                    "op": "or",
+                                    "args": [
+                                      {
+                                        "source": {
+                                          "op": "event",
+                                          "field": "tag",
+                                          "ref": "normal"
+                                        }
+                                      },
+                                      {
+                                        "source": {
+                                          "op": "event",
+                                          "field": "tag",
+                                          "ref": "charge"
+                                        }
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "op": "ge",
+                                    "args": [
+                                      {
+                                        "source": {
+                                          "op": "field",
+                                          "field": "cons",
+                                          "at": {
+                                            "source": {
+                                              "op": "item",
+                                              "field": "id",
+                                              "at": {
+                                                "const": 0
+                                              },
+                                              "set": {
+                                                "group": "self",
+                                                "index": 0
+                                              }
+                                            }
+                                          },
+                                          "stat": "em"
+                                        }
+                                      },
+                                      {
+                                        "const": 6
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              "gate": {
+                                "op": "and",
+                                "args": [
+                                  {
+                                    "op": "or",
+                                    "args": [
+                                      {
+                                        "op": "or",
+                                        "args": [
+                                          {
+                                            "source": {
+                                              "op": "event",
+                                              "field": "tag",
+                                              "ref": "normal"
+                                            }
+                                          },
+                                          {
+                                            "source": {
+                                              "op": "event",
+                                              "field": "tag",
+                                              "ref": "charge"
+                                            }
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "op": "or",
+                                        "args": [
+                                          {
+                                            "op": "or",
+                                            "args": [
+                                              {
+                                                "source": {
+                                                  "op": "event",
+                                                  "field": "tag",
+                                                  "ref": "skill"
+                                                }
+                                              },
+                                              {
+                                                "source": {
+                                                  "op": "event",
+                                                  "field": "heldSkill",
+                                                  "ref": "hold"
+                                                }
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "op": "or",
+                                            "args": [
+                                              {
+                                                "source": {
+                                                  "op": "event",
+                                                  "field": "tag",
+                                                  "ref": "burst"
+                                                }
+                                              },
+                                              {
+                                                "source": {
+                                                  "op": "event",
+                                                  "field": "tag",
+                                                  "ref": "plunge"
+                                                }
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "source": {
+                                      "op": "event",
+                                      "field": "isElement",
+                                      "ref": "cryo"
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "formula": {
+                            "local": "live.first"
+                          }
+                        }
+                      ],
+                      "exclusive": "active",
+                      "includeEnd": true,
+                      "hitlag": true
+                    },
+                    "targets": {
+                      "group": "team",
+                      "index": 0
+                    }
+                  }
+                ],
+                "else": [
+                  {
+                    "type": "createBuff",
+                    "spawn": {
+                      "key": "press",
+                      "duration": 600,
+                      "span": 0,
+                      "limit": 1,
+                      "policy": "replace",
+                      "effects": [
+                        {
+                          "id": "first",
+                          "source": {
+                            "kind": "port",
+                            "stat": "em",
+                            "value": {
+                              "mul": [
+                                {
+                                  "source": {
+                                    "op": "field",
+                                    "field": "atk",
+                                    "at": {
+                                      "source": {
+                                        "op": "item",
+                                        "field": "id",
+                                        "at": {
+                                          "const": 0
+                                        },
+                                        "set": {
+                                          "group": "self",
+                                          "index": 0
+                                        }
+                                      }
+                                    },
+                                    "stat": "em"
+                                  }
+                                },
+                                {
+                                  "source": {
+                                    "op": "list",
+                                    "field": "index",
+                                    "table": [
+                                      0.45656,
+                                      0.490802,
+                                      0.525044,
+                                      0.5707,
+                                      0.604942,
+                                      0.639184,
+                                      0.68484,
+                                      0.730496,
+                                      0.776152,
+                                      0.821808,
+                                      0.867464,
+                                      0.91312,
+                                      0.97019,
+                                      1.02726,
+                                      1.08433
+                                    ],
+                                    "at": {
+                                      "source": {
+                                        "op": "field",
+                                        "field": "skill",
+                                        "at": {
+                                          "source": {
+                                            "op": "item",
+                                            "field": "id",
+                                            "at": {
+                                              "const": 0
+                                            },
+                                            "set": {
+                                              "group": "self",
+                                              "index": 0
+                                            }
+                                          }
+                                        },
+                                        "stat": "em"
+                                      }
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            "provide": {
+                              "port": "extra",
+                              "unit": "amount",
+                              "priority": 0,
+                              "quota": "uses",
+                              "limit": 5,
+                              "policy": "hit",
+                              "native": "shenhe.quill",
+                              "free": {
+                                "op": "and",
+                                "args": [
+                                  {
+                                    "op": "or",
+                                    "args": [
+                                      {
+                                        "source": {
+                                          "op": "event",
+                                          "field": "tag",
+                                          "ref": "normal"
+                                        }
+                                      },
+                                      {
+                                        "source": {
+                                          "op": "event",
+                                          "field": "tag",
+                                          "ref": "charge"
+                                        }
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "op": "ge",
+                                    "args": [
+                                      {
+                                        "source": {
+                                          "op": "field",
+                                          "field": "cons",
+                                          "at": {
+                                            "source": {
+                                              "op": "item",
+                                              "field": "id",
+                                              "at": {
+                                                "const": 0
+                                              },
+                                              "set": {
+                                                "group": "self",
+                                                "index": 0
+                                              }
+                                            }
+                                          },
+                                          "stat": "em"
+                                        }
+                                      },
+                                      {
+                                        "const": 6
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              "gate": {
+                                "op": "and",
+                                "args": [
+                                  {
+                                    "op": "or",
+                                    "args": [
+                                      {
+                                        "op": "or",
+                                        "args": [
+                                          {
+                                            "source": {
+                                              "op": "event",
+                                              "field": "tag",
+                                              "ref": "normal"
+                                            }
+                                          },
+                                          {
+                                            "source": {
+                                              "op": "event",
+                                              "field": "tag",
+                                              "ref": "charge"
+                                            }
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "op": "or",
+                                        "args": [
+                                          {
+                                            "op": "or",
+                                            "args": [
+                                              {
+                                                "source": {
+                                                  "op": "event",
+                                                  "field": "tag",
+                                                  "ref": "skill"
+                                                }
+                                              },
+                                              {
+                                                "source": {
+                                                  "op": "event",
+                                                  "field": "heldSkill",
+                                                  "ref": "hold"
+                                                }
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "op": "or",
+                                            "args": [
+                                              {
+                                                "source": {
+                                                  "op": "event",
+                                                  "field": "tag",
+                                                  "ref": "burst"
+                                                }
+                                              },
+                                              {
+                                                "source": {
+                                                  "op": "event",
+                                                  "field": "tag",
+                                                  "ref": "plunge"
+                                                }
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "source": {
+                                      "op": "event",
+                                      "field": "isElement",
+                                      "ref": "cryo"
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "formula": {
+                            "local": "live.first"
+                          }
+                        }
+                      ],
+                      "exclusive": "active",
+                      "includeEnd": true,
+                      "hitlag": true
+                    },
+                    "targets": {
+                      "group": "team",
+                      "index": 0
+                    }
+                  }
+                ]
+              }
+            ],
+            "else": []
+          }
+        ]
+      }
+    ]
+  },
+  "mount": "quill"
+}

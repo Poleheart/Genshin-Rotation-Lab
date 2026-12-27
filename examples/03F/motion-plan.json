@@ -1,0 +1,1087 @@
+{
+  "version": 1,
+  "title": "单人试排 · 试作 · 风轮与草露",
+  "duration": 12,
+  "iterations": 1,
+  "delay": 12,
+  "cycles": 1,
+  "ignore": false,
+  "hitlag": false,
+  "particles": 0,
+  "hurt": 0,
+  "hurtEvery": 3,
+  "enemy": 100,
+  "res": 10,
+  "overrides": {},
+  "targets": 1,
+  "radius": 2,
+  "distance": 2.4,
+  "freeze": 0,
+  "script": "",
+  "custom": false,
+  "team": [
+    {
+      "id": "labactoreafaffa739c3421abb9daa5411d20f53",
+      "weapon": "favoniuscodex",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 0,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "emblemofseveredfate",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "anemo%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": "",
+      "avatar": {
+        "version": 1,
+        "revision": 1,
+        "id": "labactoreafaffa739c3421abb9daa5411d20f53",
+        "base": "",
+        "name": "试作 · 风轮与草露",
+        "stars": 5,
+        "el": "anemo",
+        "type": "CATALYST",
+        "asc": "cr",
+        "charges": 1,
+        "energy": 60,
+        "stamina": 0,
+        "normals": 3,
+        "passives": {},
+        "moves": {
+          "attack1": {
+            "name": "普通攻击·第1段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 80,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack2": {
+            "name": "普通攻击·第2段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 90,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack3": {
+            "name": "普通攻击·第3段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 100,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack4": {
+            "name": "普通攻击·第4段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 110,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack5": {
+            "name": "普通攻击·第5段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 120,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack6": {
+            "name": "普通攻击·第6段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 130,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "charge": {
+            "name": "草露 · 重击判定",
+            "frames": 140,
+            "hit": 0,
+            "ratio": 180,
+            "growth": 10,
+            "element": "anemo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0,
+            "graph": {
+              "firstTick": 18,
+              "overdriveFirstTick": 21,
+              "windup": 25,
+              "beamRate": 60,
+              "maxBeams": 3,
+              "maxBeamsC1": 6,
+              "variables": [
+                {
+                  "id": "草露",
+                  "initial": 0,
+                  "max": 3,
+                  "shared": true
+                },
+                {
+                  "id": "山月草露",
+                  "initial": 0,
+                  "max": 3,
+                  "shared": true
+                },
+                {
+                  "id": "剩余幻戏",
+                  "initial": 3,
+                  "max": 3,
+                  "shared": true
+                },
+                {
+                  "id": "强化重击",
+                  "initial": 0,
+                  "max": 9999,
+                  "shared": true
+                },
+                {
+                  "id": "普通重击",
+                  "initial": 0,
+                  "max": 9999,
+                  "shared": true
+                },
+                {
+                  "id": "资源变化",
+                  "initial": 0,
+                  "max": 9999,
+                  "shared": true
+                },
+                {
+                  "id": "等待取消",
+                  "initial": 0,
+                  "max": 9999,
+                  "shared": true
+                },
+                {
+                  "id": "已判定",
+                  "initial": 0,
+                  "max": 1,
+                  "perCast": true
+                }
+              ],
+              "rules": [
+                {
+                  "after": 0,
+                  "do": [
+                    {
+                      "type": "add",
+                      "var": "资源变化",
+                      "amount": {
+                        "const": 1
+                      }
+                    }
+                  ],
+                  "event": "change",
+                  "key": "草露"
+                },
+                {
+                  "after": 0,
+                  "do": [
+                    {
+                      "type": "wait",
+                      "op": "owner",
+                      "var": "dew",
+                      "delay": 30,
+                      "then": [
+                        {
+                          "type": "add",
+                          "var": "草露",
+                          "amount": {
+                            "const": 1
+                          }
+                        },
+                        {
+                          "type": "wait",
+                          "op": "owner",
+                          "var": "expires",
+                          "delay": 180,
+                          "then": [
+                            {
+                              "type": "set",
+                              "var": "草露",
+                              "value": 0
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "stateVersion": 1,
+              "timeline": [
+                {
+                  "clip": {
+                    "lane": "action",
+                    "policy": "until",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "charged",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [
+                      "dash",
+                      "swap"
+                    ],
+                    "hooks": [
+                      {
+                        "group": "try",
+                        "phase": "enter",
+                        "do": [
+                          {
+                            "type": "branch",
+                            "test": [
+                              {
+                                "var": "剩余幻戏",
+                                "atLeast": 1
+                              }
+                            ],
+                            "node": "n_2c841e",
+                            "then": [
+                              {
+                                "type": "consume",
+                                "var": "草露",
+                                "second": "山月草露",
+                                "value": 1,
+                                "delay": 60,
+                                "node": "n_655955",
+                                "then": [
+                                  {
+                                    "type": "set",
+                                    "var": "已判定",
+                                    "value": 1,
+                                    "node": "n_0e3441"
+                                  }
+                                ],
+                                "else": [
+                                  {
+                                    "type": "transition",
+                                    "op": "jump",
+                                    "key": "ordinary",
+                                    "node": "n_5d4391"
+                                  }
+                                ]
+                              }
+                            ],
+                            "else": [
+                              {
+                                "type": "transition",
+                                "op": "jump",
+                                "key": "ordinary",
+                                "node": "n_1d8bc4"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "group": "stop",
+                        "phase": "cancel",
+                        "do": [
+                          {
+                            "type": "add",
+                            "var": "等待取消",
+                            "amount": {
+                              "const": 1
+                            },
+                            "node": "n_204e45"
+                          }
+                        ]
+                      }
+                    ],
+                    "test": [
+                      {
+                        "var": "已判定",
+                        "atLeast": 1
+                      }
+                    ]
+                  },
+                  "frame": 0,
+                  "duration": 121,
+                  "interval": 12,
+                  "count": 0,
+                  "name": "等待资源",
+                  "id": "wait",
+                  "track": "track-action"
+                },
+                {
+                  "clip": {
+                    "lane": "action",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [],
+                    "hooks": [
+                      {
+                        "group": "charged",
+                        "phase": "enter",
+                        "do": [
+                          {
+                            "type": "add",
+                            "var": "强化重击",
+                            "amount": {
+                              "const": 1
+                            },
+                            "node": "n_e8fe27"
+                          },
+                          {
+                            "type": "add",
+                            "var": "剩余幻戏",
+                            "amount": {
+                              "const": -1
+                            },
+                            "node": "n_2f8a47"
+                          },
+                          {
+                            "type": "hit",
+                            "hit": {
+                              "mult": {
+                                "const": 2
+                              },
+                              "element": "dendro",
+                              "tag": "charge",
+                              "beam": false,
+                              "boxW": 3,
+                              "boxL": 15,
+                              "offsetY": -7.5
+                            },
+                            "node": "n_4e0b3b"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "frame": 121,
+                  "duration": 18,
+                  "interval": 12,
+                  "count": 0,
+                  "name": "强化重击",
+                  "id": "charged",
+                  "track": "track-action"
+                },
+                {
+                  "clip": {
+                    "lane": "action",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [],
+                    "hooks": [
+                      {
+                        "group": "ordinary",
+                        "phase": "enter",
+                        "do": [
+                          {
+                            "type": "add",
+                            "var": "普通重击",
+                            "amount": {
+                              "const": 1
+                            },
+                            "node": "n_5abefc"
+                          },
+                          {
+                            "type": "hit",
+                            "hit": {
+                              "mult": {
+                                "const": 1
+                              },
+                              "element": "dendro",
+                              "tag": "charge",
+                              "beam": false,
+                              "boxW": 3,
+                              "boxL": 15,
+                              "offsetY": -7.5
+                            },
+                            "node": "n_30ad12"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "frame": 140,
+                  "duration": 18,
+                  "interval": 12,
+                  "count": 0,
+                  "name": "普通重击",
+                  "id": "ordinary",
+                  "track": "track-action"
+                }
+              ]
+            }
+          },
+          "low_plunge": {
+            "name": "低空下落攻击",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "high_plunge": {
+            "name": "高空下落攻击",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "skill": {
+            "name": "风轮试作",
+            "frames": 138,
+            "hit": 0,
+            "ratio": 180,
+            "growth": 10,
+            "element": "anemo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 15,
+            "graph": {
+              "firstTick": 18,
+              "overdriveFirstTick": 21,
+              "windup": 25,
+              "beamRate": 60,
+              "maxBeams": 3,
+              "maxBeamsC1": 6,
+              "variables": [
+                {
+                  "id": "滚动",
+                  "initial": 0,
+                  "max": 9999,
+                  "shared": true
+                },
+                {
+                  "id": "收尾",
+                  "initial": 0,
+                  "max": 9999,
+                  "shared": true
+                },
+                {
+                  "id": "中断",
+                  "initial": 0,
+                  "max": 9999,
+                  "shared": true
+                },
+                {
+                  "id": "周期",
+                  "initial": 0,
+                  "max": 9999,
+                  "shared": true
+                },
+                {
+                  "id": "输入",
+                  "initial": 0,
+                  "max": 9999,
+                  "shared": true
+                },
+                {
+                  "id": "经过帧",
+                  "initial": 0,
+                  "max": 9999,
+                  "shared": true
+                },
+                {
+                  "id": "本地帧",
+                  "initial": 0,
+                  "max": 9999,
+                  "shared": true
+                },
+                {
+                  "id": "资源变化",
+                  "initial": 0,
+                  "max": 9999,
+                  "shared": true
+                }
+              ],
+              "rules": [],
+              "stateVersion": 1,
+              "timeline": [
+                {
+                  "clip": {
+                    "lane": "action",
+                    "policy": "input",
+                    "rate": 100,
+                    "queue": 4,
+                    "priority": 0,
+                    "next": "finisher",
+                    "fallback": "finisher",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [
+                      "dash",
+                      "swap"
+                    ],
+                    "hooks": [
+                      {
+                        "group": "start",
+                        "phase": "enter",
+                        "do": [
+                          {
+                            "type": "set",
+                            "var": "滚动",
+                            "value": 1,
+                            "node": "n_962e47"
+                          }
+                        ]
+                      },
+                      {
+                        "group": "clock",
+                        "phase": "update",
+                        "do": [
+                          {
+                            "type": "write",
+                            "var": "经过帧",
+                            "amount": {
+                              "query": "elapsed",
+                              "key": "",
+                              "const": 0
+                            },
+                            "node": "n_0b4d13"
+                          },
+                          {
+                            "type": "write",
+                            "var": "本地帧",
+                            "amount": {
+                              "query": "local",
+                              "key": "",
+                              "const": 0
+                            },
+                            "node": "n_766809"
+                          }
+                        ]
+                      },
+                      {
+                        "group": "period",
+                        "phase": "period",
+                        "do": [
+                          {
+                            "type": "add",
+                            "var": "周期",
+                            "amount": {
+                              "const": 1
+                            },
+                            "node": "n_2d0e98"
+                          }
+                        ]
+                      },
+                      {
+                        "group": "key",
+                        "phase": "input",
+                        "do": [
+                          {
+                            "type": "write",
+                            "var": "输入",
+                            "amount": {
+                              "query": "input",
+                              "key": "",
+                              "const": 0
+                            },
+                            "node": "n_6d57f4"
+                          }
+                        ]
+                      },
+                      {
+                        "group": "exit",
+                        "phase": "exit",
+                        "do": [
+                          {
+                            "type": "set",
+                            "var": "滚动",
+                            "value": 0,
+                            "node": "n_657300"
+                          }
+                        ]
+                      },
+                      {
+                        "group": "cancel",
+                        "phase": "cancel",
+                        "do": [
+                          {
+                            "type": "set",
+                            "var": "滚动",
+                            "value": 0,
+                            "node": "n_653c8c"
+                          },
+                          {
+                            "type": "add",
+                            "var": "中断",
+                            "amount": {
+                              "const": 1
+                            },
+                            "node": "n_4c62bb"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "frame": 0,
+                  "duration": 120,
+                  "interval": 12,
+                  "count": 0,
+                  "name": "滚动",
+                  "id": "rolling",
+                  "track": "track-action"
+                },
+                {
+                  "clip": {
+                    "lane": "action",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [],
+                    "hooks": [
+                      {
+                        "group": "end",
+                        "phase": "enter",
+                        "do": [
+                          {
+                            "type": "add",
+                            "var": "收尾",
+                            "amount": {
+                              "const": 1
+                            },
+                            "node": "n_44901d"
+                          },
+                          {
+                            "type": "hit",
+                            "hit": {
+                              "mult": {
+                                "const": 1
+                              },
+                              "element": "anemo",
+                              "tag": "skill",
+                              "beam": false,
+                              "boxW": 8,
+                              "boxL": 8,
+                              "offsetY": -4
+                            },
+                            "node": "n_66876b"
+                          }
+                        ]
+                      },
+                      {
+                        "group": "clock",
+                        "phase": "enter",
+                        "do": [
+                          {
+                            "type": "write",
+                            "var": "经过帧",
+                            "amount": {
+                              "query": "elapsed",
+                              "key": "",
+                              "const": 0
+                            },
+                            "node": "n_0b4d13"
+                          },
+                          {
+                            "type": "write",
+                            "var": "本地帧",
+                            "amount": {
+                              "query": "local",
+                              "key": "",
+                              "const": 0
+                            },
+                            "node": "n_766809"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "frame": 120,
+                  "duration": 18,
+                  "interval": 12,
+                  "count": 0,
+                  "name": "收尾",
+                  "id": "finisher",
+                  "track": "track-action"
+                },
+                {
+                  "clip": {
+                    "lane": "motion",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [],
+                    "hooks": []
+                  },
+                  "frame": 0,
+                  "duration": 120,
+                  "interval": 12,
+                  "count": 0,
+                  "name": "前进",
+                  "id": "move",
+                  "track": "track-motion"
+                },
+                {
+                  "clip": {
+                    "lane": "stance",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [],
+                    "hooks": []
+                  },
+                  "frame": 0,
+                  "duration": 120,
+                  "interval": 12,
+                  "count": 0,
+                  "name": "滚动姿态",
+                  "id": "pose",
+                  "track": "track-stance"
+                },
+                {
+                  "clip": {
+                    "lane": "input",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [
+                      "dash"
+                    ],
+                    "hooks": []
+                  },
+                  "frame": 4,
+                  "duration": 116,
+                  "interval": 12,
+                  "count": 0,
+                  "name": "冲刺取消",
+                  "id": "allow",
+                  "track": "track-input"
+                },
+                {
+                  "clip": {
+                    "lane": "guard",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "resist",
+                    "allow": [],
+                    "hooks": []
+                  },
+                  "frame": 0,
+                  "duration": 12,
+                  "interval": 12,
+                  "count": 0,
+                  "name": "抗打断",
+                  "id": "protect",
+                  "track": "track-guard"
+                },
+                {
+                  "clip": {
+                    "lane": "status",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [],
+                    "hooks": []
+                  },
+                  "frame": 120,
+                  "duration": 18,
+                  "interval": 12,
+                  "count": 0,
+                  "name": "收尾状态",
+                  "id": "mark",
+                  "track": "track-status"
+                }
+              ]
+            }
+          },
+          "burst": {
+            "name": "元素爆发",
+            "frames": 90,
+            "hit": 20,
+            "ratio": 400,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 720,
+            "recovery": 0
+          }
+        },
+        "curve": [
+          [
+            900,
+            20,
+            50,
+            0
+          ],
+          [
+            3275,
+            77,
+            202,
+            0
+          ],
+          [
+            5775,
+            137,
+            362,
+            0
+          ],
+          [
+            7025,
+            167,
+            442,
+            4.8
+          ],
+          [
+            8275,
+            197,
+            522,
+            9.6
+          ],
+          [
+            9525,
+            227,
+            602,
+            9.6
+          ],
+          [
+            10775,
+            257,
+            682,
+            14.4
+          ],
+          [
+            12025,
+            287,
+            762,
+            19.2
+          ],
+          [
+            12650,
+            302,
+            802,
+            19.2
+          ],
+          [
+            13275,
+            317,
+            842,
+            19.2
+          ]
+        ]
+      }
+    }
+  ],
+  "steps": [
+    {
+      "who": 0,
+      "key": "skill",
+      "times": 1,
+      "params": "repress=42",
+      "zone": 1
+    },
+    {
+      "who": 0,
+      "key": "charge",
+      "times": 2,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 0,
+      "key": "attack",
+      "times": 3,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 0,
+      "key": "burst",
+      "times": 1,
+      "params": "",
+      "zone": 1
+    }
+  ]
+}

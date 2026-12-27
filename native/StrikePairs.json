@@ -1,0 +1,662 @@
+{
+ "Tag": [
+  [
+   "None",
+   "无"
+  ],
+  [
+   "AinoBurstMoonHit",
+   "爱诺·月感电"
+  ],
+  [
+   "BloomDamage",
+   "绽放"
+  ],
+  [
+   "BountifulCoreDamage",
+   "丰穰之核"
+  ],
+  [
+   "BurgeonDamage",
+   "烈绽放"
+  ],
+  [
+   "BurningDamage",
+   "燃烧"
+  ],
+  [
+   "CharlotteKamera",
+   "夏洛蒂·留影机"
+  ],
+  [
+   "CharlotteMark",
+   "夏洛蒂·印记"
+  ],
+  [
+   "ChascaBurst",
+   "恰斯卡·爆发"
+  ],
+  [
+   "ChascaShadowhunt",
+   "恰斯卡·追影弹"
+  ],
+  [
+   "ChascaShining",
+   "恰斯卡·焕光追影弹"
+  ],
+  [
+   "ChascaTap",
+   "恰斯卡·点按"
+  ],
+  [
+   "ChioriSkill",
+   "千织·战技"
+  ],
+  [
+   "CitlaliFrostfallStorm",
+   "茜特菈莉·霜陨风暴"
+  ],
+  [
+   "CitlaliSpiritVessel",
+   "茜特菈莉·宿灵柩"
+  ],
+  [
+   "ColleiSprout",
+   "柯莱·新叶"
+  ],
+  [
+   "CynoBolt",
+   "赛诺·渡荒之雷"
+  ],
+  [
+   "Dash",
+   "冲刺"
+  ],
+  [
+   "DoriC2",
+   "多莉·二命"
+  ],
+  [
+   "DoriChargingStation",
+   "多莉·灯中幽精"
+  ],
+  [
+   "DurinBurstBlack",
+   "杜林·黑龙爆发"
+  ],
+  [
+   "DurinBurstTornado",
+   "杜林·龙卷"
+  ],
+  [
+   "DurinBurstWhite",
+   "杜林·白龙爆发"
+  ],
+  [
+   "ECDamage",
+   "感电"
+  ],
+  [
+   "ElementalArt",
+   "元素战技"
+  ],
+  [
+   "ElementalArtAnemo",
+   "战技·风"
+  ],
+  [
+   "ElementalArtCryo",
+   "战技·冰"
+  ],
+  [
+   "ElementalArtElectro",
+   "战技·雷"
+  ],
+  [
+   "ElementalArtHold",
+   "战技·长按"
+  ],
+  [
+   "ElementalArtHydro",
+   "战技·水"
+  ],
+  [
+   "ElementalArtPyro",
+   "战技·火"
+  ],
+  [
+   "ElementalBurst",
+   "元素爆发"
+  ],
+  [
+   "ElementalBurstAnemo",
+   "爆发·风"
+  ],
+  [
+   "ElementalBurstCryo",
+   "爆发·冰"
+  ],
+  [
+   "ElementalBurstElectro",
+   "爆发·雷"
+  ],
+  [
+   "ElementalBurstHydro",
+   "爆发·水"
+  ],
+  [
+   "ElementalBurstPyro",
+   "爆发·火"
+  ],
+  [
+   "EmilieLumidouce",
+   "艾梅莉埃·柔灯之匣"
+  ],
+  [
+   "ExtraAttack",
+   "重击"
+  ],
+  [
+   "FurinaChevalmarin",
+   "芙宁娜·海薇玛夫人"
+  ],
+  [
+   "FurinaUsher",
+   "芙宁娜·乌瑟勋爵"
+  ],
+  [
+   "HyperbloomDamage",
+   "超绽放"
+  ],
+  [
+   "IfaSedationMark",
+   "伊法·镇静标记"
+  ],
+  [
+   "IfaSkill",
+   "伊法·战技"
+  ],
+  [
+   "JahodaCons",
+   "雅珂达·命之座"
+  ],
+  [
+   "KinichLoopShot",
+   "基尼奇·环绕射击"
+  ],
+  [
+   "KinichScalespikerCannon",
+   "基尼奇·贯鳞炮"
+  ],
+  [
+   "KleeFireDamage",
+   "可莉·火伤"
+  ],
+  [
+   "LanyanRingAttack",
+   "蓝砚·月燕阵"
+  ],
+  [
+   "LanyanRingAttackMix",
+   "蓝砚·月燕阵转化"
+  ],
+  [
+   "LisaElectro",
+   "丽莎·雷伤"
+  ],
+  [
+   "LyneyEndBoom",
+   "林尼·礼花术弹"
+  ],
+  [
+   "LyneyEndBoomEnhanced",
+   "林尼·礼花术弹·重奏"
+  ],
+  [
+   "MavuikaFlamestrider",
+   "玛薇卡·驰轮车"
+  ],
+  [
+   "MonaWaterDamage",
+   "莫娜·水伤"
+  ],
+  [
+   "NahidaC6",
+   "纳西妲·六命"
+  ],
+  [
+   "NahidaSkill",
+   "纳西妲·战技"
+  ],
+  [
+   "NeferElementalBurst",
+   "奈芙尔·爆发"
+  ],
+  [
+   "NeuvilletteC6",
+   "那维莱特·六命"
+  ],
+  [
+   "NilouTranquilityAura",
+   "妮露·净天水环"
+  ],
+  [
+   "NormalAttack",
+   "普通攻击"
+  ],
+  [
+   "OdetteDanceDuo",
+   "奥黛塔·双人舞"
+  ],
+  [
+   "OroronElmentalBurst",
+   "欧洛伦·爆发"
+  ],
+  [
+   "OverloadDamage",
+   "超载"
+  ],
+  [
+   "QiqiElementalArt",
+   "七七·战技"
+  ],
+  [
+   "SandroneBeam",
+   "桑多涅·射线"
+  ],
+  [
+   "SandroneExtraAttackLaser",
+   "桑多涅·冷凝射线"
+  ],
+  [
+   "SandroneExtraAttackSweepingFire",
+   "桑多涅·扫射"
+  ],
+  [
+   "Shatter",
+   "碎冰"
+  ],
+  [
+   "SkirkCons",
+   "丝柯克·命之座"
+  ],
+  [
+   "SuperconductDamage",
+   "超导"
+  ],
+  [
+   "SwirlCryo",
+   "扩散·冰"
+  ],
+  [
+   "SwirlElectro",
+   "扩散·雷"
+  ],
+  [
+   "SwirlHydro",
+   "扩散·水"
+  ],
+  [
+   "SwirlPyro",
+   "扩散·火"
+  ],
+  [
+   "TartagliaRiptideFlash",
+   "达达利亚·断流闪"
+  ],
+  [
+   "TravelerBlazingThreshold",
+   "旅行者·烈焰之槛"
+  ],
+  [
+   "TravelerCryoIcicle",
+   "旅行者·冰锥"
+  ],
+  [
+   "TravelerDewdrop",
+   "旅行者·露滴"
+  ],
+  [
+   "TravelerEnhancedCA",
+   "旅行者·强化重击"
+  ],
+  [
+   "TravelerHoldDMG",
+   "旅行者·长按"
+  ],
+  [
+   "TravelerScorchingThreshold",
+   "旅行者·灼火之槛"
+  ],
+  [
+   "TravelerWakeOfEarth",
+   "旅行者·岩潮叠嶂"
+  ],
+  [
+   "VaresaCombatCycle",
+   "瓦雷莎·战斗循环"
+  ],
+  [
+   "VarkaExtraAttackElem",
+   "法尔伽·元素重击"
+  ],
+  [
+   "VarkaExtraAttackWind",
+   "法尔伽·风重击"
+  ],
+  [
+   "VarkaNormalAttackElem",
+   "法尔伽·元素普攻"
+  ],
+  [
+   "VarkaNormalAttackWind",
+   "法尔伽·风普攻"
+  ],
+  [
+   "WandererA4",
+   "流浪者·四阶"
+  ],
+  [
+   "WandererC6",
+   "流浪者·六命"
+  ],
+  [
+   "XilonenSkate",
+   "希诺宁·刃轮"
+  ],
+  [
+   "YanfeiFire",
+   "烟绯·火伤"
+  ],
+  [
+   "YelanBreakthrough",
+   "夜兰·破局"
+  ],
+  [
+   "YelanBurst",
+   "夜兰·爆发"
+  ]
+ ],
+ "Group": [
+  [
+   "Default",
+   "常规 · 150 帧"
+  ],
+  [
+   "PoleExtraAttack",
+   "长柄武器·重击 · 30 帧"
+  ],
+  [
+   "ReactionA",
+   "反应甲 · 30 帧"
+  ],
+  [
+   "ReactionB",
+   "反应乙 · 30 帧"
+  ],
+  [
+   "Burning",
+   "燃烧 · 120 帧"
+  ],
+  [
+   "AinoBurstMoonHit",
+   "爱诺·月感电 · 108 帧"
+  ],
+  [
+   "AlhaithamExtraAttack",
+   "艾尔海森·重击 · 120 帧"
+  ],
+  [
+   "AlhaithamProjectionAttack",
+   "艾尔海森·光幕攻击 · 720 帧"
+  ],
+  [
+   "AlyoshaBurst",
+   "阿罗夏·爆发 · 96 帧"
+  ],
+  [
+   "Amber",
+   "安柏 · 60 帧"
+  ],
+  [
+   "ArlecchinoElementalArt",
+   "阿蕾奇诺·战技 · 600 帧"
+  ],
+  [
+   "AyakaExtraAttack",
+   "神里绫华·重击 · 30 帧"
+  ],
+  [
+   "BaizhuC2",
+   "白术·二命 · 240 帧"
+  ],
+  [
+   "CharlotteKamera",
+   "夏洛蒂·留影机 · 240 帧"
+  ],
+  [
+   "CharlotteMark",
+   "夏洛蒂·印记 · 720 帧"
+  ],
+  [
+   "ChascaBurst",
+   "恰斯卡·爆发 · 90 帧"
+  ],
+  [
+   "ChascaShadowhunt",
+   "恰斯卡·追影弹 · 90 帧"
+  ],
+  [
+   "ChascaShining",
+   "恰斯卡·焕光追影弹 · 90 帧"
+  ],
+  [
+   "ChascaTap",
+   "恰斯卡·点按 · 90 帧"
+  ],
+  [
+   "ChevreuseBurstMines",
+   "夏沃蕾·殉爆弹 · 180 帧"
+  ],
+  [
+   "ChioriSkill",
+   "千织·战技 · 114 帧"
+  ],
+  [
+   "CitlaliFrostfallStorm",
+   "茜特菈莉·霜陨风暴 · 90 帧"
+  ],
+  [
+   "ClorindeElementalArt",
+   "克洛琳德·战技 · 60 帧"
+  ],
+  [
+   "ColleiBurst",
+   "柯莱·爆发 · 180 帧"
+  ],
+  [
+   "CynoBolt",
+   "赛诺·渡荒之雷 · 150 帧"
+  ],
+  [
+   "Diluc",
+   "迪卢克 · 300 帧"
+  ],
+  [
+   "DoriBurst",
+   "多莉·爆发 · 180 帧"
+  ],
+  [
+   "DurinBurstBlack",
+   "杜林·黑龙爆发 · 120 帧"
+  ],
+  [
+   "DurinBurstWhite",
+   "杜林·白龙爆发 · 90 帧"
+  ],
+  [
+   "DurinSkill",
+   "杜林·战技 · 18 帧"
+  ],
+  [
+   "EmilieLumidouce",
+   "艾梅莉埃·柔灯之匣 · 120 帧"
+  ],
+  [
+   "EscoffierSkill",
+   "爱可菲·战技 · 90 帧"
+  ],
+  [
+   "Fischl",
+   "菲谢尔 · 300 帧"
+  ],
+  [
+   "FurinaSalonSolitaire",
+   "芙宁娜·孤心沙龙 · 1800 帧"
+  ],
+  [
+   "IfaSedationMark",
+   "伊法·镇静标记 · 120 帧"
+  ],
+  [
+   "IfaSkillHit",
+   "伊法·战技 · 720 帧"
+  ],
+  [
+   "JahodaBurst",
+   "雅珂达·爆发 · 900 帧"
+  ],
+  [
+   "JahodaCons",
+   "雅珂达·命之座 · 900 帧"
+  ],
+  [
+   "KinichLoopShot",
+   "基尼奇·环绕射击 · 120 帧"
+  ],
+  [
+   "KinichScalespikerCannon",
+   "基尼奇·贯鳞炮 · 72 帧"
+  ],
+  [
+   "LanyanRingAttack",
+   "蓝砚·月燕阵 · 150 帧"
+  ],
+  [
+   "LanyanRingAttackMix",
+   "蓝砚·月燕阵转化 · 150 帧"
+  ],
+  [
+   "Layla",
+   "莱依拉 · 180 帧"
+  ],
+  [
+   "LyneyExtra",
+   "林尼·重击 · 60 帧"
+  ],
+  [
+   "MizukiSkill",
+   "梦见月瑞希·战技 · 72 帧"
+  ],
+  [
+   "NahidaSkill",
+   "纳西妲·战技 · 60 帧"
+  ],
+  [
+   "NaviaBurst",
+   "娜维娅·爆发 · 720 帧"
+  ],
+  [
+   "Nilou",
+   "妮露 · 114 帧"
+  ],
+  [
+   "OdetteDanceDuo",
+   "奥黛塔·双人舞 · 180 帧"
+  ],
+  [
+   "OroronElementalBurst",
+   "欧洛伦·爆发 · 180 帧"
+  ],
+  [
+   "SandroneSweepingFire",
+   "桑多涅·扫射 · 84 帧"
+  ],
+  [
+   "Sigewinne",
+   "希格雯 · 120 帧"
+  ],
+  [
+   "SigewinneBurst",
+   "希格雯·爆发 · 114 帧"
+  ],
+  [
+   "Tighnari",
+   "提纳里 · 150 帧"
+  ],
+  [
+   "TravelerBurst",
+   "旅行者·爆发 · 480 帧"
+  ],
+  [
+   "TravelerCryoIcicle",
+   "旅行者·冰锥 · 150 帧"
+  ],
+  [
+   "TravelerDewdrop",
+   "旅行者·露滴 · 90 帧"
+  ],
+  [
+   "Venti",
+   "温迪 · 60 帧"
+  ],
+  [
+   "WandererA4",
+   "流浪者·四阶 · 60 帧"
+  ],
+  [
+   "WandererC6",
+   "流浪者·六命 · 120 帧"
+  ],
+  [
+   "XiaoDash",
+   "魈·突进 · 6 帧"
+  ],
+  [
+   "YaeCharged",
+   "八重神子·重击 · 30 帧"
+  ],
+  [
+   "YaoyaoRadishBurst",
+   "瑶瑶·爆发 · 90 帧"
+  ],
+  [
+   "YaoyaoRadishSkill",
+   "瑶瑶·战技 · 150 帧"
+  ],
+  [
+   "YelanBreakthrough",
+   "夜兰·破局 · 18 帧"
+  ],
+  [
+   "YelanBurst",
+   "夜兰·爆发 · 120 帧"
+  ],
+  [
+   "EveryOther",
+   "每两击 · 2.5 秒 · 150 帧"
+  ],
+  [
+   "EveryOtherTwoSeconds",
+   "每两击 · 2 秒 · 120 帧"
+  ],
+  [
+   "EveryOtherFiveSeconds",
+   "每两击 · 5 秒 · 300 帧"
+  ],
+  [
+   "OnceTwoSeconds",
+   "仅计时 · 2 秒 · 120 帧"
+  ]
+ ]
+}

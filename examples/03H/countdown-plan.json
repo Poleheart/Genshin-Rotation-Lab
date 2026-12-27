@@ -1,0 +1,801 @@
+{
+  "version": 1,
+  "title": "有限回发 · 三轮元素精通",
+  "duration": 12,
+  "iterations": 1,
+  "delay": 12,
+  "cycles": 1,
+  "ignore": false,
+  "hitlag": false,
+  "particles": 0,
+  "hurt": 0,
+  "hurtEvery": 3,
+  "enemy": 100,
+  "res": 10,
+  "overrides": {},
+  "targets": 2,
+  "radius": 2,
+  "distance": 2.4,
+  "freeze": 0,
+  "script": "",
+  "custom": false,
+  "team": [
+    {
+      "id": "labactor25e4a1858b914db193a6032cc5997b3f",
+      "weapon": "favoniuscodex",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 0,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "emblemofseveredfate",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ],
+          "modifiers": [
+            {
+              "id": "mod_c9b594a0c03844a0ab74bdf7cc9be44c",
+              "revision": 1,
+              "enabled": true,
+              "inputs": [
+                {
+                  "id": "rounds",
+                  "name": "起始轮数",
+                  "unit": "number",
+                  "default": 3,
+                  "value": 3
+                },
+                {
+                  "id": "unit",
+                  "name": "每轮元素精通",
+                  "unit": "number",
+                  "default": 10,
+                  "value": 10
+                }
+              ],
+              "kind": "modifier",
+              "name": "有限回发 · 每 30 帧衰减",
+              "spec": {
+                "id": "mod_c9b594a0c03844a0ab74bdf7cc9be44c",
+                "name": "有限回发 · 每 30 帧衰减",
+                "rules": [
+                  {
+                    "event": "listen",
+                    "listen": {
+                      "signal": {
+                        "id": "core.begin",
+                        "version": 1,
+                        "scope": "team",
+                        "name": "战斗开始",
+                        "fields": []
+                      },
+                      "node": "begin",
+                      "priority": 0,
+                      "temporary": false
+                    },
+                    "do": [
+                      {
+                        "type": "shared",
+                        "operation": {
+                          "node": "start",
+                          "op": "publish",
+                          "signal": {
+                            "id": "sample.countdown",
+                            "version": 1,
+                            "scope": "group",
+                            "name": "下一轮",
+                            "fields": [
+                              {
+                                "id": "rounds",
+                                "unit": "number",
+                                "optional": false
+                              }
+                            ]
+                          },
+                          "mode": "once",
+                          "values": {
+                            "rounds": {
+                              "op": "floor",
+                              "args": [
+                                {
+                                  "min": [
+                                    {
+                                      "inputId": "rounds"
+                                    },
+                                    {
+                                      "const": 16
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "do": [],
+                        "else": []
+                      }
+                    ]
+                  },
+                  {
+                    "event": "listen",
+                    "listen": {
+                      "signal": {
+                        "id": "sample.countdown",
+                        "version": 1,
+                        "scope": "group",
+                        "name": "下一轮",
+                        "fields": [
+                          {
+                            "id": "rounds",
+                            "unit": "number",
+                            "optional": false
+                          }
+                        ]
+                      },
+                      "node": "receive",
+                      "priority": 0,
+                      "temporary": false
+                    },
+                    "do": [
+                      {
+                        "type": "choose",
+                        "test": {
+                          "op": "gt",
+                          "args": [
+                            {
+                              "source": {
+                                "op": "event",
+                                "field": "field.rounds"
+                              }
+                            },
+                            {
+                              "const": 0
+                            }
+                          ]
+                        },
+                        "do": [
+                          {
+                            "type": "createBuff",
+                            "spawn": {
+                              "key": "grant",
+                              "duration": 30,
+                              "span": 0,
+                              "limit": 1,
+                              "policy": "replace",
+                              "effects": [
+                                {
+                                  "id": "first",
+                                  "source": {
+                                    "kind": "stat",
+                                    "stat": "em",
+                                    "value": {
+                                      "mul": [
+                                        {
+                                          "source": {
+                                            "op": "event",
+                                            "field": "field.rounds"
+                                          }
+                                        },
+                                        {
+                                          "inputId": "unit"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "formula": {
+                                    "local": "stored.first"
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "type": "schedule",
+                            "ref": "wait",
+                            "delay": 30,
+                            "do": [
+                              {
+                                "type": "shared",
+                                "operation": {
+                                  "node": "post",
+                                  "op": "publish",
+                                  "signal": {
+                                    "id": "sample.countdown",
+                                    "version": 1,
+                                    "scope": "group",
+                                    "name": "下一轮",
+                                    "fields": [
+                                      {
+                                        "id": "rounds",
+                                        "unit": "number",
+                                        "optional": false
+                                      }
+                                    ]
+                                  },
+                                  "mode": "once",
+                                  "values": {
+                                    "rounds": {
+                                      "op": "subtract",
+                                      "args": [
+                                        {
+                                          "source": {
+                                            "op": "event",
+                                            "field": "field.rounds"
+                                          }
+                                        },
+                                        {
+                                          "const": 1
+                                        }
+                                      ]
+                                    }
+                                  }
+                                },
+                                "do": [],
+                                "else": []
+                              }
+                            ]
+                          }
+                        ],
+                        "else": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              "mount": "countdown"
+            }
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "cryo%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": "",
+      "avatar": {
+        "version": 1,
+        "revision": 1,
+        "id": "labactor25e4a1858b914db193a6032cc5997b3f",
+        "base": "",
+        "name": "试作 · 霜印",
+        "stars": 5,
+        "el": "cryo",
+        "type": "CATALYST",
+        "asc": "cr",
+        "charges": 2,
+        "energy": 60,
+        "stamina": 50,
+        "normals": 3,
+        "passives": {
+          "c1": {
+            "id": "bp_dc091030",
+            "name": "元素精通加成",
+            "rules": [
+              {
+                "event": "equip",
+                "who": "self",
+                "do": [
+                  {
+                    "type": "createBuff",
+                    "spawn": {
+                      "key": "bonus",
+                      "duration": 0,
+                      "span": 0,
+                      "limit": 1,
+                      "policy": "replace",
+                      "effects": [
+                        {
+                          "id": "first",
+                          "source": {
+                            "kind": "stat",
+                            "stat": "em",
+                            "value": {
+                              "const": 80
+                            }
+                          },
+                          "formula": {
+                            "local": "live.first"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "moves": {
+          "attack1": {
+            "name": "普通攻击·第1段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 80,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack2": {
+            "name": "普通攻击·第2段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 90,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack3": {
+            "name": "普通攻击·第3段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 100,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack4": {
+            "name": "普通攻击·第4段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 110,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack5": {
+            "name": "普通攻击·第5段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 120,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack6": {
+            "name": "普通攻击·第6段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 130,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "charge": {
+            "name": "化霜",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0,
+            "graph": {
+              "firstTick": 18,
+              "overdriveFirstTick": 21,
+              "windup": 25,
+              "beamRate": 60,
+              "maxBeams": 3,
+              "maxBeamsC1": 6,
+              "variables": [
+                {
+                  "id": "霜印",
+                  "initial": 0,
+                  "max": 3,
+                  "shared": true
+                }
+              ],
+              "rules": [
+                {
+                  "after": 0,
+                  "do": [
+                    {
+                      "type": "submit",
+                      "node": "n_cc8d29",
+                      "submit": {
+                        "probe": "n_6c0003",
+                        "area": {
+                          "shape": "circle",
+                          "width": 8,
+                          "length": 15,
+                          "offsetX": 0,
+                          "offsetY": 0,
+                          "angle": 90,
+                          "limit": 0,
+                          "pick": "all"
+                        },
+                        "damage": {
+                          "mult": {
+                            "talent": [
+                              1.8,
+                              1.9,
+                              2,
+                              2.1,
+                              2.2,
+                              2.3,
+                              2.4,
+                              2.5,
+                              2.6,
+                              2.7,
+                              2.8,
+                              2.9,
+                              3,
+                              3.1,
+                              3.2
+                            ]
+                          },
+                          "element": "cryo",
+                          "tag": "charge",
+                          "label": "化霜"
+                        },
+                        "aura": {
+                          "element": "cryo",
+                          "units": 1,
+                          "frames": 0,
+                          "every": 1,
+                          "timerOnly": false,
+                          "group": "node:n_aad71a"
+                        }
+                      }
+                    },
+                    {
+                      "type": "add",
+                      "var": "霜印",
+                      "amount": {
+                        "const": -1
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "low_plunge": {
+            "name": "低空下落攻击",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "high_plunge": {
+            "name": "高空下落攻击",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "skill": {
+            "name": "凝霜",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 360,
+            "recovery": 15,
+            "graph": {
+              "firstTick": 18,
+              "overdriveFirstTick": 21,
+              "windup": 25,
+              "beamRate": 60,
+              "maxBeams": 3,
+              "maxBeamsC1": 6,
+              "variables": [
+                {
+                  "id": "霜印",
+                  "initial": 0,
+                  "max": 3,
+                  "shared": true
+                }
+              ],
+              "rules": [
+                {
+                  "after": 0,
+                  "do": [
+                    {
+                      "type": "submit",
+                      "node": "n_a7a94e",
+                      "submit": {
+                        "probe": "n_0a9c03",
+                        "area": {
+                          "shape": "circle",
+                          "width": 8,
+                          "length": 15,
+                          "offsetX": 0,
+                          "offsetY": 0,
+                          "angle": 90,
+                          "limit": 0,
+                          "pick": "all"
+                        },
+                        "damage": {
+                          "mult": {
+                            "talent": [
+                              1.8,
+                              1.9,
+                              2,
+                              2.1,
+                              2.2,
+                              2.3,
+                              2.4,
+                              2.5,
+                              2.6,
+                              2.7,
+                              2.8,
+                              2.9,
+                              3,
+                              3.1,
+                              3.2
+                            ]
+                          },
+                          "element": "cryo",
+                          "tag": "skill",
+                          "label": "凝霜"
+                        },
+                        "aura": {
+                          "element": "cryo",
+                          "units": 1,
+                          "frames": 0,
+                          "every": 1,
+                          "timerOnly": false,
+                          "group": "node:n_2671f4"
+                        }
+                      }
+                    },
+                    {
+                      "type": "add",
+                      "var": "霜印",
+                      "amount": {
+                        "const": 2
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "burst": {
+            "name": "元素爆发",
+            "frames": 90,
+            "hit": 20,
+            "ratio": 400,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 720,
+            "recovery": 0
+          }
+        },
+        "curve": [
+          [
+            900,
+            20,
+            50,
+            0
+          ],
+          [
+            3275,
+            77,
+            202,
+            0
+          ],
+          [
+            5775,
+            137,
+            362,
+            0
+          ],
+          [
+            7025,
+            167,
+            442,
+            4.8
+          ],
+          [
+            8275,
+            197,
+            522,
+            9.6
+          ],
+          [
+            9525,
+            227,
+            602,
+            9.6
+          ],
+          [
+            10775,
+            257,
+            682,
+            14.4
+          ],
+          [
+            12025,
+            287,
+            762,
+            19.2
+          ],
+          [
+            12650,
+            302,
+            802,
+            19.2
+          ],
+          [
+            13275,
+            317,
+            842,
+            19.2
+          ]
+        ]
+      }
+    }
+  ],
+  "steps": [
+    {
+      "who": 0,
+      "key": "skill",
+      "times": 2,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 0,
+      "key": "charge",
+      "times": 2,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 0,
+      "key": "attack",
+      "times": 3,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 0,
+      "key": "burst",
+      "times": 1,
+      "params": "",
+      "zone": 1
+    }
+  ],
+  "fixedSeed": 12345
+}

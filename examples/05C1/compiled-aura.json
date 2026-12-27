@@ -1,0 +1,49 @@
+{
+  "id": "bp_f115bb9a",
+  "name": "05C.1 · 单独附着",
+  "character": {
+    "firstTick": 18,
+    "overdriveFirstTick": 21,
+    "windup": 25,
+    "beamRate": 60,
+    "maxBeams": 3,
+    "maxBeamsC1": 6,
+    "variables": [],
+    "rules": [
+      {
+        "after": 0,
+        "do": [
+          {
+            "type": "launch",
+            "node": "launch",
+            "launch": {
+              "probe": "probe",
+              "area": {
+                "shape": "circle",
+                "width": 8,
+                "length": 15,
+                "angle": 90,
+                "offsetX": 0,
+                "offsetY": 0,
+                "pick": "all"
+              },
+              "timing": "impact",
+              "version": 2,
+              "center": "owner",
+              "order": "native",
+              "aura": {
+                "node": "aura",
+                "element": "pyro",
+                "units": 1
+              },
+              "icd": "none",
+              "clock": "delay",
+              "delay": 0
+            }
+          }
+        ],
+        "event": "begin"
+      }
+    ]
+  }
+}

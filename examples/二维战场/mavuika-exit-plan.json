@@ -1,0 +1,413 @@
+{
+  "version": 1,
+  "title": "玛薇卡 · 重击起手后目标离开",
+  "duration": 10,
+  "iterations": 1,
+  "delay": 12,
+  "cycles": 1,
+  "ignore": true,
+  "hitlag": false,
+  "particles": 0,
+  "hurt": 0,
+  "hurtEvery": 3,
+  "hurtPoise": 0,
+  "hurtElement": "physical",
+  "hurtEnemy": 0,
+  "pullWeight": 0,
+  "enemy": 100,
+  "res": 10,
+  "overrides": {},
+  "targets": 1,
+  "radius": 0.6,
+  "distance": 2.4,
+  "freeze": 0,
+  "script": "",
+  "custom": false,
+  "team": [
+    {
+      "id": "mavuika",
+      "weapon": "favoniusgreatsword",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 0,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "emblemofseveredfate",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "pyro%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": ""
+    }
+  ],
+  "steps": [
+    {
+      "who": 0,
+      "key": "burst",
+      "times": 1,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 0,
+      "key": "charge",
+      "times": 3,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 0,
+      "key": "charge",
+      "times": 1,
+      "params": "final=1",
+      "zone": 1
+    }
+  ],
+  "fixedSeed": 1747,
+  "enemyBlueprint": {
+    "format": "genshin-rotation/enemy",
+    "version": 1,
+    "revision": 1,
+    "source": {
+      "format": "genshin-rotation/blueprint",
+      "version": 2,
+      "id": "bp_41b835ff67ba4108",
+      "name": "重击起手后移出范围",
+      "kind": "enemy",
+      "gear": null,
+      "ability": null,
+      "created": "",
+      "updated": "",
+      "zoom": 1,
+      "panX": 0,
+      "panY": 0,
+      "nodes": [
+        {
+          "id": "profile",
+          "type": "enemyProfile",
+          "name": "生命值上限",
+          "x": 60,
+          "y": 352,
+          "unit": "number",
+          "value": 99999999,
+          "exposed": true,
+          "formula": null,
+          "overrides": {},
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "id": "start",
+          "type": "enemyFrame",
+          "name": "第 125 帧",
+          "x": 60,
+          "y": 100,
+          "unit": "number",
+          "value": 125,
+          "exposed": true,
+          "formula": null,
+          "overrides": {},
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "id": "center",
+          "type": "enemyMove",
+          "name": "退到 20 米",
+          "x": 370,
+          "y": 100,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {},
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 20
+        }
+      ],
+      "links": [
+        {
+          "id": "l_start_center",
+          "from": {
+            "node": "start",
+            "port": "then"
+          },
+          "to": {
+            "node": "center",
+            "port": "in"
+          }
+        }
+      ],
+      "groups": [],
+      "tracks": []
+    },
+    "program": {
+      "version": 1,
+      "id": "bp_41b835ff67ba4108",
+      "name": "重击起手后移出范围",
+      "hp": 99999999,
+      "events": [
+        {
+          "node": "start",
+          "on": "frame",
+          "actions": [
+            {
+              "node": "center",
+              "op": "move",
+              "x": {
+                "op": "literal",
+                "value": 0
+              },
+              "y": {
+                "op": "literal",
+                "value": 20
+              }
+            }
+          ],
+          "at": 125
+        }
+      ]
+    }
+  }
+}

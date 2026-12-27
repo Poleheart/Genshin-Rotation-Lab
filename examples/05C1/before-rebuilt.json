@@ -1,0 +1,575 @@
+{
+  "id": "bp_90c28a66",
+  "name": "桑多涅重击 · 分离命中",
+  "character": {
+    "firstTick": 18,
+    "overdriveFirstTick": 21,
+    "windup": 25,
+    "beamRate": 60,
+    "maxBeams": 3,
+    "maxBeamsC1": 6,
+    "variables": [
+      {
+        "id": "decode",
+        "initial": 0,
+        "max": 1000
+      },
+      {
+        "id": "fagio",
+        "initial": 0,
+        "max": 2
+      },
+      {
+        "id": "shots",
+        "initial": 0,
+        "max": 64
+      },
+      {
+        "id": "casting",
+        "initial": 0,
+        "max": 1
+      }
+    ],
+    "rules": [
+      {
+        "global": true,
+        "every": 30,
+        "after": 30,
+        "while": [
+          {
+            "predicate": {
+              "op": "and",
+              "args": [
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "stack": "fagio"
+                    },
+                    {
+                      "const": 0
+                    }
+                  ]
+                },
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "stack": "casting"
+                    },
+                    {
+                      "const": 0
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "do": [
+          {
+            "type": "write",
+            "var": "decode",
+            "amount": {
+              "op": "clamp",
+              "args": [
+                {
+                  "add": [
+                    {
+                      "stack": "decode"
+                    },
+                    {
+                      "op": "select",
+                      "args": [
+                        {
+                          "query": "active"
+                        },
+                        {
+                          "const": -25
+                        },
+                        {
+                          "const": -75
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "const": 0
+                },
+                {
+                  "const": 1000
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "every": 12,
+        "after": 12,
+        "while": [
+          {
+            "predicate": {
+              "op": "eq",
+              "args": [
+                {
+                  "stack": "fagio"
+                },
+                {
+                  "const": 1
+                }
+              ]
+            }
+          }
+        ],
+        "do": [
+          {
+            "type": "write",
+            "var": "decode",
+            "amount": {
+              "op": "clamp",
+              "args": [
+                {
+                  "add": [
+                    {
+                      "stack": "decode"
+                    },
+                    {
+                      "op": "select",
+                      "args": [
+                        {
+                          "op": "ge",
+                          "args": [
+                            {
+                              "query": "cons"
+                            },
+                            {
+                              "const": 1
+                            }
+                          ]
+                        },
+                        {
+                          "const": 16
+                        },
+                        {
+                          "const": 32
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "const": 0
+                },
+                {
+                  "const": 1000
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "every": 60,
+        "after": 60,
+        "while": [
+          {
+            "predicate": {
+              "op": "eq",
+              "args": [
+                {
+                  "stack": "fagio"
+                },
+                {
+                  "const": 1
+                }
+              ]
+            }
+          }
+        ],
+        "do": [
+          {
+            "type": "submit",
+            "node": "n_1ad3c6",
+            "submit": {
+              "probe": "n_82a1a5",
+              "area": {
+                "shape": "box",
+                "width": 3,
+                "length": 20,
+                "offsetX": 0,
+                "offsetY": 0,
+                "angle": 90,
+                "limit": 0,
+                "pick": "all"
+              },
+              "damage": {
+                "mult": {
+                  "talent": [
+                    1.2255,
+                    1.32525,
+                    1.425,
+                    1.5675,
+                    1.66725,
+                    1.78125,
+                    1.938,
+                    2.09475,
+                    2.2515,
+                    2.4225,
+                    2.5935,
+                    2.7645,
+                    2.9355,
+                    3.1065,
+                    3.2775
+                  ]
+                },
+                "element": "cryo",
+                "tag": "charge",
+                "beam": true,
+                "label": "Condensed Beam"
+              },
+              "aura": {
+                "element": "cryo",
+                "units": 1,
+                "frames": 150,
+                "every": 3,
+                "timerOnly": false,
+                "group": "group:beam"
+              }
+            }
+          },
+          {
+            "type": "write",
+            "var": "decode",
+            "amount": {
+              "op": "clamp",
+              "args": [
+                {
+                  "add": [
+                    {
+                      "stack": "decode"
+                    },
+                    {
+                      "op": "select",
+                      "args": [
+                        {
+                          "op": "ge",
+                          "args": [
+                            {
+                              "query": "cons"
+                            },
+                            {
+                              "const": 1
+                            }
+                          ]
+                        },
+                        {
+                          "const": 85
+                        },
+                        {
+                          "const": 170
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "const": 0
+                },
+                {
+                  "const": 1000
+                }
+              ]
+            }
+          },
+          {
+            "type": "write",
+            "var": "shots",
+            "amount": {
+              "add": [
+                {
+                  "stack": "shots"
+                },
+                {
+                  "const": 1
+                }
+              ]
+            }
+          },
+          {
+            "type": "branch",
+            "test": [
+              {
+                "predicate": {
+                  "op": "ge",
+                  "args": [
+                    {
+                      "stack": "shots"
+                    },
+                    {
+                      "stack": "maxBeams"
+                    }
+                  ]
+                }
+              }
+            ],
+            "node": "n_2573ec",
+            "then": [
+              {
+                "type": "branch",
+                "test": [
+                  {
+                    "predicate": {
+                      "op": "lt",
+                      "args": [
+                        {
+                          "stack": "decode"
+                        },
+                        {
+                          "const": 1000
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "then": [
+                  {
+                    "type": "wait",
+                    "op": "skill",
+                    "var": "power",
+                    "delay": 15,
+                    "then": [
+                      {
+                        "type": "write",
+                        "var": "decode",
+                        "amount": {
+                          "const": 1000
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "branch",
+                "test": [
+                  {
+                    "predicate": {
+                      "query": "held"
+                    }
+                  }
+                ],
+                "node": "n_57e081",
+                "then": [],
+                "else": [
+                  {
+                    "type": "wait",
+                    "op": "cast",
+                    "var": "",
+                    "delay": 1,
+                    "then": [
+                      {
+                        "type": "exit"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "else": []
+          }
+        ]
+      },
+      {
+        "intervals": [
+          24,
+          18,
+          25,
+          15,
+          18,
+          24,
+          18,
+          18,
+          22,
+          18,
+          18,
+          24,
+          18,
+          18,
+          24,
+          18,
+          18,
+          24,
+          18,
+          18,
+          24,
+          18,
+          18,
+          24
+        ],
+        "after": 0,
+        "while": [
+          {
+            "predicate": {
+              "op": "eq",
+              "args": [
+                {
+                  "stack": "fagio"
+                },
+                {
+                  "const": 1
+                }
+              ]
+            }
+          }
+        ],
+        "do": [
+          {
+            "type": "submit",
+            "node": "n_d60dd3",
+            "submit": {
+              "probe": "n_ce0296",
+              "area": {
+                "shape": "box",
+                "width": 3,
+                "length": 20,
+                "offsetX": 0,
+                "offsetY": 0,
+                "angle": 90,
+                "limit": 0,
+                "pick": "all"
+              },
+              "damage": {
+                "mult": {
+                  "talent": [
+                    0.43,
+                    0.465,
+                    0.5,
+                    0.55,
+                    0.585,
+                    0.625,
+                    0.68,
+                    0.735,
+                    0.79,
+                    0.85,
+                    0.91,
+                    0.97,
+                    1.03,
+                    1.09,
+                    1.15
+                  ]
+                },
+                "element": "cryo",
+                "tag": "charge",
+                "label": "Sweeping Fire"
+              },
+              "aura": {
+                "element": "cryo",
+                "units": 1,
+                "frames": 84,
+                "every": 3,
+                "timerOnly": true,
+                "group": "group:sweep"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "overdrive": true,
+        "every": 24,
+        "after": 0,
+        "while": [
+          {
+            "predicate": {
+              "op": "eq",
+              "args": [
+                {
+                  "stack": "fagio"
+                },
+                {
+                  "const": 2
+                }
+              ]
+            }
+          }
+        ],
+        "do": [
+          {
+            "type": "submit",
+            "node": "n_9239cf",
+            "submit": {
+              "probe": "n_b21de8",
+              "area": {
+                "shape": "box",
+                "width": 3,
+                "length": 14,
+                "offsetX": 0,
+                "offsetY": 0,
+                "angle": 90,
+                "limit": 0,
+                "pick": "all"
+              },
+              "damage": {
+                "mult": {
+                  "talent": [
+                    0.43,
+                    0.465,
+                    0.5,
+                    0.55,
+                    0.585,
+                    0.625,
+                    0.68,
+                    0.735,
+                    0.79,
+                    0.85,
+                    0.91,
+                    0.97,
+                    1.03,
+                    1.09,
+                    1.15
+                  ]
+                },
+                "element": "cryo",
+                "tag": "charge",
+                "delay": 10,
+                "label": "Power Overdrive"
+              },
+              "aura": {
+                "element": "cryo",
+                "units": 1,
+                "frames": 84,
+                "every": 3,
+                "timerOnly": true,
+                "group": "group:sweep"
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "enter": {
+      "op": "ge",
+      "args": [
+        {
+          "stack": "decode"
+        },
+        {
+          "const": 995
+        }
+      ]
+    },
+    "leave": {
+      "op": "le",
+      "args": [
+        {
+          "stack": "decode"
+        },
+        {
+          "const": 500
+        }
+      ]
+    }
+  }
+}

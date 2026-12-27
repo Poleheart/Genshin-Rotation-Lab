@@ -1,0 +1,71 @@
+package info
+
+import (
+	"github.com/genshinsim/gcsim/pkg/core/attributes"
+	"github.com/genshinsim/gcsim/pkg/model"
+)
+
+type EnemyProfile struct {
+	Level                 int                    `json:"level"`
+	HP                    float64                `json:"hp"`
+	Resist                attributes.ElementMap  `json:"resist"`
+	Pos                   Coord                  `json:"-"`
+	ParticleDropThreshold float64                `json:"particle_drop_threshold"` // drop particle every x dmg dealt
+	ParticleDropCount     float64                `json:"particle_drop_count"`
+	ParticleElement       attributes.Element     `json:"particle_element"`
+	PullWeight            int                    `json:"pull_weight,omitempty"` // zero keeps training targets and bosses fixed
+	PetrifyImmune         bool                   `json:"petrify_immune,omitempty"`
+	FreezeResist          float64                `json:"freeze_resist"`
+	ParticleDrops         []*model.MonsterHPDrop `json:"-"`
+	HpBase                float64                `json:"-"`
+	HpGrowCurve           model.GrowCurveType    `json:"-"`
+	Id                    int                    `json:"-"`
+	MonsterName           string                 `json:"monster_name"`
+	Modified              bool                   `json:"modified"`
+}
+
+func (e *EnemyProfile) Clone() EnemyProfile {
+	r := *e
+	r.Resist = make(map[attributes.Element]float64)
+	for k, v := range e.Resist {
+		r.Resist[k] = v
+	}
+	return r
+}
+
+type Enemy interface {
+	Target
+	// hp related
+	MaxHP() float64
+	HP() float64
+	// hitlag related
+	ApplyHitlag(factor, dur float64)
+	QueueEnemyTask(f func(), delay int)
+	// modifier related
+	// add
+	AddStatus(key string, dur int, hitlag bool)
+	AddResistMod(mod ResistMod)
+	AddDefMod(mod DefMod)
+	AddEnemyATKMod(mod EnemyATKMod)
+	EnemyATKMultiplier() float64
+	// delete
+	DeleteStatus(key string)
+	DeleteResistMod(key string)
+	DeleteDefMod(key string)
+	// active
+	StatusIsActive(key string) bool
+	ResistModIsActive(key string) bool
+	DefModIsActive(key string) bool
+	StatusExpiry(key string) int
+}
+
+// Undefeated distinguishes an enemy still able to fight from an encounter
+// slot retained for reporting hits or a later revival. Timed dummies without
+// a health pool remain eligible.
+func Undefeated(t Target) bool {
+	if t == nil || t.Type() != TargettableEnemy || !t.IsAlive() {
+		return false
+	}
+	e, ok := t.(Enemy)
+	return !ok || e.MaxHP() <= 0 || e.HP() > 0
+}

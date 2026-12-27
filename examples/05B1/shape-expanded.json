@@ -1,0 +1,178 @@
+{
+  "id": "bp_7a97be8f",
+  "name": "05B.1 · 从排轴选择领域形状",
+  "character": {
+    "firstTick": 18,
+    "overdriveFirstTick": 21,
+    "windup": 25,
+    "beamRate": 60,
+    "maxBeams": 3,
+    "maxBeamsC1": 6,
+    "variables": [],
+    "rules": [
+      {
+        "after": 0,
+        "do": [
+          {
+            "node": "n_d406ea",
+            "key": "tide",
+            "type": "spawn",
+            "amount": {
+              "const": 180
+            },
+            "spawn": {
+              "name": "领域成员检测",
+              "mode": "replace",
+              "policy": {
+                "const": 0
+              },
+              "shell": true,
+              "field": {
+                "anchor": "origin",
+                "candidates": {
+                  "group": "active",
+                  "index": 0
+                },
+                "scan": 15,
+                "grace": 0,
+                "restore": false,
+                "bind": false,
+                "enter": [
+                  {
+                    "node": "grant",
+                    "then": [],
+                    "else": [],
+                    "type": "grant",
+                    "grant": {
+                      "kind": "stat",
+                      "group": "圈内精通",
+                      "policy": "sum",
+                      "element": "",
+                      "stat": "em"
+                    },
+                    "amount": {
+                      "const": 100
+                    }
+                  }
+                ],
+                "stay": [],
+                "leave": [],
+                "area": {
+                  "shape": "circle",
+                  "width": 8,
+                  "length": 7,
+                  "angle": 90,
+                  "offsetX": 0,
+                  "offsetY": 0,
+                  "inputs": {
+                    "shape": {
+                      "query": "param",
+                      "key": "shape",
+                      "const": 0
+                    },
+                    "width": {
+                      "op": "menu",
+                      "key": "radius",
+                      "args": [
+                        {
+                          "query": "param",
+                          "key": "shape",
+                          "const": 0
+                        },
+                        {
+                          "const": 8
+                        },
+                        {
+                          "const": 4
+                        },
+                        {
+                          "const": 10
+                        }
+                      ]
+                    }
+                  },
+                  "node": "area"
+                },
+                "inputs": {
+                  "anchor": {
+                    "const": 0
+                  },
+                  "scan": {
+                    "const": 15
+                  },
+                  "grace": {
+                    "const": 0
+                  },
+                  "restore": {
+                    "const": 0
+                  },
+                  "bind": {
+                    "const": 0
+                  }
+                }
+              },
+              "created": [
+                {
+                  "node": "n_c993ef",
+                  "key": "local_95F69297B66EE58DAAB93C5D",
+                  "type": "spawn",
+                  "amount": {
+                    "const": 0
+                  },
+                  "spawn": {
+                    "name": "领域周期",
+                    "mode": "replace",
+                    "first": {
+                      "const": 15
+                    },
+                    "interval": {
+                      "const": 30
+                    },
+                    "cycle": {
+                      "count": {
+                        "const": 0
+                      },
+                      "cast": {
+                        "const": 0
+                      },
+                      "host": "tide"
+                    }
+                  },
+                  "then": [
+                    {
+                      "node": "n_cbde32",
+                      "key": "tide",
+                      "type": "eachMember",
+                      "then": []
+                    }
+                  ],
+                  "else": []
+                }
+              ]
+            },
+            "else": []
+          }
+        ],
+        "event": "begin"
+      }
+    ],
+    "reads": [
+      {
+        "name": "形状序号",
+        "value": {
+          "query": "param",
+          "key": "shape",
+          "const": 0
+        }
+      },
+      {
+        "name": "圈内人数",
+        "value": {
+          "query": "object.members",
+          "key": "tide",
+          "objectKind": "field"
+        }
+      }
+    ]
+  }
+}

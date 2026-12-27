@@ -1,0 +1,21 @@
+{
+  "aethercryo": {"Title": "极星辉域中的近战追击", "Slots": {"attack1": [1], "attack2": [1], "attack3": [1], "attack4": [1], "attack5": [1], "charge": [1, 1]}, "Required": ["追击冰晶间隔", "栗烈寒星存续"], "Operations": ["launch", "status"]},
+  "alhaitham": {"Title": "琢光镜命中触发", "Slots": {"attack1": [1], "attack2": [1], "attack3": [1, 1], "attack4": [1], "attack5": [1], "low_plunge": [1, 1], "high_plunge": [1, 1], "charge": [1, 1]}, "Required": ["普通重击与下落命中"], "Operations": ["add"]},
+  "alyosha": {"Title": "普通攻击末段施加弋猎印记", "Slots": {"attack4": [1]}, "Required": ["弋猎印记"], "Operations": ["markEnemy"]},
+  "arlecchino": {"Title": "红死之宴扣减生命之契", "Slots": {"attack1": [1], "attack2": [1], "attack3": [1], "attack4": [1, 1], "attack5": [1], "attack6": [1]}, "Required": ["红死之宴 · 消耗间隔"], "Operations": ["debt", "reduce"]},
+  "barbara": {"Title": "旋律之环命中治疗", "Slots": {"attack1": [1], "attack2": [1], "attack3": [1], "attack4": [1], "charge": [1]}, "Required": ["旋律之环"], "Operations": ["healScaled"]},
+  "beidou": {"Title": "受击后持续重击和终结斩追加雷伤", "Slots": {"charge": [1, 1]}, "Required": ["牵星觅乡岸"], "Operations": ["launch"]},
+  "danica": {"Title": "准雷定锚下积攒涤尘的心意", "Slots": {"attack1": [1], "attack2": [1], "attack3": [1, 1], "attack4": [1]}, "Required": ["准雷定锚", "涤尘的心意"], "Operations": ["add"]},
+  "eula": {"Title": "光降之剑按普攻实际伤害积攒层数", "Slots": {"attack1": [1], "attack2": [1], "attack3": [1, 1], "attack4": [1], "attack5": [1, 1]}, "Required": ["光降之剑 · 层数间隔", "光降之剑 · 能量层数"], "Operations": ["add", "status"], "Listener": {"Move": "burst", "Event": "core.damage"}},
+  "kamisatoayaka": {"Title": "冰元素普攻与重击命中", "Slots": {"attack1": [1], "attack2": [1], "attack3": [1], "attack4": [1, 1, 1], "attack5": [1], "charge": [2, 2, 2]}, "Required": ["冰元素普通攻击与重击命中"], "Operations": ["add"]},
+  "luminecryo": {"Title": "极星辉域中的近战追击", "Slots": {"attack1": [1], "attack2": [1], "attack3": [1], "attack4": [1], "attack5": [1], "low_plunge": [1, 1], "high_plunge": [1, 1], "charge": [1, 1]}, "Required": ["追击冰晶间隔", "栗烈寒星存续"], "Operations": ["launch", "status"]},
+  "mona": {"Title": "星辉积攒", "Slots": {"attack1": [1], "attack2": [1], "attack3": [1], "attack4": [1], "charge": [2]}, "Required": ["星辉"], "Operations": ["add"]},
+  "ningguang": {"Title": "命中获得星璇", "Slots": {"attack1": [1, 1]}, "Required": ["星璇"], "Operations": ["add"]},
+  "noelle": {"Title": "护心铠命中治疗与冷却缩减", "Slots": {"attack1": [1], "attack2": [1], "attack3": [1], "attack4": [1], "charge": [1, 1]}, "Required": ["本击已经治疗", "干净利落 · 累计命中"], "Operations": ["healScaled", "reduce"]},
+  "qiqi": {"Title": "寒病鬼差命中治疗", "Slots": {"attack1": [1], "attack2": [1], "attack3": [1, 1], "attack4": [1, 1], "attack5": [1], "charge": [1, 1]}, "Required": ["寒病鬼差 · 命中治疗"], "Operations": ["healScaled"]},
+  "sangonomiyakokomi": {"Title": "仪来羽衣全队治疗", "Slots": {"attack1": [1], "attack2": [1], "attack3": [1], "charge": [1]}, "Required": ["仪来羽衣 · 全队治疗"], "Operations": ["healScaled"]},
+  "tartaglia": {"Title": "瞄准射击施加和触发断流", "Slots": {"aim0": [3], "aim1": [3]}, "Required": ["断流", "断流闪间隔"], "Operations": ["launch", "markEnemy"]},
+  "varesa": {"Title": "下落攻击命中后的极限驱动与重击突袭", "Slots": {"low_plunge": [0, 2], "high_plunge": [0, 2]}, "Required": ["常态下落获得极限驱动", "重击突袭 · 落地加成"], "Operations": ["energy", "status"]},
+  "wanderer": {"Title": "优风倾姿产球和倾落", "Slots": {"attack1": [1], "attack2": [1], "attack3": [1, 1], "charge": [1]}, "Required": ["优风倾姿 · 产球间隔", "倾落"], "Operations": ["energy", "particle"]},
+  "yanfei": {"Title": "普通攻击命中获得丹火印", "Slots": {"attack1": [1], "attack2": [1], "attack3": [1]}, "Required": ["丹火印"], "Operations": ["write"]}
+}

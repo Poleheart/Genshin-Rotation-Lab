@@ -1,0 +1,3791 @@
+{
+  "version": 1,
+  "title": "单人试排 · 桑多涅 · 节点",
+  "duration": 20,
+  "iterations": 1,
+  "delay": 12,
+  "cycles": 1,
+  "ignore": false,
+  "hitlag": false,
+  "particles": 0,
+  "hurt": 0,
+  "hurtEvery": 3,
+  "enemy": 100,
+  "res": 10,
+  "overrides": {},
+  "targets": 1,
+  "radius": 2,
+  "distance": 2.4,
+  "freeze": 0,
+  "script": "",
+  "custom": false,
+  "team": [
+    {
+      "id": "labactorc0ae6258cc5a4c0b900f47c063567c3c",
+      "weapon": "favoniusgreatsword",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 6,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "emblemofseveredfate",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "cryo%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": "",
+      "avatar": {
+        "version": 1,
+        "revision": 1,
+        "id": "labactorc0ae6258cc5a4c0b900f47c063567c3c",
+        "base": "",
+        "name": "桑多涅 · 节点",
+        "stars": 5,
+        "el": "cryo",
+        "type": "CLAYMORE",
+        "asc": "cr",
+        "charges": 1,
+        "energy": 60,
+        "stamina": 0,
+        "normals": 3,
+        "passives": {},
+        "moves": {
+          "attack1": {
+            "name": "事象数式·自明演绎 · 第1段",
+            "frames": 53,
+            "hit": 0,
+            "ratio": 80,
+            "growth": 5,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0,
+            "graph": {
+              "firstTick": 18,
+              "overdriveFirstTick": 21,
+              "windup": 25,
+              "beamRate": 60,
+              "maxBeams": 3,
+              "maxBeamsC1": 6,
+              "variables": [],
+              "rules": [],
+              "motion": {
+                "queue": 24,
+                "speed": true,
+                "energyDelay": 0,
+                "channel": false,
+                "cancel": {
+                  "aim": 24,
+                  "skill": 24,
+                  "burst": 24,
+                  "dash": 24,
+                  "jump": 24,
+                  "swap": 24,
+                  "attack": 30,
+                  "walk": 38
+                },
+                "deny": [],
+                "support": [
+                  24,
+                  17
+                ]
+              },
+              "timeline": [
+                {
+                  "frame": 0,
+                  "phase": "trigger",
+                  "actions": [
+                    {
+                      "type": "launch",
+                      "node": "n_d77395",
+                      "launch": {
+                        "area": {
+                          "shape": "box",
+                          "width": 4.3,
+                          "length": 2.5,
+                          "offsetX": 0,
+                          "offsetY": 0.5,
+                          "angle": 90,
+                          "limit": 0,
+                          "pick": "all"
+                        },
+                        "damage": {
+                          "mult": {
+                            "talent": [
+                              0.762863,
+                              0.824957,
+                              0.88705,
+                              0.975755,
+                              1.037848,
+                              1.108812,
+                              1.206388,
+                              1.303964,
+                              1.401539,
+                              1.507985,
+                              1.614431,
+                              1.720877,
+                              1.827323,
+                              1.933769,
+                              2.040215
+                            ]
+                          },
+                          "element": "physical",
+                          "tag": "normal",
+                          "delay": 24,
+                          "label": "普通攻击一段",
+                          "poise": 102
+                        },
+                        "center": "owner",
+                        "icd": "normal",
+                        "units": 1,
+                        "hitlag": 6,
+                        "factor": 0.01,
+                        "blunt": true,
+                        "alternatePoise": 0,
+                        "defenseHalt": true,
+                        "snapshot": 24,
+                        "travel": "",
+                        "reaction": {
+                          "const": 0
+                        }
+                      },
+                      "then": []
+                    }
+                  ],
+                  "id": "t_normal_0",
+                  "track": "hits",
+                  "group": "normal"
+                }
+              ]
+            }
+          },
+          "attack2": {
+            "name": "事象数式·自明演绎 · 第2段",
+            "frames": 46,
+            "hit": 0,
+            "ratio": 90,
+            "growth": 5,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0,
+            "graph": {
+              "firstTick": 18,
+              "overdriveFirstTick": 21,
+              "windup": 25,
+              "beamRate": 60,
+              "maxBeams": 3,
+              "maxBeamsC1": 6,
+              "variables": [],
+              "rules": [],
+              "motion": {
+                "queue": 25,
+                "speed": true,
+                "energyDelay": 0,
+                "channel": false,
+                "cancel": {
+                  "aim": 25,
+                  "skill": 25,
+                  "burst": 25,
+                  "dash": 25,
+                  "jump": 25,
+                  "swap": 25,
+                  "attack": 31,
+                  "walk": 46
+                },
+                "deny": [],
+                "support": []
+              },
+              "timeline": [
+                {
+                  "frame": 0,
+                  "phase": "trigger",
+                  "actions": [
+                    {
+                      "type": "launch",
+                      "node": "n_cc3009",
+                      "launch": {
+                        "area": {
+                          "shape": "circle",
+                          "width": 2.7,
+                          "length": 0,
+                          "offsetX": 0,
+                          "offsetY": 0.15,
+                          "angle": 90,
+                          "limit": 0,
+                          "pick": "all"
+                        },
+                        "damage": {
+                          "mult": {
+                            "talent": [
+                              0.67197,
+                              0.726665,
+                              0.78136,
+                              0.859496,
+                              0.914191,
+                              0.9767,
+                              1.06265,
+                              1.148599,
+                              1.234549,
+                              1.328312,
+                              1.422075,
+                              1.515838,
+                              1.609602,
+                              1.703365,
+                              1.797128
+                            ]
+                          },
+                          "element": "physical",
+                          "tag": "normal",
+                          "delay": 25,
+                          "label": "普通攻击二段",
+                          "poise": 89.9
+                        },
+                        "center": "owner",
+                        "icd": "normal",
+                        "units": 1,
+                        "hitlag": 6,
+                        "factor": 0.01,
+                        "blunt": true,
+                        "alternatePoise": 0,
+                        "defenseHalt": true,
+                        "snapshot": 25,
+                        "travel": "",
+                        "reaction": {
+                          "const": 0
+                        }
+                      },
+                      "then": []
+                    }
+                  ],
+                  "id": "t_normal_0",
+                  "track": "hits",
+                  "group": "normal"
+                }
+              ]
+            }
+          },
+          "attack3": {
+            "name": "事象数式·自明演绎 · 第3段",
+            "frames": 87,
+            "hit": 0,
+            "ratio": 100,
+            "growth": 5,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0,
+            "graph": {
+              "firstTick": 18,
+              "overdriveFirstTick": 21,
+              "windup": 25,
+              "beamRate": 60,
+              "maxBeams": 3,
+              "maxBeamsC1": 6,
+              "variables": [],
+              "rules": [],
+              "motion": {
+                "queue": 49,
+                "speed": true,
+                "energyDelay": 0,
+                "channel": false,
+                "cancel": {
+                  "aim": 49,
+                  "skill": 49,
+                  "burst": 49,
+                  "dash": 49,
+                  "jump": 49,
+                  "swap": 49,
+                  "attack": 69,
+                  "walk": 79
+                },
+                "deny": [],
+                "support": []
+              },
+              "timeline": [
+                {
+                  "frame": 0,
+                  "phase": "trigger",
+                  "actions": [
+                    {
+                      "type": "launch",
+                      "node": "n_f1ee92",
+                      "launch": {
+                        "area": {
+                          "shape": "circle",
+                          "width": 2.5,
+                          "length": 0,
+                          "offsetX": 0,
+                          "offsetY": 2,
+                          "angle": 90,
+                          "limit": 0,
+                          "pick": "all"
+                        },
+                        "damage": {
+                          "mult": {
+                            "talent": [
+                              1.028035,
+                              1.111713,
+                              1.19539,
+                              1.314929,
+                              1.398606,
+                              1.494237,
+                              1.62573,
+                              1.757223,
+                              1.888716,
+                              2.032163,
+                              2.17561,
+                              2.319057,
+                              2.462503,
+                              2.60595,
+                              2.749397
+                            ]
+                          },
+                          "element": "physical",
+                          "tag": "normal",
+                          "delay": 49,
+                          "label": "普通攻击三段",
+                          "poise": 137.5
+                        },
+                        "center": "owner",
+                        "icd": "normal",
+                        "units": 1,
+                        "hitlag": 7.199999999999999,
+                        "factor": 0.01,
+                        "blunt": true,
+                        "alternatePoise": 0,
+                        "defenseHalt": true,
+                        "snapshot": 49,
+                        "travel": "",
+                        "reaction": {
+                          "const": 0
+                        }
+                      },
+                      "then": []
+                    }
+                  ],
+                  "id": "t_normal_0",
+                  "track": "hits",
+                  "group": "normal"
+                }
+              ]
+            }
+          },
+          "attack4": {
+            "name": "普通攻击·第4段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 110,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack5": {
+            "name": "普通攻击·第5段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 120,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack6": {
+            "name": "普通攻击·第6段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 130,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "charge": {
+            "name": "重击 · 解算模式",
+            "frames": 252,
+            "hit": 0,
+            "ratio": 180,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0,
+            "graph": {
+              "firstTick": 18,
+              "overdriveFirstTick": 21,
+              "windup": 25,
+              "beamRate": 60,
+              "maxBeams": 3,
+              "maxBeamsC1": 6,
+              "variables": [
+                {
+                  "id": "解算功率×10",
+                  "initial": 0,
+                  "max": 1000,
+                  "shared": true
+                },
+                {
+                  "id": "法洁欧状态",
+                  "initial": 0,
+                  "max": 3,
+                  "shared": true
+                },
+                {
+                  "id": "射线计数",
+                  "initial": 0,
+                  "max": 256,
+                  "shared": true
+                },
+                {
+                  "id": "增长除数",
+                  "initial": 1,
+                  "max": 2,
+                  "shared": true
+                },
+                {
+                  "id": "段数上限",
+                  "initial": 3,
+                  "max": 12,
+                  "shared": true
+                },
+                {
+                  "id": "战术层数",
+                  "initial": 0,
+                  "max": 10,
+                  "shared": true
+                }
+              ],
+              "rules": [
+                {
+                  "after": 0,
+                  "do": [
+                    {
+                      "type": "set",
+                      "var": "射线计数",
+                      "value": 0
+                    }
+                  ],
+                  "event": "begin"
+                },
+                {
+                  "after": 0,
+                  "do": [
+                    {
+                      "type": "set",
+                      "var": "法洁欧状态",
+                      "value": 1
+                    }
+                  ]
+                },
+                {
+                  "overdrive": true,
+                  "after": 0,
+                  "do": [
+                    {
+                      "type": "set",
+                      "var": "法洁欧状态",
+                      "value": 2
+                    }
+                  ]
+                },
+                {
+                  "after": 0,
+                  "do": [
+                    {
+                      "type": "write",
+                      "var": "法洁欧状态",
+                      "amount": {
+                        "op": "select",
+                        "args": [
+                          {
+                            "op": "ge",
+                            "args": [
+                              {
+                                "stack": "法洁欧状态"
+                              },
+                              {
+                                "const": 2
+                              }
+                            ]
+                          },
+                          {
+                            "const": 3
+                          },
+                          {
+                            "const": 0
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "event": "end"
+                },
+                {
+                  "after": 0,
+                  "do": [
+                    {
+                      "type": "write",
+                      "var": "法洁欧状态",
+                      "amount": {
+                        "op": "select",
+                        "args": [
+                          {
+                            "op": "ge",
+                            "args": [
+                              {
+                                "stack": "法洁欧状态"
+                              },
+                              {
+                                "const": 2
+                              }
+                            ]
+                          },
+                          {
+                            "const": 3
+                          },
+                          {
+                            "const": 0
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "event": "cancel"
+                },
+                {
+                  "global": true,
+                  "every": 30,
+                  "after": 30,
+                  "while": [
+                    {
+                      "predicate": {
+                        "op": "eq",
+                        "args": [
+                          {
+                            "stack": "casting"
+                          },
+                          {
+                            "const": 0
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "do": [
+                    {
+                      "type": "add",
+                      "var": "解算功率×10",
+                      "amount": {
+                        "op": "select",
+                        "args": [
+                          {
+                            "query": "active"
+                          },
+                          {
+                            "const": -25
+                          },
+                          {
+                            "const": -75
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "intervals": [
+                    24,
+                    18,
+                    25,
+                    15,
+                    18,
+                    24,
+                    18,
+                    18,
+                    22,
+                    18,
+                    18,
+                    24,
+                    18,
+                    18,
+                    24,
+                    18,
+                    18,
+                    24,
+                    18,
+                    18,
+                    24,
+                    18,
+                    18,
+                    24
+                  ],
+                  "after": 0,
+                  "while": [
+                    {
+                      "predicate": {
+                        "op": "eq",
+                        "args": [
+                          {
+                            "stack": "法洁欧状态"
+                          },
+                          {
+                            "const": 1
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "do": [
+                    {
+                      "type": "launch",
+                      "node": "n_9f9aed",
+                      "launch": {
+                        "area": {
+                          "shape": "box",
+                          "width": 3,
+                          "length": 20,
+                          "offsetX": 0,
+                          "offsetY": 0,
+                          "angle": 90,
+                          "limit": 0,
+                          "pick": "all"
+                        },
+                        "damage": {
+                          "mult": {
+                            "talent": [
+                              0.43,
+                              0.465,
+                              0.5,
+                              0.55,
+                              0.585,
+                              0.625,
+                              0.68,
+                              0.735,
+                              0.79,
+                              0.85,
+                              0.91,
+                              0.97,
+                              1.03,
+                              1.09,
+                              1.15
+                            ]
+                          },
+                          "element": "cryo",
+                          "tag": "charge",
+                          "label": "扫射",
+                          "poise": 0
+                        },
+                        "center": "owner",
+                        "icd": "sweep",
+                        "units": 1,
+                        "hitlag": 0,
+                        "factor": 0,
+                        "blunt": false,
+                        "alternatePoise": 0,
+                        "defenseHalt": false,
+                        "snapshot": 0,
+                        "travel": "",
+                        "reaction": {
+                          "const": 0
+                        }
+                      },
+                      "then": []
+                    }
+                  ]
+                },
+                {
+                  "overdrive": true,
+                  "every": 24,
+                  "after": 0,
+                  "while": [
+                    {
+                      "predicate": {
+                        "op": "eq",
+                        "args": [
+                          {
+                            "stack": "法洁欧状态"
+                          },
+                          {
+                            "const": 2
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "do": [
+                    {
+                      "type": "launch",
+                      "node": "n_c853a1",
+                      "launch": {
+                        "area": {
+                          "shape": "box",
+                          "width": 3,
+                          "length": 14,
+                          "offsetX": 0,
+                          "offsetY": 0,
+                          "angle": 90,
+                          "limit": 0,
+                          "pick": "all"
+                        },
+                        "damage": {
+                          "mult": {
+                            "talent": [
+                              0.43,
+                              0.465,
+                              0.5,
+                              0.55,
+                              0.585,
+                              0.625,
+                              0.68,
+                              0.735,
+                              0.79,
+                              0.85,
+                              0.91,
+                              0.97,
+                              1.03,
+                              1.09,
+                              1.15
+                            ]
+                          },
+                          "element": "cryo",
+                          "tag": "charge",
+                          "delay": 10,
+                          "label": "重击·功率过载",
+                          "poise": 0
+                        },
+                        "center": "owner",
+                        "icd": "sweep",
+                        "units": 1,
+                        "hitlag": 0,
+                        "factor": 0,
+                        "blunt": false,
+                        "alternatePoise": 0,
+                        "defenseHalt": false,
+                        "snapshot": 0,
+                        "travel": "",
+                        "reaction": {
+                          "const": 0
+                        }
+                      },
+                      "then": []
+                    }
+                  ]
+                },
+                {
+                  "every": 12,
+                  "after": 12,
+                  "while": [
+                    {
+                      "predicate": {
+                        "op": "eq",
+                        "args": [
+                          {
+                            "stack": "法洁欧状态"
+                          },
+                          {
+                            "const": 1
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "do": [
+                    {
+                      "type": "add",
+                      "var": "解算功率×10",
+                      "amount": {
+                        "op": "divide",
+                        "args": [
+                          {
+                            "const": 32
+                          },
+                          {
+                            "stack": "增长除数"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "every": 60,
+                  "after": 60,
+                  "while": [
+                    {
+                      "predicate": {
+                        "op": "eq",
+                        "args": [
+                          {
+                            "stack": "法洁欧状态"
+                          },
+                          {
+                            "const": 1
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "do": [
+                    {
+                      "type": "add",
+                      "var": "射线计数",
+                      "amount": {
+                        "const": 1
+                      }
+                    },
+                    {
+                      "type": "launch",
+                      "node": "n_6f3f04",
+                      "launch": {
+                        "area": {
+                          "shape": "box",
+                          "width": 3,
+                          "length": 20,
+                          "offsetX": 0,
+                          "offsetY": 0,
+                          "angle": 90,
+                          "limit": 0,
+                          "pick": "all"
+                        },
+                        "damage": {
+                          "mult": {
+                            "op": "select",
+                            "args": [
+                              {
+                                "op": "eq",
+                                "args": [
+                                  {
+                                    "query": "actor",
+                                    "key": "radiance"
+                                  },
+                                  {
+                                    "const": 1
+                                  }
+                                ]
+                              },
+                              {
+                                "talent": [
+                                  0.817,
+                                  0.8835,
+                                  0.95,
+                                  1.045,
+                                  1.1115,
+                                  1.1875,
+                                  1.292,
+                                  1.3965,
+                                  1.501,
+                                  1.615,
+                                  1.729,
+                                  1.843,
+                                  1.957,
+                                  2.071,
+                                  2.185
+                                ]
+                              },
+                              {
+                                "op": "select",
+                                "args": [
+                                  {
+                                    "op": "eq",
+                                    "args": [
+                                      {
+                                        "query": "actor",
+                                        "key": "radiance"
+                                      },
+                                      {
+                                        "const": 2
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "talent": [
+                                      1.2255,
+                                      1.32525,
+                                      1.425,
+                                      1.5675,
+                                      1.66725,
+                                      1.78125,
+                                      1.938,
+                                      2.09475,
+                                      2.2515,
+                                      2.4225,
+                                      2.5935,
+                                      2.7645,
+                                      2.9355,
+                                      3.1065,
+                                      3.2775
+                                    ]
+                                  },
+                                  {
+                                    "talent": [
+                                      1.2255,
+                                      1.32525,
+                                      1.425,
+                                      1.5675,
+                                      1.66725,
+                                      1.78125,
+                                      1.938,
+                                      2.09475,
+                                      2.2515,
+                                      2.4225,
+                                      2.5935,
+                                      2.7645,
+                                      2.9355,
+                                      3.1065,
+                                      3.2775
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          "element": "cryo",
+                          "tag": "charge",
+                          "beam": true,
+                          "label": "重击·冷凝射线",
+                          "poise": 45
+                        },
+                        "center": "owner",
+                        "icd": "beam",
+                        "units": 1,
+                        "hitlag": 0,
+                        "factor": 0,
+                        "blunt": true,
+                        "alternatePoise": 0,
+                        "defenseHalt": false,
+                        "snapshot": 0,
+                        "travel": "",
+                        "reaction": {
+                          "query": "actor",
+                          "key": "radiance"
+                        }
+                      },
+                      "then": [
+                        {
+                          "type": "command",
+                          "node": "n_a9f114",
+                          "command": {
+                            "op": "particle",
+                            "key": "冰微粒",
+                            "stat": "em",
+                            "who": "self",
+                            "tag": "any",
+                            "duration": 0,
+                            "icd": 150,
+                            "hitlag": true,
+                            "extra": false,
+                            "element": "cryo"
+                          },
+                          "amount": {
+                            "const": 1
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "add",
+                      "var": "解算功率×10",
+                      "amount": {
+                        "op": "divide",
+                        "args": [
+                          {
+                            "const": 170
+                          },
+                          {
+                            "stack": "增长除数"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "type": "branch",
+                      "test": [
+                        {
+                          "predicate": {
+                            "op": "eq",
+                            "args": [
+                              {
+                                "stack": "射线计数"
+                              },
+                              {
+                                "stack": "段数上限"
+                              }
+                            ]
+                          }
+                        }
+                      ],
+                      "node": "n_5f74db",
+                      "then": [
+                        {
+                          "type": "branch",
+                          "test": [
+                            {
+                              "predicate": {
+                                "op": "lt",
+                                "args": [
+                                  {
+                                    "stack": "解算功率×10"
+                                  },
+                                  {
+                                    "const": 1000
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          "then": [
+                            {
+                              "type": "wait",
+                              "op": "skill",
+                              "var": "force",
+                              "delay": 15,
+                              "then": [
+                                {
+                                  "type": "set",
+                                  "var": "解算功率×10",
+                                  "value": 1000
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ],
+                      "else": []
+                    }
+                  ]
+                },
+                {
+                  "after": 0,
+                  "while": [
+                    {
+                      "predicate": {
+                        "op": "ge",
+                        "args": [
+                          {
+                            "stack": "解算功率×10"
+                          },
+                          {
+                            "const": 995
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "predicate": {
+                        "op": "lt",
+                        "args": [
+                          {
+                            "stack": "法洁欧状态"
+                          },
+                          {
+                            "const": 2
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "do": [
+                    {
+                      "type": "branch",
+                      "test": [
+                        {
+                          "predicate": {
+                            "op": "eq",
+                            "args": [
+                              {
+                                "stack": "法洁欧状态"
+                              },
+                              {
+                                "const": 1
+                              }
+                            ]
+                          }
+                        }
+                      ],
+                      "node": "n_c7d850",
+                      "then": [
+                        {
+                          "type": "set",
+                          "var": "法洁欧状态",
+                          "value": 2
+                        },
+                        {
+                          "type": "branch",
+                          "test": [
+                            {
+                              "predicate": {
+                                "query": "held"
+                              }
+                            }
+                          ],
+                          "node": "n_611348",
+                          "then": [
+                            {
+                              "type": "command",
+                              "node": "n_7e02e1",
+                              "command": {
+                                "op": "phase",
+                                "key": "second",
+                                "stat": "em",
+                                "who": "self",
+                                "tag": "any",
+                                "duration": 21,
+                                "icd": 0,
+                                "hitlag": false,
+                                "extra": false,
+                                "element": "cryo"
+                              },
+                              "amount": {
+                                "const": 0
+                              }
+                            }
+                          ],
+                          "else": [
+                            {
+                              "type": "wait",
+                              "op": "cast",
+                              "var": "",
+                              "delay": 1,
+                              "then": [
+                                {
+                                  "type": "exit"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ],
+                      "else": [
+                        {
+                          "type": "set",
+                          "var": "法洁欧状态",
+                          "value": 3
+                        }
+                      ]
+                    }
+                  ],
+                  "event": "change",
+                  "key": "解算功率×10"
+                },
+                {
+                  "after": 0,
+                  "while": [
+                    {
+                      "predicate": {
+                        "op": "eq",
+                        "args": [
+                          {
+                            "stack": "法洁欧状态"
+                          },
+                          {
+                            "const": 3
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "predicate": {
+                        "op": "le",
+                        "args": [
+                          {
+                            "stack": "解算功率×10"
+                          },
+                          {
+                            "const": 500
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "do": [
+                    {
+                      "type": "set",
+                      "var": "法洁欧状态",
+                      "value": 0
+                    }
+                  ],
+                  "event": "change",
+                  "key": "解算功率×10"
+                }
+              ],
+              "motion": {
+                "queue": 20,
+                "speed": false,
+                "energyDelay": 0,
+                "channel": true,
+                "cancel": {
+                  "attack": 2,
+                  "charge": 28,
+                  "skill": 0,
+                  "burst": 0,
+                  "dash": 0,
+                  "jump": 0,
+                  "walk": 16,
+                  "swap": 1
+                },
+                "deny": [],
+                "support": [],
+                "limit": {
+                  "stack": "段数上限"
+                },
+                "alternate": {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "stack": "法洁欧状态"
+                    },
+                    {
+                      "const": 3
+                    }
+                  ]
+                }
+              },
+              "reads": [
+                {
+                  "name": "解算功率",
+                  "value": {
+                    "op": "divide",
+                    "args": [
+                      {
+                        "stack": "解算功率×10"
+                      },
+                      {
+                        "const": 10
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "解算模式",
+                  "value": {
+                    "op": "select",
+                    "args": [
+                      {
+                        "op": "eq",
+                        "args": [
+                          {
+                            "stack": "法洁欧状态"
+                          },
+                          {
+                            "const": 1
+                          }
+                        ]
+                      },
+                      {
+                        "const": 1
+                      },
+                      {
+                        "const": 0
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "功率过载",
+                  "value": {
+                    "op": "select",
+                    "args": [
+                      {
+                        "op": "ge",
+                        "args": [
+                          {
+                            "stack": "法洁欧状态"
+                          },
+                          {
+                            "const": 2
+                          }
+                        ]
+                      },
+                      {
+                        "const": 1
+                      },
+                      {
+                        "const": 0
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "本轮冷凝射线",
+                  "value": {
+                    "stack": "射线计数"
+                  }
+                },
+                {
+                  "name": "改进战术",
+                  "value": {
+                    "stack": "战术层数"
+                  }
+                },
+                {
+                  "name": "改进战术剩余帧",
+                  "value": {
+                    "query": "status",
+                    "key": "改进战术计时"
+                  }
+                }
+              ]
+            }
+          },
+          "low_plunge": {
+            "name": "低空下落攻击",
+            "frames": 85,
+            "hit": 0,
+            "ratio": 180,
+            "growth": 10,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0,
+            "graph": {
+              "firstTick": 18,
+              "overdriveFirstTick": 21,
+              "windup": 25,
+              "beamRate": 60,
+              "maxBeams": 3,
+              "maxBeamsC1": 6,
+              "variables": [],
+              "rules": [],
+              "motion": {
+                "queue": 47,
+                "speed": false,
+                "energyDelay": 0,
+                "channel": false,
+                "cancel": {
+                  "attack": 57,
+                  "skill": 56,
+                  "burst": 56,
+                  "dash": 47,
+                  "swap": 69
+                },
+                "deny": [],
+                "support": []
+              },
+              "timeline": [
+                {
+                  "frame": 0,
+                  "phase": "trigger",
+                  "actions": [
+                    {
+                      "type": "branch",
+                      "test": [
+                        {
+                          "predicate": {
+                            "op": "gt",
+                            "args": [
+                              {
+                                "query": "param",
+                                "key": "collision",
+                                "const": 0
+                              },
+                              {
+                                "const": 0
+                              }
+                            ]
+                          }
+                        }
+                      ],
+                      "then": [
+                        {
+                          "type": "launch",
+                          "node": "n_b40a0c",
+                          "launch": {
+                            "area": {
+                              "shape": "circle",
+                              "width": 1,
+                              "length": 0,
+                              "offsetX": 0,
+                              "offsetY": 0,
+                              "angle": 90,
+                              "limit": 0,
+                              "pick": "all"
+                            },
+                            "damage": {
+                              "mult": {
+                                "talent": [
+                                  0.745878,
+                                  0.806589,
+                                  0.8673,
+                                  0.95403,
+                                  1.014741,
+                                  1.084125,
+                                  1.179528,
+                                  1.274931,
+                                  1.370334,
+                                  1.47441,
+                                  1.578486,
+                                  1.682562,
+                                  1.786638,
+                                  1.890714,
+                                  1.99479
+                                ]
+                              },
+                              "element": "physical",
+                              "tag": "plunge",
+                              "delay": 41,
+                              "label": "下落期间伤害",
+                              "poise": 0
+                            },
+                            "center": "owner",
+                            "icd": "none",
+                            "units": 1,
+                            "hitlag": 0,
+                            "factor": 0,
+                            "blunt": true,
+                            "alternatePoise": 0,
+                            "defenseHalt": false,
+                            "snapshot": 41,
+                            "travel": "",
+                            "reaction": {
+                              "const": 0
+                            }
+                          },
+                          "then": []
+                        }
+                      ]
+                    }
+                  ],
+                  "id": "t_path_0",
+                  "track": "path",
+                  "group": "path"
+                },
+                {
+                  "frame": 0,
+                  "phase": "trigger",
+                  "actions": [
+                    {
+                      "type": "launch",
+                      "node": "n_71d02a",
+                      "launch": {
+                        "area": {
+                          "shape": "circle",
+                          "width": 3,
+                          "length": 0,
+                          "offsetX": 0,
+                          "offsetY": 1,
+                          "angle": 90,
+                          "limit": 0,
+                          "pick": "all"
+                        },
+                        "damage": {
+                          "mult": {
+                            "talent": [
+                              1.49144,
+                              1.612836,
+                              1.734233,
+                              1.907656,
+                              2.029052,
+                              2.167791,
+                              2.358556,
+                              2.549322,
+                              2.740087,
+                              2.948195,
+                              3.156303,
+                              3.364411,
+                              3.572519,
+                              3.780627,
+                              3.988735
+                            ]
+                          },
+                          "element": "physical",
+                          "tag": "plunge",
+                          "delay": 47,
+                          "label": "低空坠地冲击",
+                          "poise": 150
+                        },
+                        "center": "owner",
+                        "icd": "none",
+                        "units": 1,
+                        "hitlag": 0,
+                        "factor": 0,
+                        "blunt": true,
+                        "alternatePoise": 0,
+                        "defenseHalt": false,
+                        "snapshot": 47,
+                        "travel": "",
+                        "reaction": {
+                          "const": 0
+                        }
+                      },
+                      "then": []
+                    }
+                  ],
+                  "id": "t_impact_0",
+                  "track": "hits",
+                  "group": "impact"
+                }
+              ]
+            }
+          },
+          "high_plunge": {
+            "name": "高空下落攻击",
+            "frames": 87,
+            "hit": 0,
+            "ratio": 180,
+            "growth": 10,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0,
+            "graph": {
+              "firstTick": 18,
+              "overdriveFirstTick": 21,
+              "windup": 25,
+              "beamRate": 60,
+              "maxBeams": 3,
+              "maxBeamsC1": 6,
+              "variables": [],
+              "rules": [],
+              "motion": {
+                "queue": 47,
+                "speed": false,
+                "energyDelay": 0,
+                "channel": false,
+                "cancel": {
+                  "attack": 58,
+                  "skill": 59,
+                  "burst": 58,
+                  "dash": 47,
+                  "walk": 86,
+                  "swap": 71
+                },
+                "deny": [],
+                "support": []
+              },
+              "timeline": [
+                {
+                  "frame": 0,
+                  "phase": "trigger",
+                  "actions": [
+                    {
+                      "type": "branch",
+                      "test": [
+                        {
+                          "predicate": {
+                            "op": "gt",
+                            "args": [
+                              {
+                                "query": "param",
+                                "key": "collision",
+                                "const": 0
+                              },
+                              {
+                                "const": 0
+                              }
+                            ]
+                          }
+                        }
+                      ],
+                      "then": [
+                        {
+                          "type": "launch",
+                          "node": "n_0ddf98",
+                          "launch": {
+                            "area": {
+                              "shape": "circle",
+                              "width": 1,
+                              "length": 0,
+                              "offsetX": 0,
+                              "offsetY": 0,
+                              "angle": 90,
+                              "limit": 0,
+                              "pick": "all"
+                            },
+                            "damage": {
+                              "mult": {
+                                "talent": [
+                                  0.745878,
+                                  0.806589,
+                                  0.8673,
+                                  0.95403,
+                                  1.014741,
+                                  1.084125,
+                                  1.179528,
+                                  1.274931,
+                                  1.370334,
+                                  1.47441,
+                                  1.578486,
+                                  1.682562,
+                                  1.786638,
+                                  1.890714,
+                                  1.99479
+                                ]
+                              },
+                              "element": "physical",
+                              "tag": "plunge",
+                              "delay": 41,
+                              "label": "下落期间伤害",
+                              "poise": 0
+                            },
+                            "center": "owner",
+                            "icd": "none",
+                            "units": 1,
+                            "hitlag": 0,
+                            "factor": 0,
+                            "blunt": true,
+                            "alternatePoise": 0,
+                            "defenseHalt": false,
+                            "snapshot": 41,
+                            "travel": "",
+                            "reaction": {
+                              "const": 0
+                            }
+                          },
+                          "then": []
+                        }
+                      ]
+                    }
+                  ],
+                  "id": "t_path_0",
+                  "track": "path",
+                  "group": "path"
+                },
+                {
+                  "frame": 0,
+                  "phase": "trigger",
+                  "actions": [
+                    {
+                      "type": "launch",
+                      "node": "n_e83bc0",
+                      "launch": {
+                        "area": {
+                          "shape": "circle",
+                          "width": 5,
+                          "length": 0,
+                          "offsetX": 0,
+                          "offsetY": 1,
+                          "angle": 90,
+                          "limit": 0,
+                          "pick": "all"
+                        },
+                        "damage": {
+                          "mult": {
+                            "talent": [
+                              1.862889,
+                              2.01452,
+                              2.16615,
+                              2.382765,
+                              2.534396,
+                              2.707688,
+                              2.945964,
+                              3.184241,
+                              3.422517,
+                              3.682455,
+                              3.942393,
+                              4.202331,
+                              4.462269,
+                              4.722207,
+                              4.982145
+                            ]
+                          },
+                          "element": "physical",
+                          "tag": "plunge",
+                          "delay": 47,
+                          "label": "高空坠地冲击",
+                          "poise": 200
+                        },
+                        "center": "owner",
+                        "icd": "none",
+                        "units": 1,
+                        "hitlag": 0,
+                        "factor": 0,
+                        "blunt": true,
+                        "alternatePoise": 0,
+                        "defenseHalt": false,
+                        "snapshot": 47,
+                        "travel": "",
+                        "reaction": {
+                          "const": 0
+                        }
+                      },
+                      "then": []
+                    }
+                  ],
+                  "id": "t_impact_0",
+                  "track": "hits",
+                  "group": "impact"
+                }
+              ]
+            }
+          },
+          "skill": {
+            "name": "事象数式·游衍解析",
+            "frames": 46,
+            "hit": 0,
+            "ratio": 180,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 240,
+            "recovery": 0,
+            "graph": {
+              "firstTick": 18,
+              "overdriveFirstTick": 21,
+              "windup": 25,
+              "beamRate": 60,
+              "maxBeams": 3,
+              "maxBeamsC1": 6,
+              "variables": [
+                {
+                  "id": "解算功率×10",
+                  "initial": 0,
+                  "max": 1000,
+                  "shared": true
+                },
+                {
+                  "id": "第二发加成",
+                  "initial": 0,
+                  "max": 3,
+                  "shared": true
+                }
+              ],
+              "rules": [
+                {
+                  "after": 0,
+                  "do": [
+                    {
+                      "type": "add",
+                      "var": "解算功率×10",
+                      "amount": {
+                        "const": -700
+                      }
+                    }
+                  ],
+                  "event": "begin"
+                }
+              ],
+              "motion": {
+                "queue": 6,
+                "speed": false,
+                "energyDelay": 0,
+                "channel": false,
+                "cancel": {
+                  "attack": 10,
+                  "burst": 6,
+                  "dash": 26,
+                  "swap": 27
+                },
+                "deny": [
+                  "jump",
+                  "walk"
+                ],
+                "support": []
+              },
+              "timeline": [
+                {
+                  "frame": 6,
+                  "phase": "trigger",
+                  "actions": [
+                    {
+                      "type": "add",
+                      "var": "解算功率×10",
+                      "amount": {
+                        "const": -100
+                      },
+                      "node": "n_496d47"
+                    }
+                  ],
+                  "id": "t_repair_6",
+                  "track": "repair",
+                  "group": "repair"
+                },
+                {
+                  "frame": 12,
+                  "phase": "trigger",
+                  "actions": [
+                    {
+                      "type": "add",
+                      "var": "解算功率×10",
+                      "amount": {
+                        "const": -100
+                      },
+                      "node": "n_496d47"
+                    }
+                  ],
+                  "id": "t_repair_12",
+                  "track": "repair",
+                  "group": "repair"
+                },
+                {
+                  "frame": 18,
+                  "phase": "trigger",
+                  "actions": [
+                    {
+                      "type": "add",
+                      "var": "解算功率×10",
+                      "amount": {
+                        "const": -100
+                      },
+                      "node": "n_496d47"
+                    }
+                  ],
+                  "id": "t_repair_18",
+                  "track": "repair",
+                  "group": "repair"
+                },
+                {
+                  "frame": 19,
+                  "phase": "trigger",
+                  "actions": [
+                    {
+                      "type": "launch",
+                      "node": "n_69b806",
+                      "launch": {
+                        "area": {
+                          "shape": "circle",
+                          "width": 0.5,
+                          "length": 0,
+                          "offsetX": 0,
+                          "offsetY": 0,
+                          "angle": 90,
+                          "limit": 0,
+                          "pick": "all"
+                        },
+                        "damage": {
+                          "mult": {
+                            "talent": [
+                              0.324,
+                              0.3483,
+                              0.3726,
+                              0.405,
+                              0.4293,
+                              0.4536,
+                              0.486,
+                              0.5184,
+                              0.5508,
+                              0.5832,
+                              0.6156,
+                              0.648,
+                              0.6885,
+                              0.729,
+                              0.7695
+                            ]
+                          },
+                          "element": "cryo",
+                          "tag": "skill",
+                          "delay": 15,
+                          "label": "棱晶弹",
+                          "poise": 0
+                        },
+                        "center": "primary",
+                        "icd": "none",
+                        "units": 1,
+                        "hitlag": 0,
+                        "factor": 0,
+                        "blunt": false,
+                        "alternatePoise": 0,
+                        "defenseHalt": false,
+                        "snapshot": 5,
+                        "travel": "travel",
+                        "reaction": {
+                          "const": 0
+                        }
+                      },
+                      "then": [
+                        {
+                          "type": "command",
+                          "node": "n_c65bf1",
+                          "command": {
+                            "op": "particle",
+                            "key": "冰微粒",
+                            "stat": "em",
+                            "who": "self",
+                            "tag": "any",
+                            "duration": 0,
+                            "icd": 150,
+                            "hitlag": true,
+                            "extra": false,
+                            "element": "cryo"
+                          },
+                          "amount": {
+                            "const": 1
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "launch",
+                      "node": "n_5c15e7",
+                      "launch": {
+                        "area": {
+                          "shape": "circle",
+                          "width": 0.5,
+                          "length": 0,
+                          "offsetX": 0,
+                          "offsetY": 0,
+                          "angle": 90,
+                          "limit": 0,
+                          "pick": "all"
+                        },
+                        "damage": {
+                          "mult": {
+                            "mul": [
+                              {
+                                "op": "select",
+                                "args": [
+                                  {
+                                    "op": "eq",
+                                    "args": [
+                                      {
+                                        "query": "actor",
+                                        "key": "radiance"
+                                      },
+                                      {
+                                        "const": 1
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "talent": [
+                                      0.216,
+                                      0.2322,
+                                      0.2484,
+                                      0.27,
+                                      0.2862,
+                                      0.3024,
+                                      0.324,
+                                      0.3456,
+                                      0.3672,
+                                      0.3888,
+                                      0.4104,
+                                      0.432,
+                                      0.459,
+                                      0.486,
+                                      0.513
+                                    ]
+                                  },
+                                  {
+                                    "op": "select",
+                                    "args": [
+                                      {
+                                        "op": "eq",
+                                        "args": [
+                                          {
+                                            "query": "actor",
+                                            "key": "radiance"
+                                          },
+                                          {
+                                            "const": 2
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "talent": [
+                                          0.324,
+                                          0.3483,
+                                          0.3726,
+                                          0.405,
+                                          0.4293,
+                                          0.4536,
+                                          0.486,
+                                          0.5184,
+                                          0.5508,
+                                          0.5832,
+                                          0.6156,
+                                          0.648,
+                                          0.6885,
+                                          0.729,
+                                          0.7695
+                                        ]
+                                      },
+                                      {
+                                        "talent": [
+                                          0.324,
+                                          0.3483,
+                                          0.3726,
+                                          0.405,
+                                          0.4293,
+                                          0.4536,
+                                          0.486,
+                                          0.5184,
+                                          0.5508,
+                                          0.5832,
+                                          0.6156,
+                                          0.648,
+                                          0.6885,
+                                          0.729,
+                                          0.7695
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "add": [
+                                  {
+                                    "const": 1
+                                  },
+                                  {
+                                    "stack": "第二发加成"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          "element": "cryo",
+                          "tag": "skill",
+                          "delay": 39,
+                          "label": "棱晶弹",
+                          "poise": 0
+                        },
+                        "center": "primary",
+                        "icd": "none",
+                        "units": 1,
+                        "hitlag": 0,
+                        "factor": 0,
+                        "blunt": false,
+                        "alternatePoise": 0,
+                        "defenseHalt": false,
+                        "snapshot": 29,
+                        "travel": "travel",
+                        "reaction": {
+                          "query": "actor",
+                          "key": "radiance"
+                        }
+                      },
+                      "then": []
+                    }
+                  ],
+                  "owner": true,
+                  "id": "t_shots_19",
+                  "track": "hits",
+                  "group": "shots"
+                }
+              ]
+            }
+          },
+          "burst": {
+            "name": "事象数式·万理证毕",
+            "frames": 128,
+            "hit": 0,
+            "ratio": 400,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 900,
+            "recovery": 0,
+            "graph": {
+              "firstTick": 18,
+              "overdriveFirstTick": 21,
+              "windup": 25,
+              "beamRate": 60,
+              "maxBeams": 3,
+              "maxBeamsC1": 6,
+              "variables": [
+                {
+                  "id": "光束加成%",
+                  "initial": 0,
+                  "max": 100,
+                  "shared": true
+                }
+              ],
+              "rules": [],
+              "motion": {
+                "queue": 100,
+                "speed": false,
+                "energyDelay": 7,
+                "channel": false,
+                "cancel": {
+                  "attack": 101,
+                  "skill": 100,
+                  "dash": 103,
+                  "jump": 103,
+                  "walk": 105,
+                  "swap": 102
+                },
+                "deny": [],
+                "support": []
+              },
+              "timeline": [
+                {
+                  "frame": 123,
+                  "phase": "trigger",
+                  "actions": [
+                    {
+                      "type": "launch",
+                      "node": "n_80e61f",
+                      "launch": {
+                        "area": {
+                          "shape": "circle",
+                          "width": 7.3,
+                          "length": 0,
+                          "offsetX": 0,
+                          "offsetY": 0,
+                          "angle": 90,
+                          "limit": 0,
+                          "pick": "all"
+                        },
+                        "damage": {
+                          "mult": {
+                            "talent": [
+                              0.88216,
+                              0.948322,
+                              1.014484,
+                              1.1027,
+                              1.168862,
+                              1.235024,
+                              1.32324,
+                              1.411456,
+                              1.499672,
+                              1.587888,
+                              1.676104,
+                              1.76432,
+                              1.87459,
+                              1.98486,
+                              2.09513
+                            ]
+                          },
+                          "element": "cryo",
+                          "tag": "burst",
+                          "label": "轰炸",
+                          "poise": 0
+                        },
+                        "center": "primary",
+                        "icd": "burst",
+                        "units": 1,
+                        "hitlag": 0,
+                        "factor": 0,
+                        "blunt": false,
+                        "alternatePoise": 0,
+                        "defenseHalt": false,
+                        "snapshot": 0,
+                        "travel": "",
+                        "reaction": {
+                          "const": 0
+                        }
+                      },
+                      "then": []
+                    }
+                  ],
+                  "owner": true,
+                  "id": "t_area_123",
+                  "track": "hits",
+                  "group": "area"
+                },
+                {
+                  "frame": 135,
+                  "phase": "trigger",
+                  "actions": [
+                    {
+                      "type": "launch",
+                      "node": "n_80e61f",
+                      "launch": {
+                        "area": {
+                          "shape": "circle",
+                          "width": 7.3,
+                          "length": 0,
+                          "offsetX": 0,
+                          "offsetY": 0,
+                          "angle": 90,
+                          "limit": 0,
+                          "pick": "all"
+                        },
+                        "damage": {
+                          "mult": {
+                            "talent": [
+                              0.88216,
+                              0.948322,
+                              1.014484,
+                              1.1027,
+                              1.168862,
+                              1.235024,
+                              1.32324,
+                              1.411456,
+                              1.499672,
+                              1.587888,
+                              1.676104,
+                              1.76432,
+                              1.87459,
+                              1.98486,
+                              2.09513
+                            ]
+                          },
+                          "element": "cryo",
+                          "tag": "burst",
+                          "label": "轰炸",
+                          "poise": 0
+                        },
+                        "center": "primary",
+                        "icd": "burst",
+                        "units": 1,
+                        "hitlag": 0,
+                        "factor": 0,
+                        "blunt": false,
+                        "alternatePoise": 0,
+                        "defenseHalt": false,
+                        "snapshot": 0,
+                        "travel": "",
+                        "reaction": {
+                          "const": 0
+                        }
+                      },
+                      "then": []
+                    }
+                  ],
+                  "owner": true,
+                  "id": "t_area_135",
+                  "track": "hits",
+                  "group": "area"
+                },
+                {
+                  "frame": 147,
+                  "phase": "trigger",
+                  "actions": [
+                    {
+                      "type": "launch",
+                      "node": "n_80e61f",
+                      "launch": {
+                        "area": {
+                          "shape": "circle",
+                          "width": 7.3,
+                          "length": 0,
+                          "offsetX": 0,
+                          "offsetY": 0,
+                          "angle": 90,
+                          "limit": 0,
+                          "pick": "all"
+                        },
+                        "damage": {
+                          "mult": {
+                            "talent": [
+                              0.88216,
+                              0.948322,
+                              1.014484,
+                              1.1027,
+                              1.168862,
+                              1.235024,
+                              1.32324,
+                              1.411456,
+                              1.499672,
+                              1.587888,
+                              1.676104,
+                              1.76432,
+                              1.87459,
+                              1.98486,
+                              2.09513
+                            ]
+                          },
+                          "element": "cryo",
+                          "tag": "burst",
+                          "label": "轰炸",
+                          "poise": 0
+                        },
+                        "center": "primary",
+                        "icd": "burst",
+                        "units": 1,
+                        "hitlag": 0,
+                        "factor": 0,
+                        "blunt": false,
+                        "alternatePoise": 0,
+                        "defenseHalt": false,
+                        "snapshot": 0,
+                        "travel": "",
+                        "reaction": {
+                          "const": 0
+                        }
+                      },
+                      "then": []
+                    }
+                  ],
+                  "owner": true,
+                  "id": "t_area_147",
+                  "track": "hits",
+                  "group": "area"
+                },
+                {
+                  "frame": 177,
+                  "phase": "trigger",
+                  "actions": [
+                    {
+                      "type": "launch",
+                      "node": "n_b06f38",
+                      "launch": {
+                        "area": {
+                          "shape": "circle",
+                          "width": 7.5,
+                          "length": 0,
+                          "offsetX": 0,
+                          "offsetY": 0,
+                          "angle": 90,
+                          "limit": 0,
+                          "pick": "all"
+                        },
+                        "damage": {
+                          "mult": {
+                            "op": "select",
+                            "args": [
+                              {
+                                "op": "eq",
+                                "args": [
+                                  {
+                                    "query": "actor",
+                                    "key": "radiance"
+                                  },
+                                  {
+                                    "const": 1
+                                  }
+                                ]
+                              },
+                              {
+                                "mul": [
+                                  {
+                                    "talent": [
+                                      2.205333,
+                                      2.370733,
+                                      2.536133,
+                                      2.756667,
+                                      2.922067,
+                                      3.087467,
+                                      3.308,
+                                      3.528533,
+                                      3.749067,
+                                      3.9696,
+                                      4.190133,
+                                      4.410667,
+                                      4.686333,
+                                      4.962,
+                                      5.237667
+                                    ]
+                                  },
+                                  {
+                                    "add": [
+                                      {
+                                        "const": 1
+                                      },
+                                      {
+                                        "mul": [
+                                          {
+                                            "stack": "光束加成%"
+                                          },
+                                          {
+                                            "const": 0.01
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "op": "select",
+                                "args": [
+                                  {
+                                    "op": "eq",
+                                    "args": [
+                                      {
+                                        "query": "actor",
+                                        "key": "radiance"
+                                      },
+                                      {
+                                        "const": 2
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "mul": [
+                                      {
+                                        "talent": [
+                                          3.308,
+                                          3.5561,
+                                          3.8042,
+                                          4.135,
+                                          4.3831,
+                                          4.6312,
+                                          4.962,
+                                          5.2928,
+                                          5.6236,
+                                          5.9544,
+                                          6.2852,
+                                          6.616,
+                                          7.0295,
+                                          7.443,
+                                          7.8565
+                                        ]
+                                      },
+                                      {
+                                        "add": [
+                                          {
+                                            "const": 1
+                                          },
+                                          {
+                                            "mul": [
+                                              {
+                                                "stack": "光束加成%"
+                                              },
+                                              {
+                                                "const": 0.01
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "talent": [
+                                      3.308,
+                                      3.5561,
+                                      3.8042,
+                                      4.135,
+                                      4.3831,
+                                      4.6312,
+                                      4.962,
+                                      5.2928,
+                                      5.6236,
+                                      5.9544,
+                                      6.2852,
+                                      6.616,
+                                      7.0295,
+                                      7.443,
+                                      7.8565
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          "element": "cryo",
+                          "tag": "burst",
+                          "label": "负温聚能光束",
+                          "poise": 70
+                        },
+                        "center": "primary",
+                        "icd": "burst",
+                        "units": 1,
+                        "hitlag": 0,
+                        "factor": 0,
+                        "blunt": true,
+                        "alternatePoise": 100,
+                        "defenseHalt": false,
+                        "snapshot": 0,
+                        "travel": "",
+                        "reaction": {
+                          "query": "actor",
+                          "key": "radiance"
+                        }
+                      },
+                      "then": []
+                    }
+                  ],
+                  "owner": true,
+                  "id": "t_ray_177",
+                  "track": "ray",
+                  "group": "ray"
+                }
+              ]
+            }
+          }
+        },
+        "curve": [
+          [
+            1029.5856,
+            26.6266,
+            58.57357,
+            0
+          ],
+          [
+            3275,
+            77,
+            202,
+            0
+          ],
+          [
+            5775,
+            137,
+            362,
+            0
+          ],
+          [
+            7025,
+            167,
+            442,
+            4.8
+          ],
+          [
+            8275,
+            197,
+            522,
+            9.6
+          ],
+          [
+            9525,
+            227,
+            602,
+            9.6
+          ],
+          [
+            10775,
+            257,
+            682,
+            14.4
+          ],
+          [
+            12025,
+            287,
+            762,
+            19.2
+          ],
+          [
+            12650,
+            302,
+            802,
+            19.2
+          ],
+          [
+            13275,
+            317,
+            842,
+            19.2
+          ]
+        ],
+        "growth": "five",
+        "body": "BODY_GIRL",
+        "region": "ASSOC_TYPE_SNEZHNAYA_STAR",
+        "promotion": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            882.77655,
+            22.828234,
+            50.2227
+          ],
+          [
+            1510.0126,
+            39.048294,
+            85.90725
+          ],
+          [
+            2346.3271,
+            60.67504,
+            133.48665
+          ],
+          [
+            2973.5632,
+            76.8951,
+            169.1712
+          ],
+          [
+            3600.799,
+            93.115166,
+            204.85574
+          ],
+          [
+            4228.035,
+            109.33523,
+            240.5403
+          ]
+        ],
+        "traits": {
+          "innate": {
+            "firstTick": 18,
+            "overdriveFirstTick": 21,
+            "windup": 25,
+            "beamRate": 60,
+            "maxBeams": 3,
+            "maxBeamsC1": 6,
+            "variables": [],
+            "rules": [
+              {
+                "after": 0,
+                "do": [
+                  {
+                    "type": "command",
+                    "node": "n_cf5887",
+                    "command": {
+                      "op": "flag",
+                      "key": "stellarconduct",
+                      "stat": "em",
+                      "who": "self",
+                      "tag": "any",
+                      "duration": 0,
+                      "icd": 0,
+                      "hitlag": false,
+                      "extra": false,
+                      "element": "cryo"
+                    },
+                    "amount": {
+                      "const": 0
+                    }
+                  },
+                  {
+                    "type": "command",
+                    "node": "n_306fd4",
+                    "command": {
+                      "op": "flag",
+                      "key": "stellarswirl",
+                      "stat": "em",
+                      "who": "self",
+                      "tag": "any",
+                      "duration": 0,
+                      "icd": 0,
+                      "hitlag": false,
+                      "extra": false,
+                      "element": "cryo"
+                    },
+                    "amount": {
+                      "const": 0
+                    }
+                  },
+                  {
+                    "type": "command",
+                    "node": "n_326950",
+                    "command": {
+                      "op": "base",
+                      "key": "星辉",
+                      "stat": "em",
+                      "who": "team",
+                      "tag": "stellar",
+                      "duration": 0,
+                      "icd": 0,
+                      "hitlag": false,
+                      "extra": false,
+                      "element": "cryo"
+                    },
+                    "amount": {
+                      "min": [
+                        {
+                          "mul": [
+                            {
+                              "op": "divide",
+                              "args": [
+                                {
+                                  "query": "actor",
+                                  "key": "atk"
+                                },
+                                {
+                                  "const": 100
+                                }
+                              ]
+                            },
+                            {
+                              "const": 0.007
+                            }
+                          ]
+                        },
+                        {
+                          "const": 0.14
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "event": "init"
+              }
+            ]
+          },
+          "a1": {
+            "firstTick": 18,
+            "overdriveFirstTick": 21,
+            "windup": 25,
+            "beamRate": 60,
+            "maxBeams": 3,
+            "maxBeamsC1": 6,
+            "variables": [
+              {
+                "id": "解算功率×10",
+                "initial": 0,
+                "max": 1000,
+                "shared": true
+              },
+              {
+                "id": "战术层数",
+                "initial": 0,
+                "max": 10,
+                "shared": true
+              },
+              {
+                "id": "累计损失×10",
+                "initial": 0,
+                "max": 1000,
+                "shared": true
+              },
+              {
+                "id": "第二发加成",
+                "initial": 0,
+                "max": 3,
+                "shared": true
+              },
+              {
+                "id": "光束加成%",
+                "initial": 0,
+                "max": 100,
+                "shared": true
+              }
+            ],
+            "rules": [
+              {
+                "after": 0,
+                "do": [
+                  {
+                    "type": "write",
+                    "var": "第二发加成",
+                    "amount": {
+                      "op": "select",
+                      "args": [
+                        {
+                          "op": "and",
+                          "args": [
+                            {
+                              "op": "gt",
+                              "args": [
+                                {
+                                  "query": "actor",
+                                  "key": "radiance"
+                                },
+                                {
+                                  "const": 0
+                                }
+                              ]
+                            },
+                            {
+                              "op": "ge",
+                              "args": [
+                                {
+                                  "stack": "解算功率×10"
+                                },
+                                {
+                                  "const": 500
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "const": 3
+                        },
+                        {
+                          "const": 0
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "event": "preSkill"
+              },
+              {
+                "after": 0,
+                "while": [
+                  {
+                    "predicate": {
+                      "op": "lt",
+                      "args": [
+                        {
+                          "query": "difference",
+                          "key": "",
+                          "const": 0
+                        },
+                        {
+                          "const": 0
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "do": [
+                  {
+                    "type": "add",
+                    "var": "累计损失×10",
+                    "amount": {
+                      "op": "abs",
+                      "args": [
+                        {
+                          "query": "difference",
+                          "key": "",
+                          "const": 0
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "write",
+                    "var": "战术层数",
+                    "amount": {
+                      "op": "floor",
+                      "args": [
+                        {
+                          "op": "divide",
+                          "args": [
+                            {
+                              "stack": "累计损失×10"
+                            },
+                            {
+                              "const": 100
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "branch",
+                    "test": [
+                      {
+                        "predicate": {
+                          "op": "eq",
+                          "args": [
+                            {
+                              "query": "hasStatus",
+                              "key": "改进战术计时"
+                            },
+                            {
+                              "const": 0
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "node": "n_f7489a",
+                    "then": [
+                      {
+                        "type": "command",
+                        "node": "n_ef4af5",
+                        "command": {
+                          "op": "status",
+                          "key": "改进战术计时",
+                          "stat": "em",
+                          "who": "self",
+                          "tag": "any",
+                          "duration": 3600,
+                          "icd": 0,
+                          "hitlag": false,
+                          "extra": false,
+                          "element": "cryo"
+                        },
+                        "amount": {
+                          "const": 0
+                        }
+                      },
+                      {
+                        "type": "wait",
+                        "op": "owner",
+                        "var": "expire",
+                        "delay": 3600,
+                        "then": [
+                          {
+                            "type": "set",
+                            "var": "累计损失×10",
+                            "value": 0
+                          },
+                          {
+                            "type": "set",
+                            "var": "战术层数",
+                            "value": 0
+                          },
+                          {
+                            "type": "command",
+                            "node": "n_3604ad",
+                            "command": {
+                              "op": "status",
+                              "key": "改进战术计时",
+                              "stat": "em",
+                              "who": "self",
+                              "tag": "any",
+                              "duration": 0,
+                              "icd": 0,
+                              "hitlag": false,
+                              "extra": false,
+                              "element": "cryo"
+                            },
+                            "amount": {
+                              "const": 0
+                            }
+                          }
+                        ]
+                      }
+                    ],
+                    "else": []
+                  }
+                ],
+                "event": "change",
+                "key": "解算功率×10"
+              },
+              {
+                "after": 0,
+                "do": [
+                  {
+                    "type": "set",
+                    "var": "光束加成%",
+                    "value": 0
+                  },
+                  {
+                    "type": "branch",
+                    "test": [
+                      {
+                        "predicate": {
+                          "op": "gt",
+                          "args": [
+                            {
+                              "query": "actor",
+                              "key": "radiance"
+                            },
+                            {
+                              "const": 0
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "node": "n_3ed050",
+                    "then": [
+                      {
+                        "type": "write",
+                        "var": "光束加成%",
+                        "amount": {
+                          "mul": [
+                            {
+                              "stack": "战术层数"
+                            },
+                            {
+                              "const": 10
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "type": "command",
+                        "node": "n_739de9",
+                        "command": {
+                          "op": "cancelTask",
+                          "key": "expire",
+                          "stat": "em",
+                          "who": "self",
+                          "tag": "any",
+                          "duration": 0,
+                          "icd": 0,
+                          "hitlag": false,
+                          "extra": false,
+                          "element": "cryo"
+                        },
+                        "amount": {
+                          "const": 0
+                        }
+                      },
+                      {
+                        "type": "set",
+                        "var": "累计损失×10",
+                        "value": 0
+                      },
+                      {
+                        "type": "set",
+                        "var": "战术层数",
+                        "value": 0
+                      },
+                      {
+                        "type": "command",
+                        "node": "n_3604ad",
+                        "command": {
+                          "op": "status",
+                          "key": "改进战术计时",
+                          "stat": "em",
+                          "who": "self",
+                          "tag": "any",
+                          "duration": 0,
+                          "icd": 0,
+                          "hitlag": false,
+                          "extra": false,
+                          "element": "cryo"
+                        },
+                        "amount": {
+                          "const": 0
+                        }
+                      }
+                    ],
+                    "else": []
+                  }
+                ],
+                "event": "preBurst"
+              }
+            ]
+          },
+          "a4": {
+            "firstTick": 18,
+            "overdriveFirstTick": 21,
+            "windup": 25,
+            "beamRate": 60,
+            "maxBeams": 3,
+            "maxBeamsC1": 6,
+            "variables": [],
+            "rules": [
+              {
+                "after": 0,
+                "do": [
+                  {
+                    "type": "command",
+                    "node": "n_b7540e",
+                    "command": {
+                      "op": "stat",
+                      "key": "精通转化",
+                      "stat": "em",
+                      "who": "self",
+                      "tag": "any",
+                      "duration": 0,
+                      "icd": 0,
+                      "hitlag": false,
+                      "extra": true,
+                      "element": "cryo"
+                    },
+                    "amount": {
+                      "min": [
+                        {
+                          "mul": [
+                            {
+                              "query": "actor",
+                              "key": "nonExtraAtk"
+                            },
+                            {
+                              "const": 0.08
+                            }
+                          ]
+                        },
+                        {
+                          "const": 160
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "event": "init"
+              }
+            ]
+          },
+          "c1": {
+            "firstTick": 18,
+            "overdriveFirstTick": 21,
+            "windup": 25,
+            "beamRate": 60,
+            "maxBeams": 3,
+            "maxBeamsC1": 6,
+            "variables": [
+              {
+                "id": "段数上限",
+                "initial": 3,
+                "max": 12,
+                "shared": true
+              },
+              {
+                "id": "增长除数",
+                "initial": 1,
+                "max": 2,
+                "shared": true
+              },
+              {
+                "id": "法洁欧状态",
+                "initial": 0,
+                "max": 3,
+                "shared": true
+              }
+            ],
+            "rules": [
+              {
+                "after": 0,
+                "do": [
+                  {
+                    "type": "set",
+                    "var": "段数上限",
+                    "value": 6
+                  },
+                  {
+                    "type": "set",
+                    "var": "增长除数",
+                    "value": 2
+                  },
+                  {
+                    "type": "command",
+                    "node": "n_32b42b",
+                    "command": {
+                      "op": "react",
+                      "key": "星辉强化",
+                      "stat": "em",
+                      "who": "team",
+                      "tag": "stellar",
+                      "duration": 0,
+                      "icd": 0,
+                      "hitlag": false,
+                      "extra": false,
+                      "element": "cryo"
+                    },
+                    "amount": {
+                      "op": "select",
+                      "args": [
+                        {
+                          "op": "eq",
+                          "args": [
+                            {
+                              "stack": "法洁欧状态"
+                            },
+                            {
+                              "const": 1
+                            }
+                          ]
+                        },
+                        {
+                          "const": 0.3
+                        },
+                        {
+                          "const": 0
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "event": "init"
+              }
+            ]
+          },
+          "c2": {
+            "firstTick": 18,
+            "overdriveFirstTick": 21,
+            "windup": 25,
+            "beamRate": 60,
+            "maxBeams": 3,
+            "maxBeamsC1": 6,
+            "variables": [
+              {
+                "id": "射线计数",
+                "initial": 0,
+                "max": 256,
+                "shared": true
+              }
+            ],
+            "rules": [
+              {
+                "after": 0,
+                "do": [
+                  {
+                    "type": "command",
+                    "node": "n_585093",
+                    "command": {
+                      "op": "attack",
+                      "key": "射线强化",
+                      "stat": "cd",
+                      "who": "self",
+                      "tag": "beam",
+                      "duration": 0,
+                      "icd": 0,
+                      "hitlag": false,
+                      "extra": false,
+                      "element": "cryo"
+                    },
+                    "amount": {
+                      "op": "select",
+                      "args": [
+                        {
+                          "op": "gt",
+                          "args": [
+                            {
+                              "query": "actor",
+                              "key": "radiance"
+                            },
+                            {
+                              "const": 0
+                            }
+                          ]
+                        },
+                        {
+                          "add": [
+                            {
+                              "const": 0.4
+                            },
+                            {
+                              "mul": [
+                                {
+                                  "min": [
+                                    {
+                                      "stack": "射线计数"
+                                    },
+                                    {
+                                      "const": 3
+                                    }
+                                  ]
+                                },
+                                {
+                                  "const": 0.2
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "const": 0
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "event": "init"
+              }
+            ]
+          },
+          "c3": {
+            "firstTick": 18,
+            "overdriveFirstTick": 21,
+            "windup": 25,
+            "beamRate": 60,
+            "maxBeams": 3,
+            "maxBeamsC1": 6,
+            "variables": [],
+            "rules": [
+              {
+                "after": 0,
+                "do": [
+                  {
+                    "type": "command",
+                    "node": "n_c093b2",
+                    "command": {
+                      "op": "talent",
+                      "key": "attack",
+                      "stat": "em",
+                      "who": "self",
+                      "tag": "any",
+                      "duration": 0,
+                      "icd": 0,
+                      "hitlag": false,
+                      "extra": false,
+                      "element": "cryo"
+                    },
+                    "amount": {
+                      "const": 3
+                    }
+                  }
+                ],
+                "event": "init"
+              }
+            ]
+          },
+          "c4": {
+            "firstTick": 18,
+            "overdriveFirstTick": 21,
+            "windup": 25,
+            "beamRate": 60,
+            "maxBeams": 3,
+            "maxBeamsC1": 6,
+            "variables": [],
+            "rules": [
+              {
+                "after": 0,
+                "while": [
+                  {
+                    "predicate": {
+                      "op": "and",
+                      "args": [
+                        {
+                          "op": "ge",
+                          "args": [
+                            {
+                              "query": "actor",
+                              "key": "reaction"
+                            },
+                            {
+                              "const": 1
+                            }
+                          ]
+                        },
+                        {
+                          "op": "le",
+                          "args": [
+                            {
+                              "query": "actor",
+                              "key": "reaction"
+                            },
+                            {
+                              "const": 3
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "predicate": {
+                      "op": "eq",
+                      "args": [
+                        {
+                          "query": "hasStatus",
+                          "key": "协同间隔"
+                        },
+                        {
+                          "const": 0
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "do": [
+                  {
+                    "type": "command",
+                    "node": "n_618934",
+                    "command": {
+                      "op": "status",
+                      "key": "协同间隔",
+                      "stat": "em",
+                      "who": "self",
+                      "tag": "any",
+                      "duration": 240,
+                      "icd": 0,
+                      "hitlag": true,
+                      "extra": false,
+                      "element": "cryo"
+                    },
+                    "amount": {
+                      "const": 0
+                    }
+                  },
+                  {
+                    "type": "launch",
+                    "node": "n_9f083e",
+                    "launch": {
+                      "area": {
+                        "shape": "circle",
+                        "width": 1,
+                        "length": 0,
+                        "offsetX": 0,
+                        "offsetY": 0,
+                        "angle": 90,
+                        "limit": 0,
+                        "pick": "all"
+                      },
+                      "damage": {
+                        "mult": {
+                          "op": "select",
+                          "args": [
+                            {
+                              "op": "eq",
+                              "args": [
+                                {
+                                  "query": "actor",
+                                  "key": "reaction"
+                                },
+                                {
+                                  "const": 1
+                                }
+                              ]
+                            },
+                            {
+                              "const": 1.25
+                            },
+                            {
+                              "const": 1.875
+                            }
+                          ]
+                        },
+                        "element": "cryo",
+                        "tag": "charge",
+                        "delay": 15,
+                        "label": "棱晶共鸣炮（命之座第4层）",
+                        "poise": 0
+                      },
+                      "center": "victim",
+                      "icd": "none",
+                      "units": 0,
+                      "hitlag": 0,
+                      "factor": 0,
+                      "blunt": false,
+                      "alternatePoise": 0,
+                      "defenseHalt": false,
+                      "snapshot": 15,
+                      "travel": "",
+                      "reaction": {
+                        "op": "select",
+                        "args": [
+                          {
+                            "op": "eq",
+                            "args": [
+                              {
+                                "query": "actor",
+                                "key": "reaction"
+                              },
+                              {
+                                "const": 1
+                              }
+                            ]
+                          },
+                          {
+                            "const": 1
+                          },
+                          {
+                            "const": 2
+                          }
+                        ]
+                      }
+                    },
+                    "then": []
+                  }
+                ],
+                "event": "damage"
+              }
+            ]
+          },
+          "c5": {
+            "firstTick": 18,
+            "overdriveFirstTick": 21,
+            "windup": 25,
+            "beamRate": 60,
+            "maxBeams": 3,
+            "maxBeamsC1": 6,
+            "variables": [],
+            "rules": [
+              {
+                "after": 0,
+                "do": [
+                  {
+                    "type": "command",
+                    "node": "n_95cde4",
+                    "command": {
+                      "op": "talent",
+                      "key": "burst",
+                      "stat": "em",
+                      "who": "self",
+                      "tag": "any",
+                      "duration": 0,
+                      "icd": 0,
+                      "hitlag": false,
+                      "extra": false,
+                      "element": "cryo"
+                    },
+                    "amount": {
+                      "const": 3
+                    }
+                  }
+                ],
+                "event": "init"
+              }
+            ]
+          },
+          "c6": {
+            "firstTick": 18,
+            "overdriveFirstTick": 21,
+            "windup": 25,
+            "beamRate": 60,
+            "maxBeams": 3,
+            "maxBeamsC1": 6,
+            "variables": [
+              {
+                "id": "射线计数",
+                "initial": 0,
+                "max": 256,
+                "shared": true
+              }
+            ],
+            "rules": [
+              {
+                "after": 0,
+                "while": [
+                  {
+                    "predicate": {
+                      "op": "ge",
+                      "args": [
+                        {
+                          "stack": "射线计数"
+                        },
+                        {
+                          "const": 3
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "do": [
+                  {
+                    "type": "launch",
+                    "node": "n_ddd83a",
+                    "launch": {
+                      "area": {
+                        "shape": "box",
+                        "width": 3,
+                        "length": 20,
+                        "offsetX": 0,
+                        "offsetY": 0,
+                        "angle": 90,
+                        "limit": 0,
+                        "pick": "all"
+                      },
+                      "damage": {
+                        "mult": {
+                          "op": "select",
+                          "args": [
+                            {
+                              "op": "eq",
+                              "args": [
+                                {
+                                  "query": "actor",
+                                  "key": "radiance"
+                                },
+                                {
+                                  "const": 1
+                                }
+                              ]
+                            },
+                            {
+                              "const": 0.8
+                            },
+                            {
+                              "op": "select",
+                              "args": [
+                                {
+                                  "op": "eq",
+                                  "args": [
+                                    {
+                                      "query": "actor",
+                                      "key": "radiance"
+                                    },
+                                    {
+                                      "const": 2
+                                    }
+                                  ]
+                                },
+                                {
+                                  "const": 1.2
+                                },
+                                {
+                                  "const": 1
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        "element": "cryo",
+                        "tag": "charge",
+                        "delay": 3,
+                        "beam": true,
+                        "label": "集束型冷凝射线（命之座第6层）",
+                        "poise": 30
+                      },
+                      "center": "owner",
+                      "icd": "beam",
+                      "units": 1,
+                      "hitlag": 0,
+                      "factor": 0,
+                      "blunt": true,
+                      "alternatePoise": 45,
+                      "defenseHalt": false,
+                      "snapshot": 3,
+                      "travel": "",
+                      "reaction": {
+                        "query": "actor",
+                        "key": "radiance"
+                      }
+                    },
+                    "then": []
+                  }
+                ],
+                "event": "change",
+                "key": "射线计数"
+              },
+              {
+                "after": 0,
+                "do": [
+                  {
+                    "type": "command",
+                    "node": "n_7e7676",
+                    "command": {
+                      "op": "elevation",
+                      "key": "擢升",
+                      "stat": "em",
+                      "who": "self",
+                      "tag": "stellar",
+                      "duration": 0,
+                      "icd": 0,
+                      "hitlag": false,
+                      "extra": false,
+                      "element": "cryo"
+                    },
+                    "amount": {
+                      "op": "select",
+                      "args": [
+                        {
+                          "op": "gt",
+                          "args": [
+                            {
+                              "query": "actor",
+                              "key": "radiance"
+                            },
+                            {
+                              "const": 0
+                            }
+                          ]
+                        },
+                        {
+                          "const": 0.2
+                        },
+                        {
+                          "const": 0
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "event": "init"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "steps": [
+    {
+      "who": 0,
+      "key": "attack",
+      "times": 3,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 0,
+      "key": "charge",
+      "times": 1,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 0,
+      "key": "skill",
+      "times": 1,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 0,
+      "key": "burst",
+      "times": 1,
+      "params": "",
+      "zone": 1
+    }
+  ],
+  "dummyAuras": [
+    {
+      "element": "electro",
+      "units": 1,
+      "fixed": true
+    }
+  ]
+}

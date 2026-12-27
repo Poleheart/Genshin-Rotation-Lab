@@ -1,0 +1,57 @@
+背包数据来源与声明
+core/inventory-data.json 记录培养所需的名称、编号、数量、套装星级和累计经验。
+以下 MIT 文本分别对应所列的两个开源项目。原神游戏数据和商标归各自权利人，未随附识别工具程序、图像、游戏文本说明或完整导出库。
+
+1. 培养成本、材料名与合成数量
+genshin-db 5.2.18 · https://github.com/theBowja/genshin-db/tree/e6c893cb33a7bcdc827b4ac8aec499ba6292b08e
+MIT License
+
+Copyright (c) 2020 theBowja
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+2. GOOD 材料编号对照
+Genshin Optimizer · https://github.com/frzyc/genshin-optimizer/tree/07f25c1f180a9ee9abcb307bcaca3bae25ae82f0
+MIT License
+
+Copyright (c) 2020-present, frzyc
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+3. 经验值数值核对
+自算累计经验值参考 AnimeGameData (Dimbreath) 433284d 的角色、武器等级数据。该来源未标明 MIT，不使用上面两项的软件许可声明游戏数据许可。
+https://github.com/DimbreathBot/AnimeGameData/tree/433284d22ef1a704e9d49ae22fb96cf7a245828e/ExcelBinOutput
+https://www.brandonfowler.me/genshin-exp-calc/character/
+https://wiki.biligame.com/ys/武器

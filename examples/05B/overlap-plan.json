@@ -1,0 +1,816 @@
+{
+  "version": 1,
+  "title": "05B · 双领域双目标",
+  "duration": 4,
+  "iterations": 1,
+  "delay": 12,
+  "cycles": 1,
+  "ignore": false,
+  "hitlag": false,
+  "particles": 0,
+  "hurt": 0,
+  "hurtEvery": 3,
+  "enemy": 100,
+  "res": 10,
+  "overrides": {},
+  "targets": 2,
+  "radius": 2,
+  "distance": 2.4,
+  "freeze": 0,
+  "script": "",
+  "custom": false,
+  "team": [
+    {
+      "id": "labactor1d1dbe4ad6a14c25baa42bff458fedbe",
+      "weapon": "favoniussword",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 0,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "emblemofseveredfate",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "hydro%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": "",
+      "avatar": {
+        "version": 1,
+        "revision": 1,
+        "id": "labactor1d1dbe4ad6a14c25baa42bff458fedbe",
+        "base": "",
+        "name": "双领域 · 范围验证",
+        "stars": 5,
+        "el": "hydro",
+        "type": "SWORD_ONE_HAND",
+        "asc": "cr",
+        "charges": 1,
+        "energy": 60,
+        "stamina": 50,
+        "normals": 3,
+        "passives": {},
+        "moves": {
+          "attack1": {
+            "name": "普通攻击·第1段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 80,
+            "growth": 5,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack2": {
+            "name": "普通攻击·第2段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 90,
+            "growth": 5,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack3": {
+            "name": "普通攻击·第3段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 100,
+            "growth": 5,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack4": {
+            "name": "普通攻击·第4段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 110,
+            "growth": 5,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack5": {
+            "name": "普通攻击·第5段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 120,
+            "growth": 5,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack6": {
+            "name": "普通攻击·第6段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 130,
+            "growth": 5,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "charge": {
+            "name": "重击",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "low_plunge": {
+            "name": "低空下落攻击",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "high_plunge": {
+            "name": "高空下落攻击",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "skill": {
+            "name": "双领域对照",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "hydro",
+            "units": 1,
+            "cd": 240,
+            "recovery": 15,
+            "graph": {
+              "firstTick": 18,
+              "overdriveFirstTick": 21,
+              "windup": 25,
+              "beamRate": 60,
+              "maxBeams": 3,
+              "maxBeamsC1": 6,
+              "variables": [],
+              "rules": [
+                {
+                  "after": 0,
+                  "do": [
+                    {
+                      "type": "wait",
+                      "op": "owner",
+                      "var": "sample.60",
+                      "delay": 60,
+                      "then": [
+                        {
+                          "type": "spawn",
+                          "node": "B",
+                          "key": "area.B",
+                          "amount": {
+                            "const": 100
+                          },
+                          "spawn": {
+                            "name": "B · 跟随主目标",
+                            "mode": "replace",
+                            "first": {
+                              "const": 30
+                            },
+                            "interval": {
+                              "const": 60
+                            },
+                            "field": {
+                              "anchor": "primary",
+                              "candidates": {
+                                "group": "enemies",
+                                "index": 0
+                              },
+                              "scan": 15,
+                              "grace": 0,
+                              "restore": false,
+                              "bind": false,
+                              "enter": [
+                                {
+                                  "node": "B.grant",
+                                  "then": [],
+                                  "else": [],
+                                  "type": "grant",
+                                  "grant": {
+                                    "kind": "taken",
+                                    "group": "直伤易伤",
+                                    "policy": "sum",
+                                    "element": "",
+                                    "stat": ""
+                                  },
+                                  "amount": {
+                                    "const": 0.2
+                                  }
+                                }
+                              ],
+                              "stay": [],
+                              "leave": [],
+                              "area": {
+                                "shape": "circle",
+                                "width": 1.5,
+                                "length": 15,
+                                "angle": 90,
+                                "offsetX": 0,
+                                "offsetY": 0
+                              }
+                            }
+                          },
+                          "then": [],
+                          "else": []
+                        },
+                        {
+                          "type": "launch",
+                          "node": "launch",
+                          "launch": {
+                            "area": {
+                              "shape": "circle",
+                              "width": 120,
+                              "length": 15,
+                              "offsetX": 0,
+                              "offsetY": 0,
+                              "angle": 360,
+                              "limit": 0,
+                              "pick": "all"
+                            },
+                            "damage": {
+                              "mult": {
+                                "const": 1
+                              },
+                              "element": "physical",
+                              "tag": "skill",
+                              "label": "双领域 · 对照命中",
+                              "poise": 0
+                            },
+                            "center": "owner",
+                            "icd": "none",
+                            "units": 0,
+                            "hitlag": 0,
+                            "factor": 0,
+                            "blunt": false,
+                            "alternatePoise": 0,
+                            "defenseHalt": false,
+                            "snapshot": 0,
+                            "travel": "",
+                            "reaction": {
+                              "const": 0
+                            },
+                            "targets": {
+                              "group": "enemies",
+                              "index": 0
+                            },
+                            "setOnly": true
+                          },
+                          "then": []
+                        }
+                      ]
+                    },
+                    {
+                      "type": "wait",
+                      "op": "owner",
+                      "var": "sample.100",
+                      "delay": 100,
+                      "then": [
+                        {
+                          "node": "move",
+                          "then": [
+                            {
+                              "type": "launch",
+                              "node": "launch",
+                              "launch": {
+                                "area": {
+                                  "shape": "circle",
+                                  "width": 120,
+                                  "length": 15,
+                                  "offsetX": 0,
+                                  "offsetY": 0,
+                                  "angle": 360,
+                                  "limit": 0,
+                                  "pick": "all"
+                                },
+                                "damage": {
+                                  "mult": {
+                                    "const": 1
+                                  },
+                                  "element": "physical",
+                                  "tag": "skill",
+                                  "label": "双领域 · 对照命中",
+                                  "poise": 0
+                                },
+                                "center": "owner",
+                                "icd": "none",
+                                "units": 0,
+                                "hitlag": 0,
+                                "factor": 0,
+                                "blunt": false,
+                                "alternatePoise": 0,
+                                "defenseHalt": false,
+                                "snapshot": 0,
+                                "travel": "",
+                                "reaction": {
+                                  "const": 0
+                                },
+                                "targets": {
+                                  "group": "enemies",
+                                  "index": 0
+                                },
+                                "setOnly": true
+                              },
+                              "then": []
+                            }
+                          ],
+                          "else": [],
+                          "type": "move",
+                          "targets": {
+                            "group": "filter",
+                            "left": {
+                              "group": "enemies",
+                              "index": 0
+                            },
+                            "order": "stable",
+                            "origin": "player",
+                            "limit": 1,
+                            "element": "any",
+                            "tag": "",
+                            "actor": ""
+                          },
+                          "position": {
+                            "x": {
+                              "const": -6
+                            },
+                            "y": {
+                              "const": 2.4
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "wait",
+                      "op": "owner",
+                      "var": "sample.120",
+                      "delay": 120,
+                      "then": [
+                        {
+                          "type": "launch",
+                          "node": "launch",
+                          "launch": {
+                            "area": {
+                              "shape": "circle",
+                              "width": 120,
+                              "length": 15,
+                              "offsetX": 0,
+                              "offsetY": 0,
+                              "angle": 360,
+                              "limit": 0,
+                              "pick": "all"
+                            },
+                            "damage": {
+                              "mult": {
+                                "const": 1
+                              },
+                              "element": "physical",
+                              "tag": "skill",
+                              "label": "双领域 · 对照命中",
+                              "poise": 0
+                            },
+                            "center": "owner",
+                            "icd": "none",
+                            "units": 0,
+                            "hitlag": 0,
+                            "factor": 0,
+                            "blunt": false,
+                            "alternatePoise": 0,
+                            "defenseHalt": false,
+                            "snapshot": 0,
+                            "travel": "",
+                            "reaction": {
+                              "const": 0
+                            },
+                            "targets": {
+                              "group": "enemies",
+                              "index": 0
+                            },
+                            "setOnly": true
+                          },
+                          "then": []
+                        }
+                      ]
+                    },
+                    {
+                      "type": "wait",
+                      "op": "owner",
+                      "var": "sample.160",
+                      "delay": 160,
+                      "then": [
+                        {
+                          "type": "launch",
+                          "node": "launch",
+                          "launch": {
+                            "area": {
+                              "shape": "circle",
+                              "width": 120,
+                              "length": 15,
+                              "offsetX": 0,
+                              "offsetY": 0,
+                              "angle": 360,
+                              "limit": 0,
+                              "pick": "all"
+                            },
+                            "damage": {
+                              "mult": {
+                                "const": 1
+                              },
+                              "element": "physical",
+                              "tag": "skill",
+                              "label": "双领域 · 对照命中",
+                              "poise": 0
+                            },
+                            "center": "owner",
+                            "icd": "none",
+                            "units": 0,
+                            "hitlag": 0,
+                            "factor": 0,
+                            "blunt": false,
+                            "alternatePoise": 0,
+                            "defenseHalt": false,
+                            "snapshot": 0,
+                            "travel": "",
+                            "reaction": {
+                              "const": 0
+                            },
+                            "targets": {
+                              "group": "enemies",
+                              "index": 0
+                            },
+                            "setOnly": true
+                          },
+                          "then": []
+                        }
+                      ]
+                    },
+                    {
+                      "type": "spawn",
+                      "node": "A",
+                      "key": "area.A",
+                      "amount": {
+                        "const": 120
+                      },
+                      "spawn": {
+                        "name": "A · 固定范围",
+                        "mode": "replace",
+                        "first": {
+                          "const": 30
+                        },
+                        "interval": {
+                          "const": 60
+                        },
+                        "field": {
+                          "anchor": "origin",
+                          "candidates": {
+                            "group": "enemies",
+                            "index": 0
+                          },
+                          "scan": 15,
+                          "grace": 0,
+                          "restore": false,
+                          "bind": false,
+                          "enter": [
+                            {
+                              "node": "A.grant",
+                              "then": [],
+                              "else": [],
+                              "type": "grant",
+                              "grant": {
+                                "kind": "taken",
+                                "group": "直伤易伤",
+                                "policy": "sum",
+                                "element": "",
+                                "stat": ""
+                              },
+                              "amount": {
+                                "const": 0.1
+                              }
+                            }
+                          ],
+                          "stay": [],
+                          "leave": [],
+                          "area": {
+                            "shape": "circle",
+                            "width": 5.2,
+                            "length": 15,
+                            "angle": 90,
+                            "offsetX": 0,
+                            "offsetY": 0
+                          }
+                        }
+                      },
+                      "then": [],
+                      "else": []
+                    },
+                    {
+                      "type": "launch",
+                      "node": "launch",
+                      "launch": {
+                        "area": {
+                          "shape": "circle",
+                          "width": 120,
+                          "length": 15,
+                          "offsetX": 0,
+                          "offsetY": 0,
+                          "angle": 360,
+                          "limit": 0,
+                          "pick": "all"
+                        },
+                        "damage": {
+                          "mult": {
+                            "const": 1
+                          },
+                          "element": "physical",
+                          "tag": "skill",
+                          "label": "双领域 · 对照命中",
+                          "poise": 0
+                        },
+                        "center": "owner",
+                        "icd": "none",
+                        "units": 0,
+                        "hitlag": 0,
+                        "factor": 0,
+                        "blunt": false,
+                        "alternatePoise": 0,
+                        "defenseHalt": false,
+                        "snapshot": 0,
+                        "travel": "",
+                        "reaction": {
+                          "const": 0
+                        },
+                        "targets": {
+                          "group": "enemies",
+                          "index": 0
+                        },
+                        "setOnly": true
+                      },
+                      "then": []
+                    }
+                  ],
+                  "event": "begin"
+                }
+              ],
+              "reads": [
+                {
+                  "name": "A · 圈内人数",
+                  "value": {
+                    "source": {
+                      "op": "count",
+                      "field": "atk",
+                      "stat": "em",
+                      "set": {
+                        "group": "zone",
+                        "ref": "area.A"
+                      }
+                    }
+                  }
+                },
+                {
+                  "name": "B · 圈内人数",
+                  "value": {
+                    "source": {
+                      "op": "count",
+                      "field": "atk",
+                      "stat": "em",
+                      "set": {
+                        "group": "zone",
+                        "ref": "area.B"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "burst": {
+            "name": "元素爆发",
+            "frames": 90,
+            "hit": 20,
+            "ratio": 400,
+            "growth": 10,
+            "element": "hydro",
+            "units": 1,
+            "cd": 720,
+            "recovery": 0
+          }
+        },
+        "curve": [
+          [
+            900,
+            20,
+            50,
+            0
+          ],
+          [
+            3275,
+            77,
+            202,
+            0
+          ],
+          [
+            5775,
+            137,
+            362,
+            0
+          ],
+          [
+            7025,
+            167,
+            442,
+            4.8
+          ],
+          [
+            8275,
+            197,
+            522,
+            9.6
+          ],
+          [
+            9525,
+            227,
+            602,
+            9.6
+          ],
+          [
+            10775,
+            257,
+            682,
+            14.4
+          ],
+          [
+            12025,
+            287,
+            762,
+            19.2
+          ],
+          [
+            12650,
+            302,
+            802,
+            19.2
+          ],
+          [
+            13275,
+            317,
+            842,
+            19.2
+          ]
+        ]
+      }
+    }
+  ],
+  "steps": [
+    {
+      "who": 0,
+      "key": "skill",
+      "times": 1,
+      "params": "",
+      "zone": 1
+    }
+  ],
+  "fixedSeed": 12346
+}

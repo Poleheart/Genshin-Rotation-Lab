@@ -1,0 +1,510 @@
+{
+  "id": "example.lumen",
+  "name": "示例 · 辉光反应",
+  "format": "genshin-rotation/element-set",
+  "version": 1,
+  "revision": 1,
+  "budget": 512,
+  "elements": [
+    {
+      "id": "lumen",
+      "name": "辉光",
+      "revision": 1,
+      "code": 100,
+      "color": "#F5CF72",
+      "resistance": 0.1,
+      "cooldown": 0,
+      "formula": {
+        "id": "fx.element.apply",
+        "name": "元素附着",
+        "format": "genshin-rotation/rules",
+        "version": 1,
+        "revision": 1,
+        "requires": [
+          {
+            "type": "operators",
+            "id": "pure.v1",
+            "version": 1
+          },
+          {
+            "type": "context",
+            "id": "elements.v1",
+            "version": 1
+          }
+        ],
+        "steps": [
+          {
+            "id": "element.apply",
+            "context": "elements.v1",
+            "capability": "pure",
+            "output": "path",
+            "crit": "permit",
+            "aux": "auxiliary"
+          }
+        ],
+        "attributes": [
+          {
+            "id": "tax",
+            "name": "附着比例",
+            "unit": "number",
+            "value": 0.8
+          },
+          {
+            "id": "lifetime",
+            "name": "持续帧",
+            "unit": "number",
+            "value": 600
+          }
+        ],
+        "ports": [],
+        "groups": [
+          {
+            "id": "path",
+            "name": "附着量（U）",
+            "capability": "pure",
+            "result": "number",
+            "output": "residue",
+            "nodes": [
+              {
+                "id": "f.incoming",
+                "name": "来量（U）",
+                "op": "input",
+                "ref": "incoming",
+                "x": 40,
+                "y": 70
+              },
+              {
+                "id": "a.tax",
+                "name": "附着比例",
+                "op": "attr",
+                "ref": "tax",
+                "x": 40,
+                "y": 226
+              },
+              {
+                "id": "residue",
+                "name": "附着量",
+                "op": "mul",
+                "args": [
+                  "f.incoming",
+                  "a.tax"
+                ],
+                "x": 293,
+                "y": 70
+              }
+            ],
+            "outputName": "附着量（U）"
+          },
+          {
+            "id": "permit",
+            "name": "许可条件",
+            "capability": "pure",
+            "result": "boolean",
+            "output": "ready",
+            "nodes": [
+              {
+                "id": "f.cooldown",
+                "name": "独立冷却剩余帧",
+                "op": "input",
+                "ref": "cooldown",
+                "x": 40,
+                "y": 70
+              },
+              {
+                "id": "zero",
+                "name": "零帧",
+                "op": "const",
+                "unit": "number",
+                "x": 40,
+                "y": 226
+              },
+              {
+                "id": "ready",
+                "name": "冷却结束",
+                "op": "le",
+                "args": [
+                  "f.cooldown",
+                  "zero"
+                ],
+                "x": 293,
+                "y": 70
+              }
+            ],
+            "outputName": "许可条件"
+          },
+          {
+            "id": "auxiliary",
+            "name": "持续帧",
+            "capability": "pure",
+            "result": "number",
+            "output": "a.lifetime",
+            "nodes": [
+              {
+                "id": "a.lifetime",
+                "name": "持续帧",
+                "op": "attr",
+                "ref": "lifetime",
+                "x": 40,
+                "y": 70
+              }
+            ],
+            "outputName": "持续帧"
+          }
+        ]
+      }
+    }
+  ],
+  "reactions": [
+    {
+      "id": "flare",
+      "name": "灼辉",
+      "revision": 1,
+      "trigger": "pyro",
+      "aura": "lumen",
+      "reverse": true,
+      "priority": 20,
+      "path": "reaction.amplify",
+      "formula": {
+        "id": "fx.reaction.amplify",
+        "name": "增幅原击",
+        "format": "genshin-rotation/rules",
+        "version": 1,
+        "revision": 1,
+        "requires": [
+          {
+            "type": "operators",
+            "id": "pure.v1",
+            "version": 1
+          },
+          {
+            "type": "context",
+            "id": "elements.v1",
+            "version": 1
+          }
+        ],
+        "steps": [
+          {
+            "id": "reaction.amplify",
+            "context": "elements.v1",
+            "capability": "pure",
+            "output": "path",
+            "crit": "permit",
+            "aux": "auxiliary"
+          }
+        ],
+        "attributes": [
+          {
+            "id": "power",
+            "name": "原击倍率",
+            "unit": "factor",
+            "value": 1.5
+          },
+          {
+            "id": "drain",
+            "name": "消耗比例",
+            "unit": "number",
+            "value": 0.5
+          }
+        ],
+        "ports": [],
+        "groups": [
+          {
+            "id": "path",
+            "name": "增幅倍率",
+            "capability": "pure",
+            "result": "factor",
+            "output": "a.power",
+            "nodes": [
+              {
+                "id": "a.power",
+                "name": "原击倍率",
+                "op": "attr",
+                "ref": "power",
+                "x": 40,
+                "y": 70
+              }
+            ],
+            "outputName": "增幅倍率"
+          },
+          {
+            "id": "permit",
+            "name": "许可条件",
+            "capability": "pure",
+            "result": "boolean",
+            "output": "allow",
+            "nodes": [
+              {
+                "id": "allow",
+                "name": "允许",
+                "op": "const",
+                "unit": "boolean",
+                "value": 1,
+                "x": 40,
+                "y": 70
+              }
+            ],
+            "outputName": "许可条件"
+          },
+          {
+            "id": "auxiliary",
+            "name": "消耗量（U）",
+            "capability": "pure",
+            "result": "number",
+            "output": "consume",
+            "nodes": [
+              {
+                "id": "f.incoming",
+                "name": "来量（U）",
+                "op": "input",
+                "ref": "incoming",
+                "x": 40,
+                "y": 70
+              },
+              {
+                "id": "a.drain",
+                "name": "消耗比例",
+                "op": "attr",
+                "ref": "drain",
+                "x": 40,
+                "y": 226
+              },
+              {
+                "id": "consume",
+                "name": "请求消耗量",
+                "op": "mul",
+                "args": [
+                  "f.incoming",
+                  "a.drain"
+                ],
+                "x": 293,
+                "y": 70
+              }
+            ],
+            "outputName": "消耗量（U）"
+          }
+        ]
+      }
+    },
+    {
+      "id": "prism",
+      "name": "折光",
+      "revision": 1,
+      "trigger": "hydro",
+      "aura": "lumen",
+      "reverse": true,
+      "priority": 10,
+      "path": "reaction.product",
+      "damage": "lumen",
+      "delay": 30,
+      "formula": {
+        "id": "fx.reaction.product",
+        "name": "延时产物",
+        "format": "genshin-rotation/rules",
+        "version": 1,
+        "revision": 1,
+        "requires": [
+          {
+            "type": "operators",
+            "id": "pure.v1",
+            "version": 1
+          },
+          {
+            "type": "context",
+            "id": "elements.v1",
+            "version": 1
+          }
+        ],
+        "steps": [
+          {
+            "id": "reaction.product",
+            "context": "elements.v1",
+            "capability": "pure",
+            "output": "path",
+            "crit": "permit",
+            "aux": "auxiliary"
+          }
+        ],
+        "attributes": [
+          {
+            "id": "power",
+            "name": "反应倍率",
+            "unit": "factor",
+            "value": 2
+          },
+          {
+            "id": "drain",
+            "name": "消耗比例",
+            "unit": "number",
+            "value": 0.5
+          }
+        ],
+        "ports": [],
+        "groups": [
+          {
+            "id": "path",
+            "name": "抗性前伤害",
+            "capability": "pure",
+            "result": "amount",
+            "output": "request",
+            "nodes": [
+              {
+                "id": "f.levelBase",
+                "name": "等级系数",
+                "op": "input",
+                "ref": "levelBase",
+                "x": 40,
+                "y": 70
+              },
+              {
+                "id": "a.power",
+                "name": "反应倍率",
+                "op": "attr",
+                "ref": "power",
+                "x": 40,
+                "y": 226
+              },
+              {
+                "id": "request",
+                "name": "反应基础伤害",
+                "op": "mul",
+                "args": [
+                  "f.levelBase",
+                  "a.power"
+                ],
+                "x": 293,
+                "y": 70
+              }
+            ],
+            "outputName": "抗性前伤害"
+          },
+          {
+            "id": "permit",
+            "name": "许可条件",
+            "capability": "pure",
+            "result": "boolean",
+            "output": "allow",
+            "nodes": [
+              {
+                "id": "allow",
+                "name": "允许",
+                "op": "const",
+                "unit": "boolean",
+                "value": 1,
+                "x": 40,
+                "y": 70
+              }
+            ],
+            "outputName": "许可条件"
+          },
+          {
+            "id": "auxiliary",
+            "name": "消耗量（U）",
+            "capability": "pure",
+            "result": "number",
+            "output": "consume",
+            "nodes": [
+              {
+                "id": "f.incoming",
+                "name": "来量（U）",
+                "op": "input",
+                "ref": "incoming",
+                "x": 40,
+                "y": 70
+              },
+              {
+                "id": "a.drain",
+                "name": "消耗比例",
+                "op": "attr",
+                "ref": "drain",
+                "x": 40,
+                "y": 226
+              },
+              {
+                "id": "consume",
+                "name": "请求消耗量",
+                "op": "mul",
+                "args": [
+                  "f.incoming",
+                  "a.drain"
+                ],
+                "x": 293,
+                "y": 70
+              }
+            ],
+            "outputName": "消耗量（U）"
+          }
+        ]
+      }
+    }
+  ],
+  "native": [],
+  "routes": [
+    {
+      "slot": 0,
+      "from": "cryo",
+      "tag": -1,
+      "to": "lumen",
+      "gauge": 0
+    }
+  ],
+  "flow": [
+    {
+      "id": "init",
+      "after": []
+    },
+    {
+      "id": "frame",
+      "after": [
+        "init"
+      ]
+    },
+    {
+      "id": "hit",
+      "after": [
+        "frame"
+      ]
+    },
+    {
+      "id": "icd",
+      "after": [
+        "hit"
+      ]
+    },
+    {
+      "id": "matrix",
+      "after": [
+        "icd"
+      ]
+    },
+    {
+      "id": "native",
+      "after": [
+        "matrix"
+      ]
+    },
+    {
+      "id": "damage",
+      "after": [
+        "native"
+      ]
+    },
+    {
+      "id": "settle",
+      "after": [
+        "damage"
+      ]
+    },
+    {
+      "id": "attach",
+      "after": [
+        "settle"
+      ]
+    },
+    {
+      "id": "end",
+      "after": [
+        "attach"
+      ]
+    }
+  ]
+}

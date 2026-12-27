@@ -1,0 +1,20 @@
+{
+  "mode": "local",
+  "steps": [
+    "direct.damage"
+  ],
+  "native": [
+    "reaction.amplified",
+    "reaction.catalyzed",
+    "reaction.direct",
+    "reaction.transform",
+    "reaction.other",
+    "simulation",
+    "suppressed",
+    "untagged",
+    "unsupported"
+  ],
+  "providers": {
+    "yunjin.banner": "instance_banner"
+  }
+}

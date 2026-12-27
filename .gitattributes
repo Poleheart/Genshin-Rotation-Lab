@@ -1,0 +1,4 @@
+# Files that take part in replay fingerprints must retain their exact bytes.
+* -text
+*.ico binary
+*.png binary

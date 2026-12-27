@@ -1,0 +1,136 @@
+{
+  "engine": "C41F0E753562C1E8F867C5E99AF6B64948E5B5B83A774FAB516C2904EC6B6596",
+  "runs": 5,
+  "duration": 120,
+  "seed": 12345,
+  "cases": [
+    {
+      "samples": 6,
+      "batchMs": 57.51,
+      "msPerSample": 9.59,
+      "peakMiB": 26.14,
+      "mode": "native",
+      "targets": 1,
+      "trace": 0
+    },
+    {
+      "samples": 6,
+      "batchMs": 62.79,
+      "msPerSample": 10.46,
+      "peakMiB": 29.36,
+      "mode": "native",
+      "targets": 3,
+      "trace": 0
+    },
+    {
+      "samples": 6,
+      "batchMs": 59.62,
+      "msPerSample": 9.94,
+      "peakMiB": 28.62,
+      "mode": "compare",
+      "targets": 1,
+      "trace": 0
+    },
+    {
+      "samples": 6,
+      "batchMs": 76.29,
+      "msPerSample": 12.71,
+      "peakMiB": 37.57,
+      "mode": "compare",
+      "targets": 1,
+      "trace": 1
+    },
+    {
+      "samples": 6,
+      "batchMs": 63.24,
+      "msPerSample": 10.54,
+      "peakMiB": 30.14,
+      "mode": "compare",
+      "targets": 3,
+      "trace": 0
+    },
+    {
+      "samples": 6,
+      "batchMs": 102.49,
+      "msPerSample": 17.08,
+      "peakMiB": 47.38,
+      "mode": "compare",
+      "targets": 3,
+      "trace": 1
+    },
+    {
+      "samples": 6,
+      "batchMs": 60.7,
+      "msPerSample": 10.12,
+      "peakMiB": 28.04,
+      "mode": "local",
+      "targets": 1,
+      "trace": 0
+    },
+    {
+      "samples": 6,
+      "batchMs": 78.18,
+      "msPerSample": 13.03,
+      "peakMiB": 37.83,
+      "mode": "local",
+      "targets": 1,
+      "trace": 1
+    },
+    {
+      "samples": 6,
+      "batchMs": 63.91,
+      "msPerSample": 10.65,
+      "peakMiB": 29.99,
+      "mode": "local",
+      "targets": 3,
+      "trace": 0
+    },
+    {
+      "samples": 6,
+      "batchMs": 94.8,
+      "msPerSample": 15.8,
+      "peakMiB": 47.46,
+      "mode": "local",
+      "targets": 3,
+      "trace": 1
+    }
+  ],
+  "search": [
+    {
+      "mode": "native",
+      "targets": 3,
+      "candidates": 6,
+      "samples": 3,
+      "ms": 275,
+      "base": [
+        870849.7877866992
+      ]
+    },
+    {
+      "mode": "compare",
+      "targets": 3,
+      "candidates": 6,
+      "samples": 3,
+      "ms": 299,
+      "base": [
+        870849.7877866992
+      ]
+    },
+    {
+      "mode": "local",
+      "targets": 3,
+      "candidates": 6,
+      "samples": 3,
+      "ms": 285,
+      "base": [
+        870849.7877866992
+      ]
+    }
+  ],
+  "compiler": {
+    "samples": 1,
+    "batchMs": 48.49,
+    "msPerSample": 48.49,
+    "peakMiB": 22.5
+  }
+}

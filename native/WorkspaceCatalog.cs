@@ -1,0 +1,77 @@
+using System.Reflection;
+
+namespace Rotation;
+
+partial class MainWin {
+ // Optional features have no build-order dependency. Only these hard-coded
+ // signatures are looked up. Files never supply method names or commands.
+ const BindingFlags WorkspaceFlags=BindingFlags.Public|BindingFlags.NonPublic;
+ static MethodInfo WorkspaceFeature(string method,params Type[] types)=>
+   typeof(MainWin).GetMethod(method,WorkspaceFlags|BindingFlags.Instance,null,types,null);
+ static T PreferenceReader<T>(string name) where T:Delegate=>
+   typeof(MainWin).Assembly.GetType("Rotation.Preferences")?.GetMethod(name,WorkspaceFlags|BindingFlags.Static,null,
+     typeof(T).GetMethod("Invoke").GetParameters().Select(p=>p.ParameterType).ToArray(),null)?.CreateDelegate<T>();
+ static readonly Func<string,string> shortcutName=PreferenceReader<Func<string,string>>("Shortcut");
+ static readonly Func<string,KeyEventArgs,bool> shortcutMatches=PreferenceReader<Func<string,KeyEventArgs,bool>>("Matches");
+ static bool TemporaryWorkspace {
+   get {
+     var type=typeof(MainWin).Assembly.GetType("Rotation.Preferences");
+     return (type?.GetProperty("SafeStart",WorkspaceFlags|BindingFlags.Static)?.GetValue(null)
+       ??type?.GetField("SafeStart",WorkspaceFlags|BindingFlags.Static)?.GetValue(null)) is true;
+   }
+ }
+ static readonly MethodInfo manualPane=WorkspaceFeature("CreateManualPane");
+ static readonly MethodInfo inventoryPane=WorkspaceFeature("CreateInventoryPane");
+
+ // Stable ids also form the suffix of editor.* commands. Keep Shift+F1…F12
+ // in their historical order independent of the grouping in the picker.
+ static readonly (string Title,string Icon,string Group,string Id)[] editors=[
+   ("队伍与环境","\uE77B","配置","team"),("动作编辑器","\uE70F","配置","actions"),("综合分析","\uE8A1","配置","analysis"),
+   ("战斗时间轴","\uE916","排轴","timeline"),("出伤时间轴","\uE9D2","排轴","damage"),("逐帧","\uE768","排轴","frame"),
+   ("逐击伤害","\uE9F9","战斗数据","hits"),("战斗日志","\uE8A5","战斗数据","log"),
+   ("伤害构成","\uE9D2","战斗数据","sources"),("目标伤害","\uE7C1","战斗数据","targets"),
+   ("能量与等待","\uE945","战斗数据","energy"),("敌人阶段","\uE81C","战斗数据","phases"),
+   ("反应记录","\uE9D9","战斗数据","reactions"),("添加动作","\uE710","排轴","actions.add"),
+   ("圣遗物优化","\uE9D9","配置","optimizer"),("蓝图编辑器","\uE943","配置","blueprint"),
+   ("技能时间轴","\uE916","排轴","skills"),("模组管理器","\uE8F1","配置","mods"),
+   ("战斗规则","\uE943","配置","rules"),("逐帧调试","\uE943","战斗数据","debug"),
+   ("敌人蓝图","\uE81C","配置","enemy"),("数据曲线","\uE9D2","战斗数据","curves"),
+   ("元素与反应","\uE916","配置","elements"),("二维战场","\uE7C1","战斗数据","battlefield"),
+   ("参数反演","\uE9D9","配置","inversion"),("交互排轴","\uE7C1","排轴","interactive"),
+   ..(inventoryPane==null?Array.Empty<(string,string,string,string)>():[("练度与背包","\uE7B8","配置","inventory")]),
+   ..(manualPane==null?Array.Empty<(string,string,string,string)>():[("使用手册","\uE897","配置","manual")])
+ ];
+ static string EditorId(string title)=>editors.FirstOrDefault(e=>e.Title==title).Id;
+ static string EditorTitle(string id)=>editors.FirstOrDefault(e=>e.Id==id).Title;
+ static string WorkspaceId()=>Guid.NewGuid().ToString("N");
+
+ sealed record LayoutTemplate(string Id,string Name,string Purpose,Func<Area> Create);
+ IEnumerable<LayoutTemplate> WorkspaceTemplates(){
+   yield return new("rotation","排轴","设置队伍、动作分区和循环次数",DefaultAreas);
+   yield return new("frames","逐帧","核对每一击、同帧事件和反应",()=>
+     new(true,.24,new("逐帧"),new(false,.37,new("出伤时间轴"),
+       new(true,.54,new("逐击伤害"),new(false,.54,new("战斗日志"),new("反应记录"))))));
+   yield return new("curves","曲线","比较能量、增益层数和伤害",()=>
+     new(false,.65,new("数据曲线"),new(true,.66,new("战斗时间轴"),new("逐帧"))));
+   yield return new("battlefield","战场","追踪位移、领域和多目标伤害",()=>
+     new(false,.69,new(true,.17,new("队伍与环境"),new(true,.70,new("二维战场"),
+       new(false,.47,new("敌人阶段"),new("目标伤害")))),new("战斗时间轴")));
+   yield return new("blueprint","蓝图","从模组对象进入节点图与技能时间轴",()=>
+     new(true,.225,new("模组管理器"),new(false,.65,new("蓝图编辑器"),new("技能时间轴"))));
+   yield return new("interactive","交互排轴","在战场走位和瞄准，逐招试算或录制操作",()=>new("交互排轴"));
+   yield return new("gear","配装","优化圣遗物，检查能量等待与伤害来源",()=>
+     new(true,.18,new("队伍与环境"),new(false,.68,new("圣遗物优化"),
+       new(true,.48,new("能量与等待"),new("伤害构成")))));
+   yield return new("experiment","参数实验","对照观测数据、拟合与验证排轴",()=>
+     new(true,.40,new("参数反演"),new(false,.64,new("数据曲线"),new("逐击伤害"))));
+   yield return new("rules","规则与调试","定位首个差异帧并检查公式端口",()=>
+     new(true,.34,new("战斗规则"),new(false,.67,new("逐帧调试"),
+       new(true,.5,new("战斗日志"),new("逐击伤害")))));
+   yield return new("enemies","敌人","检查敌人蓝图、阶段和命中范围",()=>
+     new(true,.42,new("敌人蓝图"),new(false,.65,new("二维战场"),
+       new(true,.48,new("敌人阶段"),new("目标伤害")))));
+   if(inventoryPane!=null)yield return new("inventory","练度与背包","查看档案、装备和占用",()=>new("练度与背包"));
+ }
+ Area DefaultAreas()=>new(true,Math.Clamp(240/Math.Max(ActualWidth,1000),.13,.24),new("队伍与环境"),
+   new(false,.48,new("战斗时间轴"),new(true,.405,new("动作编辑器"),new("综合分析"))));
+}

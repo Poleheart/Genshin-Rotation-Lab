@@ -1,0 +1,39 @@
+{
+  "format": "GOOD",
+  "version": 3,
+  "source": "Genshin Optimizer",
+  "artifacts": [
+    {
+      "slotKey": "flower",
+      "setKey": "EmblemOfSeveredFate",
+      "mainStatKey": "hp",
+      "rarity": 5,
+      "level": 0,
+      "lock": false,
+      "location": "Kaeya",
+      "substats": [
+        {
+          "key": "critRate_",
+          "value": 3.9
+        },
+        {
+          "key": "critDMG_",
+          "value": 7.8
+        },
+        {
+          "key": "eleMas",
+          "value": 23
+        }
+      ],
+      "astralMark": true,
+      "elixirCrafted": false,
+      "unactivatedSubstats": [
+        {
+          "key": "enerRech_",
+          "value": 6.5
+        }
+      ],
+      "totalRolls": 3
+    }
+  ]
+}

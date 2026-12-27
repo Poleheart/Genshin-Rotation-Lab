@@ -1,0 +1,178 @@
+{
+  "format": "genshin-rotation/equipment",
+  "version": 1,
+  "enabled": true,
+  "graph": {
+    "format": "genshin-rotation/blueprint",
+    "version": 2,
+    "id": "bp_b6227f83",
+    "name": "装备 · 三源验证",
+    "kind": "weapon",
+    "gear": {
+      "id": "mod_b18a5beacaf642299327e3254ef8dcc3",
+      "revision": 1,
+      "type": "CATALYST",
+      "star": 5,
+      "minStar": 4,
+      "parts": [
+        "生之花",
+        "死之羽",
+        "时之沙",
+        "空之杯",
+        "理之冠"
+      ],
+      "modifiers": [
+        {
+          "id": "mod_01a562380a3a47c0acb7b061be83279f",
+          "revision": 1,
+          "enabled": true,
+          "inputs": [
+            {
+              "id": "value",
+              "name": "修正数值",
+              "unit": "percent",
+              "default": 10,
+              "value": 10
+            }
+          ],
+          "kind": "modifier",
+          "name": "装备挂载 · 独立乘区 A",
+          "spec": {
+            "id": "mod_01a562380a3a47c0acb7b061be83279f",
+            "name": "装备挂载 · 独立乘区 A",
+            "rules": [
+              {
+                "event": "listen",
+                "listen": {
+                  "signal": {
+                    "id": "core.begin",
+                    "version": 1,
+                    "scope": "team",
+                    "name": "战斗开始",
+                    "fields": []
+                  },
+                  "node": "begin",
+                  "priority": 0,
+                  "temporary": false
+                },
+                "do": [
+                  {
+                    "type": "behavior",
+                    "behavior": [
+                      {
+                        "type": "effect",
+                        "node": "grant",
+                        "effect": {
+                          "type": "bindMod",
+                          "bind": {
+                            "key": "grant",
+                            "owner": "mount",
+                            "slots": [
+                              {
+                                "id": "first",
+                                "source": {
+                                  "kind": "port",
+                                  "stat": "",
+                                  "value": {
+                                    "inputId": "value"
+                                  },
+                                  "signature": {
+                                    "step": "direct.damage",
+                                    "side": "actor",
+                                    "sample": "capture",
+                                    "unit": "percent",
+                                    "node": "port"
+                                  },
+                                  "provide": {
+                                    "port": "zone",
+                                    "unit": "percent",
+                                    "priority": 0
+                                  }
+                                }
+                              }
+                            ],
+                            "who": "self"
+                          }
+                        },
+                        "else": []
+                      },
+                      {
+                        "type": "effect",
+                        "node": "expiry",
+                        "effect": {
+                          "type": "schedule",
+                          "ref": "expiry",
+                          "delay": 60
+                        },
+                        "then": [
+                          {
+                            "type": "effect",
+                            "node": "withdraw",
+                            "effect": {
+                              "type": "alterMod",
+                              "alter": {
+                                "slot": "first",
+                                "key": "grant",
+                                "index": {
+                                  "const": 1
+                                },
+                                "op": "revoke"
+                              }
+                            },
+                            "else": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "mount": "bonusA"
+        }
+      ],
+      "curve": "",
+      "substat": "cd",
+      "attack": [
+        44,
+        110,
+        187,
+        225,
+        263,
+        301,
+        339,
+        377
+      ],
+      "secondary": [
+        19.2,
+        33.9,
+        49.4,
+        57.2,
+        65,
+        72.7,
+        80.4,
+        88.2
+      ],
+      "ascension": [
+        0,
+        31,
+        62,
+        93,
+        124,
+        155,
+        186
+      ]
+    },
+    "ability": null,
+    "created": "",
+    "updated": "",
+    "zoom": 1,
+    "panX": 0,
+    "panY": 0,
+    "nodes": [],
+    "links": [],
+    "groups": [],
+    "tracks": []
+  }
+}

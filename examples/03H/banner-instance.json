@@ -1,0 +1,255 @@
+{
+  "id": "mod_e290c75726c941bd9ccf519e438d44a4",
+  "revision": 1,
+  "enabled": true,
+  "inputs": [],
+  "kind": "modifier",
+  "name": "云堇 · 飞云旗阵（按次）",
+  "spec": {
+    "id": "mod_e290c75726c941bd9ccf519e438d44a4",
+    "name": "云堇 · 飞云旗阵（按次）",
+    "rules": [
+      {
+        "event": "listen",
+        "listen": {
+          "signal": {
+            "id": "core.effectGrant",
+            "version": 1,
+            "scope": "team",
+            "name": "授予按次效果",
+            "fields": [
+              {
+                "id": "limit",
+                "unit": "integer",
+                "optional": false
+              },
+              {
+                "id": "duration",
+                "unit": "integer",
+                "optional": false
+              },
+              {
+                "id": "hold",
+                "unit": "boolean",
+                "optional": false
+              }
+            ]
+          },
+          "node": "event",
+          "priority": 0,
+          "temporary": false
+        },
+        "do": [
+          {
+            "type": "choose",
+            "test": {
+              "op": "and",
+              "args": [
+                {
+                  "source": {
+                    "op": "field",
+                    "field": "isSelf",
+                    "at": {
+                      "source": {
+                        "op": "event",
+                        "field": "source"
+                      }
+                    },
+                    "stat": "em"
+                  }
+                },
+                {
+                  "source": {
+                    "op": "event",
+                    "field": "key",
+                    "ref": "yunjin.banner"
+                  }
+                }
+              ]
+            },
+            "do": [
+              {
+                "type": "createBuff",
+                "spawn": {
+                  "key": "banner",
+                  "duration": 720,
+                  "span": 0,
+                  "limit": 1,
+                  "policy": "replace",
+                  "effects": [
+                    {
+                      "id": "first",
+                      "source": {
+                        "kind": "port",
+                        "stat": "em",
+                        "value": {
+                          "mul": [
+                            {
+                              "source": {
+                                "op": "field",
+                                "field": "def",
+                                "at": {
+                                  "source": {
+                                    "op": "item",
+                                    "field": "id",
+                                    "at": {
+                                      "const": 0
+                                    },
+                                    "set": {
+                                      "group": "self",
+                                      "index": 0
+                                    }
+                                  }
+                                },
+                                "stat": "em"
+                              }
+                            },
+                            {
+                              "add": [
+                                {
+                                  "source": {
+                                    "op": "list",
+                                    "field": "index",
+                                    "table": [
+                                      0.3216,
+                                      0.34572,
+                                      0.36984,
+                                      0.402,
+                                      0.42612,
+                                      0.45024,
+                                      0.4824,
+                                      0.51456,
+                                      0.54672,
+                                      0.57888,
+                                      0.61104,
+                                      0.6432,
+                                      0.6834,
+                                      0.7236,
+                                      0.7638
+                                    ],
+                                    "at": {
+                                      "source": {
+                                        "op": "field",
+                                        "field": "burst",
+                                        "at": {
+                                          "source": {
+                                            "op": "item",
+                                            "field": "id",
+                                            "at": {
+                                              "const": 0
+                                            },
+                                            "set": {
+                                              "group": "self",
+                                              "index": 0
+                                            }
+                                          }
+                                        },
+                                        "stat": "em"
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "op": "select",
+                                  "args": [
+                                    {
+                                      "op": "ge",
+                                      "args": [
+                                        {
+                                          "source": {
+                                            "op": "field",
+                                            "field": "asc",
+                                            "at": {
+                                              "source": {
+                                                "op": "item",
+                                                "field": "id",
+                                                "at": {
+                                                  "const": 0
+                                                },
+                                                "set": {
+                                                  "group": "self",
+                                                  "index": 0
+                                                }
+                                              }
+                                            },
+                                            "stat": "em"
+                                          }
+                                        },
+                                        {
+                                          "const": 4
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "source": {
+                                        "op": "list",
+                                        "field": "index",
+                                        "table": [
+                                          0,
+                                          0.025,
+                                          0.05,
+                                          0.07500000000000001,
+                                          0.115
+                                        ],
+                                        "at": {
+                                          "source": {
+                                            "op": "distinct",
+                                            "field": "element",
+                                            "stat": "em",
+                                            "set": {
+                                              "group": "team",
+                                              "index": 0
+                                            }
+                                          }
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "const": 0
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        "provide": {
+                          "port": "extra",
+                          "unit": "amount",
+                          "priority": 0,
+                          "quota": "uses",
+                          "limit": 30,
+                          "policy": "hit",
+                          "native": "yunjin.banner",
+                          "gate": {
+                            "source": {
+                              "op": "event",
+                              "field": "tag",
+                              "ref": "normal"
+                            }
+                          }
+                        }
+                      },
+                      "formula": {
+                        "local": "live.first"
+                      }
+                    }
+                  ],
+                  "exclusive": "active",
+                  "includeEnd": true,
+                  "hitlag": true
+                },
+                "targets": {
+                  "group": "team",
+                  "index": 0
+                }
+              }
+            ],
+            "else": []
+          }
+        ]
+      }
+    ]
+  },
+  "mount": "banner"
+}

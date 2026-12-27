@@ -1,0 +1,71 @@
+{
+  "settings": {
+    "seed": 1701,
+    "samples": 3,
+    "budget": 15,
+    "variables": [
+      {
+        "id": "param_c9c6d2578847247d8a5a8d0cd1fd50330ec4f823aede0259f29cb6566d1db0af",
+        "min": 100,
+        "max": 300,
+        "step": 0.5
+      }
+    ],
+    "goals": [
+      {
+        "kind": "frame",
+        "frame": 21,
+        "path": [
+          5
+        ],
+        "label": "全队累计伤害",
+        "value": 4186.134,
+        "weight": 1,
+        "scale": 1
+      }
+    ]
+  },
+  "validation": {
+    "seed": 1702,
+    "samples": 3,
+    "goals": [
+      {
+        "kind": "frame",
+        "frame": 261,
+        "path": [
+          5
+        ],
+        "label": "全队累计伤害",
+        "value": 25925.84,
+        "weight": 1,
+        "scale": 1
+      },
+      {
+        "kind": "hit",
+        "from": 0,
+        "to": 420,
+        "who": 0,
+        "target": 1,
+        "op": "sum",
+        "index": 6,
+        "filter": "凝霜",
+        "clock": "contact",
+        "label": "凝霜命中伤害",
+        "value": 8372.27,
+        "weight": 1,
+        "scale": 1
+      },
+      {
+        "kind": "stat",
+        "path": [
+          "dps",
+          "mean"
+        ],
+        "label": "全队秒伤",
+        "value": 3703.69,
+        "weight": 1,
+        "scale": 1
+      }
+    ]
+  }
+}

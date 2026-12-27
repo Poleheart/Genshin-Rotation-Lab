@@ -1,0 +1,975 @@
+{
+  "version": 1,
+  "title": "05A · 白厄先开启境界",
+  "duration": 27,
+  "iterations": 1,
+  "delay": 12,
+  "cycles": 1,
+  "ignore": false,
+  "hitlag": false,
+  "particles": 0,
+  "hurt": 0,
+  "hurtEvery": 3,
+  "enemy": 100,
+  "res": 10,
+  "overrides": {},
+  "targets": 1,
+  "radius": 2,
+  "distance": 2.4,
+  "freeze": 0,
+  "script": "",
+  "custom": false,
+  "team": [
+    {
+      "id": "labactor64bf6438fa2e4a3ea50d1e13d62bd949",
+      "weapon": "favoniusgreatsword",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 0,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "emblemofseveredfate",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "pyro%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": "",
+      "avatar": {
+        "version": 1,
+        "revision": 1,
+        "id": "labactor64bf6438fa2e4a3ea50d1e13d62bd949",
+        "base": "",
+        "name": "白厄 · 境界验证",
+        "stars": 5,
+        "el": "pyro",
+        "type": "CLAYMORE",
+        "asc": "cr",
+        "charges": 1,
+        "energy": 60,
+        "stamina": 50,
+        "normals": 3,
+        "passives": {},
+        "moves": {
+          "attack1": {
+            "name": "普通攻击·第1段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 80,
+            "growth": 5,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack2": {
+            "name": "普通攻击·第2段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 90,
+            "growth": 5,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack3": {
+            "name": "普通攻击·第3段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 100,
+            "growth": 5,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack4": {
+            "name": "普通攻击·第4段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 110,
+            "growth": 5,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack5": {
+            "name": "普通攻击·第5段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 120,
+            "growth": 5,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack6": {
+            "name": "普通攻击·第6段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 130,
+            "growth": 5,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "charge": {
+            "name": "提前收尾",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0,
+            "graph": {
+              "firstTick": 18,
+              "overdriveFirstTick": 21,
+              "windup": 25,
+              "beamRate": 60,
+              "maxBeams": 3,
+              "maxBeamsC1": 6,
+              "variables": [],
+              "rules": [
+                {
+                  "after": 0,
+                  "do": [
+                    {
+                      "type": "dismiss",
+                      "node": "change",
+                      "key": "realm",
+                      "then": [],
+                      "else": []
+                    }
+                  ],
+                  "event": "begin"
+                }
+              ]
+            }
+          },
+          "low_plunge": {
+            "name": "低空下落攻击",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "high_plunge": {
+            "name": "高空下落攻击",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "skill": {
+            "name": "元素战技",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "pyro",
+            "units": 1,
+            "cd": 360,
+            "recovery": 15
+          },
+          "burst": {
+            "name": "时墟铁墓",
+            "frames": 90,
+            "hit": 20,
+            "ratio": 400,
+            "growth": 10,
+            "element": "pyro",
+            "units": 1,
+            "cd": 720,
+            "recovery": 0,
+            "graph": {
+              "firstTick": 18,
+              "overdriveFirstTick": 21,
+              "windup": 25,
+              "beamRate": 60,
+              "maxBeams": 3,
+              "maxBeamsC1": 6,
+              "variables": [
+                {
+                  "id": "火种",
+                  "initial": 15,
+                  "max": 15,
+                  "shared": true
+                }
+              ],
+              "rules": [],
+              "reads": [
+                {
+                  "name": "时墟铁墓剩余帧",
+                  "value": {
+                    "query": "object.remaining",
+                    "key": "realm"
+                  }
+                }
+              ],
+              "realm": {
+                "node": "realm",
+                "key": "realm",
+                "name": "时墟铁墓",
+                "group": "realm.main",
+                "resource": "火种",
+                "cost": 12,
+                "duration": 720,
+                "start": [
+                  {
+                    "type": "launch",
+                    "node": "launch",
+                    "launch": {
+                      "area": {
+                        "shape": "circle",
+                        "width": 8,
+                        "length": 15,
+                        "offsetX": 0,
+                        "offsetY": 0,
+                        "angle": 90,
+                        "limit": 0,
+                        "pick": "all"
+                      },
+                      "damage": {
+                        "mult": {
+                          "const": 1
+                        },
+                        "element": "pyro",
+                        "tag": "burst",
+                        "label": "时墟铁墓 · 测试命中",
+                        "poise": 0
+                      },
+                      "center": "owner",
+                      "icd": "burst",
+                      "units": 1,
+                      "hitlag": 0,
+                      "factor": 0,
+                      "blunt": false,
+                      "alternatePoise": 0,
+                      "defenseHalt": false,
+                      "snapshot": 0,
+                      "travel": "",
+                      "reaction": {
+                        "const": 0
+                      }
+                    },
+                    "then": []
+                  }
+                ],
+                "end": []
+              }
+            }
+          }
+        },
+        "curve": [
+          [
+            900,
+            20,
+            50,
+            0
+          ],
+          [
+            3275,
+            77,
+            202,
+            0
+          ],
+          [
+            5775,
+            137,
+            362,
+            0
+          ],
+          [
+            7025,
+            167,
+            442,
+            4.8
+          ],
+          [
+            8275,
+            197,
+            522,
+            9.6
+          ],
+          [
+            9525,
+            227,
+            602,
+            9.6
+          ],
+          [
+            10775,
+            257,
+            682,
+            14.4
+          ],
+          [
+            12025,
+            287,
+            762,
+            19.2
+          ],
+          [
+            12650,
+            302,
+            802,
+            19.2
+          ],
+          [
+            13275,
+            317,
+            842,
+            19.2
+          ]
+        ]
+      }
+    },
+    {
+      "id": "labactora44ee7c0ba064ae29d8db802d17df840",
+      "weapon": "favoniuscodex",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 0,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "emblemofseveredfate",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "cryo%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": "",
+      "avatar": {
+        "version": 1,
+        "revision": 1,
+        "id": "labactora44ee7c0ba064ae29d8db802d17df840",
+        "base": "",
+        "name": "遐蝶 · 境界验证",
+        "stars": 5,
+        "el": "cryo",
+        "type": "CATALYST",
+        "asc": "cr",
+        "charges": 1,
+        "energy": 60,
+        "stamina": 50,
+        "normals": 3,
+        "passives": {},
+        "moves": {
+          "attack1": {
+            "name": "普通攻击·第1段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 80,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack2": {
+            "name": "普通攻击·第2段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 90,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack3": {
+            "name": "普通攻击·第3段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 100,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack4": {
+            "name": "普通攻击·第4段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 110,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack5": {
+            "name": "普通攻击·第5段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 120,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack6": {
+            "name": "普通攻击·第6段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 130,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "charge": {
+            "name": "收回死龙",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0,
+            "graph": {
+              "firstTick": 18,
+              "overdriveFirstTick": 21,
+              "windup": 25,
+              "beamRate": 60,
+              "maxBeams": 3,
+              "maxBeamsC1": 6,
+              "variables": [],
+              "rules": [
+                {
+                  "after": 0,
+                  "do": [
+                    {
+                      "type": "dismiss",
+                      "node": "change",
+                      "key": "dragon",
+                      "then": [],
+                      "else": []
+                    }
+                  ],
+                  "event": "begin"
+                }
+              ]
+            }
+          },
+          "low_plunge": {
+            "name": "低空下落攻击",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "high_plunge": {
+            "name": "高空下落攻击",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "skill": {
+            "name": "元素战技",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 360,
+            "recovery": 15
+          },
+          "burst": {
+            "name": "遗世冥域",
+            "frames": 90,
+            "hit": 20,
+            "ratio": 400,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 720,
+            "recovery": 0,
+            "graph": {
+              "firstTick": 18,
+              "overdriveFirstTick": 21,
+              "windup": 25,
+              "beamRate": 60,
+              "maxBeams": 3,
+              "maxBeamsC1": 6,
+              "variables": [
+                {
+                  "id": "新蕊",
+                  "initial": 10000,
+                  "max": 10000,
+                  "shared": true
+                }
+              ],
+              "rules": [],
+              "reads": [
+                {
+                  "name": "遗世冥域剩余帧",
+                  "value": {
+                    "query": "object.remaining",
+                    "key": "realm"
+                  }
+                }
+              ],
+              "realm": {
+                "node": "realm",
+                "key": "realm",
+                "name": "遗世冥域",
+                "group": "realm.main",
+                "resource": "新蕊",
+                "cost": 10000,
+                "duration": 540,
+                "start": [
+                  {
+                    "type": "spawn",
+                    "node": "dragon",
+                    "key": "dragon",
+                    "amount": {
+                      "const": 540
+                    },
+                    "spawn": {
+                      "name": "死龙 · 周期验证",
+                      "mode": "replace",
+                      "first": {
+                        "const": 0
+                      },
+                      "interval": {
+                        "const": 180
+                      }
+                    },
+                    "then": [
+                      {
+                        "type": "launch",
+                        "node": "launch",
+                        "launch": {
+                          "area": {
+                            "shape": "circle",
+                            "width": 8,
+                            "length": 15,
+                            "offsetX": 0,
+                            "offsetY": 0,
+                            "angle": 90,
+                            "limit": 0,
+                            "pick": "all"
+                          },
+                          "damage": {
+                            "mult": {
+                              "const": 1
+                            },
+                            "element": "cryo",
+                            "tag": "burst",
+                            "label": "死龙 · 测试吐息",
+                            "poise": 0
+                          },
+                          "center": "owner",
+                          "icd": "burst",
+                          "units": 1,
+                          "hitlag": 0,
+                          "factor": 0,
+                          "blunt": false,
+                          "alternatePoise": 0,
+                          "defenseHalt": false,
+                          "snapshot": 0,
+                          "travel": "",
+                          "reaction": {
+                            "const": 0
+                          }
+                        },
+                        "then": []
+                      }
+                    ],
+                    "else": [
+                      {
+                        "type": "dismiss",
+                        "node": "release",
+                        "key": "realm",
+                        "then": [],
+                        "else": []
+                      }
+                    ]
+                  }
+                ],
+                "end": [
+                  {
+                    "type": "dismiss",
+                    "node": "stop",
+                    "key": "dragon",
+                    "then": [],
+                    "else": []
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "curve": [
+          [
+            900,
+            20,
+            50,
+            0
+          ],
+          [
+            3275,
+            77,
+            202,
+            0
+          ],
+          [
+            5775,
+            137,
+            362,
+            0
+          ],
+          [
+            7025,
+            167,
+            442,
+            4.8
+          ],
+          [
+            8275,
+            197,
+            522,
+            9.6
+          ],
+          [
+            9525,
+            227,
+            602,
+            9.6
+          ],
+          [
+            10775,
+            257,
+            682,
+            14.4
+          ],
+          [
+            12025,
+            287,
+            762,
+            19.2
+          ],
+          [
+            12650,
+            302,
+            802,
+            19.2
+          ],
+          [
+            13275,
+            317,
+            842,
+            19.2
+          ]
+        ]
+      }
+    }
+  ],
+  "steps": [
+    {
+      "who": 0,
+      "key": "burst",
+      "times": 1,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 1,
+      "key": "burst",
+      "times": 1,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 1,
+      "key": "attack",
+      "times": 1,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 1,
+      "key": "wait",
+      "times": 720,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 1,
+      "key": "burst",
+      "times": 1,
+      "params": "",
+      "zone": 1
+    }
+  ],
+  "fixedSeed": 12345
+}

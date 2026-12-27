@@ -1,0 +1,17 @@
+{
+  "format": "GOOD",
+  "version": 2,
+  "source": "Inventory_Kamera",
+  "kamera_version": "1.3.17",
+  "weapons": [
+    {
+      "key": "FavoniusSword",
+      "level": 80,
+      "ascension": 6,
+      "refinement": 2,
+      "location": "Kaeya",
+      "lock": false,
+      "id": 0
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "genshin-rotation": {
+      "command": "C:/path/to/genshin-rotation/engine/js/node.exe",
+      "args": [
+        "C:/path/to/genshin-rotation/mcp/server.cjs"
+      ]
+    }
+  }
+}

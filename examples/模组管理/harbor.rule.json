@@ -1,0 +1,1882 @@
+{
+  "source": {
+    "id": "rules_45ad67a4b3cf47cd8bb9fb6eb43039c0",
+    "name": "潮石 · 直伤",
+    "format": "genshin-rotation/rules",
+    "version": 1,
+    "revision": 1,
+    "requires": [
+      {
+        "type": "context",
+        "id": "direct.v1",
+        "version": 1
+      },
+      {
+        "type": "operators",
+        "id": "pure.v1",
+        "version": 1
+      },
+      {
+        "type": "element",
+        "id": "native",
+        "version": 1
+      },
+      {
+        "type": "resource",
+        "id": "native",
+        "version": 1
+      },
+      {
+        "type": "object",
+        "id": "native",
+        "version": 1
+      }
+    ],
+    "steps": [
+      {
+        "id": "direct.damage",
+        "context": "direct.v1",
+        "capability": "pure",
+        "output": "g7a0813ce21af43ed87ccb510534cd832",
+        "crit": "g14eccbba437743b49e801713598a9570"
+      }
+    ],
+    "attributes": [
+      {
+        "id": "a52f5df01dc5b4a71ae2de2d30d421318",
+        "name": "技能倍率调整",
+        "unit": "factor",
+        "value": 1,
+        "min": -1000,
+        "max": 1000
+      }
+    ],
+    "ports": [
+      {
+        "id": "extra",
+        "name": "基础伤害附加值",
+        "unit": "amount",
+        "combine": "sum",
+        "public": true
+      },
+      {
+        "id": "bonus",
+        "name": "额外伤害加成",
+        "unit": "percent",
+        "combine": "sum",
+        "public": true
+      },
+      {
+        "id": "force",
+        "name": "强制暴击",
+        "unit": "boolean",
+        "combine": "any",
+        "public": true
+      },
+      {
+        "id": "zone",
+        "name": "独立乘区 A",
+        "unit": "percent",
+        "combine": "sumFactor",
+        "public": true
+      },
+      {
+        "id": "zoneB",
+        "name": "独立乘区 B",
+        "unit": "percent",
+        "combine": "sumFactor",
+        "public": true
+      }
+    ],
+    "groups": [
+      {
+        "id": "g7a0813ce21af43ed87ccb510534cd832",
+        "name": "普通直伤",
+        "capability": "pure",
+        "result": "amount",
+        "output": "n5ae0cd5dc57c4100b192969bfab4d7f3",
+        "nodes": [
+          {
+            "id": "n9fdad474fad64e239491eb41e2e897c1",
+            "name": "基础与增伤",
+            "op": "call",
+            "ref": "geedfd4bb5084410c90ce47654729f911",
+            "x": 40,
+            "y": 55
+          },
+          {
+            "id": "n31f0c82bc8354486814469b72d570a80",
+            "name": "防御系数",
+            "op": "call",
+            "ref": "g77d0f9f5aa464b31884c47841ffb52e8",
+            "x": 40,
+            "y": 184.8
+          },
+          {
+            "id": "nd91c302d06c84d7db7dc3fe34361b27d",
+            "name": "防御后伤害",
+            "op": "mul",
+            "args": [
+              "n9fdad474fad64e239491eb41e2e897c1",
+              "n31f0c82bc8354486814469b72d570a80"
+            ],
+            "x": 285,
+            "y": 90.4
+          },
+          {
+            "id": "ncef92ed77c5242319e71b0c8b7015c54",
+            "name": "抗性系数",
+            "op": "call",
+            "ref": "g69c699f95c8b4003962c4a2cabd65a3f",
+            "x": 285,
+            "y": 237.9
+          },
+          {
+            "id": "nb780552e73ea48e89341d7e837ec9693",
+            "name": "暴击前伤害",
+            "op": "mul",
+            "args": [
+              "nd91c302d06c84d7db7dc3fe34361b27d",
+              "ncef92ed77c5242319e71b0c8b7015c54"
+            ],
+            "probe": "preCrit",
+            "x": 530,
+            "y": 143.5
+          },
+          {
+            "id": "n767804281b274f718d6c5166e4822207",
+            "name": "暴击倍率",
+            "op": "call",
+            "ref": "gc06021d56b5f4f20948ded6c1da54732",
+            "x": 530,
+            "y": 291
+          },
+          {
+            "id": "n15156b52cb81470eb047ef65ee3d6153",
+            "name": "暴击后伤害",
+            "op": "mul",
+            "args": [
+              "nb780552e73ea48e89341d7e837ec9693",
+              "n767804281b274f718d6c5166e4822207"
+            ],
+            "probe": "postCrit",
+            "x": 775,
+            "y": 184.8
+          },
+          {
+            "id": "n45db62a2a35f4d3784ea45ae788ec858",
+            "name": "后续系数",
+            "op": "call",
+            "ref": "g49d0dcae531c49cb9d618f880dece5f6",
+            "x": 775,
+            "y": 332.3
+          },
+          {
+            "id": "n4a3058c4648b43e0a38b6d42e63a4009",
+            "name": "伤害组系数",
+            "op": "mul",
+            "args": [
+              "n15156b52cb81470eb047ef65ee3d6153",
+              "n45db62a2a35f4d3784ea45ae788ec858"
+            ],
+            "x": 1020,
+            "y": 243.8
+          },
+          {
+            "id": "n04618fec190946468f72c689b892dd37",
+            "name": "原生 · 伤害擢升",
+            "op": "input",
+            "ref": "elevation",
+            "x": 775,
+            "y": 468
+          },
+          {
+            "id": "ne5681f3b188549c99a01eb4dc7a1c1c4",
+            "name": "擢升因子",
+            "op": "onePlus",
+            "args": [
+              "n04618fec190946468f72c689b892dd37"
+            ],
+            "x": 1020,
+            "y": 438.5
+          },
+          {
+            "id": "ne058a2f8fade4f47b5deb8650486f28c",
+            "name": "原生步骤结束",
+            "op": "mul",
+            "args": [
+              "n4a3058c4648b43e0a38b6d42e63a4009",
+              "ne5681f3b188549c99a01eb4dc7a1c1c4"
+            ],
+            "probe": "native",
+            "x": 1265,
+            "y": 291
+          },
+          {
+            "id": "n66d2b4e3c2dc41d3ac50d5e5d85426d5",
+            "name": "独立乘区",
+            "op": "call",
+            "ref": "ga276eac48c6e478b998f8f18dc98c91f",
+            "x": 1265,
+            "y": 438.5
+          },
+          {
+            "id": "n5ae0cd5dc57c4100b192969bfab4d7f3",
+            "name": "进入怪物判定前",
+            "op": "mul",
+            "args": [
+              "ne058a2f8fade4f47b5deb8650486f28c",
+              "n66d2b4e3c2dc41d3ac50d5e5d85426d5"
+            ],
+            "probe": "final",
+            "x": 1510,
+            "y": 350
+          }
+        ]
+      },
+      {
+        "id": "geedfd4bb5084410c90ce47654729f911",
+        "name": "基础与增伤",
+        "capability": "pure",
+        "result": "amount",
+        "output": "n5754b6548b8542aab15c7f848b0867d2",
+        "nodes": [
+          {
+            "id": "n253dcb09ea764ab7b5172f70a8658894",
+            "name": "基础伤害",
+            "op": "call",
+            "ref": "g1376801e2ff04f0e9e69a2c088d9c39f",
+            "x": 40,
+            "y": 55
+          },
+          {
+            "id": "n6ce9f0c78e0945db91bc396b41dece76",
+            "name": "原生 · 元素伤害加成",
+            "op": "input",
+            "ref": "elementBonus",
+            "x": 40,
+            "y": 190.7
+          },
+          {
+            "id": "n74bf42da906e47f7b2ca358e04ffeb39",
+            "name": "原生 · 通用伤害加成",
+            "op": "input",
+            "ref": "universalBonus",
+            "x": 40,
+            "y": 326.4
+          },
+          {
+            "id": "n25a731aae9254877aecacb1be51f95ee",
+            "name": "已合入伤害加成",
+            "op": "add",
+            "args": [
+              "n6ce9f0c78e0945db91bc396b41dece76",
+              "n74bf42da906e47f7b2ca358e04ffeb39"
+            ],
+            "x": 285,
+            "y": 226.1
+          },
+          {
+            "id": "n03d395022bf74551a298f748b0c4d941",
+            "name": "额外伤害加成",
+            "op": "port",
+            "ref": "bonus",
+            "x": 285,
+            "y": 379.5
+          },
+          {
+            "id": "n94da4ba50b414d86968a8a2feacb758c",
+            "name": "总伤害加成",
+            "op": "add",
+            "args": [
+              "n25a731aae9254877aecacb1be51f95ee",
+              "n03d395022bf74551a298f748b0c4d941"
+            ],
+            "probe": "bonus",
+            "x": 530,
+            "y": 255.6
+          },
+          {
+            "id": "n398061f76c274f72b7349a0af6303d3b",
+            "name": "增伤因子",
+            "op": "onePlus",
+            "args": [
+              "n94da4ba50b414d86968a8a2feacb758c"
+            ],
+            "x": 775,
+            "y": 243.8
+          },
+          {
+            "id": "n5754b6548b8542aab15c7f848b0867d2",
+            "name": "增伤后伤害",
+            "op": "mul",
+            "args": [
+              "n253dcb09ea764ab7b5172f70a8658894",
+              "n398061f76c274f72b7349a0af6303d3b"
+            ],
+            "probe": "boosted",
+            "x": 1020,
+            "y": 125.8
+          }
+        ]
+      },
+      {
+        "id": "g1376801e2ff04f0e9e69a2c088d9c39f",
+        "name": "基础伤害",
+        "capability": "pure",
+        "result": "amount",
+        "output": "ne7836fe4eb9644b98a4dc18bdf4b8053",
+        "nodes": [
+          {
+            "id": "n0d81cf0b6a1e4150ae02d491a9b9f002",
+            "name": "原生 · 技能倍率",
+            "op": "input",
+            "ref": "talent",
+            "x": 40,
+            "y": 55
+          },
+          {
+            "id": "n5f3c180d248d4fe29d3f1c06a16aa677",
+            "name": "技能倍率调整",
+            "op": "attr",
+            "ref": "a52f5df01dc5b4a71ae2de2d30d421318",
+            "x": 40,
+            "y": 184.8
+          },
+          {
+            "id": "nbe31e42e6c014412ab3e3ecbd2058f67",
+            "name": "采用倍率",
+            "op": "mul",
+            "args": [
+              "n0d81cf0b6a1e4150ae02d491a9b9f002",
+              "n5f3c180d248d4fe29d3f1c06a16aa677"
+            ],
+            "probe": "talent",
+            "x": 285,
+            "y": 96.3
+          },
+          {
+            "id": "na7fb5b44d83043e299d26e51d04c0d08",
+            "name": "原生 · 倍率计算基础",
+            "op": "input",
+            "ref": "scaling",
+            "x": 285,
+            "y": 237.9
+          },
+          {
+            "id": "n7449fc8854de4be0b12e6ab86b03f2b7",
+            "name": "倍率伤害",
+            "op": "mul",
+            "args": [
+              "nbe31e42e6c014412ab3e3ecbd2058f67",
+              "na7fb5b44d83043e299d26e51d04c0d08"
+            ],
+            "x": 530,
+            "y": 137.6
+          },
+          {
+            "id": "n6f039906161d4ed1963a8e99baf0278e",
+            "name": "原生 · 基础倍率修正",
+            "op": "input",
+            "ref": "baseBonus",
+            "x": 285,
+            "y": 379.5
+          },
+          {
+            "id": "n7e06ecae511d417387aa9ffb84b5c540",
+            "name": "基础倍率因子",
+            "op": "onePlus",
+            "args": [
+              "n6f039906161d4ed1963a8e99baf0278e"
+            ],
+            "x": 530,
+            "y": 320.5
+          },
+          {
+            "id": "n922c88c713ac47ca8de4f5a06fdd073d",
+            "name": "修正后倍率伤害",
+            "op": "mul",
+            "args": [
+              "n7449fc8854de4be0b12e6ab86b03f2b7",
+              "n7e06ecae511d417387aa9ffb84b5c540"
+            ],
+            "probe": "scaled",
+            "x": 775,
+            "y": 173
+          },
+          {
+            "id": "n9bb336c283f94496b428d9db13703dcb",
+            "name": "原生 · 已合入附加值",
+            "op": "input",
+            "ref": "flat",
+            "x": 530,
+            "y": 473.9
+          },
+          {
+            "id": "n60ef02b918b64607bef999e09e36ca9f",
+            "name": "收集附加值",
+            "op": "port",
+            "ref": "extra",
+            "x": 530,
+            "y": 603.7
+          },
+          {
+            "id": "n5323e517e2e847ad8396b252d428d08b",
+            "name": "附加值合计",
+            "op": "add",
+            "args": [
+              "n9bb336c283f94496b428d9db13703dcb",
+              "n60ef02b918b64607bef999e09e36ca9f"
+            ],
+            "probe": "flat",
+            "x": 775,
+            "y": 450.3
+          },
+          {
+            "id": "ne7836fe4eb9644b98a4dc18bdf4b8053",
+            "name": "基础伤害",
+            "op": "add",
+            "args": [
+              "n922c88c713ac47ca8de4f5a06fdd073d",
+              "n5323e517e2e847ad8396b252d428d08b"
+            ],
+            "probe": "base",
+            "x": 1020,
+            "y": 291
+          }
+        ]
+      },
+      {
+        "id": "g77d0f9f5aa464b31884c47841ffb52e8",
+        "name": "防御系数",
+        "capability": "pure",
+        "result": "factor",
+        "output": "n8c8414a9700d42c9a511546fee9aa29e",
+        "nodes": [
+          {
+            "id": "n10a140f371bf4eb59a95c9834bd3dafb",
+            "name": "原生 · 角色等级",
+            "op": "input",
+            "ref": "actorLevel",
+            "x": 40,
+            "y": 55
+          },
+          {
+            "id": "n91da2dd8e1ef444891719a05ef9ea251",
+            "name": "100",
+            "op": "const",
+            "unit": "number",
+            "value": 100,
+            "x": 40,
+            "y": 184.8
+          },
+          {
+            "id": "nae8412f1dc88419eb45cc82c607f0ab9",
+            "name": "原生 · 敌人等级",
+            "op": "input",
+            "ref": "targetLevel",
+            "x": 40,
+            "y": 314.6
+          },
+          {
+            "id": "nb3d5cf9c6e0749e39888539511efd6f1",
+            "name": "角色等级 ＋ 100",
+            "op": "add",
+            "args": [
+              "n10a140f371bf4eb59a95c9834bd3dafb",
+              "n91da2dd8e1ef444891719a05ef9ea251"
+            ],
+            "x": 285,
+            "y": 78.6
+          },
+          {
+            "id": "na97b427303224fe3baa5c5aae1b1b281",
+            "name": "敌人等级 ＋ 100",
+            "op": "add",
+            "args": [
+              "nae8412f1dc88419eb45cc82c607f0ab9",
+              "n91da2dd8e1ef444891719a05ef9ea251"
+            ],
+            "x": 285,
+            "y": 249.7
+          },
+          {
+            "id": "n2446836317614181b596132dbaa34b66",
+            "name": "原生 · 防御调整",
+            "op": "input",
+            "ref": "defAdj",
+            "x": 40,
+            "y": 450.3
+          },
+          {
+            "id": "n9d665c482a9742c4996bc5943d32dee0",
+            "name": "0.9",
+            "op": "const",
+            "unit": "percent",
+            "value": 0.9,
+            "x": 40,
+            "y": 580.1
+          },
+          {
+            "id": "n337b8ed276374ed7bcf16bcece2693b9",
+            "name": "防御调整上限",
+            "op": "min",
+            "args": [
+              "n2446836317614181b596132dbaa34b66",
+              "n9d665c482a9742c4996bc5943d32dee0"
+            ],
+            "x": 285,
+            "y": 456.2
+          },
+          {
+            "id": "nf8f49c5468cc4a15977a5d03a6c668f6",
+            "name": "防御调整因子",
+            "op": "onePlus",
+            "args": [
+              "n337b8ed276374ed7bcf16bcece2693b9"
+            ],
+            "x": 530,
+            "y": 438.5
+          },
+          {
+            "id": "n2eb151296251449d88f289d0c2880fe7",
+            "name": "因子取值",
+            "op": "scalar",
+            "args": [
+              "nf8f49c5468cc4a15977a5d03a6c668f6"
+            ],
+            "x": 530,
+            "y": 302.8
+          },
+          {
+            "id": "n9dada50cad5b42dba21f5a0713949ee8",
+            "name": "敌人防御",
+            "op": "mul",
+            "args": [
+              "na97b427303224fe3baa5c5aae1b1b281",
+              "n2eb151296251449d88f289d0c2880fe7"
+            ],
+            "x": 775,
+            "y": 285.1
+          },
+          {
+            "id": "ncd3ea1b5bebc4367aaf2a3c8f3f4774c",
+            "name": "原生 · 无视防御",
+            "op": "input",
+            "ref": "ignoreDef",
+            "x": 285,
+            "y": 674.5
+          },
+          {
+            "id": "nefa66bc5609f46599ffe10d69b01aa1d",
+            "name": "1",
+            "op": "const",
+            "unit": "percent",
+            "value": 1,
+            "x": 285,
+            "y": 804.3
+          },
+          {
+            "id": "nbf469f45e3734e19bd8df83e31bea1c5",
+            "name": "无视防御上限",
+            "op": "min",
+            "args": [
+              "ncd3ea1b5bebc4367aaf2a3c8f3f4774c",
+              "nefa66bc5609f46599ffe10d69b01aa1d"
+            ],
+            "x": 530,
+            "y": 704
+          },
+          {
+            "id": "nfe531a69f3e5406bbd7ecd75eeeed9e8",
+            "name": "有效比例",
+            "op": "sub",
+            "args": [
+              "nefa66bc5609f46599ffe10d69b01aa1d",
+              "nbf469f45e3734e19bd8df83e31bea1c5"
+            ],
+            "x": 775,
+            "y": 656.8
+          },
+          {
+            "id": "n57b34fd6149d43c19ad03e920b821047",
+            "name": "比例取值",
+            "op": "scalar",
+            "args": [
+              "nfe531a69f3e5406bbd7ecd75eeeed9e8"
+            ],
+            "x": 775,
+            "y": 521.1
+          },
+          {
+            "id": "nff7ef578974c414fa595ec1247c55e90",
+            "name": "剩余防御",
+            "op": "mul",
+            "args": [
+              "n9dada50cad5b42dba21f5a0713949ee8",
+              "n57b34fd6149d43c19ad03e920b821047"
+            ],
+            "x": 1020,
+            "y": 355.9
+          },
+          {
+            "id": "nd5194c1b14f946b9995e2221a7495f3e",
+            "name": "防御分母",
+            "op": "add",
+            "args": [
+              "nb3d5cf9c6e0749e39888539511efd6f1",
+              "nff7ef578974c414fa595ec1247c55e90"
+            ],
+            "x": 1265,
+            "y": 249.7
+          },
+          {
+            "id": "ne51349c8d4f64ed297e4f99c7516d2a3",
+            "name": "防御比",
+            "op": "div",
+            "args": [
+              "nb3d5cf9c6e0749e39888539511efd6f1",
+              "nd5194c1b14f946b9995e2221a7495f3e"
+            ],
+            "x": 1510,
+            "y": 155.3
+          },
+          {
+            "id": "n8c8414a9700d42c9a511546fee9aa29e",
+            "name": "防御系数",
+            "op": "factor",
+            "args": [
+              "ne51349c8d4f64ed297e4f99c7516d2a3"
+            ],
+            "probe": "defense",
+            "x": 1755,
+            "y": 155.3
+          }
+        ]
+      },
+      {
+        "id": "g69c699f95c8b4003962c4a2cabd65a3f",
+        "name": "抗性系数",
+        "capability": "pure",
+        "result": "factor",
+        "output": "n9da3adfd5db84fe4907df71169fd574f",
+        "nodes": [
+          {
+            "id": "n68b204795d8c4cd8ad81cbc684b6a951",
+            "name": "原生 · 敌人抗性",
+            "op": "input",
+            "ref": "resistance",
+            "x": 40,
+            "y": 350
+          },
+          {
+            "id": "n3c956c75621e4095a967ad0981061dd0",
+            "name": "抗性取值",
+            "op": "scalar",
+            "args": [
+              "n68b204795d8c4cd8ad81cbc684b6a951"
+            ],
+            "x": 285,
+            "y": 350
+          },
+          {
+            "id": "n9d2ae726c0684adda7b437bfb36b109c",
+            "name": "0",
+            "op": "const",
+            "unit": "number",
+            "x": 285,
+            "y": 55
+          },
+          {
+            "id": "n9370eaf3af02431c8a298f1463c4a992",
+            "name": "低于 0",
+            "op": "lt",
+            "args": [
+              "n3c956c75621e4095a967ad0981061dd0",
+              "n9d2ae726c0684adda7b437bfb36b109c"
+            ],
+            "x": 530,
+            "y": 55
+          },
+          {
+            "id": "n276e8057a3454a72a409c4f71db05d4a",
+            "name": "2",
+            "op": "const",
+            "unit": "number",
+            "value": 2,
+            "x": 285,
+            "y": 196.6
+          },
+          {
+            "id": "n76f57aa29fcc461796de284ef1c3368b",
+            "name": "负抗减半",
+            "op": "div",
+            "args": [
+              "n3c956c75621e4095a967ad0981061dd0",
+              "n276e8057a3454a72a409c4f71db05d4a"
+            ],
+            "x": 530,
+            "y": 208.4
+          },
+          {
+            "id": "n2f9a6fe3f54341cdb2ace647c23fffca",
+            "name": "1",
+            "op": "const",
+            "unit": "number",
+            "value": 1,
+            "x": 530,
+            "y": 355.9
+          },
+          {
+            "id": "na8e9ea85b0594cdfb845bd1f6bb6c843",
+            "name": "低抗区间",
+            "op": "sub",
+            "args": [
+              "n2f9a6fe3f54341cdb2ace647c23fffca",
+              "n76f57aa29fcc461796de284ef1c3368b"
+            ],
+            "x": 775,
+            "y": 178.9
+          },
+          {
+            "id": "naf00273617564ac3b7039c4b260805c1",
+            "name": "常规区间",
+            "op": "sub",
+            "args": [
+              "n2f9a6fe3f54341cdb2ace647c23fffca",
+              "n3c956c75621e4095a967ad0981061dd0"
+            ],
+            "x": 775,
+            "y": 338.2
+          },
+          {
+            "id": "n64982b1ba6384fdc8c7e5ed34a69dce2",
+            "name": "0.75",
+            "op": "const",
+            "unit": "number",
+            "value": 0.75,
+            "x": 285,
+            "y": 491.6
+          },
+          {
+            "id": "nf2c6c906a0ac4bf8b6446c8d94cb7f86",
+            "name": "低于 75%",
+            "op": "lt",
+            "args": [
+              "n3c956c75621e4095a967ad0981061dd0",
+              "n64982b1ba6384fdc8c7e5ed34a69dce2"
+            ],
+            "x": 530,
+            "y": 491.6
+          },
+          {
+            "id": "nf2e873deecb64d688789e4c685e5ef02",
+            "name": "4",
+            "op": "const",
+            "unit": "number",
+            "value": 4,
+            "x": 285,
+            "y": 645
+          },
+          {
+            "id": "n4e4b8b2c02474372a98dda46d991e11c",
+            "name": "四倍抗性",
+            "op": "mul",
+            "args": [
+              "nf2e873deecb64d688789e4c685e5ef02",
+              "n3c956c75621e4095a967ad0981061dd0"
+            ],
+            "x": 530,
+            "y": 645
+          },
+          {
+            "id": "n22af85511f9d45329f2a2a7fdc0f2264",
+            "name": "高抗分母",
+            "op": "add",
+            "args": [
+              "n4e4b8b2c02474372a98dda46d991e11c",
+              "n2f9a6fe3f54341cdb2ace647c23fffca"
+            ],
+            "x": 775,
+            "y": 621.4
+          },
+          {
+            "id": "n24640275a64644efad726b2baa755ca4",
+            "name": "高抗区间",
+            "op": "div",
+            "args": [
+              "n2f9a6fe3f54341cdb2ace647c23fffca",
+              "n22af85511f9d45329f2a2a7fdc0f2264"
+            ],
+            "x": 1020,
+            "y": 591.9
+          },
+          {
+            "id": "n2ccce9bd12be46febb5503b06604194a",
+            "name": "非负抗性",
+            "op": "select",
+            "args": [
+              "nf2c6c906a0ac4bf8b6446c8d94cb7f86",
+              "naf00273617564ac3b7039c4b260805c1",
+              "n24640275a64644efad726b2baa755ca4"
+            ],
+            "x": 1265,
+            "y": 414.9
+          },
+          {
+            "id": "n4a5b2fb4ccab407a800a50b2d82264e8",
+            "name": "分段选择",
+            "op": "select",
+            "args": [
+              "n9370eaf3af02431c8a298f1463c4a992",
+              "na8e9ea85b0594cdfb845bd1f6bb6c843",
+              "n2ccce9bd12be46febb5503b06604194a"
+            ],
+            "x": 1510,
+            "y": 243.8
+          },
+          {
+            "id": "n9da3adfd5db84fe4907df71169fd574f",
+            "name": "抗性系数",
+            "op": "factor",
+            "args": [
+              "n4a5b2fb4ccab407a800a50b2d82264e8"
+            ],
+            "probe": "resist",
+            "x": 1755,
+            "y": 243.8
+          }
+        ]
+      },
+      {
+        "id": "g14eccbba437743b49e801713598a9570",
+        "name": "暴击判定",
+        "capability": "pure",
+        "result": "boolean",
+        "output": "neabe79e55078467bb6ed5a411fbaaa74",
+        "nodes": [
+          {
+            "id": "n005222910a6c468e943799411b56761c",
+            "name": "原生 · 命中弱点",
+            "op": "input",
+            "ref": "weakPoint",
+            "x": 40,
+            "y": 55
+          },
+          {
+            "id": "n6bd3e36d7eb24f6b8b3b697fb5a86f2e",
+            "name": "原生 · 本击随机样本",
+            "op": "input",
+            "ref": "roll",
+            "x": 40,
+            "y": 196.6
+          },
+          {
+            "id": "n77fec41e309e46489f8c94f4af069f86",
+            "name": "原生 · 暴击率",
+            "op": "input",
+            "ref": "critRate",
+            "x": 40,
+            "y": 338.2
+          },
+          {
+            "id": "nf77c70301a4c48599c60550b6a606621",
+            "name": "0",
+            "op": "const",
+            "unit": "percent",
+            "x": 40,
+            "y": 479.8
+          },
+          {
+            "id": "n748b4d467f30412ca3f23d6159fb2f33",
+            "name": "1",
+            "op": "const",
+            "unit": "percent",
+            "value": 1,
+            "x": 40,
+            "y": 621.4
+          },
+          {
+            "id": "n1a3cb3ac4d814c12aacc32d3644ae003",
+            "name": "限制到 0 至 100%",
+            "op": "clamp",
+            "args": [
+              "n77fec41e309e46489f8c94f4af069f86",
+              "nf77c70301a4c48599c60550b6a606621",
+              "n748b4d467f30412ca3f23d6159fb2f33"
+            ],
+            "x": 285,
+            "y": 373.6
+          },
+          {
+            "id": "n1ab652e6b3ce47fda98bbe1c9edeea3b",
+            "name": "随机样本 ≤ 暴击率",
+            "op": "le",
+            "args": [
+              "n6bd3e36d7eb24f6b8b3b697fb5a86f2e",
+              "n1a3cb3ac4d814c12aacc32d3644ae003"
+            ],
+            "x": 530,
+            "y": 232
+          },
+          {
+            "id": "n08d6807393fb4e009f36bad55f23e3b8",
+            "name": "原生判定",
+            "op": "or",
+            "args": [
+              "n005222910a6c468e943799411b56761c",
+              "n1ab652e6b3ce47fda98bbe1c9edeea3b"
+            ],
+            "x": 775,
+            "y": 119.9
+          },
+          {
+            "id": "n20349b118f164ce3acf7057857fdcb74",
+            "name": "强制暴击",
+            "op": "port",
+            "ref": "force",
+            "x": 775,
+            "y": 291
+          },
+          {
+            "id": "neabe79e55078467bb6ed5a411fbaaa74",
+            "name": "暴击",
+            "op": "or",
+            "args": [
+              "n08d6807393fb4e009f36bad55f23e3b8",
+              "n20349b118f164ce3acf7057857fdcb74"
+            ],
+            "probe": "crit",
+            "x": 1020,
+            "y": 173
+          }
+        ]
+      },
+      {
+        "id": "gc06021d56b5f4f20948ded6c1da54732",
+        "name": "暴击倍率",
+        "capability": "pure",
+        "result": "factor",
+        "output": "nfe140e93064144b9a950c154092c6806",
+        "nodes": [
+          {
+            "id": "n2c00f03b6c234a3485fb82857a79bae3",
+            "name": "暴击判定",
+            "op": "call",
+            "ref": "g14eccbba437743b49e801713598a9570",
+            "x": 40,
+            "y": 55
+          },
+          {
+            "id": "nd32265a8e6e14efba6463bf9023e994f",
+            "name": "原生 · 暴击伤害",
+            "op": "input",
+            "ref": "critDamage",
+            "x": 40,
+            "y": 196.6
+          },
+          {
+            "id": "n6001a11bd3994582afb92d1d5a761aba",
+            "name": "暴击时倍率",
+            "op": "onePlus",
+            "args": [
+              "nd32265a8e6e14efba6463bf9023e994f"
+            ],
+            "x": 285,
+            "y": 196.6
+          },
+          {
+            "id": "n7d47613332f04939ae1ef0de7955381a",
+            "name": "1",
+            "op": "const",
+            "unit": "factor",
+            "value": 1,
+            "x": 285,
+            "y": 338.2
+          },
+          {
+            "id": "nfe140e93064144b9a950c154092c6806",
+            "name": "暴击倍率",
+            "op": "select",
+            "args": [
+              "n2c00f03b6c234a3485fb82857a79bae3",
+              "n6001a11bd3994582afb92d1d5a761aba",
+              "n7d47613332f04939ae1ef0de7955381a"
+            ],
+            "x": 530,
+            "y": 137.6
+          }
+        ]
+      },
+      {
+        "id": "g49d0dcae531c49cb9d618f880dece5f6",
+        "name": "后续系数",
+        "capability": "pure",
+        "result": "factor",
+        "output": "n6e740f13e68040cdaab48095eb9ca1e8",
+        "nodes": [
+          {
+            "id": "n6e740f13e68040cdaab48095eb9ca1e8",
+            "name": "原生 · 伤害组系数",
+            "op": "input",
+            "ref": "group",
+            "x": 40,
+            "y": 55
+          }
+        ]
+      },
+      {
+        "id": "ga276eac48c6e478b998f8f18dc98c91f",
+        "name": "独立乘区",
+        "capability": "pure",
+        "result": "factor",
+        "output": "n441e9a48b859434ea29a53868f040046",
+        "nodes": [
+          {
+            "id": "n457a7892508246ac962a32bcf3c1c4b4",
+            "name": "独立乘区 A",
+            "op": "port",
+            "ref": "zone",
+            "x": 40,
+            "y": 55
+          },
+          {
+            "id": "n860a0c7e9a434a1e9c2ae7721ac2ba60",
+            "name": "独立乘区 B",
+            "op": "port",
+            "ref": "zoneB",
+            "x": 40,
+            "y": 196.6
+          },
+          {
+            "id": "n441e9a48b859434ea29a53868f040046",
+            "name": "各区相乘",
+            "op": "mul",
+            "args": [
+              "n457a7892508246ac962a32bcf3c1c4b4",
+              "n860a0c7e9a434a1e9c2ae7721ac2ba60"
+            ],
+            "x": 285,
+            "y": 108.1
+          }
+        ]
+      }
+    ]
+  },
+  "hash": "7168b612623984ab3557079816cdac1cac884f230321cf1fa7909b1e93ed5be9",
+  "code": [
+    {
+      "node": "n0d81cf0b6a1e4150ae02d491a9b9f002",
+      "group": "g1376801e2ff04f0e9e69a2c088d9c39f",
+      "op": "input",
+      "unit": "factor",
+      "ref": "talent"
+    },
+    {
+      "node": "n5f3c180d248d4fe29d3f1c06a16aa677",
+      "group": "g1376801e2ff04f0e9e69a2c088d9c39f",
+      "op": "attr",
+      "unit": "factor",
+      "ref": "a52f5df01dc5b4a71ae2de2d30d421318"
+    },
+    {
+      "node": "nbe31e42e6c014412ab3e3ecbd2058f67",
+      "group": "g1376801e2ff04f0e9e69a2c088d9c39f",
+      "op": "mul",
+      "unit": "factor",
+      "args": [
+        0,
+        1
+      ],
+      "probe": "talent"
+    },
+    {
+      "node": "na7fb5b44d83043e299d26e51d04c0d08",
+      "group": "g1376801e2ff04f0e9e69a2c088d9c39f",
+      "op": "input",
+      "unit": "amount",
+      "ref": "scaling"
+    },
+    {
+      "node": "n7449fc8854de4be0b12e6ab86b03f2b7",
+      "group": "g1376801e2ff04f0e9e69a2c088d9c39f",
+      "op": "mul",
+      "unit": "amount",
+      "args": [
+        2,
+        3
+      ]
+    },
+    {
+      "node": "n6f039906161d4ed1963a8e99baf0278e",
+      "group": "g1376801e2ff04f0e9e69a2c088d9c39f",
+      "op": "input",
+      "unit": "percent",
+      "ref": "baseBonus"
+    },
+    {
+      "node": "n7e06ecae511d417387aa9ffb84b5c540",
+      "group": "g1376801e2ff04f0e9e69a2c088d9c39f",
+      "op": "onePlus",
+      "unit": "factor",
+      "args": [
+        5
+      ]
+    },
+    {
+      "node": "n922c88c713ac47ca8de4f5a06fdd073d",
+      "group": "g1376801e2ff04f0e9e69a2c088d9c39f",
+      "op": "mul",
+      "unit": "amount",
+      "args": [
+        4,
+        6
+      ],
+      "probe": "scaled"
+    },
+    {
+      "node": "n9bb336c283f94496b428d9db13703dcb",
+      "group": "g1376801e2ff04f0e9e69a2c088d9c39f",
+      "op": "input",
+      "unit": "amount",
+      "ref": "flat"
+    },
+    {
+      "node": "n60ef02b918b64607bef999e09e36ca9f",
+      "group": "g1376801e2ff04f0e9e69a2c088d9c39f",
+      "op": "port",
+      "unit": "amount",
+      "ref": "extra"
+    },
+    {
+      "node": "n5323e517e2e847ad8396b252d428d08b",
+      "group": "g1376801e2ff04f0e9e69a2c088d9c39f",
+      "op": "add",
+      "unit": "amount",
+      "args": [
+        8,
+        9
+      ],
+      "probe": "flat"
+    },
+    {
+      "node": "ne7836fe4eb9644b98a4dc18bdf4b8053",
+      "group": "g1376801e2ff04f0e9e69a2c088d9c39f",
+      "op": "add",
+      "unit": "amount",
+      "args": [
+        7,
+        10
+      ],
+      "probe": "base"
+    },
+    {
+      "node": "n253dcb09ea764ab7b5172f70a8658894",
+      "group": "geedfd4bb5084410c90ce47654729f911",
+      "op": "call",
+      "unit": "amount",
+      "ref": "g1376801e2ff04f0e9e69a2c088d9c39f",
+      "args": [
+        11
+      ]
+    },
+    {
+      "node": "n6ce9f0c78e0945db91bc396b41dece76",
+      "group": "geedfd4bb5084410c90ce47654729f911",
+      "op": "input",
+      "unit": "percent",
+      "ref": "elementBonus"
+    },
+    {
+      "node": "n74bf42da906e47f7b2ca358e04ffeb39",
+      "group": "geedfd4bb5084410c90ce47654729f911",
+      "op": "input",
+      "unit": "percent",
+      "ref": "universalBonus"
+    },
+    {
+      "node": "n25a731aae9254877aecacb1be51f95ee",
+      "group": "geedfd4bb5084410c90ce47654729f911",
+      "op": "add",
+      "unit": "percent",
+      "args": [
+        13,
+        14
+      ]
+    },
+    {
+      "node": "n03d395022bf74551a298f748b0c4d941",
+      "group": "geedfd4bb5084410c90ce47654729f911",
+      "op": "port",
+      "unit": "percent",
+      "ref": "bonus"
+    },
+    {
+      "node": "n94da4ba50b414d86968a8a2feacb758c",
+      "group": "geedfd4bb5084410c90ce47654729f911",
+      "op": "add",
+      "unit": "percent",
+      "args": [
+        15,
+        16
+      ],
+      "probe": "bonus"
+    },
+    {
+      "node": "n398061f76c274f72b7349a0af6303d3b",
+      "group": "geedfd4bb5084410c90ce47654729f911",
+      "op": "onePlus",
+      "unit": "factor",
+      "args": [
+        17
+      ]
+    },
+    {
+      "node": "n5754b6548b8542aab15c7f848b0867d2",
+      "group": "geedfd4bb5084410c90ce47654729f911",
+      "op": "mul",
+      "unit": "amount",
+      "args": [
+        12,
+        18
+      ],
+      "probe": "boosted"
+    },
+    {
+      "node": "n9fdad474fad64e239491eb41e2e897c1",
+      "group": "g7a0813ce21af43ed87ccb510534cd832",
+      "op": "call",
+      "unit": "amount",
+      "ref": "geedfd4bb5084410c90ce47654729f911",
+      "args": [
+        19
+      ]
+    },
+    {
+      "node": "n10a140f371bf4eb59a95c9834bd3dafb",
+      "group": "g77d0f9f5aa464b31884c47841ffb52e8",
+      "op": "input",
+      "unit": "number",
+      "ref": "actorLevel"
+    },
+    {
+      "node": "n91da2dd8e1ef444891719a05ef9ea251",
+      "group": "g77d0f9f5aa464b31884c47841ffb52e8",
+      "op": "const",
+      "unit": "number",
+      "value": 100
+    },
+    {
+      "node": "nb3d5cf9c6e0749e39888539511efd6f1",
+      "group": "g77d0f9f5aa464b31884c47841ffb52e8",
+      "op": "add",
+      "unit": "number",
+      "args": [
+        21,
+        22
+      ]
+    },
+    {
+      "node": "nae8412f1dc88419eb45cc82c607f0ab9",
+      "group": "g77d0f9f5aa464b31884c47841ffb52e8",
+      "op": "input",
+      "unit": "number",
+      "ref": "targetLevel"
+    },
+    {
+      "node": "na97b427303224fe3baa5c5aae1b1b281",
+      "group": "g77d0f9f5aa464b31884c47841ffb52e8",
+      "op": "add",
+      "unit": "number",
+      "args": [
+        24,
+        22
+      ]
+    },
+    {
+      "node": "n2446836317614181b596132dbaa34b66",
+      "group": "g77d0f9f5aa464b31884c47841ffb52e8",
+      "op": "input",
+      "unit": "percent",
+      "ref": "defAdj"
+    },
+    {
+      "node": "n9d665c482a9742c4996bc5943d32dee0",
+      "group": "g77d0f9f5aa464b31884c47841ffb52e8",
+      "op": "const",
+      "unit": "percent",
+      "value": 0.9
+    },
+    {
+      "node": "n337b8ed276374ed7bcf16bcece2693b9",
+      "group": "g77d0f9f5aa464b31884c47841ffb52e8",
+      "op": "min",
+      "unit": "percent",
+      "args": [
+        26,
+        27
+      ]
+    },
+    {
+      "node": "nf8f49c5468cc4a15977a5d03a6c668f6",
+      "group": "g77d0f9f5aa464b31884c47841ffb52e8",
+      "op": "onePlus",
+      "unit": "factor",
+      "args": [
+        28
+      ]
+    },
+    {
+      "node": "n2eb151296251449d88f289d0c2880fe7",
+      "group": "g77d0f9f5aa464b31884c47841ffb52e8",
+      "op": "scalar",
+      "unit": "number",
+      "args": [
+        29
+      ]
+    },
+    {
+      "node": "n9dada50cad5b42dba21f5a0713949ee8",
+      "group": "g77d0f9f5aa464b31884c47841ffb52e8",
+      "op": "mul",
+      "unit": "number",
+      "args": [
+        25,
+        30
+      ]
+    },
+    {
+      "node": "nefa66bc5609f46599ffe10d69b01aa1d",
+      "group": "g77d0f9f5aa464b31884c47841ffb52e8",
+      "op": "const",
+      "unit": "percent",
+      "value": 1
+    },
+    {
+      "node": "ncd3ea1b5bebc4367aaf2a3c8f3f4774c",
+      "group": "g77d0f9f5aa464b31884c47841ffb52e8",
+      "op": "input",
+      "unit": "percent",
+      "ref": "ignoreDef"
+    },
+    {
+      "node": "nbf469f45e3734e19bd8df83e31bea1c5",
+      "group": "g77d0f9f5aa464b31884c47841ffb52e8",
+      "op": "min",
+      "unit": "percent",
+      "args": [
+        33,
+        32
+      ]
+    },
+    {
+      "node": "nfe531a69f3e5406bbd7ecd75eeeed9e8",
+      "group": "g77d0f9f5aa464b31884c47841ffb52e8",
+      "op": "sub",
+      "unit": "percent",
+      "args": [
+        32,
+        34
+      ]
+    },
+    {
+      "node": "n57b34fd6149d43c19ad03e920b821047",
+      "group": "g77d0f9f5aa464b31884c47841ffb52e8",
+      "op": "scalar",
+      "unit": "number",
+      "args": [
+        35
+      ]
+    },
+    {
+      "node": "nff7ef578974c414fa595ec1247c55e90",
+      "group": "g77d0f9f5aa464b31884c47841ffb52e8",
+      "op": "mul",
+      "unit": "number",
+      "args": [
+        31,
+        36
+      ]
+    },
+    {
+      "node": "nd5194c1b14f946b9995e2221a7495f3e",
+      "group": "g77d0f9f5aa464b31884c47841ffb52e8",
+      "op": "add",
+      "unit": "number",
+      "args": [
+        23,
+        37
+      ]
+    },
+    {
+      "node": "ne51349c8d4f64ed297e4f99c7516d2a3",
+      "group": "g77d0f9f5aa464b31884c47841ffb52e8",
+      "op": "div",
+      "unit": "number",
+      "args": [
+        23,
+        38
+      ]
+    },
+    {
+      "node": "n8c8414a9700d42c9a511546fee9aa29e",
+      "group": "g77d0f9f5aa464b31884c47841ffb52e8",
+      "op": "factor",
+      "unit": "factor",
+      "args": [
+        39
+      ],
+      "probe": "defense"
+    },
+    {
+      "node": "n31f0c82bc8354486814469b72d570a80",
+      "group": "g7a0813ce21af43ed87ccb510534cd832",
+      "op": "call",
+      "unit": "factor",
+      "ref": "g77d0f9f5aa464b31884c47841ffb52e8",
+      "args": [
+        40
+      ]
+    },
+    {
+      "node": "nd91c302d06c84d7db7dc3fe34361b27d",
+      "group": "g7a0813ce21af43ed87ccb510534cd832",
+      "op": "mul",
+      "unit": "amount",
+      "args": [
+        20,
+        41
+      ]
+    },
+    {
+      "node": "n68b204795d8c4cd8ad81cbc684b6a951",
+      "group": "g69c699f95c8b4003962c4a2cabd65a3f",
+      "op": "input",
+      "unit": "percent",
+      "ref": "resistance"
+    },
+    {
+      "node": "n3c956c75621e4095a967ad0981061dd0",
+      "group": "g69c699f95c8b4003962c4a2cabd65a3f",
+      "op": "scalar",
+      "unit": "number",
+      "args": [
+        43
+      ]
+    },
+    {
+      "node": "n9d2ae726c0684adda7b437bfb36b109c",
+      "group": "g69c699f95c8b4003962c4a2cabd65a3f",
+      "op": "const",
+      "unit": "number"
+    },
+    {
+      "node": "n9370eaf3af02431c8a298f1463c4a992",
+      "group": "g69c699f95c8b4003962c4a2cabd65a3f",
+      "op": "lt",
+      "unit": "boolean",
+      "args": [
+        44,
+        45
+      ]
+    },
+    {
+      "node": "n2f9a6fe3f54341cdb2ace647c23fffca",
+      "group": "g69c699f95c8b4003962c4a2cabd65a3f",
+      "op": "const",
+      "unit": "number",
+      "value": 1
+    },
+    {
+      "node": "n276e8057a3454a72a409c4f71db05d4a",
+      "group": "g69c699f95c8b4003962c4a2cabd65a3f",
+      "op": "const",
+      "unit": "number",
+      "value": 2
+    },
+    {
+      "node": "n76f57aa29fcc461796de284ef1c3368b",
+      "group": "g69c699f95c8b4003962c4a2cabd65a3f",
+      "op": "div",
+      "unit": "number",
+      "args": [
+        44,
+        48
+      ]
+    },
+    {
+      "node": "na8e9ea85b0594cdfb845bd1f6bb6c843",
+      "group": "g69c699f95c8b4003962c4a2cabd65a3f",
+      "op": "sub",
+      "unit": "number",
+      "args": [
+        47,
+        49
+      ]
+    },
+    {
+      "node": "n64982b1ba6384fdc8c7e5ed34a69dce2",
+      "group": "g69c699f95c8b4003962c4a2cabd65a3f",
+      "op": "const",
+      "unit": "number",
+      "value": 0.75
+    },
+    {
+      "node": "nf2c6c906a0ac4bf8b6446c8d94cb7f86",
+      "group": "g69c699f95c8b4003962c4a2cabd65a3f",
+      "op": "lt",
+      "unit": "boolean",
+      "args": [
+        44,
+        51
+      ]
+    },
+    {
+      "node": "naf00273617564ac3b7039c4b260805c1",
+      "group": "g69c699f95c8b4003962c4a2cabd65a3f",
+      "op": "sub",
+      "unit": "number",
+      "args": [
+        47,
+        44
+      ]
+    },
+    {
+      "node": "nf2e873deecb64d688789e4c685e5ef02",
+      "group": "g69c699f95c8b4003962c4a2cabd65a3f",
+      "op": "const",
+      "unit": "number",
+      "value": 4
+    },
+    {
+      "node": "n4e4b8b2c02474372a98dda46d991e11c",
+      "group": "g69c699f95c8b4003962c4a2cabd65a3f",
+      "op": "mul",
+      "unit": "number",
+      "args": [
+        54,
+        44
+      ]
+    },
+    {
+      "node": "n22af85511f9d45329f2a2a7fdc0f2264",
+      "group": "g69c699f95c8b4003962c4a2cabd65a3f",
+      "op": "add",
+      "unit": "number",
+      "args": [
+        55,
+        47
+      ]
+    },
+    {
+      "node": "n24640275a64644efad726b2baa755ca4",
+      "group": "g69c699f95c8b4003962c4a2cabd65a3f",
+      "op": "div",
+      "unit": "number",
+      "args": [
+        47,
+        56
+      ]
+    },
+    {
+      "node": "n2ccce9bd12be46febb5503b06604194a",
+      "group": "g69c699f95c8b4003962c4a2cabd65a3f",
+      "op": "select",
+      "unit": "number",
+      "args": [
+        52,
+        53,
+        57
+      ]
+    },
+    {
+      "node": "n4a5b2fb4ccab407a800a50b2d82264e8",
+      "group": "g69c699f95c8b4003962c4a2cabd65a3f",
+      "op": "select",
+      "unit": "number",
+      "args": [
+        46,
+        50,
+        58
+      ]
+    },
+    {
+      "node": "n9da3adfd5db84fe4907df71169fd574f",
+      "group": "g69c699f95c8b4003962c4a2cabd65a3f",
+      "op": "factor",
+      "unit": "factor",
+      "args": [
+        59
+      ],
+      "probe": "resist"
+    },
+    {
+      "node": "ncef92ed77c5242319e71b0c8b7015c54",
+      "group": "g7a0813ce21af43ed87ccb510534cd832",
+      "op": "call",
+      "unit": "factor",
+      "ref": "g69c699f95c8b4003962c4a2cabd65a3f",
+      "args": [
+        60
+      ]
+    },
+    {
+      "node": "nb780552e73ea48e89341d7e837ec9693",
+      "group": "g7a0813ce21af43ed87ccb510534cd832",
+      "op": "mul",
+      "unit": "amount",
+      "args": [
+        42,
+        61
+      ],
+      "probe": "preCrit"
+    },
+    {
+      "node": "n005222910a6c468e943799411b56761c",
+      "group": "g14eccbba437743b49e801713598a9570",
+      "op": "input",
+      "unit": "boolean",
+      "ref": "weakPoint"
+    },
+    {
+      "node": "n6bd3e36d7eb24f6b8b3b697fb5a86f2e",
+      "group": "g14eccbba437743b49e801713598a9570",
+      "op": "input",
+      "unit": "percent",
+      "ref": "roll"
+    },
+    {
+      "node": "n77fec41e309e46489f8c94f4af069f86",
+      "group": "g14eccbba437743b49e801713598a9570",
+      "op": "input",
+      "unit": "percent",
+      "ref": "critRate"
+    },
+    {
+      "node": "nf77c70301a4c48599c60550b6a606621",
+      "group": "g14eccbba437743b49e801713598a9570",
+      "op": "const",
+      "unit": "percent"
+    },
+    {
+      "node": "n748b4d467f30412ca3f23d6159fb2f33",
+      "group": "g14eccbba437743b49e801713598a9570",
+      "op": "const",
+      "unit": "percent",
+      "value": 1
+    },
+    {
+      "node": "n1a3cb3ac4d814c12aacc32d3644ae003",
+      "group": "g14eccbba437743b49e801713598a9570",
+      "op": "clamp",
+      "unit": "percent",
+      "args": [
+        65,
+        66,
+        67
+      ]
+    },
+    {
+      "node": "n1ab652e6b3ce47fda98bbe1c9edeea3b",
+      "group": "g14eccbba437743b49e801713598a9570",
+      "op": "le",
+      "unit": "boolean",
+      "args": [
+        64,
+        68
+      ]
+    },
+    {
+      "node": "n08d6807393fb4e009f36bad55f23e3b8",
+      "group": "g14eccbba437743b49e801713598a9570",
+      "op": "or",
+      "unit": "boolean",
+      "args": [
+        63,
+        69
+      ]
+    },
+    {
+      "node": "n20349b118f164ce3acf7057857fdcb74",
+      "group": "g14eccbba437743b49e801713598a9570",
+      "op": "port",
+      "unit": "boolean",
+      "ref": "force"
+    },
+    {
+      "node": "neabe79e55078467bb6ed5a411fbaaa74",
+      "group": "g14eccbba437743b49e801713598a9570",
+      "op": "or",
+      "unit": "boolean",
+      "args": [
+        70,
+        71
+      ],
+      "probe": "crit"
+    },
+    {
+      "node": "n2c00f03b6c234a3485fb82857a79bae3",
+      "group": "gc06021d56b5f4f20948ded6c1da54732",
+      "op": "call",
+      "unit": "boolean",
+      "ref": "g14eccbba437743b49e801713598a9570",
+      "args": [
+        72
+      ]
+    },
+    {
+      "node": "nd32265a8e6e14efba6463bf9023e994f",
+      "group": "gc06021d56b5f4f20948ded6c1da54732",
+      "op": "input",
+      "unit": "percent",
+      "ref": "critDamage"
+    },
+    {
+      "node": "n6001a11bd3994582afb92d1d5a761aba",
+      "group": "gc06021d56b5f4f20948ded6c1da54732",
+      "op": "onePlus",
+      "unit": "factor",
+      "args": [
+        74
+      ]
+    },
+    {
+      "node": "n7d47613332f04939ae1ef0de7955381a",
+      "group": "gc06021d56b5f4f20948ded6c1da54732",
+      "op": "const",
+      "unit": "factor",
+      "value": 1
+    },
+    {
+      "node": "nfe140e93064144b9a950c154092c6806",
+      "group": "gc06021d56b5f4f20948ded6c1da54732",
+      "op": "select",
+      "unit": "factor",
+      "args": [
+        73,
+        75,
+        76
+      ]
+    },
+    {
+      "node": "n767804281b274f718d6c5166e4822207",
+      "group": "g7a0813ce21af43ed87ccb510534cd832",
+      "op": "call",
+      "unit": "factor",
+      "ref": "gc06021d56b5f4f20948ded6c1da54732",
+      "args": [
+        77
+      ]
+    },
+    {
+      "node": "n15156b52cb81470eb047ef65ee3d6153",
+      "group": "g7a0813ce21af43ed87ccb510534cd832",
+      "op": "mul",
+      "unit": "amount",
+      "args": [
+        62,
+        78
+      ],
+      "probe": "postCrit"
+    },
+    {
+      "node": "n6e740f13e68040cdaab48095eb9ca1e8",
+      "group": "g49d0dcae531c49cb9d618f880dece5f6",
+      "op": "input",
+      "unit": "factor",
+      "ref": "group"
+    },
+    {
+      "node": "n45db62a2a35f4d3784ea45ae788ec858",
+      "group": "g7a0813ce21af43ed87ccb510534cd832",
+      "op": "call",
+      "unit": "factor",
+      "ref": "g49d0dcae531c49cb9d618f880dece5f6",
+      "args": [
+        80
+      ]
+    },
+    {
+      "node": "n4a3058c4648b43e0a38b6d42e63a4009",
+      "group": "g7a0813ce21af43ed87ccb510534cd832",
+      "op": "mul",
+      "unit": "amount",
+      "args": [
+        79,
+        81
+      ]
+    },
+    {
+      "node": "n04618fec190946468f72c689b892dd37",
+      "group": "g7a0813ce21af43ed87ccb510534cd832",
+      "op": "input",
+      "unit": "percent",
+      "ref": "elevation"
+    },
+    {
+      "node": "ne5681f3b188549c99a01eb4dc7a1c1c4",
+      "group": "g7a0813ce21af43ed87ccb510534cd832",
+      "op": "onePlus",
+      "unit": "factor",
+      "args": [
+        83
+      ]
+    },
+    {
+      "node": "ne058a2f8fade4f47b5deb8650486f28c",
+      "group": "g7a0813ce21af43ed87ccb510534cd832",
+      "op": "mul",
+      "unit": "amount",
+      "args": [
+        82,
+        84
+      ],
+      "probe": "native"
+    },
+    {
+      "node": "n457a7892508246ac962a32bcf3c1c4b4",
+      "group": "ga276eac48c6e478b998f8f18dc98c91f",
+      "op": "port",
+      "unit": "factor",
+      "ref": "zone"
+    },
+    {
+      "node": "n860a0c7e9a434a1e9c2ae7721ac2ba60",
+      "group": "ga276eac48c6e478b998f8f18dc98c91f",
+      "op": "port",
+      "unit": "factor",
+      "ref": "zoneB"
+    },
+    {
+      "node": "n441e9a48b859434ea29a53868f040046",
+      "group": "ga276eac48c6e478b998f8f18dc98c91f",
+      "op": "mul",
+      "unit": "factor",
+      "args": [
+        86,
+        87
+      ]
+    },
+    {
+      "node": "n66d2b4e3c2dc41d3ac50d5e5d85426d5",
+      "group": "g7a0813ce21af43ed87ccb510534cd832",
+      "op": "call",
+      "unit": "factor",
+      "ref": "ga276eac48c6e478b998f8f18dc98c91f",
+      "args": [
+        88
+      ]
+    },
+    {
+      "node": "n5ae0cd5dc57c4100b192969bfab4d7f3",
+      "group": "g7a0813ce21af43ed87ccb510534cd832",
+      "op": "mul",
+      "unit": "amount",
+      "args": [
+        85,
+        89
+      ],
+      "probe": "final"
+    }
+  ]
+}

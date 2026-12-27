@@ -1,0 +1,5060 @@
+{
+  "format": "genshin-rotation/actor",
+  "version": 1,
+  "enabled": true,
+  "actor": {
+    "version": 1,
+    "revision": 1,
+    "id": "labactor9988077344b04332b663967f4127e3c7",
+    "base": "",
+    "name": "普攻换式 · 节点验证",
+    "stars": 5,
+    "el": "pyro",
+    "type": "CLAYMORE",
+    "asc": "cr",
+    "charges": 1,
+    "energy": 60,
+    "stamina": 50,
+    "normals": 1,
+    "passives": {},
+    "moves": {
+      "attack1": {
+        "name": "试验普攻",
+        "frames": 514,
+        "hit": 0,
+        "ratio": 80,
+        "growth": 5,
+        "element": "physical",
+        "units": 1,
+        "cd": 0,
+        "recovery": 0
+      },
+      "attack2": {
+        "name": "普通攻击·第2段",
+        "frames": 30,
+        "hit": 10,
+        "ratio": 90,
+        "growth": 5,
+        "element": "physical",
+        "units": 1,
+        "cd": 0,
+        "recovery": 0
+      },
+      "attack3": {
+        "name": "普通攻击·第3段",
+        "frames": 30,
+        "hit": 10,
+        "ratio": 100,
+        "growth": 5,
+        "element": "physical",
+        "units": 1,
+        "cd": 0,
+        "recovery": 0
+      },
+      "attack4": {
+        "name": "普通攻击·第4段",
+        "frames": 30,
+        "hit": 10,
+        "ratio": 110,
+        "growth": 5,
+        "element": "physical",
+        "units": 1,
+        "cd": 0,
+        "recovery": 0
+      },
+      "attack5": {
+        "name": "普通攻击·第5段",
+        "frames": 30,
+        "hit": 10,
+        "ratio": 120,
+        "growth": 5,
+        "element": "physical",
+        "units": 1,
+        "cd": 0,
+        "recovery": 0
+      },
+      "attack6": {
+        "name": "普通攻击·第6段",
+        "frames": 30,
+        "hit": 10,
+        "ratio": 130,
+        "growth": 5,
+        "element": "physical",
+        "units": 1,
+        "cd": 0,
+        "recovery": 0
+      },
+      "charge": {
+        "name": "重击 · 占位",
+        "frames": 60,
+        "hit": 20,
+        "ratio": 180,
+        "growth": 10,
+        "element": "physical",
+        "units": 1,
+        "cd": 0,
+        "recovery": 0
+      },
+      "low_plunge": {
+        "name": "低空下落攻击",
+        "frames": 60,
+        "hit": 20,
+        "ratio": 180,
+        "growth": 10,
+        "element": "physical",
+        "units": 1,
+        "cd": 0,
+        "recovery": 0
+      },
+      "high_plunge": {
+        "name": "高空下落攻击",
+        "frames": 60,
+        "hit": 20,
+        "ratio": 180,
+        "growth": 10,
+        "element": "physical",
+        "units": 1,
+        "cd": 0,
+        "recovery": 0
+      },
+      "skill": {
+        "name": "临时换式",
+        "frames": 8,
+        "hit": 0,
+        "ratio": 180,
+        "growth": 10,
+        "element": "pyro",
+        "units": 1,
+        "cd": 0,
+        "recovery": 0
+      },
+      "burst": {
+        "name": "元素爆发 · 占位",
+        "frames": 90,
+        "hit": 20,
+        "ratio": 400,
+        "growth": 10,
+        "element": "pyro",
+        "units": 1,
+        "cd": 720,
+        "recovery": 0
+      }
+    },
+    "curve": [
+      [
+        900,
+        20,
+        50,
+        0
+      ],
+      [
+        3275,
+        77,
+        202,
+        0
+      ],
+      [
+        5775,
+        137,
+        362,
+        0
+      ],
+      [
+        7025,
+        167,
+        442,
+        4.8
+      ],
+      [
+        8275,
+        197,
+        522,
+        9.6
+      ],
+      [
+        9525,
+        227,
+        602,
+        9.6
+      ],
+      [
+        10775,
+        257,
+        682,
+        14.4
+      ],
+      [
+        12025,
+        287,
+        762,
+        19.2
+      ],
+      [
+        12650,
+        302,
+        802,
+        19.2
+      ],
+      [
+        13275,
+        317,
+        842,
+        19.2
+      ]
+    ]
+  },
+  "sources": {
+    "attack1": {
+      "format": "genshin-rotation/blueprint",
+      "version": 2,
+      "id": "bp_f0101402",
+      "name": "A · 起手分流",
+      "kind": "skill",
+      "gear": null,
+      "ability": {
+        "type": "charge",
+        "firstTick": 18,
+        "overdriveFirstTick": 21,
+        "windup": 25,
+        "beamRate": 60,
+        "sweepIntervals": [
+          24,
+          18,
+          25,
+          15,
+          18,
+          24,
+          18,
+          18,
+          22,
+          18,
+          18,
+          24,
+          18,
+          18,
+          24,
+          18,
+          18,
+          24,
+          18,
+          18,
+          24,
+          18,
+          18,
+          24
+        ],
+        "maxBeams": 3,
+        "maxBeamsC1": 6,
+        "heatGain": 3.2,
+        "beamGain": 17,
+        "coolActive": 2.5,
+        "coolOffField": 7.5,
+        "beamMult": [
+          1.2255,
+          1.32525,
+          1.425,
+          1.5675,
+          1.66725,
+          1.78125,
+          1.938,
+          2.09475,
+          2.2515,
+          2.4225,
+          2.5935,
+          2.7645,
+          2.9355,
+          3.1065,
+          3.2775
+        ],
+        "sweepMult": [
+          0.43,
+          0.465,
+          0.5,
+          0.55,
+          0.585,
+          0.625,
+          0.68,
+          0.735,
+          0.79,
+          0.85,
+          0.91,
+          0.97,
+          1.03,
+          1.09,
+          1.15
+        ]
+      },
+      "created": "",
+      "updated": "",
+      "zoom": 1,
+      "panX": 0,
+      "panY": 0,
+      "nodes": [
+        {
+          "type": "skillVar",
+          "id": "counter",
+          "name": "下次段号减一",
+          "x": 0,
+          "y": 0,
+          "key": "连段",
+          "value": 0,
+          "max": 4,
+          "perCast": false,
+          "shared": true
+        },
+        {
+          "type": "skillRead",
+          "id": "riding",
+          "name": "拥有状态 · 骑乘",
+          "x": 0,
+          "y": 224,
+          "text": "hasStatus",
+          "key": "骑乘"
+        },
+        {
+          "type": "skillReadout",
+          "id": "display",
+          "name": "骑乘中",
+          "x": 420,
+          "y": 224
+        },
+        {
+          "type": "varGet",
+          "id": "readstage",
+          "name": "共享段号",
+          "x": 0,
+          "y": 430,
+          "stack": "连段"
+        },
+        {
+          "type": "skillReadout",
+          "id": "index",
+          "name": "连段计数",
+          "x": 420,
+          "y": 430
+        }
+      ],
+      "links": [
+        {
+          "id": "conn9",
+          "from": {
+            "node": "riding",
+            "port": "value"
+          },
+          "to": {
+            "node": "display",
+            "port": "value"
+          }
+        },
+        {
+          "id": "conn10",
+          "from": {
+            "node": "readstage",
+            "port": "value"
+          },
+          "to": {
+            "node": "index",
+            "port": "value"
+          }
+        }
+      ],
+      "groups": [
+        {
+          "id": "route",
+          "name": "按形态选动作",
+          "nodes": [
+            {
+              "type": "skillRead",
+              "id": "mode",
+              "name": "拥有状态 · 骑乘",
+              "x": 5,
+              "y": 5,
+              "text": "hasStatus",
+              "key": "骑乘"
+            },
+            {
+              "type": "constant",
+              "id": "off",
+              "name": "0",
+              "x": 5,
+              "y": 155,
+              "value": 0
+            },
+            {
+              "type": "gt",
+              "id": "active",
+              "name": "骑乘中",
+              "x": 320,
+              "y": 5
+            },
+            {
+              "type": "skillDecide",
+              "id": "decision",
+              "name": "骑乘判定",
+              "x": 620,
+              "y": 0
+            },
+            {
+              "type": "varGet",
+              "id": "value",
+              "name": "读取段号",
+              "x": 600,
+              "y": 255,
+              "stack": "连段"
+            },
+            {
+              "type": "constant",
+              "id": "indexg1",
+              "name": "0",
+              "x": 930,
+              "y": 1015,
+              "value": 0
+            },
+            {
+              "type": "gt",
+              "id": "nextg1",
+              "name": "超过 0",
+              "x": 930,
+              "y": 845
+            },
+            {
+              "type": "skillDecide",
+              "id": "ifg1",
+              "name": "继续查找",
+              "x": 930,
+              "y": 660
+            },
+            {
+              "type": "skillTransition",
+              "id": "tog1",
+              "name": "步行 N1",
+              "x": 930,
+              "y": 482,
+              "key": "g1",
+              "text": "jump"
+            },
+            {
+              "type": "constant",
+              "id": "indexg2",
+              "name": "1",
+              "x": 1295,
+              "y": 1015,
+              "value": 1
+            },
+            {
+              "type": "gt",
+              "id": "nextg2",
+              "name": "超过 1",
+              "x": 1295,
+              "y": 845
+            },
+            {
+              "type": "skillDecide",
+              "id": "ifg2",
+              "name": "继续查找",
+              "x": 1295,
+              "y": 660
+            },
+            {
+              "type": "skillTransition",
+              "id": "tog2",
+              "name": "步行 N2",
+              "x": 1295,
+              "y": 482,
+              "key": "g2",
+              "text": "jump"
+            },
+            {
+              "type": "constant",
+              "id": "indexg3",
+              "name": "2",
+              "x": 1660,
+              "y": 1015,
+              "value": 2
+            },
+            {
+              "type": "gt",
+              "id": "nextg3",
+              "name": "超过 2",
+              "x": 1660,
+              "y": 845
+            },
+            {
+              "type": "skillDecide",
+              "id": "ifg3",
+              "name": "继续查找",
+              "x": 1660,
+              "y": 660
+            },
+            {
+              "type": "skillTransition",
+              "id": "tog3",
+              "name": "步行 N3",
+              "x": 1660,
+              "y": 482,
+              "key": "g3",
+              "text": "jump"
+            },
+            {
+              "type": "skillTransition",
+              "id": "tog4",
+              "name": "步行 N4",
+              "x": 2025,
+              "y": 482,
+              "key": "g4",
+              "text": "jump"
+            },
+            {
+              "type": "constant",
+              "id": "indexr1",
+              "name": "0",
+              "x": 930,
+              "y": -225,
+              "value": 0
+            },
+            {
+              "type": "gt",
+              "id": "nextr1",
+              "name": "超过 0",
+              "x": 930,
+              "y": -395
+            },
+            {
+              "type": "skillDecide",
+              "id": "ifr1",
+              "name": "继续查找",
+              "x": 930,
+              "y": -580
+            },
+            {
+              "type": "skillTransition",
+              "id": "tor1",
+              "name": "骑乘 N1",
+              "x": 930,
+              "y": -758,
+              "key": "r1",
+              "text": "jump"
+            },
+            {
+              "type": "constant",
+              "id": "indexr2",
+              "name": "1",
+              "x": 1295,
+              "y": -225,
+              "value": 1
+            },
+            {
+              "type": "gt",
+              "id": "nextr2",
+              "name": "超过 1",
+              "x": 1295,
+              "y": -395
+            },
+            {
+              "type": "skillDecide",
+              "id": "ifr2",
+              "name": "继续查找",
+              "x": 1295,
+              "y": -580
+            },
+            {
+              "type": "skillTransition",
+              "id": "tor2",
+              "name": "骑乘 N2",
+              "x": 1295,
+              "y": -758,
+              "key": "r2",
+              "text": "jump"
+            },
+            {
+              "type": "constant",
+              "id": "indexr3",
+              "name": "2",
+              "x": 1660,
+              "y": -225,
+              "value": 2
+            },
+            {
+              "type": "gt",
+              "id": "nextr3",
+              "name": "超过 2",
+              "x": 1660,
+              "y": -395
+            },
+            {
+              "type": "skillDecide",
+              "id": "ifr3",
+              "name": "继续查找",
+              "x": 1660,
+              "y": -580
+            },
+            {
+              "type": "skillTransition",
+              "id": "tor3",
+              "name": "骑乘 N3",
+              "x": 1660,
+              "y": -758,
+              "key": "r3",
+              "text": "jump"
+            },
+            {
+              "type": "constant",
+              "id": "indexr4",
+              "name": "3",
+              "x": 2025,
+              "y": -225,
+              "value": 3
+            },
+            {
+              "type": "gt",
+              "id": "nextr4",
+              "name": "超过 3",
+              "x": 2025,
+              "y": -395
+            },
+            {
+              "type": "skillDecide",
+              "id": "ifr4",
+              "name": "继续查找",
+              "x": 2025,
+              "y": -580
+            },
+            {
+              "type": "skillTransition",
+              "id": "tor4",
+              "name": "骑乘 N4",
+              "x": 2025,
+              "y": -758,
+              "key": "r4",
+              "text": "jump"
+            },
+            {
+              "type": "skillTransition",
+              "id": "tor5",
+              "name": "骑乘 N5",
+              "x": 2390,
+              "y": -758,
+              "key": "r5",
+              "text": "jump"
+            }
+          ],
+          "links": [
+            {
+              "id": "conn11",
+              "from": {
+                "node": "mode",
+                "port": "value"
+              },
+              "to": {
+                "node": "active",
+                "port": "a"
+              }
+            },
+            {
+              "id": "conn12",
+              "from": {
+                "node": "off",
+                "port": "value"
+              },
+              "to": {
+                "node": "active",
+                "port": "b"
+              }
+            },
+            {
+              "id": "conn13",
+              "from": {
+                "node": "active",
+                "port": "value"
+              },
+              "to": {
+                "node": "decision",
+                "port": "test"
+              }
+            },
+            {
+              "id": "conn14",
+              "from": {
+                "node": "value",
+                "port": "value"
+              },
+              "to": {
+                "node": "nextg1",
+                "port": "a"
+              }
+            },
+            {
+              "id": "conn15",
+              "from": {
+                "node": "indexg1",
+                "port": "value"
+              },
+              "to": {
+                "node": "nextg1",
+                "port": "b"
+              }
+            },
+            {
+              "id": "conn16",
+              "from": {
+                "node": "nextg1",
+                "port": "value"
+              },
+              "to": {
+                "node": "ifg1",
+                "port": "test"
+              }
+            },
+            {
+              "id": "conn17",
+              "from": {
+                "node": "decision",
+                "port": "else"
+              },
+              "to": {
+                "node": "ifg1",
+                "port": "in"
+              }
+            },
+            {
+              "id": "conn18",
+              "from": {
+                "node": "ifg1",
+                "port": "else"
+              },
+              "to": {
+                "node": "tog1",
+                "port": "in"
+              }
+            },
+            {
+              "id": "conn22",
+              "from": {
+                "node": "value",
+                "port": "value"
+              },
+              "to": {
+                "node": "nextg2",
+                "port": "a"
+              }
+            },
+            {
+              "id": "conn23",
+              "from": {
+                "node": "indexg2",
+                "port": "value"
+              },
+              "to": {
+                "node": "nextg2",
+                "port": "b"
+              }
+            },
+            {
+              "id": "conn24",
+              "from": {
+                "node": "nextg2",
+                "port": "value"
+              },
+              "to": {
+                "node": "ifg2",
+                "port": "test"
+              }
+            },
+            {
+              "id": "conn25",
+              "from": {
+                "node": "ifg1",
+                "port": "then"
+              },
+              "to": {
+                "node": "ifg2",
+                "port": "in"
+              }
+            },
+            {
+              "id": "conn26",
+              "from": {
+                "node": "ifg2",
+                "port": "else"
+              },
+              "to": {
+                "node": "tog2",
+                "port": "in"
+              }
+            },
+            {
+              "id": "conn30",
+              "from": {
+                "node": "value",
+                "port": "value"
+              },
+              "to": {
+                "node": "nextg3",
+                "port": "a"
+              }
+            },
+            {
+              "id": "conn31",
+              "from": {
+                "node": "indexg3",
+                "port": "value"
+              },
+              "to": {
+                "node": "nextg3",
+                "port": "b"
+              }
+            },
+            {
+              "id": "conn32",
+              "from": {
+                "node": "nextg3",
+                "port": "value"
+              },
+              "to": {
+                "node": "ifg3",
+                "port": "test"
+              }
+            },
+            {
+              "id": "conn33",
+              "from": {
+                "node": "ifg2",
+                "port": "then"
+              },
+              "to": {
+                "node": "ifg3",
+                "port": "in"
+              }
+            },
+            {
+              "id": "conn34",
+              "from": {
+                "node": "ifg3",
+                "port": "else"
+              },
+              "to": {
+                "node": "tog3",
+                "port": "in"
+              }
+            },
+            {
+              "id": "conn38",
+              "from": {
+                "node": "ifg3",
+                "port": "then"
+              },
+              "to": {
+                "node": "tog4",
+                "port": "in"
+              }
+            },
+            {
+              "id": "conn42",
+              "from": {
+                "node": "value",
+                "port": "value"
+              },
+              "to": {
+                "node": "nextr1",
+                "port": "a"
+              }
+            },
+            {
+              "id": "conn43",
+              "from": {
+                "node": "indexr1",
+                "port": "value"
+              },
+              "to": {
+                "node": "nextr1",
+                "port": "b"
+              }
+            },
+            {
+              "id": "conn44",
+              "from": {
+                "node": "nextr1",
+                "port": "value"
+              },
+              "to": {
+                "node": "ifr1",
+                "port": "test"
+              }
+            },
+            {
+              "id": "conn45",
+              "from": {
+                "node": "decision",
+                "port": "then"
+              },
+              "to": {
+                "node": "ifr1",
+                "port": "in"
+              }
+            },
+            {
+              "id": "conn46",
+              "from": {
+                "node": "ifr1",
+                "port": "else"
+              },
+              "to": {
+                "node": "tor1",
+                "port": "in"
+              }
+            },
+            {
+              "id": "conn51",
+              "from": {
+                "node": "value",
+                "port": "value"
+              },
+              "to": {
+                "node": "nextr2",
+                "port": "a"
+              }
+            },
+            {
+              "id": "conn52",
+              "from": {
+                "node": "indexr2",
+                "port": "value"
+              },
+              "to": {
+                "node": "nextr2",
+                "port": "b"
+              }
+            },
+            {
+              "id": "conn53",
+              "from": {
+                "node": "nextr2",
+                "port": "value"
+              },
+              "to": {
+                "node": "ifr2",
+                "port": "test"
+              }
+            },
+            {
+              "id": "conn54",
+              "from": {
+                "node": "ifr1",
+                "port": "then"
+              },
+              "to": {
+                "node": "ifr2",
+                "port": "in"
+              }
+            },
+            {
+              "id": "conn55",
+              "from": {
+                "node": "ifr2",
+                "port": "else"
+              },
+              "to": {
+                "node": "tor2",
+                "port": "in"
+              }
+            },
+            {
+              "id": "conn60",
+              "from": {
+                "node": "value",
+                "port": "value"
+              },
+              "to": {
+                "node": "nextr3",
+                "port": "a"
+              }
+            },
+            {
+              "id": "conn61",
+              "from": {
+                "node": "indexr3",
+                "port": "value"
+              },
+              "to": {
+                "node": "nextr3",
+                "port": "b"
+              }
+            },
+            {
+              "id": "conn62",
+              "from": {
+                "node": "nextr3",
+                "port": "value"
+              },
+              "to": {
+                "node": "ifr3",
+                "port": "test"
+              }
+            },
+            {
+              "id": "conn63",
+              "from": {
+                "node": "ifr2",
+                "port": "then"
+              },
+              "to": {
+                "node": "ifr3",
+                "port": "in"
+              }
+            },
+            {
+              "id": "conn64",
+              "from": {
+                "node": "ifr3",
+                "port": "else"
+              },
+              "to": {
+                "node": "tor3",
+                "port": "in"
+              }
+            },
+            {
+              "id": "conn69",
+              "from": {
+                "node": "value",
+                "port": "value"
+              },
+              "to": {
+                "node": "nextr4",
+                "port": "a"
+              }
+            },
+            {
+              "id": "conn70",
+              "from": {
+                "node": "indexr4",
+                "port": "value"
+              },
+              "to": {
+                "node": "nextr4",
+                "port": "b"
+              }
+            },
+            {
+              "id": "conn71",
+              "from": {
+                "node": "nextr4",
+                "port": "value"
+              },
+              "to": {
+                "node": "ifr4",
+                "port": "test"
+              }
+            },
+            {
+              "id": "conn72",
+              "from": {
+                "node": "ifr3",
+                "port": "then"
+              },
+              "to": {
+                "node": "ifr4",
+                "port": "in"
+              }
+            },
+            {
+              "id": "conn73",
+              "from": {
+                "node": "ifr4",
+                "port": "else"
+              },
+              "to": {
+                "node": "tor4",
+                "port": "in"
+              }
+            },
+            {
+              "id": "conn78",
+              "from": {
+                "node": "ifr4",
+                "port": "then"
+              },
+              "to": {
+                "node": "tor5",
+                "port": "in"
+              }
+            }
+          ]
+        },
+        {
+          "id": "advanceg1",
+          "name": "步行 N1 · 记录下一段",
+          "nodes": [
+            {
+              "type": "skillSet",
+              "id": "advanceg1node",
+              "name": "下一段",
+              "x": 0,
+              "y": 0,
+              "stack": "连段",
+              "value": 1
+            }
+          ],
+          "links": []
+        },
+        {
+          "id": "attackg1",
+          "name": "步行 N1 · 伤害",
+          "nodes": [
+            {
+              "id": "areag1",
+              "type": "skillRange",
+              "name": "周围 8 米",
+              "x": 15,
+              "y": 180,
+              "unit": "number",
+              "value": 90,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "circle",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "cryo",
+              "hitTag": "charge",
+              "beam": false,
+              "boxW": 8,
+              "boxL": 15,
+              "offsetY": 0
+            },
+            {
+              "attackVersion": 2,
+              "width": 292,
+              "id": "probeg1",
+              "type": "skillProbe",
+              "name": "命中时检查范围",
+              "x": 380,
+              "y": 180,
+              "unit": "number",
+              "value": 0,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "impact",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "cryo",
+              "hitTag": "charge",
+              "beam": false,
+              "boxW": 3,
+              "boxL": 15,
+              "offsetY": -7.5
+            },
+            {
+              "attackVersion": 2,
+              "id": "damageg1",
+              "type": "skillDamage",
+              "name": "步行 N1",
+              "x": 380,
+              "y": 478,
+              "unit": "number",
+              "value": 1,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "步行 N1",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "physical",
+              "hitTag": "normal",
+              "beam": false,
+              "boxW": 3,
+              "boxL": 15,
+              "offsetY": -7.5
+            },
+            {
+              "attackVersion": 2,
+              "width": 330,
+              "id": "launchg1",
+              "type": "skillLaunch",
+              "name": "发射攻击",
+              "x": 815,
+              "y": 20,
+              "unit": "number",
+              "value": 0,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "cryo",
+              "hitTag": "any",
+              "beam": false,
+              "boxW": 3,
+              "boxL": 15,
+              "offsetY": -7.5
+            }
+          ],
+          "links": [
+            {
+              "id": "conn19",
+              "from": {
+                "node": "areag1",
+                "port": "area"
+              },
+              "to": {
+                "node": "probeg1",
+                "port": "area"
+              }
+            },
+            {
+              "id": "conn20",
+              "from": {
+                "node": "probeg1",
+                "port": "probe"
+              },
+              "to": {
+                "node": "launchg1",
+                "port": "probe"
+              }
+            },
+            {
+              "id": "conn21",
+              "from": {
+                "node": "damageg1",
+                "port": "damage"
+              },
+              "to": {
+                "node": "launchg1",
+                "port": "damage"
+              }
+            }
+          ]
+        },
+        {
+          "id": "advanceg2",
+          "name": "步行 N2 · 记录下一段",
+          "nodes": [
+            {
+              "type": "skillSet",
+              "id": "advanceg2node",
+              "name": "下一段",
+              "x": 0,
+              "y": 0,
+              "stack": "连段",
+              "value": 2
+            }
+          ],
+          "links": []
+        },
+        {
+          "id": "attackg2",
+          "name": "步行 N2 · 伤害",
+          "nodes": [
+            {
+              "id": "areag2",
+              "type": "skillRange",
+              "name": "周围 8 米",
+              "x": 15,
+              "y": 180,
+              "unit": "number",
+              "value": 90,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "circle",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "cryo",
+              "hitTag": "charge",
+              "beam": false,
+              "boxW": 8,
+              "boxL": 15,
+              "offsetY": 0
+            },
+            {
+              "attackVersion": 2,
+              "width": 292,
+              "id": "probeg2",
+              "type": "skillProbe",
+              "name": "命中时检查范围",
+              "x": 380,
+              "y": 180,
+              "unit": "number",
+              "value": 0,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "impact",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "cryo",
+              "hitTag": "charge",
+              "beam": false,
+              "boxW": 3,
+              "boxL": 15,
+              "offsetY": -7.5
+            },
+            {
+              "attackVersion": 2,
+              "id": "damageg2",
+              "type": "skillDamage",
+              "name": "步行 N2",
+              "x": 380,
+              "y": 478,
+              "unit": "number",
+              "value": 1,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "步行 N2",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "physical",
+              "hitTag": "normal",
+              "beam": false,
+              "boxW": 3,
+              "boxL": 15,
+              "offsetY": -7.5
+            },
+            {
+              "attackVersion": 2,
+              "width": 330,
+              "id": "launchg2",
+              "type": "skillLaunch",
+              "name": "发射攻击",
+              "x": 815,
+              "y": 20,
+              "unit": "number",
+              "value": 0,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "cryo",
+              "hitTag": "any",
+              "beam": false,
+              "boxW": 3,
+              "boxL": 15,
+              "offsetY": -7.5
+            }
+          ],
+          "links": [
+            {
+              "id": "conn27",
+              "from": {
+                "node": "areag2",
+                "port": "area"
+              },
+              "to": {
+                "node": "probeg2",
+                "port": "area"
+              }
+            },
+            {
+              "id": "conn28",
+              "from": {
+                "node": "probeg2",
+                "port": "probe"
+              },
+              "to": {
+                "node": "launchg2",
+                "port": "probe"
+              }
+            },
+            {
+              "id": "conn29",
+              "from": {
+                "node": "damageg2",
+                "port": "damage"
+              },
+              "to": {
+                "node": "launchg2",
+                "port": "damage"
+              }
+            }
+          ]
+        },
+        {
+          "id": "advanceg3",
+          "name": "步行 N3 · 记录下一段",
+          "nodes": [
+            {
+              "type": "skillSet",
+              "id": "advanceg3node",
+              "name": "下一段",
+              "x": 0,
+              "y": 0,
+              "stack": "连段",
+              "value": 3
+            }
+          ],
+          "links": []
+        },
+        {
+          "id": "attackg3",
+          "name": "步行 N3 · 伤害",
+          "nodes": [
+            {
+              "id": "areag3",
+              "type": "skillRange",
+              "name": "周围 8 米",
+              "x": 15,
+              "y": 180,
+              "unit": "number",
+              "value": 90,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "circle",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "cryo",
+              "hitTag": "charge",
+              "beam": false,
+              "boxW": 8,
+              "boxL": 15,
+              "offsetY": 0
+            },
+            {
+              "attackVersion": 2,
+              "width": 292,
+              "id": "probeg3",
+              "type": "skillProbe",
+              "name": "命中时检查范围",
+              "x": 380,
+              "y": 180,
+              "unit": "number",
+              "value": 0,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "impact",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "cryo",
+              "hitTag": "charge",
+              "beam": false,
+              "boxW": 3,
+              "boxL": 15,
+              "offsetY": -7.5
+            },
+            {
+              "attackVersion": 2,
+              "id": "damageg3",
+              "type": "skillDamage",
+              "name": "步行 N3",
+              "x": 380,
+              "y": 478,
+              "unit": "number",
+              "value": 1,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "步行 N3",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "physical",
+              "hitTag": "normal",
+              "beam": false,
+              "boxW": 3,
+              "boxL": 15,
+              "offsetY": -7.5
+            },
+            {
+              "attackVersion": 2,
+              "width": 330,
+              "id": "launchg3",
+              "type": "skillLaunch",
+              "name": "发射攻击",
+              "x": 815,
+              "y": 20,
+              "unit": "number",
+              "value": 0,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "cryo",
+              "hitTag": "any",
+              "beam": false,
+              "boxW": 3,
+              "boxL": 15,
+              "offsetY": -7.5
+            }
+          ],
+          "links": [
+            {
+              "id": "conn35",
+              "from": {
+                "node": "areag3",
+                "port": "area"
+              },
+              "to": {
+                "node": "probeg3",
+                "port": "area"
+              }
+            },
+            {
+              "id": "conn36",
+              "from": {
+                "node": "probeg3",
+                "port": "probe"
+              },
+              "to": {
+                "node": "launchg3",
+                "port": "probe"
+              }
+            },
+            {
+              "id": "conn37",
+              "from": {
+                "node": "damageg3",
+                "port": "damage"
+              },
+              "to": {
+                "node": "launchg3",
+                "port": "damage"
+              }
+            }
+          ]
+        },
+        {
+          "id": "advanceg4",
+          "name": "步行 N4 · 记录下一段",
+          "nodes": [
+            {
+              "type": "skillSet",
+              "id": "advanceg4node",
+              "name": "下一段",
+              "x": 0,
+              "y": 0,
+              "stack": "连段",
+              "value": 0
+            }
+          ],
+          "links": []
+        },
+        {
+          "id": "attackg4",
+          "name": "步行 N4 · 伤害",
+          "nodes": [
+            {
+              "id": "areag4",
+              "type": "skillRange",
+              "name": "周围 8 米",
+              "x": 15,
+              "y": 180,
+              "unit": "number",
+              "value": 90,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "circle",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "cryo",
+              "hitTag": "charge",
+              "beam": false,
+              "boxW": 8,
+              "boxL": 15,
+              "offsetY": 0
+            },
+            {
+              "attackVersion": 2,
+              "width": 292,
+              "id": "probeg4",
+              "type": "skillProbe",
+              "name": "命中时检查范围",
+              "x": 380,
+              "y": 180,
+              "unit": "number",
+              "value": 0,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "impact",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "cryo",
+              "hitTag": "charge",
+              "beam": false,
+              "boxW": 3,
+              "boxL": 15,
+              "offsetY": -7.5
+            },
+            {
+              "attackVersion": 2,
+              "id": "damageg4",
+              "type": "skillDamage",
+              "name": "步行 N4",
+              "x": 380,
+              "y": 478,
+              "unit": "number",
+              "value": 1,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "步行 N4",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "physical",
+              "hitTag": "normal",
+              "beam": false,
+              "boxW": 3,
+              "boxL": 15,
+              "offsetY": -7.5
+            },
+            {
+              "attackVersion": 2,
+              "width": 330,
+              "id": "launchg4",
+              "type": "skillLaunch",
+              "name": "发射攻击",
+              "x": 815,
+              "y": 20,
+              "unit": "number",
+              "value": 0,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "cryo",
+              "hitTag": "any",
+              "beam": false,
+              "boxW": 3,
+              "boxL": 15,
+              "offsetY": -7.5
+            }
+          ],
+          "links": [
+            {
+              "id": "conn39",
+              "from": {
+                "node": "areag4",
+                "port": "area"
+              },
+              "to": {
+                "node": "probeg4",
+                "port": "area"
+              }
+            },
+            {
+              "id": "conn40",
+              "from": {
+                "node": "probeg4",
+                "port": "probe"
+              },
+              "to": {
+                "node": "launchg4",
+                "port": "probe"
+              }
+            },
+            {
+              "id": "conn41",
+              "from": {
+                "node": "damageg4",
+                "port": "damage"
+              },
+              "to": {
+                "node": "launchg4",
+                "port": "damage"
+              }
+            }
+          ]
+        },
+        {
+          "id": "advancer1",
+          "name": "骑乘 N1 · 记录下一段",
+          "nodes": [
+            {
+              "type": "skillSet",
+              "id": "advancer1node",
+              "name": "下一段",
+              "x": 0,
+              "y": 0,
+              "stack": "连段",
+              "value": 1
+            }
+          ],
+          "links": []
+        },
+        {
+          "id": "attackr1",
+          "name": "骑乘 N1 · 伤害",
+          "nodes": [
+            {
+              "id": "arear1",
+              "type": "skillRange",
+              "name": "周围 8 米",
+              "x": 15,
+              "y": 180,
+              "unit": "number",
+              "value": 90,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "circle",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "cryo",
+              "hitTag": "charge",
+              "beam": false,
+              "boxW": 8,
+              "boxL": 15,
+              "offsetY": 0
+            },
+            {
+              "attackVersion": 2,
+              "width": 292,
+              "id": "prober1",
+              "type": "skillProbe",
+              "name": "命中时检查范围",
+              "x": 380,
+              "y": 180,
+              "unit": "number",
+              "value": 0,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "impact",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "cryo",
+              "hitTag": "charge",
+              "beam": false,
+              "boxW": 3,
+              "boxL": 15,
+              "offsetY": -7.5
+            },
+            {
+              "attackVersion": 2,
+              "id": "damager1",
+              "type": "skillDamage",
+              "name": "骑乘 N1",
+              "x": 380,
+              "y": 478,
+              "unit": "number",
+              "value": 1,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "骑乘 N1",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "pyro",
+              "hitTag": "normal",
+              "beam": false,
+              "boxW": 3,
+              "boxL": 15,
+              "offsetY": -7.5
+            },
+            {
+              "attackVersion": 2,
+              "width": 330,
+              "id": "launchr1",
+              "type": "skillLaunch",
+              "name": "发射攻击",
+              "x": 815,
+              "y": 20,
+              "unit": "number",
+              "value": 0,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "cryo",
+              "hitTag": "any",
+              "beam": false,
+              "boxW": 3,
+              "boxL": 15,
+              "offsetY": -7.5
+            },
+            {
+              "attackVersion": 2,
+              "id": "aurar1",
+              "type": "skillAura",
+              "name": "元素附着",
+              "x": 380,
+              "y": 680,
+              "unit": "number",
+              "value": 1,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 150,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "pyro",
+              "hitTag": "charge",
+              "beam": false,
+              "boxW": 3,
+              "boxL": 15,
+              "offsetY": -7.5
+            }
+          ],
+          "links": [
+            {
+              "id": "conn47",
+              "from": {
+                "node": "arear1",
+                "port": "area"
+              },
+              "to": {
+                "node": "prober1",
+                "port": "area"
+              }
+            },
+            {
+              "id": "conn48",
+              "from": {
+                "node": "prober1",
+                "port": "probe"
+              },
+              "to": {
+                "node": "launchr1",
+                "port": "probe"
+              }
+            },
+            {
+              "id": "conn49",
+              "from": {
+                "node": "damager1",
+                "port": "damage"
+              },
+              "to": {
+                "node": "launchr1",
+                "port": "damage"
+              }
+            },
+            {
+              "id": "conn50",
+              "from": {
+                "node": "aurar1",
+                "port": "aura"
+              },
+              "to": {
+                "node": "launchr1",
+                "port": "aura"
+              }
+            }
+          ]
+        },
+        {
+          "id": "advancer2",
+          "name": "骑乘 N2 · 记录下一段",
+          "nodes": [
+            {
+              "type": "skillSet",
+              "id": "advancer2node",
+              "name": "下一段",
+              "x": 0,
+              "y": 0,
+              "stack": "连段",
+              "value": 2
+            }
+          ],
+          "links": []
+        },
+        {
+          "id": "attackr2",
+          "name": "骑乘 N2 · 伤害",
+          "nodes": [
+            {
+              "id": "arear2",
+              "type": "skillRange",
+              "name": "周围 8 米",
+              "x": 15,
+              "y": 180,
+              "unit": "number",
+              "value": 90,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "circle",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "cryo",
+              "hitTag": "charge",
+              "beam": false,
+              "boxW": 8,
+              "boxL": 15,
+              "offsetY": 0
+            },
+            {
+              "attackVersion": 2,
+              "width": 292,
+              "id": "prober2",
+              "type": "skillProbe",
+              "name": "命中时检查范围",
+              "x": 380,
+              "y": 180,
+              "unit": "number",
+              "value": 0,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "impact",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "cryo",
+              "hitTag": "charge",
+              "beam": false,
+              "boxW": 3,
+              "boxL": 15,
+              "offsetY": -7.5
+            },
+            {
+              "attackVersion": 2,
+              "id": "damager2",
+              "type": "skillDamage",
+              "name": "骑乘 N2",
+              "x": 380,
+              "y": 478,
+              "unit": "number",
+              "value": 1,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "骑乘 N2",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "pyro",
+              "hitTag": "normal",
+              "beam": false,
+              "boxW": 3,
+              "boxL": 15,
+              "offsetY": -7.5
+            },
+            {
+              "attackVersion": 2,
+              "width": 330,
+              "id": "launchr2",
+              "type": "skillLaunch",
+              "name": "发射攻击",
+              "x": 815,
+              "y": 20,
+              "unit": "number",
+              "value": 0,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "cryo",
+              "hitTag": "any",
+              "beam": false,
+              "boxW": 3,
+              "boxL": 15,
+              "offsetY": -7.5
+            },
+            {
+              "attackVersion": 2,
+              "id": "aurar2",
+              "type": "skillAura",
+              "name": "元素附着",
+              "x": 380,
+              "y": 680,
+              "unit": "number",
+              "value": 1,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 150,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "pyro",
+              "hitTag": "charge",
+              "beam": false,
+              "boxW": 3,
+              "boxL": 15,
+              "offsetY": -7.5
+            }
+          ],
+          "links": [
+            {
+              "id": "conn56",
+              "from": {
+                "node": "arear2",
+                "port": "area"
+              },
+              "to": {
+                "node": "prober2",
+                "port": "area"
+              }
+            },
+            {
+              "id": "conn57",
+              "from": {
+                "node": "prober2",
+                "port": "probe"
+              },
+              "to": {
+                "node": "launchr2",
+                "port": "probe"
+              }
+            },
+            {
+              "id": "conn58",
+              "from": {
+                "node": "damager2",
+                "port": "damage"
+              },
+              "to": {
+                "node": "launchr2",
+                "port": "damage"
+              }
+            },
+            {
+              "id": "conn59",
+              "from": {
+                "node": "aurar2",
+                "port": "aura"
+              },
+              "to": {
+                "node": "launchr2",
+                "port": "aura"
+              }
+            }
+          ]
+        },
+        {
+          "id": "advancer3",
+          "name": "骑乘 N3 · 记录下一段",
+          "nodes": [
+            {
+              "type": "skillSet",
+              "id": "advancer3node",
+              "name": "下一段",
+              "x": 0,
+              "y": 0,
+              "stack": "连段",
+              "value": 3
+            }
+          ],
+          "links": []
+        },
+        {
+          "id": "attackr3",
+          "name": "骑乘 N3 · 伤害",
+          "nodes": [
+            {
+              "id": "arear3",
+              "type": "skillRange",
+              "name": "周围 8 米",
+              "x": 15,
+              "y": 180,
+              "unit": "number",
+              "value": 90,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "circle",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "cryo",
+              "hitTag": "charge",
+              "beam": false,
+              "boxW": 8,
+              "boxL": 15,
+              "offsetY": 0
+            },
+            {
+              "attackVersion": 2,
+              "width": 292,
+              "id": "prober3",
+              "type": "skillProbe",
+              "name": "命中时检查范围",
+              "x": 380,
+              "y": 180,
+              "unit": "number",
+              "value": 0,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "impact",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "cryo",
+              "hitTag": "charge",
+              "beam": false,
+              "boxW": 3,
+              "boxL": 15,
+              "offsetY": -7.5
+            },
+            {
+              "attackVersion": 2,
+              "id": "damager3",
+              "type": "skillDamage",
+              "name": "骑乘 N3",
+              "x": 380,
+              "y": 478,
+              "unit": "number",
+              "value": 1,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "骑乘 N3",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "pyro",
+              "hitTag": "normal",
+              "beam": false,
+              "boxW": 3,
+              "boxL": 15,
+              "offsetY": -7.5
+            },
+            {
+              "attackVersion": 2,
+              "width": 330,
+              "id": "launchr3",
+              "type": "skillLaunch",
+              "name": "发射攻击",
+              "x": 815,
+              "y": 20,
+              "unit": "number",
+              "value": 0,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "cryo",
+              "hitTag": "any",
+              "beam": false,
+              "boxW": 3,
+              "boxL": 15,
+              "offsetY": -7.5
+            },
+            {
+              "attackVersion": 2,
+              "id": "aurar3",
+              "type": "skillAura",
+              "name": "元素附着",
+              "x": 380,
+              "y": 680,
+              "unit": "number",
+              "value": 1,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 150,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "pyro",
+              "hitTag": "charge",
+              "beam": false,
+              "boxW": 3,
+              "boxL": 15,
+              "offsetY": -7.5
+            }
+          ],
+          "links": [
+            {
+              "id": "conn65",
+              "from": {
+                "node": "arear3",
+                "port": "area"
+              },
+              "to": {
+                "node": "prober3",
+                "port": "area"
+              }
+            },
+            {
+              "id": "conn66",
+              "from": {
+                "node": "prober3",
+                "port": "probe"
+              },
+              "to": {
+                "node": "launchr3",
+                "port": "probe"
+              }
+            },
+            {
+              "id": "conn67",
+              "from": {
+                "node": "damager3",
+                "port": "damage"
+              },
+              "to": {
+                "node": "launchr3",
+                "port": "damage"
+              }
+            },
+            {
+              "id": "conn68",
+              "from": {
+                "node": "aurar3",
+                "port": "aura"
+              },
+              "to": {
+                "node": "launchr3",
+                "port": "aura"
+              }
+            }
+          ]
+        },
+        {
+          "id": "advancer4",
+          "name": "骑乘 N4 · 记录下一段",
+          "nodes": [
+            {
+              "type": "skillSet",
+              "id": "advancer4node",
+              "name": "下一段",
+              "x": 0,
+              "y": 0,
+              "stack": "连段",
+              "value": 4
+            }
+          ],
+          "links": []
+        },
+        {
+          "id": "attackr4",
+          "name": "骑乘 N4 · 伤害",
+          "nodes": [
+            {
+              "id": "arear4",
+              "type": "skillRange",
+              "name": "周围 8 米",
+              "x": 15,
+              "y": 180,
+              "unit": "number",
+              "value": 90,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "circle",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "cryo",
+              "hitTag": "charge",
+              "beam": false,
+              "boxW": 8,
+              "boxL": 15,
+              "offsetY": 0
+            },
+            {
+              "attackVersion": 2,
+              "width": 292,
+              "id": "prober4",
+              "type": "skillProbe",
+              "name": "命中时检查范围",
+              "x": 380,
+              "y": 180,
+              "unit": "number",
+              "value": 0,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "impact",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "cryo",
+              "hitTag": "charge",
+              "beam": false,
+              "boxW": 3,
+              "boxL": 15,
+              "offsetY": -7.5
+            },
+            {
+              "attackVersion": 2,
+              "id": "damager4",
+              "type": "skillDamage",
+              "name": "骑乘 N4",
+              "x": 380,
+              "y": 478,
+              "unit": "number",
+              "value": 1,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "骑乘 N4",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "pyro",
+              "hitTag": "normal",
+              "beam": false,
+              "boxW": 3,
+              "boxL": 15,
+              "offsetY": -7.5
+            },
+            {
+              "attackVersion": 2,
+              "width": 330,
+              "id": "launchr4",
+              "type": "skillLaunch",
+              "name": "发射攻击",
+              "x": 815,
+              "y": 20,
+              "unit": "number",
+              "value": 0,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "cryo",
+              "hitTag": "any",
+              "beam": false,
+              "boxW": 3,
+              "boxL": 15,
+              "offsetY": -7.5
+            },
+            {
+              "attackVersion": 2,
+              "id": "aurar4",
+              "type": "skillAura",
+              "name": "元素附着",
+              "x": 380,
+              "y": 680,
+              "unit": "number",
+              "value": 1,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 150,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "pyro",
+              "hitTag": "charge",
+              "beam": false,
+              "boxW": 3,
+              "boxL": 15,
+              "offsetY": -7.5
+            }
+          ],
+          "links": [
+            {
+              "id": "conn74",
+              "from": {
+                "node": "arear4",
+                "port": "area"
+              },
+              "to": {
+                "node": "prober4",
+                "port": "area"
+              }
+            },
+            {
+              "id": "conn75",
+              "from": {
+                "node": "prober4",
+                "port": "probe"
+              },
+              "to": {
+                "node": "launchr4",
+                "port": "probe"
+              }
+            },
+            {
+              "id": "conn76",
+              "from": {
+                "node": "damager4",
+                "port": "damage"
+              },
+              "to": {
+                "node": "launchr4",
+                "port": "damage"
+              }
+            },
+            {
+              "id": "conn77",
+              "from": {
+                "node": "aurar4",
+                "port": "aura"
+              },
+              "to": {
+                "node": "launchr4",
+                "port": "aura"
+              }
+            }
+          ]
+        },
+        {
+          "id": "advancer5",
+          "name": "骑乘 N5 · 记录下一段",
+          "nodes": [
+            {
+              "type": "skillSet",
+              "id": "advancer5node",
+              "name": "下一段",
+              "x": 0,
+              "y": 0,
+              "stack": "连段",
+              "value": 0
+            }
+          ],
+          "links": []
+        },
+        {
+          "id": "attackr5",
+          "name": "骑乘 N5 · 伤害",
+          "nodes": [
+            {
+              "id": "arear5",
+              "type": "skillRange",
+              "name": "周围 8 米",
+              "x": 15,
+              "y": 180,
+              "unit": "number",
+              "value": 90,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "circle",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "cryo",
+              "hitTag": "charge",
+              "beam": false,
+              "boxW": 8,
+              "boxL": 15,
+              "offsetY": 0
+            },
+            {
+              "attackVersion": 2,
+              "width": 292,
+              "id": "prober5",
+              "type": "skillProbe",
+              "name": "命中时检查范围",
+              "x": 380,
+              "y": 180,
+              "unit": "number",
+              "value": 0,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "impact",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "cryo",
+              "hitTag": "charge",
+              "beam": false,
+              "boxW": 3,
+              "boxL": 15,
+              "offsetY": -7.5
+            },
+            {
+              "attackVersion": 2,
+              "id": "damager5",
+              "type": "skillDamage",
+              "name": "骑乘 N5",
+              "x": 380,
+              "y": 478,
+              "unit": "number",
+              "value": 1,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "骑乘 N5",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "pyro",
+              "hitTag": "normal",
+              "beam": false,
+              "boxW": 3,
+              "boxL": 15,
+              "offsetY": -7.5
+            },
+            {
+              "attackVersion": 2,
+              "width": 330,
+              "id": "launchr5",
+              "type": "skillLaunch",
+              "name": "发射攻击",
+              "x": 815,
+              "y": 20,
+              "unit": "number",
+              "value": 0,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 0,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "cryo",
+              "hitTag": "any",
+              "beam": false,
+              "boxW": 3,
+              "boxL": 15,
+              "offsetY": -7.5
+            },
+            {
+              "attackVersion": 2,
+              "id": "aurar5",
+              "type": "skillAura",
+              "name": "元素附着",
+              "x": 380,
+              "y": 680,
+              "unit": "number",
+              "value": 1,
+              "exposed": true,
+              "formula": null,
+              "overrides": {},
+              "text": "",
+              "note": "",
+              "key": "",
+              "event": "skill",
+              "who": "self",
+              "check": "stacksAtLeast",
+              "stack": "",
+              "missingStack": "",
+              "status": "",
+              "num": 0,
+              "buffKind": "stat",
+              "stat": "em",
+              "tags": "bloom,hyperbloom,burgeon",
+              "duration": 0,
+              "hitlag": false,
+              "delay": 0,
+              "setCount": 0,
+              "rotate": false,
+              "requireExec": false,
+              "refreshAll": false,
+              "publicSettings": false,
+              "filterReactions": false,
+              "allowed": [],
+              "max": 3,
+              "icd": 150,
+              "perCast": false,
+              "overdrive": false,
+              "condVar": "",
+              "condOp": "gte",
+              "condValue": 0,
+              "condVarB": "",
+              "condVarB2": "",
+              "condVar2": "",
+              "condOp2": "gte",
+              "condValue2": 0,
+              "table": [],
+              "element": "pyro",
+              "hitTag": "charge",
+              "beam": false,
+              "boxW": 3,
+              "boxL": 15,
+              "offsetY": -7.5
+            }
+          ],
+          "links": [
+            {
+              "id": "conn79",
+              "from": {
+                "node": "arear5",
+                "port": "area"
+              },
+              "to": {
+                "node": "prober5",
+                "port": "area"
+              }
+            },
+            {
+              "id": "conn80",
+              "from": {
+                "node": "prober5",
+                "port": "probe"
+              },
+              "to": {
+                "node": "launchr5",
+                "port": "probe"
+              }
+            },
+            {
+              "id": "conn81",
+              "from": {
+                "node": "damager5",
+                "port": "damage"
+              },
+              "to": {
+                "node": "launchr5",
+                "port": "damage"
+              }
+            },
+            {
+              "id": "conn82",
+              "from": {
+                "node": "aurar5",
+                "port": "aura"
+              },
+              "to": {
+                "node": "launchr5",
+                "port": "aura"
+              }
+            }
+          ]
+        }
+      ],
+      "tracks": [
+        {
+          "id": "track-action",
+          "name": "主动作",
+          "kind": "action",
+          "locked": false,
+          "disabled": false,
+          "hidden": false,
+          "events": [
+            {
+              "id": "select",
+              "name": "按形态选动作",
+              "frame": 0,
+              "duration": 1,
+              "interval": 1,
+              "count": 0,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "input": "either",
+                "next": "",
+                "fallback": "",
+                "priority": 0,
+                "rate": 100,
+                "queue": 0,
+                "allow": [],
+                "hooks": [
+                  {
+                    "phase": "enter",
+                    "group": "route",
+                    "overrides": {}
+                  }
+                ]
+              }
+            },
+            {
+              "id": "g1",
+              "name": "步行 N1",
+              "frame": 10,
+              "duration": 40,
+              "interval": 1,
+              "count": 0,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "input": "either",
+                "next": "",
+                "fallback": "",
+                "priority": 0,
+                "rate": 100,
+                "queue": 0,
+                "allow": [],
+                "hooks": [
+                  {
+                    "phase": "enter",
+                    "group": "advanceg1",
+                    "overrides": {}
+                  }
+                ]
+              }
+            },
+            {
+              "id": "g2",
+              "name": "步行 N2",
+              "frame": 55,
+              "duration": 50,
+              "interval": 1,
+              "count": 0,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "input": "either",
+                "next": "",
+                "fallback": "",
+                "priority": 0,
+                "rate": 100,
+                "queue": 0,
+                "allow": [],
+                "hooks": [
+                  {
+                    "phase": "enter",
+                    "group": "advanceg2",
+                    "overrides": {}
+                  }
+                ]
+              }
+            },
+            {
+              "id": "g3",
+              "name": "步行 N3",
+              "frame": 110,
+              "duration": 59,
+              "interval": 1,
+              "count": 0,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "input": "either",
+                "next": "",
+                "fallback": "",
+                "priority": 0,
+                "rate": 100,
+                "queue": 0,
+                "allow": [],
+                "hooks": [
+                  {
+                    "phase": "enter",
+                    "group": "advanceg3",
+                    "overrides": {}
+                  }
+                ]
+              }
+            },
+            {
+              "id": "g4",
+              "name": "步行 N4",
+              "frame": 174,
+              "duration": 61,
+              "interval": 1,
+              "count": 0,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "input": "either",
+                "next": "",
+                "fallback": "",
+                "priority": 0,
+                "rate": 100,
+                "queue": 0,
+                "allow": [],
+                "hooks": [
+                  {
+                    "phase": "enter",
+                    "group": "advanceg4",
+                    "overrides": {}
+                  }
+                ]
+              }
+            },
+            {
+              "id": "r1",
+              "name": "骑乘 N1",
+              "frame": 240,
+              "duration": 39,
+              "interval": 1,
+              "count": 0,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "input": "either",
+                "next": "",
+                "fallback": "",
+                "priority": 0,
+                "rate": 100,
+                "queue": 0,
+                "allow": [],
+                "hooks": [
+                  {
+                    "phase": "enter",
+                    "group": "advancer1",
+                    "overrides": {}
+                  }
+                ]
+              }
+            },
+            {
+              "id": "r2",
+              "name": "骑乘 N2",
+              "frame": 284,
+              "duration": 46,
+              "interval": 1,
+              "count": 0,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "input": "either",
+                "next": "",
+                "fallback": "",
+                "priority": 0,
+                "rate": 100,
+                "queue": 0,
+                "allow": [],
+                "hooks": [
+                  {
+                    "phase": "enter",
+                    "group": "advancer2",
+                    "overrides": {}
+                  }
+                ]
+              }
+            },
+            {
+              "id": "r3",
+              "name": "骑乘 N3",
+              "frame": 335,
+              "duration": 50,
+              "interval": 1,
+              "count": 0,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "input": "either",
+                "next": "",
+                "fallback": "",
+                "priority": 0,
+                "rate": 100,
+                "queue": 0,
+                "allow": [],
+                "hooks": [
+                  {
+                    "phase": "enter",
+                    "group": "advancer3",
+                    "overrides": {}
+                  }
+                ]
+              }
+            },
+            {
+              "id": "r4",
+              "name": "骑乘 N4",
+              "frame": 390,
+              "duration": 44,
+              "interval": 1,
+              "count": 0,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "input": "either",
+                "next": "",
+                "fallback": "",
+                "priority": 0,
+                "rate": 100,
+                "queue": 0,
+                "allow": [],
+                "hooks": [
+                  {
+                    "phase": "enter",
+                    "group": "advancer4",
+                    "overrides": {}
+                  }
+                ]
+              }
+            },
+            {
+              "id": "r5",
+              "name": "骑乘 N5",
+              "frame": 439,
+              "duration": 70,
+              "interval": 1,
+              "count": 0,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "input": "either",
+                "next": "",
+                "fallback": "",
+                "priority": 0,
+                "rate": 100,
+                "queue": 0,
+                "allow": [],
+                "hooks": [
+                  {
+                    "phase": "enter",
+                    "group": "advancer5",
+                    "overrides": {}
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "track-input",
+          "name": "输入权限",
+          "kind": "input",
+          "locked": false,
+          "disabled": false,
+          "hidden": false,
+          "events": [
+            {
+              "id": "permissionsg121",
+              "name": "步行 N1 · 取消",
+              "frame": 31,
+              "duration": 10,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "rate": 100,
+                "queue": 0,
+                "allow": [
+                  "skill",
+                  "burst",
+                  "dash",
+                  "jump",
+                  "swap"
+                ],
+                "hooks": []
+              }
+            },
+            {
+              "id": "permissionsg131",
+              "name": "步行 N1 · 接 A",
+              "frame": 41,
+              "duration": 9,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "rate": 100,
+                "queue": 0,
+                "allow": [
+                  "skill",
+                  "burst",
+                  "dash",
+                  "jump",
+                  "swap",
+                  "attack",
+                  "charge"
+                ],
+                "hooks": []
+              }
+            },
+            {
+              "id": "permissionsg226",
+              "name": "步行 N2 · 取消",
+              "frame": 81,
+              "duration": 16,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "rate": 100,
+                "queue": 0,
+                "allow": [
+                  "skill",
+                  "burst",
+                  "dash",
+                  "jump",
+                  "swap"
+                ],
+                "hooks": []
+              }
+            },
+            {
+              "id": "permissionsg242",
+              "name": "步行 N2 · 接 A",
+              "frame": 97,
+              "duration": 8,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "rate": 100,
+                "queue": 0,
+                "allow": [
+                  "skill",
+                  "burst",
+                  "dash",
+                  "jump",
+                  "swap",
+                  "attack",
+                  "charge"
+                ],
+                "hooks": []
+              }
+            },
+            {
+              "id": "permissionsg339",
+              "name": "步行 N3 · 取消",
+              "frame": 149,
+              "duration": 7,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "rate": 100,
+                "queue": 0,
+                "allow": [
+                  "skill",
+                  "burst",
+                  "dash",
+                  "jump",
+                  "swap"
+                ],
+                "hooks": []
+              }
+            },
+            {
+              "id": "permissionsg346",
+              "name": "步行 N3 · 接 A",
+              "frame": 156,
+              "duration": 1,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "rate": 100,
+                "queue": 0,
+                "allow": [
+                  "skill",
+                  "burst",
+                  "dash",
+                  "jump",
+                  "swap",
+                  "attack"
+                ],
+                "hooks": []
+              }
+            },
+            {
+              "id": "permissionsg347",
+              "name": "步行 N3 · 接 A",
+              "frame": 157,
+              "duration": 12,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "rate": 100,
+                "queue": 0,
+                "allow": [
+                  "skill",
+                  "burst",
+                  "dash",
+                  "jump",
+                  "swap",
+                  "attack",
+                  "charge"
+                ],
+                "hooks": []
+              }
+            },
+            {
+              "id": "permissionsg430",
+              "name": "步行 N4 · 取消",
+              "frame": 204,
+              "duration": 30,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "rate": 100,
+                "queue": 0,
+                "allow": [
+                  "skill",
+                  "burst",
+                  "dash",
+                  "jump",
+                  "swap"
+                ],
+                "hooks": []
+              }
+            },
+            {
+              "id": "permissionsg460",
+              "name": "步行 N4 · 接 A",
+              "frame": 234,
+              "duration": 1,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "rate": 100,
+                "queue": 0,
+                "allow": [
+                  "skill",
+                  "burst",
+                  "dash",
+                  "jump",
+                  "swap",
+                  "attack"
+                ],
+                "hooks": []
+              }
+            },
+            {
+              "id": "permissionsr119",
+              "name": "骑乘 N1 · 取消",
+              "frame": 259,
+              "duration": 4,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "rate": 100,
+                "queue": 0,
+                "allow": [
+                  "skill",
+                  "burst",
+                  "dash",
+                  "jump",
+                  "swap"
+                ],
+                "hooks": []
+              }
+            },
+            {
+              "id": "permissionsr123",
+              "name": "骑乘 N1 · 接 A",
+              "frame": 263,
+              "duration": 10,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "rate": 100,
+                "queue": 0,
+                "allow": [
+                  "skill",
+                  "burst",
+                  "dash",
+                  "jump",
+                  "swap",
+                  "attack"
+                ],
+                "hooks": []
+              }
+            },
+            {
+              "id": "permissionsr133",
+              "name": "骑乘 N1 · 接 A",
+              "frame": 273,
+              "duration": 6,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "rate": 100,
+                "queue": 0,
+                "allow": [
+                  "skill",
+                  "burst",
+                  "dash",
+                  "jump",
+                  "swap",
+                  "attack",
+                  "charge"
+                ],
+                "hooks": []
+              }
+            },
+            {
+              "id": "permissionsr224",
+              "name": "骑乘 N2 · 取消",
+              "frame": 308,
+              "duration": 8,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "rate": 100,
+                "queue": 0,
+                "allow": [
+                  "skill",
+                  "burst",
+                  "dash",
+                  "jump",
+                  "swap"
+                ],
+                "hooks": []
+              }
+            },
+            {
+              "id": "permissionsr232",
+              "name": "骑乘 N2 · 接 A",
+              "frame": 316,
+              "duration": 3,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "rate": 100,
+                "queue": 0,
+                "allow": [
+                  "skill",
+                  "burst",
+                  "dash",
+                  "jump",
+                  "swap",
+                  "attack"
+                ],
+                "hooks": []
+              }
+            },
+            {
+              "id": "permissionsr235",
+              "name": "骑乘 N2 · 接 A",
+              "frame": 319,
+              "duration": 11,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "rate": 100,
+                "queue": 0,
+                "allow": [
+                  "skill",
+                  "burst",
+                  "dash",
+                  "jump",
+                  "swap",
+                  "attack",
+                  "charge"
+                ],
+                "hooks": []
+              }
+            },
+            {
+              "id": "permissionsr331",
+              "name": "骑乘 N3 · 取消",
+              "frame": 366,
+              "duration": 4,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "rate": 100,
+                "queue": 0,
+                "allow": [
+                  "skill",
+                  "burst",
+                  "dash",
+                  "jump",
+                  "swap"
+                ],
+                "hooks": []
+              }
+            },
+            {
+              "id": "permissionsr335",
+              "name": "骑乘 N3 · 接 A",
+              "frame": 370,
+              "duration": 5,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "rate": 100,
+                "queue": 0,
+                "allow": [
+                  "skill",
+                  "burst",
+                  "dash",
+                  "jump",
+                  "swap",
+                  "attack"
+                ],
+                "hooks": []
+              }
+            },
+            {
+              "id": "permissionsr340",
+              "name": "骑乘 N3 · 接 A",
+              "frame": 375,
+              "duration": 10,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "rate": 100,
+                "queue": 0,
+                "allow": [
+                  "skill",
+                  "burst",
+                  "dash",
+                  "jump",
+                  "swap",
+                  "attack",
+                  "charge"
+                ],
+                "hooks": []
+              }
+            },
+            {
+              "id": "permissionsr413",
+              "name": "骑乘 N4 · 取消",
+              "frame": 403,
+              "duration": 14,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "rate": 100,
+                "queue": 0,
+                "allow": [
+                  "skill",
+                  "burst",
+                  "dash",
+                  "jump",
+                  "swap"
+                ],
+                "hooks": []
+              }
+            },
+            {
+              "id": "permissionsr427",
+              "name": "骑乘 N4 · 接 A",
+              "frame": 417,
+              "duration": 2,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "rate": 100,
+                "queue": 0,
+                "allow": [
+                  "skill",
+                  "burst",
+                  "dash",
+                  "jump",
+                  "swap",
+                  "attack"
+                ],
+                "hooks": []
+              }
+            },
+            {
+              "id": "permissionsr429",
+              "name": "骑乘 N4 · 接 A",
+              "frame": 419,
+              "duration": 15,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "rate": 100,
+                "queue": 0,
+                "allow": [
+                  "skill",
+                  "burst",
+                  "dash",
+                  "jump",
+                  "swap",
+                  "attack",
+                  "charge"
+                ],
+                "hooks": []
+              }
+            },
+            {
+              "id": "permissionsr537",
+              "name": "骑乘 N5 · 取消",
+              "frame": 476,
+              "duration": 27,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "rate": 100,
+                "queue": 0,
+                "allow": [
+                  "skill",
+                  "burst",
+                  "dash",
+                  "jump",
+                  "swap"
+                ],
+                "hooks": []
+              }
+            },
+            {
+              "id": "permissionsr564",
+              "name": "骑乘 N5 · 接 Z",
+              "frame": 503,
+              "duration": 4,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "rate": 100,
+                "queue": 0,
+                "allow": [
+                  "skill",
+                  "burst",
+                  "dash",
+                  "jump",
+                  "swap",
+                  "charge"
+                ],
+                "hooks": []
+              }
+            },
+            {
+              "id": "permissionsr568",
+              "name": "骑乘 N5 · 接 A",
+              "frame": 507,
+              "duration": 2,
+              "phase": "trigger",
+              "clip": {
+                "policy": "fixed",
+                "rate": 100,
+                "queue": 0,
+                "allow": [
+                  "skill",
+                  "burst",
+                  "dash",
+                  "jump",
+                  "swap",
+                  "attack",
+                  "charge"
+                ],
+                "hooks": []
+              }
+            }
+          ]
+        },
+        {
+          "id": "track-cue",
+          "name": "命中",
+          "kind": "cue",
+          "locked": false,
+          "disabled": false,
+          "hidden": false,
+          "events": [
+            {
+              "id": "hitg10",
+              "name": "步行 N1",
+              "frame": 31,
+              "phase": "trigger",
+              "group": "attackg1"
+            },
+            {
+              "id": "hitg20",
+              "name": "步行 N2",
+              "frame": 69,
+              "phase": "trigger",
+              "group": "attackg2"
+            },
+            {
+              "id": "hitg21",
+              "name": "步行 N2",
+              "frame": 81,
+              "phase": "trigger",
+              "group": "attackg2"
+            },
+            {
+              "id": "hitg30",
+              "name": "步行 N3",
+              "frame": 138,
+              "phase": "trigger",
+              "group": "attackg3"
+            },
+            {
+              "id": "hitg31",
+              "name": "步行 N3",
+              "frame": 143,
+              "phase": "trigger",
+              "group": "attackg3"
+            },
+            {
+              "id": "hitg32",
+              "name": "步行 N3",
+              "frame": 149,
+              "phase": "trigger",
+              "group": "attackg3"
+            },
+            {
+              "id": "hitg40",
+              "name": "步行 N4",
+              "frame": 204,
+              "phase": "trigger",
+              "group": "attackg4"
+            },
+            {
+              "id": "hitr10",
+              "name": "骑乘 N1",
+              "frame": 259,
+              "phase": "trigger",
+              "group": "attackr1"
+            },
+            {
+              "id": "hitr20",
+              "name": "骑乘 N2",
+              "frame": 308,
+              "phase": "trigger",
+              "group": "attackr2"
+            },
+            {
+              "id": "hitr30",
+              "name": "骑乘 N3",
+              "frame": 366,
+              "phase": "trigger",
+              "group": "attackr3"
+            },
+            {
+              "id": "hitr40",
+              "name": "骑乘 N4",
+              "frame": 403,
+              "phase": "trigger",
+              "group": "attackr4"
+            },
+            {
+              "id": "hitr50",
+              "name": "骑乘 N5",
+              "frame": 476,
+              "phase": "trigger",
+              "group": "attackr5"
+            }
+          ]
+        }
+      ]
+    },
+    "skill": {
+      "format": "genshin-rotation/blueprint",
+      "version": 2,
+      "id": "bp_f0101401",
+      "name": "E · 切换形态",
+      "kind": "skill",
+      "gear": null,
+      "ability": {
+        "type": "charge",
+        "firstTick": 18,
+        "overdriveFirstTick": 21,
+        "windup": 25,
+        "beamRate": 60,
+        "sweepIntervals": [
+          24,
+          18,
+          25,
+          15,
+          18,
+          24,
+          18,
+          18,
+          22,
+          18,
+          18,
+          24,
+          18,
+          18,
+          24,
+          18,
+          18,
+          24,
+          18,
+          18,
+          24,
+          18,
+          18,
+          24
+        ],
+        "maxBeams": 3,
+        "maxBeamsC1": 6,
+        "heatGain": 3.2,
+        "beamGain": 17,
+        "coolActive": 2.5,
+        "coolOffField": 7.5,
+        "beamMult": [
+          1.2255,
+          1.32525,
+          1.425,
+          1.5675,
+          1.66725,
+          1.78125,
+          1.938,
+          2.09475,
+          2.2515,
+          2.4225,
+          2.5935,
+          2.7645,
+          2.9355,
+          3.1065,
+          3.2775
+        ],
+        "sweepMult": [
+          0.43,
+          0.465,
+          0.5,
+          0.55,
+          0.585,
+          0.625,
+          0.68,
+          0.735,
+          0.79,
+          0.85,
+          0.91,
+          0.97,
+          1.03,
+          1.09,
+          1.15
+        ]
+      },
+      "created": "",
+      "updated": "",
+      "zoom": 1,
+      "panX": 0,
+      "panY": 0,
+      "nodes": [
+        {
+          "type": "skillEntry",
+          "id": "entry",
+          "name": "本动作起手",
+          "x": 0,
+          "y": 0,
+          "event": "begin"
+        },
+        {
+          "type": "skillStatus",
+          "id": "mode",
+          "name": "骑乘 175 帧",
+          "x": 1050,
+          "y": 264,
+          "key": "骑乘",
+          "duration": 175
+        },
+        {
+          "type": "skillRead",
+          "id": "active",
+          "name": "拥有状态 · 骑乘",
+          "x": 0,
+          "y": 300,
+          "text": "hasStatus",
+          "key": "骑乘"
+        },
+        {
+          "type": "constant",
+          "id": "zero",
+          "name": "零",
+          "x": 0,
+          "y": 470,
+          "value": 0
+        },
+        {
+          "type": "gt",
+          "id": "on",
+          "name": "已经骑乘",
+          "x": 360,
+          "y": 310
+        },
+        {
+          "type": "skillDecide",
+          "id": "choose",
+          "name": "切换形态",
+          "x": 715,
+          "y": 0
+        },
+        {
+          "type": "skillStatus",
+          "id": "leave",
+          "name": "下车",
+          "x": 1050,
+          "y": 0,
+          "key": "骑乘",
+          "duration": 0
+        },
+        {
+          "type": "skillVar",
+          "id": "counter",
+          "name": "下次段号减一",
+          "x": 380,
+          "y": 570,
+          "key": "连段",
+          "value": 0,
+          "max": 4,
+          "perCast": false,
+          "shared": true
+        },
+        {
+          "type": "skillSet",
+          "id": "reset",
+          "name": "切换后从 N1 起手",
+          "x": 1435,
+          "y": 90,
+          "stack": "连段",
+          "value": 0
+        }
+      ],
+      "links": [
+        {
+          "id": "conn1",
+          "from": {
+            "node": "active",
+            "port": "value"
+          },
+          "to": {
+            "node": "on",
+            "port": "a"
+          }
+        },
+        {
+          "id": "conn2",
+          "from": {
+            "node": "zero",
+            "port": "value"
+          },
+          "to": {
+            "node": "on",
+            "port": "b"
+          }
+        },
+        {
+          "id": "conn3",
+          "from": {
+            "node": "on",
+            "port": "value"
+          },
+          "to": {
+            "node": "choose",
+            "port": "test"
+          }
+        },
+        {
+          "id": "conn4",
+          "from": {
+            "node": "entry",
+            "port": "then"
+          },
+          "to": {
+            "node": "choose",
+            "port": "in"
+          }
+        },
+        {
+          "id": "conn5",
+          "from": {
+            "node": "choose",
+            "port": "then"
+          },
+          "to": {
+            "node": "leave",
+            "port": "in"
+          }
+        },
+        {
+          "id": "conn6",
+          "from": {
+            "node": "choose",
+            "port": "else"
+          },
+          "to": {
+            "node": "mode",
+            "port": "in"
+          }
+        },
+        {
+          "id": "conn7",
+          "from": {
+            "node": "mode",
+            "port": "then"
+          },
+          "to": {
+            "node": "reset",
+            "port": "in"
+          }
+        },
+        {
+          "id": "conn8",
+          "from": {
+            "node": "leave",
+            "port": "then"
+          },
+          "to": {
+            "node": "reset",
+            "port": "in"
+          }
+        }
+      ],
+      "groups": [],
+      "tracks": []
+    }
+  },
+  "bindings": [
+    "attack1",
+    "skill"
+  ]
+}

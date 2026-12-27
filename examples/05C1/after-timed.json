@@ -1,0 +1,76 @@
+{
+  "id": "bp_87471e37",
+  "name": "附着判定演示",
+  "character": {
+    "firstTick": 18,
+    "overdriveFirstTick": 21,
+    "windup": 25,
+    "beamRate": 60,
+    "maxBeams": 3,
+    "maxBeamsC1": 6,
+    "variables": [],
+    "rules": [],
+    "timeline": [
+      {
+        "frame": 50,
+        "phase": "period",
+        "duration": 140,
+        "interval": 20,
+        "actions": [
+          {
+            "type": "launch",
+            "node": "n_305bfe",
+            "launch": {
+              "probe": "n_e002fc",
+              "area": {
+                "shape": "circle",
+                "width": 8,
+                "length": 15,
+                "angle": 90,
+                "offsetX": 0,
+                "offsetY": 0,
+                "pick": "all"
+              },
+              "timing": "lock",
+              "version": 2,
+              "order": "near",
+              "center": "owner",
+              "damage": {
+                "node": "n_876a65",
+                "mult": {
+                  "const": 1
+                },
+                "element": "cryo",
+                "tag": "charge"
+              },
+              "icd": "custom",
+              "aura": {
+                "node": "n_45d5df",
+                "element": "cryo",
+                "units": 1,
+                "group": "node:n_b2fad7",
+                "frames": 150,
+                "every": 3,
+                "timerOnly": false
+              },
+              "clock": "delay",
+              "delay": 0,
+              "sites": {
+                "order": "n_01ed80",
+                "icd": "n_b2fad7",
+                "group": "n_b2fad7",
+                "frames": "n_b2fad7",
+                "every": "n_b2fad7",
+                "timerOnly": "n_b2fad7"
+              }
+            }
+          }
+        ],
+        "count": 7,
+        "id": "pulse",
+        "track": "contacts",
+        "group": "n_01bc90"
+      }
+    ]
+  }
+}

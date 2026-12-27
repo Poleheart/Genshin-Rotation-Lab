@@ -1,0 +1,183 @@
+{
+  "id": "bp_918c71f7",
+  "name": "05C.1 · 施放共享三击 · 追击",
+  "character": {
+    "firstTick": 18,
+    "overdriveFirstTick": 21,
+    "windup": 25,
+    "beamRate": 60,
+    "maxBeams": 3,
+    "maxBeamsC1": 6,
+    "variables": [],
+    "rules": [
+      {
+        "every": 26,
+        "after": 0,
+        "do": [
+          {
+            "type": "launch",
+            "node": "n_630023",
+            "launch": {
+              "probe": "n_f398a1",
+              "area": {
+                "shape": "circle",
+                "width": 8,
+                "length": 15,
+                "angle": 90,
+                "offsetX": 0,
+                "offsetY": 0,
+                "pick": "all"
+              },
+              "timing": "lock",
+              "version": 2,
+              "order": "near",
+              "center": "owner",
+              "damage": {
+                "node": "n_d8b0c2",
+                "mult": {
+                  "const": 1
+                },
+                "element": "cryo",
+                "tag": "charge"
+              },
+              "icd": "custom",
+              "aura": {
+                "node": "n_1cbe16",
+                "element": "cryo",
+                "units": 1,
+                "group": "node:n_b5324c",
+                "frames": 150,
+                "every": 3,
+                "timerOnly": false
+              },
+              "clock": "delay",
+              "delay": 0,
+              "sites": {
+                "order": "n_de9d3b",
+                "icd": "n_b5324c",
+                "group": "n_b5324c",
+                "frames": "n_b5324c",
+                "every": "n_b5324c",
+                "timerOnly": "n_b5324c"
+              },
+              "callbacks": {
+                "submitted": [
+                  {
+                    "type": "branch",
+                    "test": [
+                      {
+                        "predicate": {
+                          "op": "not",
+                          "args": [
+                            {
+                              "query": "attack.follow",
+                              "key": "n_630023"
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "node": "n_268490",
+                    "then": [
+                      {
+                        "type": "strikeWrite",
+                        "node": "n_e7909f",
+                        "op": "cast",
+                        "key": "n_e7909f",
+                        "amount": {
+                          "op": "modulo",
+                          "args": [
+                            {
+                              "add": [
+                                {
+                                  "query": "attack.byCast",
+                                  "objectKind": "n_e7909f"
+                                },
+                                {
+                                  "const": 1
+                                }
+                              ]
+                            },
+                            {
+                              "const": 3
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "type": "branch",
+                        "test": [
+                          {
+                            "predicate": {
+                              "op": "eq",
+                              "args": [
+                                {
+                                  "query": "attack.byCast",
+                                  "objectKind": "n_e7909f"
+                                },
+                                {
+                                  "const": 0
+                                }
+                              ]
+                            }
+                          }
+                        ],
+                        "node": "n_d2deae",
+                        "then": [
+                          {
+                            "type": "launch",
+                            "node": "n_f626e6",
+                            "launch": {
+                              "setOnly": true,
+                              "targets": {
+                                "group": "current",
+                                "index": 0
+                              },
+                              "probe": "n_f791bc",
+                              "area": {
+                                "shape": "circle",
+                                "width": 120,
+                                "angle": 360,
+                                "pick": "all"
+                              },
+                              "timing": "lock",
+                              "version": 2,
+                              "center": "owner",
+                              "order": "native",
+                              "role": "follow",
+                              "nativeBeam": true,
+                              "damage": {
+                                "node": "n_6b1f19",
+                                "mult": {
+                                  "const": 0.5
+                                },
+                                "element": "cryo",
+                                "tag": "charge",
+                                "beam": false
+                              },
+                              "icd": "none",
+                              "clock": "delay",
+                              "delay": 0,
+                              "sites": {
+                                "role": "n_daebde",
+                                "beam": "n_daebde",
+                                "clock": "n_118fa2",
+                                "delay": "n_118fa2"
+                              }
+                            }
+                          }
+                        ],
+                        "else": []
+                      }
+                    ],
+                    "else": []
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

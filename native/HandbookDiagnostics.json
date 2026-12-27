@@ -1,0 +1,2176 @@
+[
+  {
+    "id": "action.param",
+    "sources": [
+      "ActionStates.cs"
+    ],
+    "messages": [
+      "动作参数名以英文字母或下划线开头，后续可包含数字。缺省值请填整数。"
+    ]
+  },
+  {
+    "id": "action.param.type",
+    "sources": [
+      "ActionArguments.cs"
+    ],
+    "messages": []
+  },
+  {
+    "id": "actor.command",
+    "sources": [
+      "ActorOps.cs"
+    ],
+    "messages": [
+      "属性或攻击类型无效。",
+      "微粒请选择七种元素之一或无元素。",
+      "护盾元素无效。",
+      "护盾剩余帧应为 1 至 36000。",
+      "护盾持续帧需要大于 0。",
+      "持续帧、冷却或作用范围无效。",
+      "极星辉域的持续帧应为 1 至 36000。",
+      "武器附魔需要七种元素之一、适用攻击、附魔键与正持续帧。",
+      "状态、任务或微粒需要有效的名称。",
+      "目标类型无效。",
+      "草原核剩余帧应为 1 至 36000。",
+      "请填写体力恢复限制名。",
+      "请填写单行的动作阶段名。",
+      "请填写单行队员标记名。",
+      "请填写单行限制名。自身治疗例外可留空。",
+      "请填写要解除的治疗转化名称。",
+      "请填写转化名称与正持续帧。",
+      "请指定受击元素或物理类型。",
+      "请输入自己的单行护盾名。",
+      "请连接月笼谐奏的敌人集合。",
+      "请选择一项星反应参数。",
+      "请选择动作并填写限制名。",
+      "请选择星辉风旋集合。",
+      "请选择月感电或月结晶。",
+      "请选择结晶晶片集合。",
+      "请选择草原核集合。",
+      "请选择要石化的敌人。",
+      "转化草原核需要正持续帧。",
+      "辉映时长加成需要正持续帧。",
+      "需要敌人集合和不为空的修正键。"
+    ]
+  },
+  {
+    "id": "actor.cue",
+    "sources": [
+      "TimelineIr.cs"
+    ],
+    "messages": [
+      "定点轨道需要选择节点组和触发阶段。"
+    ]
+  },
+  {
+    "id": "actor.infusion",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "请输入自己的单行附魔键。"
+    ]
+  },
+  {
+    "id": "actor.launch",
+    "sources": [
+      "ActorOps.cs"
+    ],
+    "messages": [
+      "发射攻击要求完整范围及有效帧数。快照帧不得晚于命中帧。"
+    ]
+  },
+  {
+    "id": "actor.prior",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "请选择上一动作或填写有效的动作参数名。"
+    ]
+  },
+  {
+    "id": "actor.read",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "读取类型无效。"
+    ]
+  },
+  {
+    "id": "actor.readout",
+    "sources": [
+      "ActorOps.cs"
+    ],
+    "messages": [
+      "逐帧观察需要不重复的名称。"
+    ]
+  },
+  {
+    "id": "actor.shield",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "请输入自己的单行护盾名。"
+    ]
+  },
+  {
+    "id": "actor.startArg",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "请填写有效的角色初始参数名。"
+    ]
+  },
+  {
+    "id": "actor.timing",
+    "sources": [
+      "ActorOps.cs"
+    ],
+    "messages": [
+      "一个技能只能有一份动作衔接。检查帧数，持续重击与主动作轨道不能同时占用。",
+      "请连接「瞄准松手帧」，用来确定转向限制和指示区的结束时间。"
+    ]
+  },
+  {
+    "id": "actor.world",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "请输入全场状态的单行名称。"
+    ]
+  },
+  {
+    "id": "attack.index",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "普通攻击段数需要 1 至 6 的整数。"
+    ]
+  },
+  {
+    "id": "aura.duration",
+    "sources": [
+      "ActorOps.cs"
+    ],
+    "messages": [
+      "角色附着持续帧应为 1 至 36000。"
+    ]
+  },
+  {
+    "id": "aura.element",
+    "sources": [
+      "ActorOps.cs"
+    ],
+    "messages": [
+      "角色附着仅支持冰、火、水、雷、草元素。"
+    ]
+  },
+  {
+    "id": "aura.party",
+    "sources": [
+      "ObjectConnections.cs"
+    ],
+    "messages": [
+      "角色附着只作用于队员。当前集合只有敌人。"
+    ]
+  },
+  {
+    "id": "aura.units",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "角色附着、自身反应或自身扩散的元素量应为 0.01 至 4 U。"
+    ]
+  },
+  {
+    "id": "buff.claimConflict",
+    "sources": [
+      "BuffClosureIr.cs"
+    ],
+    "messages": [
+      "同名替换与同名仅续时只能选择一种。"
+    ]
+  },
+  {
+    "id": "buff.detached",
+    "sources": [
+      "GraphAnalysis.cs"
+    ],
+    "messages": [
+      "执行口未连接，未创建实例。"
+    ]
+  },
+  {
+    "id": "buff.kind",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "不支持的效果类型「…」。"
+    ]
+  },
+  {
+    "id": "buff.refreshClaim",
+    "sources": [
+      "BuffClosureIr.cs"
+    ],
+    "messages": [
+      "同名仅续时需要大于零的持续帧。"
+    ]
+  },
+  {
+    "id": "buff.replaceClaim",
+    "sources": [
+      "BuffClosureIr.cs"
+    ],
+    "messages": [
+      "同名替换或仅续时需要填写「同名占用」标识。"
+    ]
+  },
+  {
+    "id": "buff.set",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "套装件数需在 0 到 5 之间。"
+    ]
+  },
+  {
+    "id": "buff.stat",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "不支持的属性「…」。"
+    ]
+  },
+  {
+    "id": "buff.tag",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "不支持的类型标签「…」。"
+    ]
+  },
+  {
+    "id": "buff.uniqueStatus",
+    "sources": [
+      "BuffClosureIr.cs"
+    ],
+    "messages": [
+      "同名占用标识最长 128 字符，不能含控制字符。"
+    ]
+  },
+  {
+    "id": "clock.dependency",
+    "sources": [
+      "ObjectConnections.cs"
+    ],
+    "messages": [
+      "该对象在周期启动后才创建。若首次启动时它还不存在，周期就无法启动。请留空「依附对象」或先创建对象。"
+    ]
+  },
+  {
+    "id": "clock.host",
+    "sources": [
+      "ClockIr.cs"
+    ],
+    "messages": [
+      "周期不能依附自身。"
+    ]
+  },
+  {
+    "id": "clock.lifetime",
+    "sources": [
+      "ClockIr.cs"
+    ],
+    "messages": [
+      "请设置持续帧或次数上限，或让周期依附对象或随动作结束。"
+    ]
+  },
+  {
+    "id": "clock.order",
+    "sources": [
+      "ClockIr.cs"
+    ],
+    "messages": [
+      "保留创建顺序仅适用于世界计时。请断开计时对象或关闭此选项。"
+    ]
+  },
+  {
+    "id": "clock.phase",
+    "sources": [
+      "ClockIr.cs"
+    ],
+    "messages": [
+      "角色行动前触发仅适用于世界计时。请断开计时对象或关闭此选项。"
+    ]
+  },
+  {
+    "id": "clock.publisher",
+    "sources": [
+      "ObjectConnections.cs"
+    ],
+    "messages": [
+      "旧「事件」没有发布者，周期会跳过。计时对象可留空，或改用「当事件发生」。"
+    ]
+  },
+  {
+    "id": "clock.sequence",
+    "sources": [
+      "ClockIr.cs"
+    ],
+    "messages": [
+      "间隔序列最多支持 64 项。"
+    ]
+  },
+  {
+    "id": "clock.value",
+    "sources": [
+      "ClockIr.cs"
+    ],
+    "messages": [
+      "「…」应为 … 至 … 的整数。"
+    ]
+  },
+  {
+    "id": "closure.clock",
+    "sources": [
+      "BuffClosure.cs"
+    ],
+    "messages": [
+      "永久效果没有有限期限。使用已持续帧，或设置变化时长后读取进度。"
+    ]
+  },
+  {
+    "id": "closure.config",
+    "sources": [
+      "BuffClosure.cs"
+    ],
+    "messages": [
+      "创建入口与效果输出只能在创建 Buff 内部使用。",
+      "当前效果没有设置触发上限，无法读取扣次数据。请选择按次效果。",
+      "效果引用已失效，请重新选择效果。",
+      "曲线需要 2 到 64 个等间距采样值。",
+      "查询方式或实例序号无效。",
+      "永久效果需要指定变化时长才能读取进度，不能读取有限期限。",
+      "请检查 Key、持续帧、变化时长、实例上限和满额策略。",
+      "请输入 1 到 36000 帧。"
+    ]
+  },
+  {
+    "id": "closure.duplicate",
+    "sources": [
+      "RuleEffect.cs"
+    ],
+    "messages": [
+      "同一原生来源不能由多个槽替代，请检查效果"
+    ]
+  },
+  {
+    "id": "closure.interface",
+    "sources": [
+      "BuffClosure.cs"
+    ],
+    "messages": [
+      "效果接口缺失、重复或顺序不一致。"
+    ]
+  },
+  {
+    "id": "closure.pool",
+    "sources": [
+      "RuleEffect.cs"
+    ],
+    "messages": []
+  },
+  {
+    "id": "closure.recursive",
+    "sources": [
+      "BuffClosureIr.cs"
+    ],
+    "messages": [
+      "Buff 最终值循环依赖"
+    ]
+  },
+  {
+    "id": "closure.scope",
+    "sources": [
+      "BuffClosure.cs"
+    ],
+    "messages": [
+      "闭包需要配对的创建入口和效果输出，仅允许只读计算节点。"
+    ]
+  },
+  {
+    "id": "condition.check",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "不支持的条件「…」。"
+    ]
+  },
+  {
+    "id": "condition.status",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "状态条件需要填写状态键。"
+    ]
+  },
+  {
+    "id": "construct.kind",
+    "sources": [
+      "ClockIr.cs"
+    ],
+    "messages": [
+      "请选择有效的岩造物种类。"
+    ]
+  },
+  {
+    "id": "construct.value",
+    "sources": [
+      "ClockIr.cs"
+    ],
+    "messages": []
+  },
+  {
+    "id": "cycle.data",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": []
+  },
+  {
+    "id": "cycle.exec",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "执行线形成环路。"
+    ]
+  },
+  {
+    "id": "dew.amount",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "数量应为 0 至 … 的整数。"
+    ]
+  },
+  {
+    "id": "enemy.draft",
+    "sources": [
+      "EnemyIr.cs"
+    ],
+    "messages": [
+      "未接入敌人事件或定义，保留为草稿。"
+    ]
+  },
+  {
+    "id": "enemy.empty",
+    "sources": [
+      "EnemyIr.cs"
+    ],
+    "messages": [
+      "未连接动作，此事件不会触发。"
+    ]
+  },
+  {
+    "id": "enemy.invalid",
+    "sources": [
+      "EnemyIr.cs"
+    ],
+    "messages": [
+      "同一首领不能混用一次性增援和循环增援。",
+      "形态、首次触发与间隔帧需要编译时确定，请连接常量或纯数值公式。",
+      "敌人图最多 512 个节点、1,024 条连线。执行链从敌人事件开始，复用计算请使用公式组。",
+      "敌人阶段不支持此节点或数据类型。",
+      "最多允许 64 个敌人事件入口。",
+      "此节点需要「遭遇主目标」。单体阶段不能混用遭遇的对象声明和时钟。",
+      "每个阶段动作只接受一个执行入口。不同入口请复制动作。",
+      "每个首领最多可预留 4 个增援位置。",
+      "生命值上限、触发血线和战斗帧需要在编译时确定。请连接常量或纯数值公式。",
+      "节点编号或参数无效。",
+      "血线必须高于 0 且低于 1，例如 0.5 代表 50%。",
+      "该操作属于单体阶段。请选择支持对象引用的遭遇节点。",
+      "请填写有效名称。",
+      "请填写有效的敌人名称和编号，最多 80 字。",
+      "请检查增援标签。",
+      "请设置有效的计数器编号或增援标签。",
+      "阶段动作超过 256 个。",
+      "阶段动作重复执行或形成循环。",
+      "需要一个「敌人定义」或「遭遇主目标」，两者不能混用。"
+    ]
+  },
+  {
+    "id": "event.element",
+    "sources": [
+      "SharedIr.cs"
+    ],
+    "messages": [
+      "请选择要匹配的元素类型。"
+    ]
+  },
+  {
+    "id": "event.name",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "不支持的事件「…」。"
+    ]
+  },
+  {
+    "id": "event.tags",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "存在无法识别的反应种类。"
+    ]
+  },
+  {
+    "id": "event.who",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "不支持的角色范围「…」。"
+    ]
+  },
+  {
+    "id": "exec.duplicate",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "同一执行出口只能接一条执行线。"
+    ]
+  },
+  {
+    "id": "field.area",
+    "sources": [
+      "ParameterIr.cs"
+    ],
+    "messages": [
+      "请检查范围、角度、偏移和目标上限。"
+    ]
+  },
+  {
+    "id": "field.binding",
+    "sources": [
+      "FieldNodes.cs"
+    ],
+    "messages": [
+      "请指定效果组与叠加规则，接入「构造敌方修正」或绑定时捕获的内建面板属性。条件请接到授予前的分支。"
+    ]
+  },
+  {
+    "id": "field.effect",
+    "sources": [
+      "FieldNodes.cs"
+    ],
+    "messages": [
+      "请设置效果种类、效果组和有效的叠加方式。"
+    ]
+  },
+  {
+    "id": "field.group",
+    "sources": [
+      "FieldNodes.cs"
+    ],
+    "messages": [
+      "请将对象集合接入「候选集合」。"
+    ]
+  },
+  {
+    "id": "field.member",
+    "sources": [
+      "FieldNodes.cs"
+    ],
+    "messages": [
+      "授予领域效果需要从「成员进入」「成员持续」或「成员周期」执行。"
+    ]
+  },
+  {
+    "id": "field.owner",
+    "sources": [
+      "BuffClosureIr.cs"
+    ],
+    "messages": [
+      "敌方修正需要连接「绑定领域修正」。"
+    ]
+  },
+  {
+    "id": "field.parent",
+    "sources": [
+      "FieldNodes.cs"
+    ],
+    "messages": [
+      "绑定领域需要另一个存续的父对象。请从境界的「境界开启时」或另一对象的存续回调创建，或取消绑定。"
+    ]
+  },
+  {
+    "id": "field.purge",
+    "sources": [
+      "FieldNodes.cs"
+    ],
+    "messages": [
+      "请填写有效效果组，留空则驱散此领域授予的所有组。"
+    ]
+  },
+  {
+    "id": "field.settings",
+    "sources": [
+      "FieldNodes.cs"
+    ],
+    "messages": [
+      "请选择有效锚点。检查间隔为 1 到 36000 帧，宽限为 0 到 36000 帧。"
+    ]
+  },
+  {
+    "id": "formula.invalid",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": []
+  },
+  {
+    "id": "formula.override",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "公式组参数不符合端口类型。"
+    ]
+  },
+  {
+    "id": "gate.host",
+    "sources": [
+      "ClockIr.cs"
+    ],
+    "messages": [
+      "限制不能依附自身。"
+    ]
+  },
+  {
+    "id": "group.duplicate",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "节点组编号重复。"
+    ]
+  },
+  {
+    "id": "group.limit",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "展开的执行组数量超过上限。"
+    ]
+  },
+  {
+    "id": "group.output",
+    "sources": [
+      "SkillReturns.cs"
+    ],
+    "messages": []
+  },
+  {
+    "id": "group.recursion",
+    "sources": [
+      "GroupInterface.cs"
+    ],
+    "messages": []
+  },
+  {
+    "id": "group.removed",
+    "sources": [
+      "GroupInterface.cs"
+    ],
+    "messages": [
+      "组输入已移除，保留原覆盖值。"
+    ]
+  },
+  {
+    "id": "group.unit",
+    "sources": [
+      "GroupInterface.cs"
+    ],
+    "messages": []
+  },
+  {
+    "id": "group.values",
+    "sources": [
+      "GroupInterface.cs"
+    ],
+    "messages": [
+      "节点组参数列表缺失。"
+    ]
+  },
+  {
+    "id": "host.context",
+    "sources": [
+      "BehaviorGraph.cs"
+    ],
+    "messages": [
+      "「…」当前设置需要装备。角色可用「当事件发生」的战斗开始入口及普通数值输入。",
+      "「…」需要角色动作。装备可用「当事件发生」监听战技、爆发或命中。",
+      "提前触发需要角色技能。请选择独立任务，或用周期依附对象。"
+    ]
+  },
+  {
+    "id": "host.cycle",
+    "sources": [
+      "ClockIr.cs"
+    ],
+    "messages": [
+      "装备没有施放结束帧。请取消「随动作结束」，或用依附对象控制周期。"
+    ]
+  },
+  {
+    "id": "host.timeline",
+    "sources": [
+      "BehaviorGraph.cs"
+    ],
+    "messages": [
+      "动作时间轴需要角色动作。挂载到装备时，请改用事件、定时或周期。"
+    ]
+  },
+  {
+    "id": "host.variable",
+    "sources": [
+      "BehaviorGraph.cs"
+    ],
+    "messages": [
+      "挂载变量需要唯一编号、非负整数初值和 1 至 1 亿的上限，不支持每次施放重置。"
+    ]
+  },
+  {
+    "id": "input.integer",
+    "sources": [
+      "BlueprintIr.cs"
+    ],
+    "messages": [
+      "公开整数输入需要整数值。"
+    ]
+  },
+  {
+    "id": "input.missing",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "「…」的必填输入「…」没有连线。"
+    ]
+  },
+  {
+    "id": "ir.budget",
+    "sources": [
+      "BlueprintIr.cs",
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "执行路径展开超过 8192 步。"
+    ]
+  },
+  {
+    "id": "ir.condition",
+    "sources": [
+      "BlueprintIr.cs"
+    ],
+    "messages": [
+      "不支持的条件「…」。"
+    ]
+  },
+  {
+    "id": "ir.cycle",
+    "sources": [
+      "BlueprintIr.cs"
+    ],
+    "messages": [
+      "效果链出现循环。"
+    ]
+  },
+  {
+    "id": "ir.depth",
+    "sources": [
+      "BlueprintIr.cs"
+    ],
+    "messages": [
+      "效果链过长或存在循环。"
+    ]
+  },
+  {
+    "id": "ir.empty",
+    "sources": [
+      "BlueprintIr.cs"
+    ],
+    "messages": [
+      "蓝图没有事件或常驻效果，无法装备。"
+    ]
+  },
+  {
+    "id": "ir.node",
+    "sources": [
+      "BlueprintIr.cs"
+    ],
+    "messages": [
+      "「…」节点不能放在效果链里。"
+    ]
+  },
+  {
+    "id": "ir.order",
+    "sources": [
+      "BlueprintIr.cs"
+    ],
+    "messages": [
+      "条件必须放在效果之前。"
+    ]
+  },
+  {
+    "id": "launch.cycle",
+    "sources": [
+      "StrikeIr.cs"
+    ],
+    "messages": [
+      "攻击设置互相引用或嵌套超过 64 层。"
+    ]
+  },
+  {
+    "id": "launch.index",
+    "sources": [
+      "StrikeIr.cs"
+    ],
+    "messages": [
+      "目标序号必须是 1 至 100 万的整数。"
+    ]
+  },
+  {
+    "id": "launch.invalid",
+    "sources": [
+      "StrikeIr.cs"
+    ],
+    "messages": []
+  },
+  {
+    "id": "launch.part",
+    "sources": [
+      "StrikeIr.cs"
+    ],
+    "messages": []
+  },
+  {
+    "id": "launch.party",
+    "sources": [
+      "ObjectConnections.cs"
+    ],
+    "messages": [
+      "「判定命中」只结算敌人。当前只有队员。请改选敌人或使用「施加角色附着」。"
+    ]
+  },
+  {
+    "id": "launch.scope",
+    "sources": [
+      "StrikeIr.cs"
+    ],
+    "messages": []
+  },
+  {
+    "id": "link.dangling",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "「…」没有输入端口「…」。",
+      "「…」没有输出端口「…」。",
+      "连线引用了不存在的节点。"
+    ]
+  },
+  {
+    "id": "link.direction",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "连线方向错误：「…」的「…」是输入端口。",
+      "连线方向错误：「…」的「…」是输出端口。"
+    ]
+  },
+  {
+    "id": "link.duplicate",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "输入端口「…」有 … 条连线，只允许一条。"
+    ]
+  },
+  {
+    "id": "link.empty",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "连线缺少端点。"
+    ]
+  },
+  {
+    "id": "link.self",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "节点不能连接到自己。"
+    ]
+  },
+  {
+    "id": "link.type",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "「… · …」与「… · …」不能混接执行线和数据线（… → …）。",
+      "「… · …」与「… · …」的端口类型不匹配（… → …）。"
+    ]
+  },
+  {
+    "id": "literal.unit",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": []
+  },
+  {
+    "id": "menu.branch",
+    "sources": [
+      "MenuCatalog.cs"
+    ],
+    "messages": [
+      "菜单分支必须使用有限数值。"
+    ]
+  },
+  {
+    "id": "menu.interface",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "菜单接口类型或默认值失效，请重新选择。"
+    ]
+  },
+  {
+    "id": "menu.type",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": []
+  },
+  {
+    "id": "menu.value",
+    "sources": [
+      "MenuCatalog.cs"
+    ],
+    "messages": [
+      "菜单类型或选项已经失效，请重新选择。"
+    ]
+  },
+  {
+    "id": "modifier.binding",
+    "sources": [
+      "ModifierNodes.cs"
+    ],
+    "messages": [
+      "修正槽已失效，请按编号重新选择。",
+      "在末端空心 ＋ 接入 1 到 16 条修正。槽编号须唯一。",
+      "所选来源没有有限时钟。可改用已持续帧，或绑定独立计时与有期限的 Buff。",
+      "施加者取值需要挂载或独立计时。",
+      "独立绑定请使用「构造修正」。旧图可以先预览迁移副本。",
+      "独立计时需在 0 至 36000 帧之间。",
+      "请选择有效的来源及接收方式。"
+    ]
+  },
+  {
+    "id": "modifier.context",
+    "sources": [
+      "ModSignature.cs",
+      "ModifierIr.cs"
+    ],
+    "messages": [
+      "… · … 不能在此时读取命中信息。来源 …（…）→ …（…）。",
+      "伤害筛选接线仅适用于单条命中属性或反应修正。",
+      "敌方修正需要连接「绑定领域修正」。",
+      "本次命中需要「逐目标结算前」执行线。「命中时」已经完成结算。",
+      "本次施放需从角色动作触发。装备可选择本次挂载或本次攻击。",
+      "此处已错过发射时点，请使用发射前或改为实时读取。",
+      "独立绑定需要「构造修正」定义。",
+      "请选择「发射前」或「快照时」执行线。本次攻击绑定不能在命中后回写。",
+      "请选择命中属性或直接伤害。面板与治疗应使用其他来源。"
+    ]
+  },
+  {
+    "id": "modifier.link",
+    "sources": [
+      "ModifierIr.cs"
+    ],
+    "messages": []
+  },
+  {
+    "id": "modifier.signature",
+    "sources": [
+      "ModSignature.cs"
+    ],
+    "messages": [
+      "体力互斥组仅用于动作体力消耗。以字母或下划线开头，可用英文字母、数字、下划线、点和短横线，最长 96 字符。",
+      "当前端口不能提供直接伤害或扣次。",
+      "未知的修正属性。",
+      "此步骤不能在发射时采样。",
+      "端口作用侧与步骤不一致。",
+      "缺少修正步骤，请选择端口。"
+    ]
+  },
+  {
+    "id": "motion.actionState",
+    "sources": [
+      "ActorOps.cs"
+    ],
+    "messages": [
+      "选择攻击、技能或移动状态。待机与换人由队伍控制。"
+    ]
+  },
+  {
+    "id": "motion.air",
+    "sources": [
+      "ActorOps.cs"
+    ],
+    "messages": [
+      "连接「允许直接接下落」需启用「下落须腾空并落地」。"
+    ]
+  },
+  {
+    "id": "motion.block",
+    "sources": [
+      "ActorOps.cs"
+    ],
+    "messages": [
+      "分段引导不支持本次禁止接续条件。"
+    ]
+  },
+  {
+    "id": "motion.burst",
+    "sources": [
+      "ActorOps.cs"
+    ],
+    "messages": [
+      "动作状态替换及爆发资源条件不支持分段引导。"
+    ]
+  },
+  {
+    "id": "motion.charge",
+    "sources": [
+      "ActorOps.cs"
+    ],
+    "messages": [
+      "重击衔接条件无效或重复。"
+    ]
+  },
+  {
+    "id": "motion.cooldown",
+    "sources": [
+      "ActorOps.cs"
+    ],
+    "messages": [
+      "本次冷却帧应为 0 至 36000 的整数。"
+    ]
+  },
+  {
+    "id": "motion.duplicateState",
+    "sources": [
+      "ActorOps.cs"
+    ],
+    "messages": [
+      "本次动作状态与旧的动作状态切换输入不能同时连接。"
+    ]
+  },
+  {
+    "id": "motion.dynamic",
+    "sources": [
+      "ActorOps.cs"
+    ],
+    "messages": [
+      "主动作轨已控制输入权限，不能同时启用实时衔接。"
+    ]
+  },
+  {
+    "id": "motion.energyAt",
+    "sources": [
+      "ActorOps.cs"
+    ],
+    "messages": [
+      "扣能帧需要 0 至 3600 的整数。"
+    ]
+  },
+  {
+    "id": "motion.energyCost",
+    "sources": [
+      "ActorOps.cs"
+    ],
+    "messages": [
+      "本次能量消耗应在 0 至角色能量上限之间。"
+    ]
+  },
+  {
+    "id": "motion.entry",
+    "sources": [
+      "ActorOps.cs"
+    ],
+    "messages": [
+      "入场战技只适用于普通动作，不能用于分段引导。"
+    ]
+  },
+  {
+    "id": "motion.followup",
+    "sources": [
+      "ActorOps.cs"
+    ],
+    "messages": [
+      "设置接续冷却时须连接「战技接续中」。"
+    ]
+  },
+  {
+    "id": "motion.followupCD",
+    "sources": [
+      "ActorOps.cs"
+    ],
+    "messages": [
+      "接续冷却剩余帧应为 0 至 36000 的整数。"
+    ]
+  },
+  {
+    "id": "motion.freeFollowup",
+    "sources": [
+      "ActorOps.cs"
+    ],
+    "messages": [
+      "免次数检查需要设置独立战技初始次数。"
+    ]
+  },
+  {
+    "id": "motion.initialCharges",
+    "sources": [
+      "ActorOps.cs"
+    ],
+    "messages": [
+      "战技初始次数应为 1 至 9 的整数。"
+    ]
+  },
+  {
+    "id": "motion.keepCooldown",
+    "sources": [
+      "ActorOps.cs"
+    ],
+    "messages": [
+      "保留原战技冷却需要连接「战技接续中」。"
+    ]
+  },
+  {
+    "id": "motion.length",
+    "sources": [
+      "ActorOps.cs"
+    ],
+    "messages": []
+  },
+  {
+    "id": "motion.once",
+    "sources": [
+      "ActorOps.cs"
+    ],
+    "messages": [
+      "分段引导不支持单次普攻协同。"
+    ]
+  },
+  {
+    "id": "motion.parallelCD",
+    "sources": [
+      "ActorOps.cs"
+    ],
+    "messages": [
+      "并行冷却需要非引导动作并连接「战技接续中」，与手动的「接续冷却剩余帧」互斥。",
+      "并行战技冷却帧应为 1 至 36000 的整数。"
+    ]
+  },
+  {
+    "id": "motion.segment",
+    "sources": [
+      "ActorOps.cs"
+    ],
+    "messages": [
+      "分段引导由引导器管理延续段，不能同时连接当前动作是延续段。"
+    ]
+  },
+  {
+    "id": "motion.shift",
+    "sources": [
+      "ActorOps.cs"
+    ],
+    "messages": [
+      "实时偏移只能用于无主状态轨的普通动作，范围为 -3600 至 3600 的整数帧。"
+    ]
+  },
+  {
+    "id": "motion.specialCharges",
+    "sources": [
+      "ActorOps.cs"
+    ],
+    "messages": [
+      "独立战技初始次数应为 1 至 9 的整数。",
+      "独立战技次数只适用于非引导接续，需连接战技接续条件，不能并用并行冷却或接续冷却剩余帧。"
+    ]
+  },
+  {
+    "id": "motion.specialOnly",
+    "sources": [
+      "ActorOps.cs"
+    ],
+    "messages": [
+      "独立战技单独接受冷却调整时需要设置初始次数。"
+    ]
+  },
+  {
+    "id": "motion.stamina",
+    "sources": [
+      "ActorOps.cs"
+    ],
+    "messages": [
+      "体力消耗应为 0 至 240。"
+    ]
+  },
+  {
+    "id": "motion.toggle",
+    "sources": [
+      "ActorOps.cs"
+    ],
+    "messages": [
+      "仅切换形态不支持分段引导。"
+    ]
+  },
+  {
+    "id": "night.amount",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "夜魂值应为 0 至 100000000 的数值。"
+    ]
+  },
+  {
+    "id": "node.duplicate",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "节点编号重复。"
+    ]
+  },
+  {
+    "id": "node.id",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "节点缺少编号，无法保存连线。"
+    ]
+  },
+  {
+    "id": "node.type",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "不支持的节点类型「…」。"
+    ]
+  },
+  {
+    "id": "node.unit",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "未知单位「…」，按数值处理。"
+    ]
+  },
+  {
+    "id": "object.abilityTarget",
+    "sources": [
+      "ClockIr.cs"
+    ],
+    "messages": [
+      "开启「可被技能选取」需设置大于零的元素受击半径。"
+    ]
+  },
+  {
+    "id": "object.aura",
+    "sources": [
+      "ClockIr.cs"
+    ],
+    "messages": []
+  },
+  {
+    "id": "object.body",
+    "sources": [
+      "ClockIr.cs"
+    ],
+    "messages": [
+      "同一召唤物不能同时登记拾取物和元素受击体。"
+    ]
+  },
+  {
+    "id": "object.character",
+    "sources": [
+      "SharedIr.cs"
+    ],
+    "messages": [
+      "请选择要统计的角色。",
+      "请选择角色。"
+    ]
+  },
+  {
+    "id": "object.connection",
+    "sources": [
+      "ObjectConnections.cs"
+    ],
+    "messages": []
+  },
+  {
+    "id": "object.construct",
+    "sources": [
+      "SharedIr.cs"
+    ],
+    "messages": [
+      "请选择要查询的岩造物。"
+    ]
+  },
+  {
+    "id": "object.contact",
+    "sources": [
+      "ClockIr.cs"
+    ],
+    "messages": [
+      "使用「元素接触时」需设置大于零的元素受击半径。"
+    ]
+  },
+  {
+    "id": "object.counter",
+    "sources": [
+      "SharedIr.cs"
+    ],
+    "messages": [
+      "请填写敌人计数编号。"
+    ]
+  },
+  {
+    "id": "object.cycle",
+    "sources": [
+      "ClockIr.cs"
+    ],
+    "messages": [
+      "对象槽存在循环引用或引用链过深。"
+    ]
+  },
+  {
+    "id": "object.frames",
+    "sources": [
+      "ObjectNodes.cs"
+    ],
+    "messages": [
+      "「…」应为 … 至 36000 的整数。"
+    ]
+  },
+  {
+    "id": "object.key",
+    "sources": [
+      "ClockIr.cs"
+    ],
+    "messages": [
+      "请填写对象槽编号，不能用 @each 或 @item/ 开头的保留编号。"
+    ]
+  },
+  {
+    "id": "object.kind",
+    "sources": [
+      "FieldNodes.cs"
+    ],
+    "messages": [
+      "请选择遍历对象的种类。"
+    ]
+  },
+  {
+    "id": "object.link",
+    "sources": [
+      "ClockIr.cs"
+    ],
+    "messages": [
+      "请将「对象槽」连接到此处。"
+    ]
+  },
+  {
+    "id": "object.memberMark",
+    "sources": [
+      "SharedIr.cs"
+    ],
+    "messages": [
+      "请填写单行队员标记名。",
+      "请填写要统计的单行队员标记名。"
+    ]
+  },
+  {
+    "id": "object.panel",
+    "sources": [
+      "ClockIr.cs"
+    ],
+    "messages": [
+      "写入面板需要连接在保存面板的继续出口或读取面板的成功出口。"
+    ]
+  },
+  {
+    "id": "object.pullBody",
+    "sources": [
+      "ClockIr.cs"
+    ],
+    "messages": [
+      "有牵引重量的召唤物需要设置正数的元素受击半径。"
+    ]
+  },
+  {
+    "id": "object.pullWeight",
+    "sources": [
+      "ClockIr.cs"
+    ],
+    "messages": [
+      "牵引重量须在 0 至 10000 之间，0 表示固定。"
+    ]
+  },
+  {
+    "id": "object.radius",
+    "sources": [
+      "ClockIr.cs"
+    ],
+    "messages": [
+      "元素受击半径须在 0 至 120 之间，0 表示关闭。"
+    ]
+  },
+  {
+    "id": "object.region",
+    "sources": [
+      "SharedIr.cs"
+    ],
+    "messages": [
+      "请选择要统计的地区。",
+      "请选择角色所属地区。"
+    ]
+  },
+  {
+    "id": "object.scenePickup",
+    "sources": [
+      "ClockIr.cs",
+      "FieldNodes.cs"
+    ],
+    "messages": [
+      "登记为场景拾取物需要向队伍公开。",
+      "遍历场景拾取物时请包含队伍公开对象。"
+    ]
+  },
+  {
+    "id": "object.searchRadius",
+    "sources": [
+      "ClockIr.cs"
+    ],
+    "messages": [
+      "战场探测半径须在 0 至 120 之间，0 表示隐藏。"
+    ]
+  },
+  {
+    "id": "object.selection",
+    "sources": [
+      "FieldNodes.cs"
+    ],
+    "messages": [
+      "请检查分类编号、顺序和数量上限。"
+    ]
+  },
+  {
+    "id": "object.shareClass",
+    "sources": [
+      "ClockIr.cs",
+      "FieldNodes.cs"
+    ],
+    "messages": [
+      "向队伍公开召唤物时请指定非零分类编号。",
+      "遍历队伍公开对象时请指定非零分类编号。"
+    ]
+  },
+  {
+    "id": "object.shared",
+    "sources": [
+      "ObjectConnections.cs"
+    ],
+    "messages": []
+  },
+  {
+    "id": "object.slot",
+    "sources": [
+      "ClockIr.cs"
+    ],
+    "messages": [
+      "创建对象需要固定的对象槽，不能使用遍历中的临时引用。"
+    ]
+  },
+  {
+    "id": "object.spawn",
+    "sources": [
+      "ClockIr.cs",
+      "ObjectNodes.cs"
+    ],
+    "messages": [
+      "请设置对象名称和重施方式。",
+      "请设置有效名称和重施方式。"
+    ]
+  },
+  {
+    "id": "object.status",
+    "sources": [
+      "SharedIr.cs"
+    ],
+    "messages": [
+      "请填写战斗状态编号。",
+      "请填写要统计的战斗状态编号。"
+    ]
+  },
+  {
+    "id": "object.weaponParam",
+    "sources": [
+      "SharedIr.cs"
+    ],
+    "messages": [
+      "请填写武器参数名。",
+      "请填写要统计的武器参数名。"
+    ]
+  },
+  {
+    "id": "object.worldPosition",
+    "sources": [
+      "ClockIr.cs"
+    ],
+    "messages": [
+      "世界坐标与生成中心不能同时使用。"
+    ]
+  },
+  {
+    "id": "objects.limit",
+    "sources": [
+      "SharedIr.cs"
+    ],
+    "messages": [
+      "集合查询嵌套过深或规模过大。"
+    ]
+  },
+  {
+    "id": "objects.source",
+    "sources": [
+      "SharedIr.cs"
+    ],
+    "messages": [
+      "集合没有有效来源。"
+    ]
+  },
+  {
+    "id": "parameter.invalid",
+    "sources": [
+      "ActorOps.cs",
+      "ParameterIr.cs"
+    ],
+    "messages": []
+  },
+  {
+    "id": "parameter.wire",
+    "sources": [
+      "ParameterGraph.cs"
+    ],
+    "messages": []
+  },
+  {
+    "id": "pull.step",
+    "sources": [
+      "FieldNodes.cs"
+    ],
+    "messages": [
+      "最大位移应在 0 至 10000 米之间。"
+    ]
+  },
+  {
+    "id": "reaction.element",
+    "sources": [
+      "ActorOps.cs"
+    ],
+    "messages": [
+      "触发元素仅支持冰、火、水、雷、草元素。"
+    ]
+  },
+  {
+    "id": "realm.duplicate",
+    "sources": [
+      "ObjectNodes.cs"
+    ],
+    "messages": [
+      "同一元素爆发只能声明一个独占境界。"
+    ]
+  },
+  {
+    "id": "realm.resource",
+    "sources": [
+      "ObjectNodes.cs"
+    ],
+    "messages": [
+      "请选择已声明的角色共享变量，消耗应为正整数且不超过上限。"
+    ]
+  },
+  {
+    "id": "realm.settings",
+    "sources": [
+      "ObjectNodes.cs"
+    ],
+    "messages": [
+      "请设置境界名称、互斥组和 1 至 36000 的持续帧。"
+    ]
+  },
+  {
+    "id": "refine.plus",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "精炼加成需在 0 到 10 之间。"
+    ]
+  },
+  {
+    "id": "resource.request",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "请输入正数消耗量，主资源与备用资源必须不同。"
+    ]
+  },
+  {
+    "id": "scene.invalid",
+    "sources": [
+      "SceneCompiler.cs"
+    ],
+    "messages": []
+  },
+  {
+    "id": "shared.data",
+    "sources": [
+      "SharedIr.cs"
+    ],
+    "messages": [
+      "无效的输出端口。"
+    ]
+  },
+  {
+    "id": "shared.duplicate",
+    "sources": [
+      "SharedIr.cs"
+    ],
+    "messages": [
+      "公开端口编号重复。"
+    ]
+  },
+  {
+    "id": "shared.export",
+    "sources": [
+      "SharedIr.cs"
+    ],
+    "messages": [
+      "请连接创建 Buff 的 Key。"
+    ]
+  },
+  {
+    "id": "shared.slot",
+    "sources": [
+      "SharedIr.cs"
+    ],
+    "messages": [
+      "效果槽位不存在。"
+    ]
+  },
+  {
+    "id": "skill.contact",
+    "sources": [
+      "SkillImpact.cs"
+    ],
+    "messages": []
+  },
+  {
+    "id": "skill.delay",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "延迟帧应为 1 至 36000，直到重施的战斗帧也允许 0。角色任务需填写任务键并选择有效归属。"
+    ]
+  },
+  {
+    "id": "skill.delay.empty",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "到时执行未接入操作，不会创建任务。"
+    ]
+  },
+  {
+    "id": "skill.delay.enemy",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "按命中敌人计时需要从逐目标提交、命中时或附着结果触发。"
+    ]
+  },
+  {
+    "id": "skill.entry",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "请添加技能入口或时间轴事件。"
+    ]
+  },
+  {
+    "id": "skill.event",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "「…」不能连接旧「周期」。动作内重复请将技能入口改为「开始」，或使用「创建周期」的「周期触发」出口。",
+      "无效的技能入口。"
+    ]
+  },
+  {
+    "id": "skill.exec",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "一个执行输出只能接一条链，请使用分支或独立入口。"
+    ]
+  },
+  {
+    "id": "skill.expr",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "「…」不能作为数值来源。",
+      "数值计算嵌套超过 24 层。",
+      "文本输入不能作为数值使用。"
+    ]
+  },
+  {
+    "id": "skill.expr.limit",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": []
+  },
+  {
+    "id": "skill.group",
+    "sources": [
+      "BehaviorGraph.cs",
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "事件引用的节点组不存在。",
+      "引用的节点组不存在。",
+      "节点组引用已失效。",
+      "节点组没有可执行的起点。",
+      "节点组需要唯一执行起点。"
+    ]
+  },
+  {
+    "id": "skill.harmony",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "请选择月笼谐奏的贡献角色。"
+    ]
+  },
+  {
+    "id": "skill.interval",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "周期序列只能包含正整数。"
+    ]
+  },
+  {
+    "id": "skill.node",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "「…」不能放在技能执行链里。"
+    ]
+  },
+  {
+    "id": "skill.period",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "请在分支之前或时间轴事件上设置重复周期。"
+    ]
+  },
+  {
+    "id": "skill.policy",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "只能定义一组功率过载条件。"
+    ]
+  },
+  {
+    "id": "skill.real",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "实数变量初值须为整数，绝对值不超过上限，上限至多一亿。",
+      "实数或每次施放变量不能使用内置编号。"
+    ]
+  },
+  {
+    "id": "skill.scope",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "共享变量的初值须为 0 至上限间的整数，上限至多一亿。不能每次施放重置或使用内置编号。"
+    ]
+  },
+  {
+    "id": "skill.settings",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": []
+  },
+  {
+    "id": "skill.var",
+    "sources": [
+      "Blueprint.cs",
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "变量「…」的上限需大于 0。",
+      "变量编号重复",
+      "技能变量缺少编号。"
+    ]
+  },
+  {
+    "id": "skill.variable",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "变量不存在或已改名"
+    ]
+  },
+  {
+    "id": "skill.window",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "窗口类型无效或持续帧超出范围。"
+    ]
+  },
+  {
+    "id": "stack.binding",
+    "sources": [
+      "BlueprintIr.cs"
+    ],
+    "messages": [
+      "绑定效果需要引用本蓝图的限时效果键。"
+    ]
+  },
+  {
+    "id": "stack.duplicate",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "叠层组编号「…」重复。"
+    ]
+  },
+  {
+    "id": "stack.id",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "叠层组缺少编号，效果无法引用。"
+    ]
+  },
+  {
+    "id": "stack.max",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "叠层上限需在 1 到 64 之间。"
+    ]
+  },
+  {
+    "id": "stack.reentry",
+    "sources": [
+      "StackOptions.cs"
+    ],
+    "messages": [
+      "叠层回调会重复触发自身，请断开循环执行线。"
+    ]
+  },
+  {
+    "id": "stack.required",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "需要绑定叠层组。"
+    ]
+  },
+  {
+    "id": "stack.time",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "叠层持续和间隔必须在 0 到 36000 帧之间。"
+    ]
+  },
+  {
+    "id": "stack.unknown",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "引用的叠层组固定编号在当前作用域中不存在。"
+    ]
+  },
+  {
+    "id": "stamina.points",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "体力点数应为 0 至 240。"
+    ]
+  },
+  {
+    "id": "statMod.stat",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "不支持的属性"
+    ]
+  },
+  {
+    "id": "state.clip",
+    "sources": [
+      "ActionStates.cs"
+    ],
+    "messages": [
+      "动作权限或防护类型无效。",
+      "区块与轨道类型不匹配。",
+      "区间、排队帧、回调数量或速率不合法。",
+      "只有主动作可以改变播放速率、循环或指定结束方式。",
+      "周期回调需要正数间隔。",
+      "回调阶段或节点组失效",
+      "未找到本图的目标主动作",
+      "请指定有效的结束条件变量。",
+      "输入类型无效。"
+    ]
+  },
+  {
+    "id": "state.duplicate",
+    "sources": [
+      "ActionStates.cs"
+    ],
+    "messages": [
+      "区块编号重复"
+    ]
+  },
+  {
+    "id": "state.query",
+    "sources": [
+      "ActionStates.cs"
+    ],
+    "messages": [
+      "时钟类型、区块或动作参数无效。"
+    ]
+  },
+  {
+    "id": "state.range",
+    "sources": [
+      "ActionStates.cs"
+    ],
+    "messages": [
+      "第一个主动作应从第 0 帧开始，主动作之间不能重叠。"
+    ]
+  },
+  {
+    "id": "state.target",
+    "sources": [
+      "ActionStates.cs"
+    ],
+    "messages": [
+      "请选择本图有效的主动作区块。"
+    ]
+  },
+  {
+    "id": "strike.capture",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "已结算命中必须来自对应攻击的「命中时」出口。延迟前请先保存面板。"
+    ]
+  },
+  {
+    "id": "strike.counter",
+    "sources": [
+      "StrikeIr.cs"
+    ],
+    "messages": [
+      "请填写计数编号并选择作用域。"
+    ]
+  },
+  {
+    "id": "strike.target",
+    "sources": [
+      "StrikeIr.cs"
+    ],
+    "messages": [
+      "逐目标计数需要从「逐目标提交后」「命中时」或「附着结果」执行。"
+    ]
+  },
+  {
+    "id": "talent.level",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "天赋等级须为 1 至 64 的整数。"
+    ]
+  },
+  {
+    "id": "talent.table",
+    "sources": [
+      "SkillIr.cs"
+    ],
+    "messages": [
+      "倍率表需有 1 至 64 个有效数值。"
+    ]
+  },
+  {
+    "id": "timeline.group",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "轨道「…」第 … 帧事件「…」引用了不存在的节点组。"
+    ]
+  },
+  {
+    "id": "timeline.period",
+    "sources": [
+      "TimelineIr.cs"
+    ],
+    "messages": [
+      "周期事件需要正数间隔或间隔序列。"
+    ]
+  },
+  {
+    "id": "timeline.sequence",
+    "sources": [
+      "TimelineIr.cs"
+    ],
+    "messages": [
+      "循环间隔序列只能包含正整数。"
+    ]
+  },
+  {
+    "id": "timeline.until",
+    "sources": [
+      "TimelineIr.cs"
+    ],
+    "messages": [
+      "循环终止变量不存在"
+    ]
+  },
+  {
+    "id": "timeline.window",
+    "sources": [
+      "TimelineIr.cs"
+    ],
+    "messages": [
+      "动作窗口需要正数持续帧，阶段请选择触发或进入。"
+    ]
+  },
+  {
+    "id": "timer.delay",
+    "sources": [
+      "Blueprint.cs"
+    ],
+    "messages": [
+      "定时帧数需在 0 到 36000 之间。"
+    ]
+  },
+  {
+    "id": "touch.party",
+    "sources": [
+      "ObjectConnections.cs"
+    ],
+    "messages": [
+      "零伤害受击只作用于队员。当前集合只有敌人。"
+    ]
+  },
+  {
+    "id": "travel.invalid",
+    "sources": [
+      "FieldNodes.cs"
+    ],
+    "messages": [
+      "「…」应在 … 至 … 之间。"
+    ]
+  }
+]

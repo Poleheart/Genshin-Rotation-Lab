@@ -1,0 +1,12 @@
+key,count,state,date
+Mora,800000,owned,2026-12-01
+Mora,200000,reserved,2026-12-01
+GuideToBallad,9,owned,2026-12-01
+SilverRavenInsignia,9,owned,2026-12-01
+PhilosophiesOfBallad,4,owned,2026-12-01
+GoldenRavenInsignia,4,owned,2026-12-01
+SpiritLocketOfBoreas,1,owned,2026-12-01
+CrownOfInsight,0,owned,2026-12-01
+HerosWit,200,owned,2026-12-01
+MysticEnhancementOre,50,owned,2026-12-01
+MysticEnhancementOre,200,expected,2026-12-01

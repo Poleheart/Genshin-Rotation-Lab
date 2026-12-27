@@ -1,0 +1,253 @@
+'use strict';
+// Headless data adapter. No DOM, browser, remote JavaScript or networking.
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{spawnSync}=require('node:child_process');
+const src=['data','ids','model','avatars','extras','roster','account','monsters','enemy-data','profiles','workshop','lexicon','terms','report'].map(x=>fs.readFileSync(path.join(__dirname,x+'.js'),'utf8')).join('\n');
+const api=eval(src+'\n;({IDS,config,rotationScript,enemySlots,newAvatar,avatarMember,avatarPrograms,actorSlots,activeTrait,activateAvatars,equipmentItems,preset,member,step,buildRecord,enemies,profiles,rounds,chooseMonster,techniques,techniqueSteps,makeReport,chars,actorMeta,actorKind,rosterAliases,cnSource,cnEvent,cnHitRx,cnAggregate,cnAction,cnTalent,cnFrameAction,cnEffect,stellarSourceName,cnMods,cnData,cnEle,cnAura,cnShield,cnParameter,cnTalentFull,cnExportEvent,cnFields,cnReaction,eventNames,problems,reactions,elements,stats,types,sets,mains,parts,subKeys,maxMain,weapons,actions,validate})');
+const {chars,cnAction,cnEffect,cnData}=api;
+const elementTools=require('./element-rules.cjs');
+function calibrationPlans(){
+ // Keep the original preset indices stable. A minimal installation without
+ // the example folder must still open, even with a partially edited plan.
+ const result=[]
+ for(const id of ['anastasya-glory','anastasya-mercy','danica-cleaner','danica-guard','danica-trial','anastasya-706k']){
+   const file=path.join(__dirname,'../examples/7.3',id+'-plan.json')
+   if(!fs.existsSync(file))continue
+   try{
+     const plan=JSON.parse(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,''))
+     api.validate(plan)
+     result.push(plan)
+   }catch(err){console.warn('无法载入校准排轴 '+id+' · '+err.message)}
+ }
+ return result
+}
+function parameterHint(key){
+ // Contact frames are relative to the burst. A value of 1 would be an
+ // invalid example for every icicle. Skipping is valid at either spacing.
+ const ice=/^ice(\d+)$/.exec(key)
+ if(ice)return api.cnParameter(key)+(+ice[1]>13?'（六命）':'')+' '+key+'=0'
+ return api.cnParameter(key)+' '+key+'=1'
+}
+function catalog(){
+ api.activateAvatars([])
+ let {elements,types,stats,sets,mains,parts,subKeys,maxMain,weapons,actions,techniques,rounds}=api;
+ let people=Object.entries(chars).map(([id,c])=>({id,name:c.name,el:c.el,type:c.type,info:api.actorMeta(id),alias:api.rosterAliases[id]||'',kind:api.actorKind(id),default:api.member(id),talents:[0,1,2].map(i=>api.cnTalentFull(id,i)),cons:Array.from({length:6},(_,i)=>api.cnTalent(id,i+8)),actions:Object.fromEntries(Object.keys(actions).filter(k=>k==='wait'||k==='swap'||k==='returnpos'||c.a.includes(k)).map(k=>[k,cnAction(id,k)])),params:Object.fromEntries(Object.entries(c.p).map(([k,v])=>[k,v.map(parameterHint)])),
+   argumentKeys:Object.fromEntries(Object.entries(c.p).map(([k,v])=>[k,Object.fromEntries(v.map(key=>[key,api.cnParameter(key)]))]))}));
+ const monsters=api.enemies.map((e,i)=>({...e,...api.profiles[i],modes:Object.fromEntries((i<29?['N5','N6']:['W9']).map(mode=>{let p={};api.chooseMonster(p,i,mode);return [mode,p]}))}));
+ return {elements,reactions:{...api.reactions,stellarswirl:'星扩散',stellarconduct:'星超导'},types,stats,sets,mains,parts,subKeys,maxMain,weapons,actions,techniques,rounds,people,monsters,presets:[0,1,2,3,4,5,6].map(i=>api.preset(i)).concat(calibrationPlans())};
+}
+const seedRx=/^(?:dendro core |blueprint dendro core|bountiful core |nefer seeds? of deceit |hyperbloom triggered|burgeon triggered)/;
+function result(p,sample,out,manifest,series=false){
+ const display=elementTools.view(api,p),{cnEvent,cnHitRx}=display
+ const r=api.makeReport(p,out,sample),st=r.st,ids=r.team.map(c=>c.id),name=i=>chars[ids[i]]?.name||'系统';
+ const bars=r.blocks.map(b=>[b.start,b.end,b.who,b.actionInfo||b.chargeInfo||cnAction(ids[b.who],b.key),b.actionShort||(b.chargeName==='幻戏'?'幻戏':(api.actions[b.key]?.[0]||'·')+(b.n>1?'×'+b.n:''))]);
+ const details=(obj)=>obj.filter(([,v])=>v!=null&&v!=='').map(([k,v])=>k+'  '+v).join('\n');
+ const ruleHits=[],coverage=Object.create(null),diagnostics=[];
+ const declared=new Set([...(manifest?.steps||[]),...(manifest?.native||[])])
+ const instances=p.enemyBlueprint?Object.create(null):null;
+ const hits=r.hits.map((h,index)=>{let a=h.logs,i=h.char_index;
+  if(instances&&a.phase_generation>0&&!instances[a.target])instances[a.target]={
+    name:a.phase_name,role:a.phase_role,owner:a.phase_owner,slot:a.phase_slot,generation:a.phase_generation
+  };
+  const route=a.rule_trace?.kind||a.rule_path
+  if(route){
+   coverage[route]=(coverage[route]||0)+1
+   const why=a.rule_trace?.error||a.rule_error
+   if(why||route==='unsupported'||!declared.has(route)){
+     diagnostics.push({index,frame:h.frame,kind:route,tag:a.rule_trace?.tagId??a['attack-tag'],name:cnEvent(r,h),reason:why||'未声明的攻击类别，保留原生结算'})
+   }
+   delete a.rule_path;delete a.rule_error
+  }
+  if(a.rule_trace){
+   const record=a.rule_trace;delete a.rule_trace;
+   ruleHits.push({...record,index,label:cnEvent(r,h),character:name(i)});
+  }
+  return [h.frame,i,cnEvent(r,h),display.cnEle(a.ele,true),cnHitRx(h),a.crit,a.target,a.damage,details(cnData(h).concat(h.calc?cnData({logs:h.calc,phaseFormula:!!a.phase_role}):[],api.cnMods(ids[i],a)))]});
+ // Each raw event keeps its index for replay. A core can be changed by
+ // another actor in the birth frame. Link by core key, never by clock alone.
+ const coreBirths=new Map()
+ const {inputLog,markerLog}=require('./input-report.cjs')
+ const events=r.events.map(l=>{
+  if(l.msg==='lab.input'&&l.logs?.input)return inputLog(l)
+  if(l.msg==='lab.marker'&&l.logs?.marker)return markerLog(l)
+  if(l.logs?.element_step)return elementTools.describe(display,l.logs.element_step,name)
+  let a=l.logs||{},seed=seedRx.test(l.msg),n=cnEvent(r,l),v=api.eventNames[l.event]||'其他';
+  let ext=['damage','calc','snapshot','debug','icd','hitlag'].includes(l.event)?'':details(cnData(l));
+  if(l.event==='damage')ext='目标 '+a.target+'　'+display.cnEle(a.ele,true)+'伤害 '+a.damage.toFixed(2)+'　'+cnHitRx(l);
+  if(l.event==='enemy'&&a.phase_role){
+    const fmt=x=>+x.toFixed(3);
+    return [l.frame,l.char_index,'怪物阶段',l.msg,[
+      '目标 '+a.target+' · '+a.phase_role+' · '+a.monster,
+      a.phase+'　生命值 '+fmt(a.hp)+'　护盾 '+fmt(a.gauge),
+      a.phase_until>0?'无敌剩余 '+a.phase_until+' 帧':'',
+      l.msg==='位置改变'||l.msg==='增援登场'?'位置 ('+fmt(a.x)+', '+fmt(a.y)+')':a.phase_value?'数值 '+fmt(a.phase_value):''
+    ].filter(Boolean).join('\n')];
+  }
+  if(a.object_event){
+    const amount=x=>a.object_unit==='percent'?+(100*x).toFixed(6)+'%':+x.toFixed(6);
+    return [l.frame,l.char_index,'召唤物与领域',n,
+    [a.object_group?(a.object_member!=null?'效果组 ':'互斥组 ')+a.object_group:'',a.object_instance?'实例 '+a.object_instance:'',
+     a.object_member<0?'目标 '+(-1-a.object_member):a.object_member>0?'队员 '+a.object_member:'',
+     a.object_group&&a.object_member!=null?amount(a.object_before??0)+' → '+amount(a.object_value??0):''].filter(Boolean).join('　')];
+  }
+  if(l.msg?.startsWith('蓝图命中 · '))return [l.frame,l.char_index,'蓝图命中',l.msg.slice('蓝图命中 · '.length),
+    ['施放 '+a.cast,a.contact?'命中 #'+a.contact:'',a.parent?'源命中 #'+a.parent:'',a.target>=0?'目标 '+a.target:'',a.units?'元素量 '+a.units+' U':''].filter(Boolean).join('　')];
+  if(seed){
+    const row=[l.frame,l.char_index,'草种子',n,ext]
+    if(l.msg==='dendro core spawned'&&a.core_id!=null)coreBirths.set(a.core_id,row)
+    const destiny=l.msg==='bountiful core created'?'丰穰之核':
+      l.msg==='nefer seed of deceit created'?'诳言之核'+(a.seed_id!=null?' #'+a.seed_id:''):''
+    const origin=destiny&&coreBirths.get(a.core_id)
+    if(origin&&origin[0]===l.frame){
+      origin[3]+=' → '+destiny
+      origin[4]=[origin[4].replace(/(^|\n)到期帧/,'$1初始到期帧'),'同帧转化为'+destiny,
+        a.expiry==null?'':'转化后到期帧  '+a.expiry].filter(Boolean).join('\n')
+    }
+    return row
+  }
+  const dew=/^(nefer charge phase|(?:\d+ )?(?:verdant|moonridge) dew (?:consumed:|gained:|generation stopped|timer reset))/.test(l.msg);
+  return [l.frame,l.char_index,dew?'草露与幻戏':/polestar field |^stellar vortex /i.test(l.msg)?'星烁反应':v,n,ext];
+ });
+ const mods=[],last=[];
+ const frames=r.frames.map((x,f)=>{
+  const u=x.party.map((a,j)=>{
+   if(f===0||a[14]!==r.frames[f-1].party[j][14]){
+    last[j]=mods.length;mods.push(Object.entries(a[14]).map(([k,v])=>[a[16]?.[k]||cnEffect(ids[j],k),v]));
+   }
+   return a.slice(0,14).concat(last[j],a[15]||null);
+  });
+  return [x.active,api.cnFrameAction(r,x)+(x.chargeReason?'（'+x.chargeReason+'）':''),x.since,x.stamina,x.swap,x.damage,x.total,u,x.targets.map(t=>[t[0],(t[1]||[]).map(display.cnAura).join('、'),...t.slice(2,6),t[6]?display.cnEle(t[6],true):'',...t.slice(7)]),x.shields.map(s=>[api.cnShield(s[0]),...s.slice(1)]),x.stellar,...(x.motion?.length?[x.motion]:[])];
+ });
+ const sources=ids.flatMap((id,i)=>Object.entries(st.source_dps[i]?.sources||{}).map(([k,v])=>[i,display.cnAggregate(r,i,k),v.mean,st.source_damage_instances[i]?.sources?.[k]?.mean||0])).sort((a,b)=>b[2]-a[2]);
+ const energy=ids.map((id,i)=>[i,st.field_time[i].mean,st.end_stats[i].ending_energy?.mean||0,...['insufficient_energy','skill_cd','burst_cd','swap_cd','dash_cd','insufficient_stamina','action_interval'].map(k=>st.failed_actions[i][k]?.mean||0)]);
+ // The log, timeline and this breakdown all refer to the same sampled run.
+ const enemySample=p.enemyBlueprint?frames.at(-1)?.[8]?.map(t=>({
+  ...(t[18]?.generation>0?{slot:t[18].slot,generation:t[18].generation,cumulativeBySlot:true}:{}),
+  key:t[0],role:t[9],name:t[10],owner:t[15],hp:t[2],maxHP:t[12],state:t[4],shield:t[3],absorbed:t[16],damage:t[17]
+ })):null;
+ if(instances)for(const t of enemySample||[])if(!instances[t.key])instances[t.key]={name:t.name,role:t.role,owner:t.owner};
+ return {...elementTools.report(p,r.events,sample.seed),...(series?{series:require('./series.cjs').collect(r,display,ruleHits)}:{}),...(enemySample?{enemySample,enemyInstances:instances,...require(`./scenes.cjs`).summary(p,frames,r.duration)}:{}),...(p.rules&&p.rules.mode!=='native'?{ruleHits,ruleRun:{
+    manifest,coverage,diagnostics,trace:!!p.rules.trace,
+    hash:p.rules.package.hash,id:p.rules.package.source.id,revision:p.rules.package.source.revision,
+    mode:p.rules.mode,steps:p.rules.steps,seed:sample.seed,batchSeed:p.fixedSeed??null,sample:p.fixedSeed?1:null,
+    iterations:st.iterations,duration:p.duration,hitlag:p.hitlag,simulateDisplacement:p.simulateDisplacement!==false,targets:p.targets,engine:'gcsim '+(out.sim_version||out.simVersion||'local').slice(0,10)+(out.modified?' + 工作区':''),buildDate:out.build_date||out.buildDate
+ }}:{}),ids,dps:st.dps.mean,total:st.total_damage.mean,seconds:r.duration,iterations:st.iterations,teams:st.character_dps.map(c=>c.mean),frames,mods,bars,hits,events,sources,energy,warnings:Object.keys(st.warnings||{}).filter(k=>st.warnings[k]).map(k=>api.problems[k]||'动作受限')};
+}
+function documentFor(p,debug){
+ const items=api.equipmentItems(p,debug?.items)
+ const avatars=api.avatarPrograms(p.team)
+ const rules=p.rules&&p.rules.mode!=='native'?p.rules:null
+ const enemy=require('./scenes.cjs').program(p)
+ const elementRules=elementTools.isActive(p)?p.elementRules:null
+ return {format:'genshin-rotation/blueprint-ir',version:1,items,...(avatars.length?{avatars}:{}),...(rules?{rules}:{}),...(elementRules?{elementRules}:{}),...(enemy?{enemy}:{})}
+}
+function blueprintArgs(p,dir,doc=documentFor(p)){
+ if(!doc.items.length&&!doc.avatars&&!doc.rules&&!doc.elementRules&&!doc.enemy)return []
+ const raw=JSON.stringify(doc)
+ if(raw.includes('"inputId":')||raw.includes('"settingId":'))
+   throw Error('蓝图的公开输入缺少绑定。请从角色工坊或模组管理器重新选用完整版本。')
+ fs.writeFileSync(path.join(dir,'blueprints.json'),raw)
+ return ['-blueprint','blueprints.json']
+}
+function ruleTools(request){
+ const t=spawnSync(path.resolve(__dirname,'../engine/gcsim.exe'),['-lab-rules'],{
+   encoding:'utf8',input:JSON.stringify(request),timeout:15000,maxBuffer:8388608,windowsHide:true})
+ if(t.error)throw t.error
+ if(t.status!==0)throw Error((t.stderr+t.stdout).replace(/^\d{4}\/\d+\/\d+ [0-9:]+ /,'').slice(0,1400))
+ return JSON.parse(t.stdout)
+}
+function execute(q){
+ if(q.cmd==='replay')return require('./replay.cjs').handle(api,execute,q)
+ if(q.cmd==='inventory')return require('./inventory.cjs').handle(q)
+ if(q.cmd==='rules')return ruleTools(q.request)
+ if(q.cmd==='element-compare')return elementTools.compare(execute,q.plan)
+ const debug=q.cmd==='debug'?require('./trace.cjs').setup(q.debug,q.plan):null
+ const p=debug?.plan||q.plan;
+ if(q.cmd==='scene')return require('./scenes.cjs').request(api,q);
+ if(q.cmd==='track')return require('./interactive.cjs').compile(p);
+ if(q.cmd==='newAvatar')return api.newAvatar(q.id,q.base);
+ if(q.cmd==='avatarMember')return api.avatarMember(q.avatar);
+ if(q.cmd==='catalog')return catalog();
+ if(q.cmd==='import')return q.rows.map(x=>{try{return api.buildRecord(x,q.enka,q.subtract)}catch{return {unknown:x.name||'未识别'}}});
+ if(q.cmd==='tech')return api.techniqueSteps(p,q.index);
+ if(q.cmd==='manifest'||q.cmd==='check'){
+  api.validate(p)
+  if(p.interactive)require('./interactive.cjs').compile(p)
+  const document=documentFor(p)
+  if(q.cmd==='manifest')return ruleTools({op:'manifest',document})
+  if(document.rules||document.elementRules||document.items.length||document.avatars||document.enemy)ruleTools({op:'manifest',document})
+  return true
+ }
+ if(q.cmd==='release-proof'&&(!Number.isSafeInteger(p.fixedSeed)||p.iterations!==1))throw Error('发布对照需要固定种子和一次样本')
+ const conf=api.config(p);
+ if(q.cmd==='config')return conf;
+ const doc=documentFor(p,debug)
+ const manifest=doc.rules?ruleTools({op:'manifest',document:doc}):null
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'rotation-native-'));
+ try{
+  fs.writeFileSync(path.join(dir,'config.txt'),conf);
+  const args=['-c','config.txt',...(p.interactive?.enabled!==false&&p.interactive?['-lab-track']:[]),...(p.fixedSeed!=null?['-lab-seed',String(p.fixedSeed)]:[]),'-out','stats.json','-sample','sample.json',...blueprintArgs(p,dir,doc)];
+  if(debug){
+   fs.writeFileSync(path.join(dir,'query.json'),JSON.stringify(debug.query))
+   args.push('-lab-trace','query.json')
+  }
+  const invoke=flags=>spawnSync(path.resolve(__dirname,'../engine/gcsim.exe'),flags,{cwd:dir,encoding:'utf8',timeout:150000,windowsHide:true,maxBuffer:8388608})
+  let spatial=q.spatial===true
+  let run=invoke(spatial?[...args,'-lab-spatial','spatial.json']:args)
+  // A source build of the desktop may be running alongside the 06 engine.
+  // Only retry an explicit flag-parse failure, before simulation starts.
+  if(spatial&&!run.error&&run.status===2&&/^flag provided but not defined: -lab-spatial\r?$/m.test(run.stderr)){
+   spatial=false
+   run=invoke(args)
+  }
+  if(run.error)throw run.error;
+  if(run.status!==0||!fs.existsSync(path.join(dir,'sample.json'))){
+   const details=(run.stderr+run.stdout).trim().slice(0,850)
+   const reason=run.signal?'进程信号 '+run.signal:run.status!==0?'引擎退出码 '+run.status:'引擎没有生成单次样本'
+   throw Error('模拟失败（'+reason+'）。\n'+(details||'引擎没有输出错误信息。'))
+  }
+  const read=k=>JSON.parse(fs.readFileSync(path.join(dir,k+'.json'),'utf8'));
+  const sample=read('sample'),out=read('stats'),raw=sample.logs
+  const report=result(p,sample,out,manifest,q.series===true)
+  const interactive=p.interactive?.enabled!==false&&p.interactive
+  if(interactive||p.enemyBlueprint?.program?.scene)report.markers=raw.filter(e=>e.msg==='lab.marker').map(e=>e.logs.marker)
+  if(interactive){
+   const file=path.join(dir,'sample.json.inputs')
+   if(fs.existsSync(file)){
+    const batch=JSON.parse(fs.readFileSync(file,'utf8'))
+    if(batch.samples!==p.iterations)throw Error('输入统计的样本数与本次模拟不符')
+    report.inputBatch=batch
+   }else report.warnings.push('当前引擎没有返回整批输入统计，请更新同一版本的 engine/gcsim.exe')
+   report.inputs=raw.filter(e=>e.msg==='lab.input').map(e=>e.logs.input)
+   if(!report.inputBatch&&p.steps.length&&!report.inputs.length&&p.steps[0].at<report.frames.length-1)throw Error('请更新支持交互排轴的引擎')
+  }
+  if(q.cmd==='release-proof')return require('./release-proof.cjs').proof(p,doc,conf,report,sample)
+  if(q.spatial===true&&!spatial){
+   report.spatialWarning='当前引擎不支持二维战场，请更新同一版本的 engine/gcsim.exe'
+   report.warnings.push(report.spatialWarning)
+  }
+  if(spatial){
+   const scene=read('spatial')
+   // Never associate geometry by an approximate frame/name match. Multiple
+   // colocated attacks can land on the same target in the same frame.
+   if(scene.version!==1||scene.seed!==String(sample.seed)||scene.end!==report.frames.length-1)
+     throw Error('二维战场和战斗时间轴的样本不一致')
+   const display=elementTools.view(api,p)
+   for(const a of scene.attacks){
+    let first
+    for(const test of a.checks||[]){
+     if(!test.hit)continue
+     const hit=report.hits[test.hit-1]
+     if(!hit||hit[0]!==a.f||hit[6]!==test.key)throw Error('二维战场的逐击编号与伤害记录不一致 · F'+a.f)
+     first??=hit
+    }
+    a.name=first?.[2]||api.cnSource(report.ids[a.actor],a.name)
+    a.element=first?.[3]||display.cnEle(a.element,true)
+   }
+   report.spatial=scene
+  }
+  if(debug)return require('./trace.cjs').attach(report,sample,raw,out,doc,debug,JSON.parse(fs.readFileSync(path.join(dir,'sample.json.trace'),'utf8')),conf)
+  return report;
+ }finally{fs.rmSync(dir,{recursive:true,force:true})}
+}
+module.exports={api,execute,blueprintArgs,ruleTools};
+if(require.main===module)try{process.stdout.write(JSON.stringify(execute(JSON.parse(fs.readFileSync(0,'utf8').replace(/^\uFEFF/,'')))))}catch(e){process.stderr.write(e.message);process.exitCode=1}

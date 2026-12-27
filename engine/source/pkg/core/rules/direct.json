@@ -1,0 +1,1066 @@
+{
+  "format": "genshin-rotation/rules",
+  "version": 1,
+  "id": "builtin.direct",
+  "revision": 1,
+  "name": "普通直伤 · 原生等价",
+  "requires": [
+    {
+      "type": "context",
+      "id": "direct.v1",
+      "version": 1
+    },
+    {
+      "type": "operators",
+      "id": "pure.v1",
+      "version": 1
+    },
+    {
+      "type": "element",
+      "id": "native",
+      "version": 1
+    },
+    {
+      "type": "resource",
+      "id": "native",
+      "version": 1
+    },
+    {
+      "type": "object",
+      "id": "native",
+      "version": 1
+    }
+  ],
+  "steps": [
+    {
+      "id": "direct.damage",
+      "context": "direct.v1",
+      "capability": "pure",
+      "output": "path",
+      "crit": "judgment"
+    }
+  ],
+  "attributes": [
+    {
+      "id": "adjust",
+      "name": "技能倍率调整",
+      "unit": "factor",
+      "value": 1,
+      "min": -1000,
+      "max": 1000
+    }
+  ],
+  "ports": [
+    {
+      "id": "extra",
+      "name": "基础伤害附加值",
+      "unit": "amount",
+      "combine": "sum",
+      "public": true
+    },
+    {
+      "id": "bonus",
+      "name": "额外伤害加成",
+      "unit": "percent",
+      "combine": "sum",
+      "public": true
+    },
+    {
+      "id": "force",
+      "name": "强制暴击",
+      "unit": "boolean",
+      "combine": "any",
+      "public": true
+    },
+    {
+      "id": "zone",
+      "name": "独立乘区 A",
+      "unit": "percent",
+      "combine": "sumFactor",
+      "public": true
+    },
+    {
+      "id": "zoneB",
+      "name": "独立乘区 B",
+      "unit": "percent",
+      "combine": "sumFactor",
+      "public": true
+    }
+  ],
+  "groups": [
+    {
+      "id": "path",
+      "name": "普通直伤",
+      "result": "amount",
+      "capability": "pure",
+      "output": "result",
+      "nodes": [
+        {
+          "id": "dmg",
+          "name": "基础与增伤",
+          "op": "call",
+          "x": 40,
+          "y": 55,
+          "ref": "amplify"
+        },
+        {
+          "id": "def",
+          "name": "防御系数",
+          "op": "call",
+          "x": 40,
+          "y": 184.8,
+          "ref": "defense"
+        },
+        {
+          "id": "byDef",
+          "name": "防御后伤害",
+          "op": "mul",
+          "x": 285,
+          "y": 90.4,
+          "args": [
+            "dmg",
+            "def"
+          ]
+        },
+        {
+          "id": "res",
+          "name": "抗性系数",
+          "op": "call",
+          "x": 285,
+          "y": 237.9,
+          "ref": "resistance"
+        },
+        {
+          "id": "byRes",
+          "name": "暴击前伤害",
+          "op": "mul",
+          "x": 530,
+          "y": 143.5,
+          "args": [
+            "byDef",
+            "res"
+          ],
+          "probe": "preCrit"
+        },
+        {
+          "id": "crit",
+          "name": "暴击倍率",
+          "op": "call",
+          "x": 530,
+          "y": 291,
+          "ref": "critical"
+        },
+        {
+          "id": "byCrit",
+          "name": "暴击后伤害",
+          "op": "mul",
+          "x": 775,
+          "y": 184.8,
+          "args": [
+            "byRes",
+            "crit"
+          ],
+          "probe": "postCrit"
+        },
+        {
+          "id": "after",
+          "name": "后续系数",
+          "op": "call",
+          "x": 775,
+          "y": 332.3,
+          "ref": "post"
+        },
+        {
+          "id": "byAfter",
+          "name": "伤害组系数",
+          "op": "mul",
+          "x": 1020,
+          "y": 243.8,
+          "args": [
+            "byCrit",
+            "after"
+          ]
+        },
+        {
+          "id": "elevation",
+          "name": "原生 · 伤害擢升",
+          "op": "input",
+          "x": 775,
+          "y": 468.0,
+          "ref": "elevation"
+        },
+        {
+          "id": "up",
+          "name": "擢升因子",
+          "op": "onePlus",
+          "x": 1020,
+          "y": 438.5,
+          "args": [
+            "elevation"
+          ]
+        },
+        {
+          "id": "asNative",
+          "name": "原生步骤结束",
+          "op": "mul",
+          "x": 1265,
+          "y": 291,
+          "args": [
+            "byAfter",
+            "up"
+          ],
+          "probe": "native"
+        },
+        {
+          "id": "zones",
+          "name": "独立乘区",
+          "op": "call",
+          "x": 1265,
+          "y": 438.5,
+          "ref": "area"
+        },
+        {
+          "id": "result",
+          "name": "进入怪物判定前",
+          "op": "mul",
+          "x": 1510,
+          "y": 350.0,
+          "args": [
+            "asNative",
+            "zones"
+          ],
+          "probe": "final"
+        }
+      ]
+    },
+    {
+      "id": "amplify",
+      "name": "基础与增伤",
+      "result": "amount",
+      "capability": "pure",
+      "output": "boosted",
+      "nodes": [
+        {
+          "id": "talentPower",
+          "name": "基础伤害",
+          "op": "call",
+          "x": 40,
+          "y": 55,
+          "ref": "base"
+        },
+        {
+          "id": "elementBonus",
+          "name": "原生 · 元素伤害加成",
+          "op": "input",
+          "x": 40,
+          "y": 190.7,
+          "ref": "elementBonus"
+        },
+        {
+          "id": "universal",
+          "name": "原生 · 通用伤害加成",
+          "op": "input",
+          "x": 40,
+          "y": 326.4,
+          "ref": "universalBonus"
+        },
+        {
+          "id": "nativeBoost",
+          "name": "已合入伤害加成",
+          "op": "add",
+          "x": 285,
+          "y": 226.1,
+          "args": [
+            "elementBonus",
+            "universal"
+          ]
+        },
+        {
+          "id": "increase",
+          "name": "额外伤害加成",
+          "op": "port",
+          "x": 285,
+          "y": 379.5,
+          "ref": "bonus"
+        },
+        {
+          "id": "dmgBonus",
+          "name": "总伤害加成",
+          "op": "add",
+          "x": 530,
+          "y": 255.6,
+          "args": [
+            "nativeBoost",
+            "increase"
+          ],
+          "probe": "bonus"
+        },
+        {
+          "id": "bonusFactor",
+          "name": "增伤因子",
+          "op": "onePlus",
+          "x": 775,
+          "y": 243.8,
+          "args": [
+            "dmgBonus"
+          ]
+        },
+        {
+          "id": "boosted",
+          "name": "增伤后伤害",
+          "op": "mul",
+          "x": 1020,
+          "y": 125.8,
+          "args": [
+            "talentPower",
+            "bonusFactor"
+          ],
+          "probe": "boosted"
+        }
+      ]
+    },
+    {
+      "id": "base",
+      "name": "基础伤害",
+      "result": "amount",
+      "capability": "pure",
+      "output": "baseEnd",
+      "nodes": [
+        {
+          "id": "mult",
+          "name": "原生 · 技能倍率",
+          "op": "input",
+          "x": 40,
+          "y": 55,
+          "ref": "talent"
+        },
+        {
+          "id": "tune",
+          "name": "技能倍率调整",
+          "op": "attr",
+          "x": 40,
+          "y": 184.8,
+          "ref": "adjust"
+        },
+        {
+          "id": "configured",
+          "name": "采用倍率",
+          "op": "mul",
+          "x": 285,
+          "y": 96.3,
+          "args": [
+            "mult",
+            "tune"
+          ],
+          "probe": "talent"
+        },
+        {
+          "id": "source",
+          "name": "原生 · 倍率计算基础",
+          "op": "input",
+          "x": 285,
+          "y": 237.9,
+          "ref": "scaling"
+        },
+        {
+          "id": "raw",
+          "name": "倍率伤害",
+          "op": "mul",
+          "x": 530,
+          "y": 137.6,
+          "args": [
+            "configured",
+            "source"
+          ]
+        },
+        {
+          "id": "special",
+          "name": "原生 · 基础倍率修正",
+          "op": "input",
+          "x": 285,
+          "y": 379.5,
+          "ref": "baseBonus"
+        },
+        {
+          "id": "specialFactor",
+          "name": "基础倍率因子",
+          "op": "onePlus",
+          "x": 530,
+          "y": 320.5,
+          "args": [
+            "special"
+          ]
+        },
+        {
+          "id": "scaled",
+          "name": "修正后倍率伤害",
+          "op": "mul",
+          "x": 775,
+          "y": 173,
+          "args": [
+            "raw",
+            "specialFactor"
+          ],
+          "probe": "scaled"
+        },
+        {
+          "id": "known",
+          "name": "原生 · 已合入附加值",
+          "op": "input",
+          "x": 530,
+          "y": 473.9,
+          "ref": "flat"
+        },
+        {
+          "id": "plus",
+          "name": "收集附加值",
+          "op": "port",
+          "x": 530,
+          "y": 603.7,
+          "ref": "extra"
+        },
+        {
+          "id": "added",
+          "name": "附加值合计",
+          "op": "add",
+          "x": 775,
+          "y": 450.3,
+          "args": [
+            "known",
+            "plus"
+          ],
+          "probe": "flat"
+        },
+        {
+          "id": "baseEnd",
+          "name": "基础伤害",
+          "op": "add",
+          "x": 1020,
+          "y": 291,
+          "args": [
+            "scaled",
+            "added"
+          ],
+          "probe": "base"
+        }
+      ]
+    },
+    {
+      "id": "defense",
+      "name": "防御系数",
+      "result": "factor",
+      "capability": "pure",
+      "output": "defFactor",
+      "nodes": [
+        {
+          "id": "lv",
+          "name": "原生 · 角色等级",
+          "op": "input",
+          "x": 40,
+          "y": 55,
+          "ref": "actorLevel"
+        },
+        {
+          "id": "hundred",
+          "name": "100",
+          "op": "const",
+          "x": 40,
+          "y": 184.8,
+          "unit": "number",
+          "value": 100
+        },
+        {
+          "id": "mob",
+          "name": "原生 · 敌人等级",
+          "op": "input",
+          "x": 40,
+          "y": 314.6,
+          "ref": "targetLevel"
+        },
+        {
+          "id": "left",
+          "name": "角色等级 ＋ 100",
+          "op": "add",
+          "x": 285,
+          "y": 78.6,
+          "args": [
+            "lv",
+            "hundred"
+          ]
+        },
+        {
+          "id": "right",
+          "name": "敌人等级 ＋ 100",
+          "op": "add",
+          "x": 285,
+          "y": 249.7,
+          "args": [
+            "mob",
+            "hundred"
+          ]
+        },
+        {
+          "id": "adj",
+          "name": "原生 · 防御调整",
+          "op": "input",
+          "x": 40,
+          "y": 450.3,
+          "ref": "defAdj"
+        },
+        {
+          "id": "upper",
+          "name": "0.9",
+          "op": "const",
+          "x": 40,
+          "y": 580.1,
+          "unit": "percent",
+          "value": 0.9
+        },
+        {
+          "id": "adjBound",
+          "name": "防御调整上限",
+          "op": "min",
+          "x": 285,
+          "y": 456.2,
+          "args": [
+            "adj",
+            "upper"
+          ]
+        },
+        {
+          "id": "adjFactor",
+          "name": "防御调整因子",
+          "op": "onePlus",
+          "x": 530,
+          "y": 438.5,
+          "args": [
+            "adjBound"
+          ]
+        },
+        {
+          "id": "adjN",
+          "name": "因子取值",
+          "op": "scalar",
+          "x": 530,
+          "y": 302.8,
+          "args": [
+            "adjFactor"
+          ]
+        },
+        {
+          "id": "rightAdj",
+          "name": "敌人防御",
+          "op": "mul",
+          "x": 775,
+          "y": 285.1,
+          "args": [
+            "right",
+            "adjN"
+          ]
+        },
+        {
+          "id": "ignore",
+          "name": "原生 · 无视防御",
+          "op": "input",
+          "x": 285,
+          "y": 674.5,
+          "ref": "ignoreDef"
+        },
+        {
+          "id": "full",
+          "name": "1",
+          "op": "const",
+          "x": 285,
+          "y": 804.3,
+          "unit": "percent",
+          "value": 1
+        },
+        {
+          "id": "ignBound",
+          "name": "无视防御上限",
+          "op": "min",
+          "x": 530,
+          "y": 704.0,
+          "args": [
+            "ignore",
+            "full"
+          ]
+        },
+        {
+          "id": "effective",
+          "name": "有效比例",
+          "op": "sub",
+          "x": 775,
+          "y": 656.8,
+          "args": [
+            "full",
+            "ignBound"
+          ]
+        },
+        {
+          "id": "effN",
+          "name": "比例取值",
+          "op": "scalar",
+          "x": 775,
+          "y": 521.1,
+          "args": [
+            "effective"
+          ]
+        },
+        {
+          "id": "rightIgn",
+          "name": "剩余防御",
+          "op": "mul",
+          "x": 1020,
+          "y": 355.9,
+          "args": [
+            "rightAdj",
+            "effN"
+          ]
+        },
+        {
+          "id": "denom",
+          "name": "防御分母",
+          "op": "add",
+          "x": 1265,
+          "y": 249.7,
+          "args": [
+            "left",
+            "rightIgn"
+          ]
+        },
+        {
+          "id": "defN",
+          "name": "防御比",
+          "op": "div",
+          "x": 1510,
+          "y": 155.3,
+          "args": [
+            "left",
+            "denom"
+          ]
+        },
+        {
+          "id": "defFactor",
+          "name": "防御系数",
+          "op": "factor",
+          "x": 1755,
+          "y": 155.3,
+          "args": [
+            "defN"
+          ],
+          "probe": "defense"
+        }
+      ]
+    },
+    {
+      "id": "resistance",
+      "name": "抗性系数",
+      "result": "factor",
+      "capability": "pure",
+      "output": "resFactor",
+      "nodes": [
+        {
+          "id": "r",
+          "name": "原生 · 敌人抗性",
+          "op": "input",
+          "x": 40,
+          "y": 350.0,
+          "ref": "resistance"
+        },
+        {
+          "id": "rs",
+          "name": "抗性取值",
+          "op": "scalar",
+          "x": 285,
+          "y": 350.0,
+          "args": [
+            "r"
+          ]
+        },
+        {
+          "id": "zero",
+          "name": "0",
+          "op": "const",
+          "x": 285,
+          "y": 55,
+          "unit": "number",
+          "value": 0
+        },
+        {
+          "id": "low",
+          "name": "低于 0",
+          "op": "lt",
+          "x": 530,
+          "y": 55,
+          "args": [
+            "rs",
+            "zero"
+          ]
+        },
+        {
+          "id": "two",
+          "name": "2",
+          "op": "const",
+          "x": 285,
+          "y": 196.6,
+          "unit": "number",
+          "value": 2
+        },
+        {
+          "id": "half",
+          "name": "负抗减半",
+          "op": "div",
+          "x": 530,
+          "y": 208.4,
+          "args": [
+            "rs",
+            "two"
+          ]
+        },
+        {
+          "id": "one",
+          "name": "1",
+          "op": "const",
+          "x": 530,
+          "y": 355.9,
+          "unit": "number",
+          "value": 1
+        },
+        {
+          "id": "loRes",
+          "name": "低抗区间",
+          "op": "sub",
+          "x": 775,
+          "y": 178.9,
+          "args": [
+            "one",
+            "half"
+          ]
+        },
+        {
+          "id": "medRes",
+          "name": "常规区间",
+          "op": "sub",
+          "x": 775,
+          "y": 338.2,
+          "args": [
+            "one",
+            "rs"
+          ]
+        },
+        {
+          "id": "limit",
+          "name": "0.75",
+          "op": "const",
+          "x": 285,
+          "y": 491.6,
+          "unit": "number",
+          "value": 0.75
+        },
+        {
+          "id": "med",
+          "name": "低于 75%",
+          "op": "lt",
+          "x": 530,
+          "y": 491.6,
+          "args": [
+            "rs",
+            "limit"
+          ]
+        },
+        {
+          "id": "four",
+          "name": "4",
+          "op": "const",
+          "x": 285,
+          "y": 645,
+          "unit": "number",
+          "value": 4
+        },
+        {
+          "id": "fourR",
+          "name": "四倍抗性",
+          "op": "mul",
+          "x": 530,
+          "y": 645,
+          "args": [
+            "four",
+            "rs"
+          ]
+        },
+        {
+          "id": "resDenom",
+          "name": "高抗分母",
+          "op": "add",
+          "x": 775,
+          "y": 621.4,
+          "args": [
+            "fourR",
+            "one"
+          ]
+        },
+        {
+          "id": "hiRes",
+          "name": "高抗区间",
+          "op": "div",
+          "x": 1020,
+          "y": 591.9,
+          "args": [
+            "one",
+            "resDenom"
+          ]
+        },
+        {
+          "id": "nonNeg",
+          "name": "非负抗性",
+          "op": "select",
+          "x": 1265,
+          "y": 414.9,
+          "args": [
+            "med",
+            "medRes",
+            "hiRes"
+          ]
+        },
+        {
+          "id": "resN",
+          "name": "分段选择",
+          "op": "select",
+          "x": 1510,
+          "y": 243.8,
+          "args": [
+            "low",
+            "loRes",
+            "nonNeg"
+          ]
+        },
+        {
+          "id": "resFactor",
+          "name": "抗性系数",
+          "op": "factor",
+          "x": 1755,
+          "y": 243.8,
+          "args": [
+            "resN"
+          ],
+          "probe": "resist"
+        }
+      ]
+    },
+    {
+      "id": "judgment",
+      "name": "暴击判定",
+      "result": "boolean",
+      "capability": "pure",
+      "output": "isCrit",
+      "nodes": [
+        {
+          "id": "point",
+          "name": "原生 · 命中弱点",
+          "op": "input",
+          "x": 40,
+          "y": 55,
+          "ref": "weakPoint"
+        },
+        {
+          "id": "sample",
+          "name": "原生 · 本击随机样本",
+          "op": "input",
+          "x": 40,
+          "y": 196.6,
+          "ref": "roll"
+        },
+        {
+          "id": "rate",
+          "name": "原生 · 暴击率",
+          "op": "input",
+          "x": 40,
+          "y": 338.2,
+          "ref": "critRate"
+        },
+        {
+          "id": "floorRate",
+          "name": "0",
+          "op": "const",
+          "x": 40,
+          "y": 479.8,
+          "unit": "percent",
+          "value": 0
+        },
+        {
+          "id": "ceilRate",
+          "name": "1",
+          "op": "const",
+          "x": 40,
+          "y": 621.4,
+          "unit": "percent",
+          "value": 1
+        },
+        {
+          "id": "rangeRate",
+          "name": "限制到 0 至 100%",
+          "op": "clamp",
+          "x": 285,
+          "y": 373.6,
+          "args": [
+            "rate",
+            "floorRate",
+            "ceilRate"
+          ]
+        },
+        {
+          "id": "lucky",
+          "name": "随机样本 ≤ 暴击率",
+          "op": "le",
+          "x": 530,
+          "y": 232.0,
+          "args": [
+            "sample",
+            "rangeRate"
+          ]
+        },
+        {
+          "id": "natural",
+          "name": "原生判定",
+          "op": "or",
+          "x": 775,
+          "y": 119.9,
+          "args": [
+            "point",
+            "lucky"
+          ]
+        },
+        {
+          "id": "forceCrit",
+          "name": "强制暴击",
+          "op": "port",
+          "x": 775,
+          "y": 291,
+          "ref": "force"
+        },
+        {
+          "id": "isCrit",
+          "name": "暴击",
+          "op": "or",
+          "x": 1020,
+          "y": 173,
+          "args": [
+            "natural",
+            "forceCrit"
+          ],
+          "probe": "crit"
+        }
+      ]
+    },
+    {
+      "id": "critical",
+      "name": "暴击倍率",
+      "result": "factor",
+      "capability": "pure",
+      "output": "critFactor",
+      "nodes": [
+        {
+          "id": "judged",
+          "name": "暴击判定",
+          "op": "call",
+          "x": 40,
+          "y": 55,
+          "ref": "judgment"
+        },
+        {
+          "id": "cd",
+          "name": "原生 · 暴击伤害",
+          "op": "input",
+          "x": 40,
+          "y": 196.6,
+          "ref": "critDamage"
+        },
+        {
+          "id": "criticalFactor",
+          "name": "暴击时倍率",
+          "op": "onePlus",
+          "x": 285,
+          "y": 196.6,
+          "args": [
+            "cd"
+          ]
+        },
+        {
+          "id": "neutral",
+          "name": "1",
+          "op": "const",
+          "x": 285,
+          "y": 338.2,
+          "unit": "factor",
+          "value": 1
+        },
+        {
+          "id": "critFactor",
+          "name": "暴击倍率",
+          "op": "select",
+          "x": 530,
+          "y": 137.6,
+          "args": [
+            "judged",
+            "criticalFactor",
+            "neutral"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "post",
+      "name": "后续系数",
+      "result": "factor",
+      "capability": "pure",
+      "output": "icd",
+      "nodes": [
+        {
+          "id": "icd",
+          "name": "原生 · 伤害组系数",
+          "op": "input",
+          "x": 40,
+          "y": 55,
+          "ref": "group"
+        }
+      ]
+    },
+    {
+      "id": "area",
+      "name": "独立乘区",
+      "result": "factor",
+      "capability": "pure",
+      "output": "zoneEnd",
+      "nodes": [
+        {
+          "id": "first",
+          "name": "独立乘区 A",
+          "op": "port",
+          "x": 40,
+          "y": 55,
+          "ref": "zone"
+        },
+        {
+          "id": "second",
+          "name": "独立乘区 B",
+          "op": "port",
+          "x": 40,
+          "y": 196.6,
+          "ref": "zoneB"
+        },
+        {
+          "id": "zoneEnd",
+          "name": "各区相乘",
+          "op": "mul",
+          "x": 285,
+          "y": 108.1,
+          "args": [
+            "first",
+            "second"
+          ]
+        }
+      ]
+    }
+  ]
+}

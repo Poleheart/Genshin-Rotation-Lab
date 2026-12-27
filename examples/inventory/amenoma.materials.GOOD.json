@@ -1,0 +1,12 @@
+{
+  "format": "GOOD",
+  "version": 239,
+  "source": "Amenoma",
+  "materials": {
+    "HerosWit": 49,
+    "AdventurersExperience": 383,
+    "WanderersAdvice": 14,
+    "SlimeConcentrate": 129,
+    "Mora": 80000
+  }
+}

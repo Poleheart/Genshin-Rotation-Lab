@@ -1,0 +1,40 @@
+{
+  "format": "GOOD",
+  "version": 3,
+  "source": "Genshin Optimizer",
+  "characters": [
+    {
+      "key": "TravelerAnemo",
+      "level": 80,
+      "ascension": 6,
+      "constellation": 1,
+      "talent": {
+        "auto": 5,
+        "skill": 6,
+        "burst": 8
+      }
+    },
+    {
+      "key": "TravelerGeo",
+      "level": 80,
+      "ascension": 6,
+      "constellation": 1,
+      "talent": {
+        "auto": 1,
+        "skill": 3,
+        "burst": 2
+      }
+    }
+  ],
+  "weapons": [
+    {
+      "key": "FavoniusSword",
+      "level": 80,
+      "ascension": 6,
+      "refinement": 2,
+      "location": "Traveler",
+      "lock": false,
+      "id": 0
+    }
+  ]
+}

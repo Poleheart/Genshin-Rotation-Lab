@@ -1,0 +1,2311 @@
+{
+  "version": 1,
+  "title": "普攻换式 · 步行四段与骑乘五段",
+  "duration": 12,
+  "iterations": 1,
+  "delay": 12,
+  "cycles": 1,
+  "ignore": false,
+  "hitlag": false,
+  "particles": 0,
+  "hurt": 0,
+  "hurtEvery": 3,
+  "enemy": 100,
+  "res": 10,
+  "overrides": {},
+  "targets": 1,
+  "radius": 2,
+  "distance": 2.4,
+  "freeze": 0,
+  "script": "",
+  "custom": false,
+  "team": [
+    {
+      "id": "labactor9988077344b04332b663967f4127e3c7",
+      "weapon": "favoniusgreatsword",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 0,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "emblemofseveredfate",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "pyro%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": "",
+      "avatar": {
+        "version": 1,
+        "revision": 1,
+        "id": "labactor9988077344b04332b663967f4127e3c7",
+        "base": "",
+        "name": "普攻换式 · 节点验证",
+        "stars": 5,
+        "el": "pyro",
+        "type": "CLAYMORE",
+        "asc": "cr",
+        "charges": 1,
+        "energy": 60,
+        "stamina": 50,
+        "normals": 1,
+        "passives": {},
+        "moves": {
+          "attack1": {
+            "name": "试验普攻",
+            "frames": 514,
+            "hit": 0,
+            "ratio": 80,
+            "growth": 5,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0,
+            "graph": {
+              "firstTick": 18,
+              "overdriveFirstTick": 21,
+              "windup": 25,
+              "beamRate": 60,
+              "maxBeams": 3,
+              "maxBeamsC1": 6,
+              "variables": [
+                {
+                  "id": "连段",
+                  "initial": 0,
+                  "max": 4,
+                  "shared": true
+                }
+              ],
+              "rules": [],
+              "reads": [
+                {
+                  "name": "骑乘中",
+                  "value": {
+                    "query": "hasStatus",
+                    "key": "骑乘"
+                  }
+                },
+                {
+                  "name": "连段计数",
+                  "value": {
+                    "stack": "连段"
+                  }
+                }
+              ],
+              "stateVersion": 1,
+              "timeline": [
+                {
+                  "clip": {
+                    "lane": "action",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [],
+                    "hooks": [
+                      {
+                        "group": "route",
+                        "phase": "enter",
+                        "do": [
+                          {
+                            "type": "branch",
+                            "test": [
+                              {
+                                "predicate": {
+                                  "op": "gt",
+                                  "args": [
+                                    {
+                                      "query": "hasStatus",
+                                      "key": "骑乘"
+                                    },
+                                    {
+                                      "const": 0
+                                    }
+                                  ]
+                                }
+                              }
+                            ],
+                            "node": "decision",
+                            "then": [
+                              {
+                                "type": "branch",
+                                "test": [
+                                  {
+                                    "predicate": {
+                                      "op": "gt",
+                                      "args": [
+                                        {
+                                          "stack": "连段"
+                                        },
+                                        {
+                                          "const": 0
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ],
+                                "node": "ifr1",
+                                "then": [
+                                  {
+                                    "type": "branch",
+                                    "test": [
+                                      {
+                                        "predicate": {
+                                          "op": "gt",
+                                          "args": [
+                                            {
+                                              "stack": "连段"
+                                            },
+                                            {
+                                              "const": 1
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ],
+                                    "node": "ifr2",
+                                    "then": [
+                                      {
+                                        "type": "branch",
+                                        "test": [
+                                          {
+                                            "predicate": {
+                                              "op": "gt",
+                                              "args": [
+                                                {
+                                                  "stack": "连段"
+                                                },
+                                                {
+                                                  "const": 2
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ],
+                                        "node": "ifr3",
+                                        "then": [
+                                          {
+                                            "type": "branch",
+                                            "test": [
+                                              {
+                                                "predicate": {
+                                                  "op": "gt",
+                                                  "args": [
+                                                    {
+                                                      "stack": "连段"
+                                                    },
+                                                    {
+                                                      "const": 3
+                                                    }
+                                                  ]
+                                                }
+                                              }
+                                            ],
+                                            "node": "ifr4",
+                                            "then": [
+                                              {
+                                                "type": "transition",
+                                                "op": "jump",
+                                                "key": "r5",
+                                                "node": "tor5"
+                                              }
+                                            ],
+                                            "else": [
+                                              {
+                                                "type": "transition",
+                                                "op": "jump",
+                                                "key": "r4",
+                                                "node": "tor4"
+                                              }
+                                            ]
+                                          }
+                                        ],
+                                        "else": [
+                                          {
+                                            "type": "transition",
+                                            "op": "jump",
+                                            "key": "r3",
+                                            "node": "tor3"
+                                          }
+                                        ]
+                                      }
+                                    ],
+                                    "else": [
+                                      {
+                                        "type": "transition",
+                                        "op": "jump",
+                                        "key": "r2",
+                                        "node": "tor2"
+                                      }
+                                    ]
+                                  }
+                                ],
+                                "else": [
+                                  {
+                                    "type": "transition",
+                                    "op": "jump",
+                                    "key": "r1",
+                                    "node": "tor1"
+                                  }
+                                ]
+                              }
+                            ],
+                            "else": [
+                              {
+                                "type": "branch",
+                                "test": [
+                                  {
+                                    "predicate": {
+                                      "op": "gt",
+                                      "args": [
+                                        {
+                                          "stack": "连段"
+                                        },
+                                        {
+                                          "const": 0
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ],
+                                "node": "ifg1",
+                                "then": [
+                                  {
+                                    "type": "branch",
+                                    "test": [
+                                      {
+                                        "predicate": {
+                                          "op": "gt",
+                                          "args": [
+                                            {
+                                              "stack": "连段"
+                                            },
+                                            {
+                                              "const": 1
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ],
+                                    "node": "ifg2",
+                                    "then": [
+                                      {
+                                        "type": "branch",
+                                        "test": [
+                                          {
+                                            "predicate": {
+                                              "op": "gt",
+                                              "args": [
+                                                {
+                                                  "stack": "连段"
+                                                },
+                                                {
+                                                  "const": 2
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ],
+                                        "node": "ifg3",
+                                        "then": [
+                                          {
+                                            "type": "transition",
+                                            "op": "jump",
+                                            "key": "g4",
+                                            "node": "tog4"
+                                          }
+                                        ],
+                                        "else": [
+                                          {
+                                            "type": "transition",
+                                            "op": "jump",
+                                            "key": "g3",
+                                            "node": "tog3"
+                                          }
+                                        ]
+                                      }
+                                    ],
+                                    "else": [
+                                      {
+                                        "type": "transition",
+                                        "op": "jump",
+                                        "key": "g2",
+                                        "node": "tog2"
+                                      }
+                                    ]
+                                  }
+                                ],
+                                "else": [
+                                  {
+                                    "type": "transition",
+                                    "op": "jump",
+                                    "key": "g1",
+                                    "node": "tog1"
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "frame": 0,
+                  "duration": 1,
+                  "interval": 1,
+                  "count": 0,
+                  "name": "按形态选动作",
+                  "id": "select",
+                  "track": "track-action"
+                },
+                {
+                  "clip": {
+                    "lane": "action",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [],
+                    "hooks": [
+                      {
+                        "group": "advanceg1",
+                        "phase": "enter",
+                        "do": [
+                          {
+                            "type": "set",
+                            "var": "连段",
+                            "value": 1,
+                            "node": "advanceg1node"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "frame": 10,
+                  "duration": 40,
+                  "interval": 1,
+                  "count": 0,
+                  "name": "步行 N1",
+                  "id": "g1",
+                  "track": "track-action"
+                },
+                {
+                  "clip": {
+                    "lane": "action",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [],
+                    "hooks": [
+                      {
+                        "group": "advanceg2",
+                        "phase": "enter",
+                        "do": [
+                          {
+                            "type": "set",
+                            "var": "连段",
+                            "value": 2,
+                            "node": "advanceg2node"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "frame": 55,
+                  "duration": 50,
+                  "interval": 1,
+                  "count": 0,
+                  "name": "步行 N2",
+                  "id": "g2",
+                  "track": "track-action"
+                },
+                {
+                  "clip": {
+                    "lane": "action",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [],
+                    "hooks": [
+                      {
+                        "group": "advanceg3",
+                        "phase": "enter",
+                        "do": [
+                          {
+                            "type": "set",
+                            "var": "连段",
+                            "value": 3,
+                            "node": "advanceg3node"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "frame": 110,
+                  "duration": 59,
+                  "interval": 1,
+                  "count": 0,
+                  "name": "步行 N3",
+                  "id": "g3",
+                  "track": "track-action"
+                },
+                {
+                  "clip": {
+                    "lane": "action",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [],
+                    "hooks": [
+                      {
+                        "group": "advanceg4",
+                        "phase": "enter",
+                        "do": [
+                          {
+                            "type": "set",
+                            "var": "连段",
+                            "value": 0,
+                            "node": "advanceg4node"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "frame": 174,
+                  "duration": 61,
+                  "interval": 1,
+                  "count": 0,
+                  "name": "步行 N4",
+                  "id": "g4",
+                  "track": "track-action"
+                },
+                {
+                  "clip": {
+                    "lane": "action",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [],
+                    "hooks": [
+                      {
+                        "group": "advancer1",
+                        "phase": "enter",
+                        "do": [
+                          {
+                            "type": "set",
+                            "var": "连段",
+                            "value": 1,
+                            "node": "advancer1node"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "frame": 240,
+                  "duration": 39,
+                  "interval": 1,
+                  "count": 0,
+                  "name": "骑乘 N1",
+                  "id": "r1",
+                  "track": "track-action"
+                },
+                {
+                  "clip": {
+                    "lane": "action",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [],
+                    "hooks": [
+                      {
+                        "group": "advancer2",
+                        "phase": "enter",
+                        "do": [
+                          {
+                            "type": "set",
+                            "var": "连段",
+                            "value": 2,
+                            "node": "advancer2node"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "frame": 284,
+                  "duration": 46,
+                  "interval": 1,
+                  "count": 0,
+                  "name": "骑乘 N2",
+                  "id": "r2",
+                  "track": "track-action"
+                },
+                {
+                  "clip": {
+                    "lane": "action",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [],
+                    "hooks": [
+                      {
+                        "group": "advancer3",
+                        "phase": "enter",
+                        "do": [
+                          {
+                            "type": "set",
+                            "var": "连段",
+                            "value": 3,
+                            "node": "advancer3node"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "frame": 335,
+                  "duration": 50,
+                  "interval": 1,
+                  "count": 0,
+                  "name": "骑乘 N3",
+                  "id": "r3",
+                  "track": "track-action"
+                },
+                {
+                  "clip": {
+                    "lane": "action",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [],
+                    "hooks": [
+                      {
+                        "group": "advancer4",
+                        "phase": "enter",
+                        "do": [
+                          {
+                            "type": "set",
+                            "var": "连段",
+                            "value": 4,
+                            "node": "advancer4node"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "frame": 390,
+                  "duration": 44,
+                  "interval": 1,
+                  "count": 0,
+                  "name": "骑乘 N4",
+                  "id": "r4",
+                  "track": "track-action"
+                },
+                {
+                  "clip": {
+                    "lane": "action",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [],
+                    "hooks": [
+                      {
+                        "group": "advancer5",
+                        "phase": "enter",
+                        "do": [
+                          {
+                            "type": "set",
+                            "var": "连段",
+                            "value": 0,
+                            "node": "advancer5node"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "frame": 439,
+                  "duration": 70,
+                  "interval": 1,
+                  "count": 0,
+                  "name": "骑乘 N5",
+                  "id": "r5",
+                  "track": "track-action"
+                },
+                {
+                  "clip": {
+                    "lane": "input",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [
+                      "skill",
+                      "burst",
+                      "dash",
+                      "jump",
+                      "swap"
+                    ],
+                    "hooks": []
+                  },
+                  "frame": 31,
+                  "duration": 10,
+                  "interval": 0,
+                  "count": 0,
+                  "name": "步行 N1 · 取消",
+                  "id": "permissionsg121",
+                  "track": "track-input"
+                },
+                {
+                  "clip": {
+                    "lane": "input",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [
+                      "skill",
+                      "burst",
+                      "dash",
+                      "jump",
+                      "swap",
+                      "attack",
+                      "charge"
+                    ],
+                    "hooks": []
+                  },
+                  "frame": 41,
+                  "duration": 9,
+                  "interval": 0,
+                  "count": 0,
+                  "name": "步行 N1 · 接 A",
+                  "id": "permissionsg131",
+                  "track": "track-input"
+                },
+                {
+                  "clip": {
+                    "lane": "input",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [
+                      "skill",
+                      "burst",
+                      "dash",
+                      "jump",
+                      "swap"
+                    ],
+                    "hooks": []
+                  },
+                  "frame": 81,
+                  "duration": 16,
+                  "interval": 0,
+                  "count": 0,
+                  "name": "步行 N2 · 取消",
+                  "id": "permissionsg226",
+                  "track": "track-input"
+                },
+                {
+                  "clip": {
+                    "lane": "input",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [
+                      "skill",
+                      "burst",
+                      "dash",
+                      "jump",
+                      "swap",
+                      "attack",
+                      "charge"
+                    ],
+                    "hooks": []
+                  },
+                  "frame": 97,
+                  "duration": 8,
+                  "interval": 0,
+                  "count": 0,
+                  "name": "步行 N2 · 接 A",
+                  "id": "permissionsg242",
+                  "track": "track-input"
+                },
+                {
+                  "clip": {
+                    "lane": "input",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [
+                      "skill",
+                      "burst",
+                      "dash",
+                      "jump",
+                      "swap"
+                    ],
+                    "hooks": []
+                  },
+                  "frame": 149,
+                  "duration": 7,
+                  "interval": 0,
+                  "count": 0,
+                  "name": "步行 N3 · 取消",
+                  "id": "permissionsg339",
+                  "track": "track-input"
+                },
+                {
+                  "clip": {
+                    "lane": "input",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [
+                      "skill",
+                      "burst",
+                      "dash",
+                      "jump",
+                      "swap",
+                      "attack"
+                    ],
+                    "hooks": []
+                  },
+                  "frame": 156,
+                  "duration": 1,
+                  "interval": 0,
+                  "count": 0,
+                  "name": "步行 N3 · 接 A",
+                  "id": "permissionsg346",
+                  "track": "track-input"
+                },
+                {
+                  "clip": {
+                    "lane": "input",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [
+                      "skill",
+                      "burst",
+                      "dash",
+                      "jump",
+                      "swap",
+                      "attack",
+                      "charge"
+                    ],
+                    "hooks": []
+                  },
+                  "frame": 157,
+                  "duration": 12,
+                  "interval": 0,
+                  "count": 0,
+                  "name": "步行 N3 · 接 A",
+                  "id": "permissionsg347",
+                  "track": "track-input"
+                },
+                {
+                  "clip": {
+                    "lane": "input",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [
+                      "skill",
+                      "burst",
+                      "dash",
+                      "jump",
+                      "swap"
+                    ],
+                    "hooks": []
+                  },
+                  "frame": 204,
+                  "duration": 30,
+                  "interval": 0,
+                  "count": 0,
+                  "name": "步行 N4 · 取消",
+                  "id": "permissionsg430",
+                  "track": "track-input"
+                },
+                {
+                  "clip": {
+                    "lane": "input",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [
+                      "skill",
+                      "burst",
+                      "dash",
+                      "jump",
+                      "swap",
+                      "attack"
+                    ],
+                    "hooks": []
+                  },
+                  "frame": 234,
+                  "duration": 1,
+                  "interval": 0,
+                  "count": 0,
+                  "name": "步行 N4 · 接 A",
+                  "id": "permissionsg460",
+                  "track": "track-input"
+                },
+                {
+                  "clip": {
+                    "lane": "input",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [
+                      "skill",
+                      "burst",
+                      "dash",
+                      "jump",
+                      "swap"
+                    ],
+                    "hooks": []
+                  },
+                  "frame": 259,
+                  "duration": 4,
+                  "interval": 0,
+                  "count": 0,
+                  "name": "骑乘 N1 · 取消",
+                  "id": "permissionsr119",
+                  "track": "track-input"
+                },
+                {
+                  "clip": {
+                    "lane": "input",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [
+                      "skill",
+                      "burst",
+                      "dash",
+                      "jump",
+                      "swap",
+                      "attack"
+                    ],
+                    "hooks": []
+                  },
+                  "frame": 263,
+                  "duration": 10,
+                  "interval": 0,
+                  "count": 0,
+                  "name": "骑乘 N1 · 接 A",
+                  "id": "permissionsr123",
+                  "track": "track-input"
+                },
+                {
+                  "clip": {
+                    "lane": "input",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [
+                      "skill",
+                      "burst",
+                      "dash",
+                      "jump",
+                      "swap",
+                      "attack",
+                      "charge"
+                    ],
+                    "hooks": []
+                  },
+                  "frame": 273,
+                  "duration": 6,
+                  "interval": 0,
+                  "count": 0,
+                  "name": "骑乘 N1 · 接 A",
+                  "id": "permissionsr133",
+                  "track": "track-input"
+                },
+                {
+                  "clip": {
+                    "lane": "input",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [
+                      "skill",
+                      "burst",
+                      "dash",
+                      "jump",
+                      "swap"
+                    ],
+                    "hooks": []
+                  },
+                  "frame": 308,
+                  "duration": 8,
+                  "interval": 0,
+                  "count": 0,
+                  "name": "骑乘 N2 · 取消",
+                  "id": "permissionsr224",
+                  "track": "track-input"
+                },
+                {
+                  "clip": {
+                    "lane": "input",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [
+                      "skill",
+                      "burst",
+                      "dash",
+                      "jump",
+                      "swap",
+                      "attack"
+                    ],
+                    "hooks": []
+                  },
+                  "frame": 316,
+                  "duration": 3,
+                  "interval": 0,
+                  "count": 0,
+                  "name": "骑乘 N2 · 接 A",
+                  "id": "permissionsr232",
+                  "track": "track-input"
+                },
+                {
+                  "clip": {
+                    "lane": "input",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [
+                      "skill",
+                      "burst",
+                      "dash",
+                      "jump",
+                      "swap",
+                      "attack",
+                      "charge"
+                    ],
+                    "hooks": []
+                  },
+                  "frame": 319,
+                  "duration": 11,
+                  "interval": 0,
+                  "count": 0,
+                  "name": "骑乘 N2 · 接 A",
+                  "id": "permissionsr235",
+                  "track": "track-input"
+                },
+                {
+                  "clip": {
+                    "lane": "input",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [
+                      "skill",
+                      "burst",
+                      "dash",
+                      "jump",
+                      "swap"
+                    ],
+                    "hooks": []
+                  },
+                  "frame": 366,
+                  "duration": 4,
+                  "interval": 0,
+                  "count": 0,
+                  "name": "骑乘 N3 · 取消",
+                  "id": "permissionsr331",
+                  "track": "track-input"
+                },
+                {
+                  "clip": {
+                    "lane": "input",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [
+                      "skill",
+                      "burst",
+                      "dash",
+                      "jump",
+                      "swap",
+                      "attack"
+                    ],
+                    "hooks": []
+                  },
+                  "frame": 370,
+                  "duration": 5,
+                  "interval": 0,
+                  "count": 0,
+                  "name": "骑乘 N3 · 接 A",
+                  "id": "permissionsr335",
+                  "track": "track-input"
+                },
+                {
+                  "clip": {
+                    "lane": "input",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [
+                      "skill",
+                      "burst",
+                      "dash",
+                      "jump",
+                      "swap",
+                      "attack",
+                      "charge"
+                    ],
+                    "hooks": []
+                  },
+                  "frame": 375,
+                  "duration": 10,
+                  "interval": 0,
+                  "count": 0,
+                  "name": "骑乘 N3 · 接 A",
+                  "id": "permissionsr340",
+                  "track": "track-input"
+                },
+                {
+                  "clip": {
+                    "lane": "input",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [
+                      "skill",
+                      "burst",
+                      "dash",
+                      "jump",
+                      "swap"
+                    ],
+                    "hooks": []
+                  },
+                  "frame": 403,
+                  "duration": 14,
+                  "interval": 0,
+                  "count": 0,
+                  "name": "骑乘 N4 · 取消",
+                  "id": "permissionsr413",
+                  "track": "track-input"
+                },
+                {
+                  "clip": {
+                    "lane": "input",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [
+                      "skill",
+                      "burst",
+                      "dash",
+                      "jump",
+                      "swap",
+                      "attack"
+                    ],
+                    "hooks": []
+                  },
+                  "frame": 417,
+                  "duration": 2,
+                  "interval": 0,
+                  "count": 0,
+                  "name": "骑乘 N4 · 接 A",
+                  "id": "permissionsr427",
+                  "track": "track-input"
+                },
+                {
+                  "clip": {
+                    "lane": "input",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [
+                      "skill",
+                      "burst",
+                      "dash",
+                      "jump",
+                      "swap",
+                      "attack",
+                      "charge"
+                    ],
+                    "hooks": []
+                  },
+                  "frame": 419,
+                  "duration": 15,
+                  "interval": 0,
+                  "count": 0,
+                  "name": "骑乘 N4 · 接 A",
+                  "id": "permissionsr429",
+                  "track": "track-input"
+                },
+                {
+                  "clip": {
+                    "lane": "input",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [
+                      "skill",
+                      "burst",
+                      "dash",
+                      "jump",
+                      "swap"
+                    ],
+                    "hooks": []
+                  },
+                  "frame": 476,
+                  "duration": 27,
+                  "interval": 0,
+                  "count": 0,
+                  "name": "骑乘 N5 · 取消",
+                  "id": "permissionsr537",
+                  "track": "track-input"
+                },
+                {
+                  "clip": {
+                    "lane": "input",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [
+                      "skill",
+                      "burst",
+                      "dash",
+                      "jump",
+                      "swap",
+                      "charge"
+                    ],
+                    "hooks": []
+                  },
+                  "frame": 503,
+                  "duration": 4,
+                  "interval": 0,
+                  "count": 0,
+                  "name": "骑乘 N5 · 接 Z",
+                  "id": "permissionsr564",
+                  "track": "track-input"
+                },
+                {
+                  "clip": {
+                    "lane": "input",
+                    "policy": "fixed",
+                    "rate": 100,
+                    "queue": 0,
+                    "priority": 0,
+                    "next": "",
+                    "fallback": "",
+                    "input": "either",
+                    "protection": "",
+                    "allow": [
+                      "skill",
+                      "burst",
+                      "dash",
+                      "jump",
+                      "swap",
+                      "attack",
+                      "charge"
+                    ],
+                    "hooks": []
+                  },
+                  "frame": 507,
+                  "duration": 2,
+                  "interval": 0,
+                  "count": 0,
+                  "name": "骑乘 N5 · 接 A",
+                  "id": "permissionsr568",
+                  "track": "track-input"
+                },
+                {
+                  "frame": 31,
+                  "phase": "trigger",
+                  "actions": [
+                    {
+                      "type": "launch",
+                      "node": "launchg1",
+                      "launch": {
+                        "probe": "probeg1",
+                        "area": {
+                          "shape": "circle",
+                          "width": 8,
+                          "length": 15,
+                          "angle": 90,
+                          "offsetX": 0,
+                          "offsetY": 0,
+                          "pick": "all"
+                        },
+                        "timing": "impact",
+                        "version": 2,
+                        "center": "owner",
+                        "order": "native",
+                        "damage": {
+                          "node": "damageg1",
+                          "mult": {
+                            "const": 1
+                          },
+                          "element": "physical",
+                          "tag": "normal",
+                          "label": "步行 N1"
+                        },
+                        "icd": "none",
+                        "clock": "delay",
+                        "delay": 0
+                      }
+                    }
+                  ],
+                  "id": "hitg10",
+                  "track": "track-cue",
+                  "group": "attackg1"
+                },
+                {
+                  "frame": 69,
+                  "phase": "trigger",
+                  "actions": [
+                    {
+                      "type": "launch",
+                      "node": "launchg2",
+                      "launch": {
+                        "probe": "probeg2",
+                        "area": {
+                          "shape": "circle",
+                          "width": 8,
+                          "length": 15,
+                          "angle": 90,
+                          "offsetX": 0,
+                          "offsetY": 0,
+                          "pick": "all"
+                        },
+                        "timing": "impact",
+                        "version": 2,
+                        "center": "owner",
+                        "order": "native",
+                        "damage": {
+                          "node": "damageg2",
+                          "mult": {
+                            "const": 1
+                          },
+                          "element": "physical",
+                          "tag": "normal",
+                          "label": "步行 N2"
+                        },
+                        "icd": "none",
+                        "clock": "delay",
+                        "delay": 0
+                      }
+                    }
+                  ],
+                  "id": "hitg20",
+                  "track": "track-cue",
+                  "group": "attackg2"
+                },
+                {
+                  "frame": 81,
+                  "phase": "trigger",
+                  "actions": [
+                    {
+                      "type": "launch",
+                      "node": "launchg2",
+                      "launch": {
+                        "probe": "probeg2",
+                        "area": {
+                          "shape": "circle",
+                          "width": 8,
+                          "length": 15,
+                          "angle": 90,
+                          "offsetX": 0,
+                          "offsetY": 0,
+                          "pick": "all"
+                        },
+                        "timing": "impact",
+                        "version": 2,
+                        "center": "owner",
+                        "order": "native",
+                        "damage": {
+                          "node": "damageg2",
+                          "mult": {
+                            "const": 1
+                          },
+                          "element": "physical",
+                          "tag": "normal",
+                          "label": "步行 N2"
+                        },
+                        "icd": "none",
+                        "clock": "delay",
+                        "delay": 0
+                      }
+                    }
+                  ],
+                  "id": "hitg21",
+                  "track": "track-cue",
+                  "group": "attackg2"
+                },
+                {
+                  "frame": 138,
+                  "phase": "trigger",
+                  "actions": [
+                    {
+                      "type": "launch",
+                      "node": "launchg3",
+                      "launch": {
+                        "probe": "probeg3",
+                        "area": {
+                          "shape": "circle",
+                          "width": 8,
+                          "length": 15,
+                          "angle": 90,
+                          "offsetX": 0,
+                          "offsetY": 0,
+                          "pick": "all"
+                        },
+                        "timing": "impact",
+                        "version": 2,
+                        "center": "owner",
+                        "order": "native",
+                        "damage": {
+                          "node": "damageg3",
+                          "mult": {
+                            "const": 1
+                          },
+                          "element": "physical",
+                          "tag": "normal",
+                          "label": "步行 N3"
+                        },
+                        "icd": "none",
+                        "clock": "delay",
+                        "delay": 0
+                      }
+                    }
+                  ],
+                  "id": "hitg30",
+                  "track": "track-cue",
+                  "group": "attackg3"
+                },
+                {
+                  "frame": 143,
+                  "phase": "trigger",
+                  "actions": [
+                    {
+                      "type": "launch",
+                      "node": "launchg3",
+                      "launch": {
+                        "probe": "probeg3",
+                        "area": {
+                          "shape": "circle",
+                          "width": 8,
+                          "length": 15,
+                          "angle": 90,
+                          "offsetX": 0,
+                          "offsetY": 0,
+                          "pick": "all"
+                        },
+                        "timing": "impact",
+                        "version": 2,
+                        "center": "owner",
+                        "order": "native",
+                        "damage": {
+                          "node": "damageg3",
+                          "mult": {
+                            "const": 1
+                          },
+                          "element": "physical",
+                          "tag": "normal",
+                          "label": "步行 N3"
+                        },
+                        "icd": "none",
+                        "clock": "delay",
+                        "delay": 0
+                      }
+                    }
+                  ],
+                  "id": "hitg31",
+                  "track": "track-cue",
+                  "group": "attackg3"
+                },
+                {
+                  "frame": 149,
+                  "phase": "trigger",
+                  "actions": [
+                    {
+                      "type": "launch",
+                      "node": "launchg3",
+                      "launch": {
+                        "probe": "probeg3",
+                        "area": {
+                          "shape": "circle",
+                          "width": 8,
+                          "length": 15,
+                          "angle": 90,
+                          "offsetX": 0,
+                          "offsetY": 0,
+                          "pick": "all"
+                        },
+                        "timing": "impact",
+                        "version": 2,
+                        "center": "owner",
+                        "order": "native",
+                        "damage": {
+                          "node": "damageg3",
+                          "mult": {
+                            "const": 1
+                          },
+                          "element": "physical",
+                          "tag": "normal",
+                          "label": "步行 N3"
+                        },
+                        "icd": "none",
+                        "clock": "delay",
+                        "delay": 0
+                      }
+                    }
+                  ],
+                  "id": "hitg32",
+                  "track": "track-cue",
+                  "group": "attackg3"
+                },
+                {
+                  "frame": 204,
+                  "phase": "trigger",
+                  "actions": [
+                    {
+                      "type": "launch",
+                      "node": "launchg4",
+                      "launch": {
+                        "probe": "probeg4",
+                        "area": {
+                          "shape": "circle",
+                          "width": 8,
+                          "length": 15,
+                          "angle": 90,
+                          "offsetX": 0,
+                          "offsetY": 0,
+                          "pick": "all"
+                        },
+                        "timing": "impact",
+                        "version": 2,
+                        "center": "owner",
+                        "order": "native",
+                        "damage": {
+                          "node": "damageg4",
+                          "mult": {
+                            "const": 1
+                          },
+                          "element": "physical",
+                          "tag": "normal",
+                          "label": "步行 N4"
+                        },
+                        "icd": "none",
+                        "clock": "delay",
+                        "delay": 0
+                      }
+                    }
+                  ],
+                  "id": "hitg40",
+                  "track": "track-cue",
+                  "group": "attackg4"
+                },
+                {
+                  "frame": 259,
+                  "phase": "trigger",
+                  "actions": [
+                    {
+                      "type": "launch",
+                      "node": "launchr1",
+                      "launch": {
+                        "probe": "prober1",
+                        "area": {
+                          "shape": "circle",
+                          "width": 8,
+                          "length": 15,
+                          "angle": 90,
+                          "offsetX": 0,
+                          "offsetY": 0,
+                          "pick": "all"
+                        },
+                        "timing": "impact",
+                        "version": 2,
+                        "center": "owner",
+                        "order": "native",
+                        "damage": {
+                          "node": "damager1",
+                          "mult": {
+                            "const": 1
+                          },
+                          "element": "pyro",
+                          "tag": "normal",
+                          "label": "骑乘 N1"
+                        },
+                        "aura": {
+                          "node": "aurar1",
+                          "element": "pyro",
+                          "units": 1
+                        },
+                        "icd": "none",
+                        "clock": "delay",
+                        "delay": 0
+                      }
+                    }
+                  ],
+                  "id": "hitr10",
+                  "track": "track-cue",
+                  "group": "attackr1"
+                },
+                {
+                  "frame": 308,
+                  "phase": "trigger",
+                  "actions": [
+                    {
+                      "type": "launch",
+                      "node": "launchr2",
+                      "launch": {
+                        "probe": "prober2",
+                        "area": {
+                          "shape": "circle",
+                          "width": 8,
+                          "length": 15,
+                          "angle": 90,
+                          "offsetX": 0,
+                          "offsetY": 0,
+                          "pick": "all"
+                        },
+                        "timing": "impact",
+                        "version": 2,
+                        "center": "owner",
+                        "order": "native",
+                        "damage": {
+                          "node": "damager2",
+                          "mult": {
+                            "const": 1
+                          },
+                          "element": "pyro",
+                          "tag": "normal",
+                          "label": "骑乘 N2"
+                        },
+                        "aura": {
+                          "node": "aurar2",
+                          "element": "pyro",
+                          "units": 1
+                        },
+                        "icd": "none",
+                        "clock": "delay",
+                        "delay": 0
+                      }
+                    }
+                  ],
+                  "id": "hitr20",
+                  "track": "track-cue",
+                  "group": "attackr2"
+                },
+                {
+                  "frame": 366,
+                  "phase": "trigger",
+                  "actions": [
+                    {
+                      "type": "launch",
+                      "node": "launchr3",
+                      "launch": {
+                        "probe": "prober3",
+                        "area": {
+                          "shape": "circle",
+                          "width": 8,
+                          "length": 15,
+                          "angle": 90,
+                          "offsetX": 0,
+                          "offsetY": 0,
+                          "pick": "all"
+                        },
+                        "timing": "impact",
+                        "version": 2,
+                        "center": "owner",
+                        "order": "native",
+                        "damage": {
+                          "node": "damager3",
+                          "mult": {
+                            "const": 1
+                          },
+                          "element": "pyro",
+                          "tag": "normal",
+                          "label": "骑乘 N3"
+                        },
+                        "aura": {
+                          "node": "aurar3",
+                          "element": "pyro",
+                          "units": 1
+                        },
+                        "icd": "none",
+                        "clock": "delay",
+                        "delay": 0
+                      }
+                    }
+                  ],
+                  "id": "hitr30",
+                  "track": "track-cue",
+                  "group": "attackr3"
+                },
+                {
+                  "frame": 403,
+                  "phase": "trigger",
+                  "actions": [
+                    {
+                      "type": "launch",
+                      "node": "launchr4",
+                      "launch": {
+                        "probe": "prober4",
+                        "area": {
+                          "shape": "circle",
+                          "width": 8,
+                          "length": 15,
+                          "angle": 90,
+                          "offsetX": 0,
+                          "offsetY": 0,
+                          "pick": "all"
+                        },
+                        "timing": "impact",
+                        "version": 2,
+                        "center": "owner",
+                        "order": "native",
+                        "damage": {
+                          "node": "damager4",
+                          "mult": {
+                            "const": 1
+                          },
+                          "element": "pyro",
+                          "tag": "normal",
+                          "label": "骑乘 N4"
+                        },
+                        "aura": {
+                          "node": "aurar4",
+                          "element": "pyro",
+                          "units": 1
+                        },
+                        "icd": "none",
+                        "clock": "delay",
+                        "delay": 0
+                      }
+                    }
+                  ],
+                  "id": "hitr40",
+                  "track": "track-cue",
+                  "group": "attackr4"
+                },
+                {
+                  "frame": 476,
+                  "phase": "trigger",
+                  "actions": [
+                    {
+                      "type": "launch",
+                      "node": "launchr5",
+                      "launch": {
+                        "probe": "prober5",
+                        "area": {
+                          "shape": "circle",
+                          "width": 8,
+                          "length": 15,
+                          "angle": 90,
+                          "offsetX": 0,
+                          "offsetY": 0,
+                          "pick": "all"
+                        },
+                        "timing": "impact",
+                        "version": 2,
+                        "center": "owner",
+                        "order": "native",
+                        "damage": {
+                          "node": "damager5",
+                          "mult": {
+                            "const": 1
+                          },
+                          "element": "pyro",
+                          "tag": "normal",
+                          "label": "骑乘 N5"
+                        },
+                        "aura": {
+                          "node": "aurar5",
+                          "element": "pyro",
+                          "units": 1
+                        },
+                        "icd": "none",
+                        "clock": "delay",
+                        "delay": 0
+                      }
+                    }
+                  ],
+                  "id": "hitr50",
+                  "track": "track-cue",
+                  "group": "attackr5"
+                }
+              ]
+            }
+          },
+          "attack2": {
+            "name": "普通攻击·第2段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 90,
+            "growth": 5,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack3": {
+            "name": "普通攻击·第3段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 100,
+            "growth": 5,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack4": {
+            "name": "普通攻击·第4段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 110,
+            "growth": 5,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack5": {
+            "name": "普通攻击·第5段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 120,
+            "growth": 5,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack6": {
+            "name": "普通攻击·第6段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 130,
+            "growth": 5,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "charge": {
+            "name": "重击 · 占位",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "low_plunge": {
+            "name": "低空下落攻击",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "high_plunge": {
+            "name": "高空下落攻击",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "skill": {
+            "name": "临时换式",
+            "frames": 8,
+            "hit": 0,
+            "ratio": 180,
+            "growth": 10,
+            "element": "pyro",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0,
+            "graph": {
+              "firstTick": 18,
+              "overdriveFirstTick": 21,
+              "windup": 25,
+              "beamRate": 60,
+              "maxBeams": 3,
+              "maxBeamsC1": 6,
+              "variables": [
+                {
+                  "id": "连段",
+                  "initial": 0,
+                  "max": 4,
+                  "shared": true
+                }
+              ],
+              "rules": [
+                {
+                  "after": 0,
+                  "do": [
+                    {
+                      "type": "branch",
+                      "test": [
+                        {
+                          "predicate": {
+                            "op": "gt",
+                            "args": [
+                              {
+                                "query": "hasStatus",
+                                "key": "骑乘"
+                              },
+                              {
+                                "const": 0
+                              }
+                            ]
+                          }
+                        }
+                      ],
+                      "node": "choose",
+                      "then": [
+                        {
+                          "type": "command",
+                          "node": "leave",
+                          "command": {
+                            "op": "status",
+                            "key": "骑乘",
+                            "stat": "em",
+                            "who": "self",
+                            "tag": "charge",
+                            "duration": 0,
+                            "icd": 0,
+                            "hitlag": false,
+                            "extra": false,
+                            "element": "cryo"
+                          },
+                          "amount": {
+                            "const": 0
+                          }
+                        },
+                        {
+                          "type": "set",
+                          "var": "连段",
+                          "value": 0
+                        }
+                      ],
+                      "else": [
+                        {
+                          "type": "command",
+                          "node": "mode",
+                          "command": {
+                            "op": "status",
+                            "key": "骑乘",
+                            "stat": "em",
+                            "who": "self",
+                            "tag": "charge",
+                            "duration": 175,
+                            "icd": 0,
+                            "hitlag": false,
+                            "extra": false,
+                            "element": "cryo"
+                          },
+                          "amount": {
+                            "const": 0
+                          }
+                        },
+                        {
+                          "type": "set",
+                          "var": "连段",
+                          "value": 0
+                        }
+                      ]
+                    }
+                  ],
+                  "event": "begin"
+                }
+              ]
+            }
+          },
+          "burst": {
+            "name": "元素爆发 · 占位",
+            "frames": 90,
+            "hit": 20,
+            "ratio": 400,
+            "growth": 10,
+            "element": "pyro",
+            "units": 1,
+            "cd": 720,
+            "recovery": 0
+          }
+        },
+        "curve": [
+          [
+            900,
+            20,
+            50,
+            0
+          ],
+          [
+            3275,
+            77,
+            202,
+            0
+          ],
+          [
+            5775,
+            137,
+            362,
+            0
+          ],
+          [
+            7025,
+            167,
+            442,
+            4.8
+          ],
+          [
+            8275,
+            197,
+            522,
+            9.6
+          ],
+          [
+            9525,
+            227,
+            602,
+            9.6
+          ],
+          [
+            10775,
+            257,
+            682,
+            14.4
+          ],
+          [
+            12025,
+            287,
+            762,
+            19.2
+          ],
+          [
+            12650,
+            302,
+            802,
+            19.2
+          ],
+          [
+            13275,
+            317,
+            842,
+            19.2
+          ]
+        ]
+      }
+    }
+  ],
+  "steps": [
+    {
+      "who": 0,
+      "key": "attack",
+      "zone": 1,
+      "params": "",
+      "times": 4
+    },
+    {
+      "who": 0,
+      "key": "skill",
+      "zone": 1,
+      "params": "",
+      "times": 1
+    },
+    {
+      "who": 0,
+      "key": "attack",
+      "zone": 1,
+      "params": "",
+      "times": 9
+    }
+  ],
+  "fixedSeed": 12345
+}

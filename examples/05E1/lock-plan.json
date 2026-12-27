@@ -1,0 +1,1191 @@
+{
+  "version": 1,
+  "title": "05E.1 · 战技再按与强制前台",
+  "duration": 8,
+  "iterations": 1,
+  "delay": 12,
+  "cycles": 1,
+  "ignore": false,
+  "hitlag": false,
+  "particles": 0,
+  "hurt": 0,
+  "hurtEvery": 3,
+  "enemy": 100,
+  "res": 10,
+  "overrides": {},
+  "targets": 1,
+  "radius": 2,
+  "distance": 2.4,
+  "freeze": 0,
+  "script": "",
+  "custom": false,
+  "team": [
+    {
+      "id": "labactor86a29a2065154d4aba4c1d566a8d78ff",
+      "weapon": "favoniussword",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 0,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "emblemofseveredfate",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "cryo%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": "",
+      "avatar": {
+        "version": 1,
+        "revision": 1,
+        "id": "labactor86a29a2065154d4aba4c1d566a8d78ff",
+        "base": "",
+        "name": "换人演示",
+        "stars": 5,
+        "el": "cryo",
+        "type": "SWORD_ONE_HAND",
+        "asc": "cr",
+        "charges": 1,
+        "energy": 60,
+        "stamina": 50,
+        "normals": 3,
+        "passives": {},
+        "moves": {
+          "attack1": {
+            "name": "普通攻击·第1段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 80,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack2": {
+            "name": "普通攻击·第2段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 90,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack3": {
+            "name": "普通攻击·第3段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 100,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack4": {
+            "name": "普通攻击·第4段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 110,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack5": {
+            "name": "普通攻击·第5段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 120,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack6": {
+            "name": "普通攻击·第6段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 130,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "charge": {
+            "name": "提前解除",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0,
+            "graph": {
+              "firstTick": 18,
+              "overdriveFirstTick": 21,
+              "windup": 25,
+              "beamRate": 60,
+              "maxBeams": 3,
+              "maxBeamsC1": 6,
+              "variables": [
+                {
+                  "id": "本次限制编号",
+                  "initial": 0,
+                  "max": 1000000,
+                  "shared": true
+                }
+              ],
+              "rules": [
+                {
+                  "after": 0,
+                  "do": [
+                    {
+                      "node": "n_374243",
+                      "key": "front_guard",
+                      "type": "dismiss",
+                      "op": "gate",
+                      "then": [],
+                      "else": [],
+                      "inputs": {
+                        "instance": {
+                          "stack": "本次限制编号"
+                        }
+                      }
+                    }
+                  ],
+                  "event": "begin"
+                }
+              ]
+            }
+          },
+          "low_plunge": {
+            "name": "低空下落攻击",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "high_plunge": {
+            "name": "高空下落攻击",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "skill": {
+            "name": "再按换人",
+            "frames": 51,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 15,
+            "graph": {
+              "firstTick": 18,
+              "overdriveFirstTick": 21,
+              "windup": 25,
+              "beamRate": 60,
+              "maxBeams": 3,
+              "maxBeamsC1": 6,
+              "variables": [
+                {
+                  "id": "已受理",
+                  "initial": 0,
+                  "max": 100,
+                  "shared": true
+                },
+                {
+                  "id": "已到场",
+                  "initial": 0,
+                  "max": 100,
+                  "shared": true
+                },
+                {
+                  "id": "未受理",
+                  "initial": 0,
+                  "max": 100,
+                  "shared": true
+                },
+                {
+                  "id": "已取消",
+                  "initial": 0,
+                  "max": 100,
+                  "shared": true
+                },
+                {
+                  "id": "原因码",
+                  "initial": 0,
+                  "max": 100,
+                  "shared": true
+                }
+              ],
+              "rules": [
+                {
+                  "after": 0,
+                  "do": [
+                    {
+                      "type": "command",
+                      "node": "n_0a5a34",
+                      "command": {
+                        "op": "status",
+                        "key": "二段战技窗口",
+                        "stat": "em",
+                        "who": "self",
+                        "tag": "any",
+                        "duration": 0,
+                        "icd": 0,
+                        "hitlag": false,
+                        "extra": false,
+                        "element": "cryo"
+                      },
+                      "amount": {
+                        "const": 0
+                      }
+                    }
+                  ],
+                  "event": "preAttack"
+                },
+                {
+                  "after": 0,
+                  "do": [
+                    {
+                      "type": "branch",
+                      "test": [
+                        {
+                          "predicate": {
+                            "op": "gt",
+                            "args": [
+                              {
+                                "query": "hasStatus",
+                                "key": "二段战技窗口"
+                              },
+                              {
+                                "const": 0
+                              }
+                            ]
+                          }
+                        }
+                      ],
+                      "node": "n_457fbb",
+                      "then": [
+                        {
+                          "type": "command",
+                          "node": "n_80879f",
+                          "command": {
+                            "op": "status",
+                            "key": "二段战技窗口",
+                            "stat": "em",
+                            "who": "self",
+                            "tag": "any",
+                            "duration": 0,
+                            "icd": 0,
+                            "hitlag": false,
+                            "extra": false,
+                            "element": "cryo"
+                          },
+                          "amount": {
+                            "const": 0
+                          }
+                        },
+                        {
+                          "type": "requestSwap",
+                          "node": "n_603ee4",
+                          "swap": {
+                            "targets": {
+                              "group": "next",
+                              "index": 0
+                            },
+                            "delay": 1,
+                            "wait": 0,
+                            "force": true,
+                            "arrived": [
+                              {
+                                "type": "add",
+                                "var": "已到场",
+                                "amount": {
+                                  "const": 1
+                                }
+                              }
+                            ],
+                            "canceled": [
+                              {
+                                "type": "write",
+                                "var": "原因码",
+                                "amount": {
+                                  "source": {
+                                    "op": "event",
+                                    "field": "field.reason",
+                                    "ref": "n_603ee4"
+                                  }
+                                }
+                              },
+                              {
+                                "type": "add",
+                                "var": "已取消",
+                                "amount": {
+                                  "const": 1
+                                }
+                              }
+                            ]
+                          },
+                          "then": [
+                            {
+                              "type": "add",
+                              "var": "已受理",
+                              "amount": {
+                                "const": 1
+                              }
+                            }
+                          ],
+                          "else": [
+                            {
+                              "type": "write",
+                              "var": "原因码",
+                              "amount": {
+                                "source": {
+                                  "op": "event",
+                                  "field": "field.reason",
+                                  "ref": "n_603ee4"
+                                }
+                              }
+                            },
+                            {
+                              "type": "add",
+                              "var": "未受理",
+                              "amount": {
+                                "const": 1
+                              }
+                            }
+                          ]
+                        }
+                      ],
+                      "else": [
+                        {
+                          "type": "wait",
+                          "op": "cast",
+                          "var": "",
+                          "delay": 26,
+                          "then": [
+                            {
+                              "type": "command",
+                              "node": "n_e6c246",
+                              "command": {
+                                "op": "status",
+                                "key": "二段战技窗口",
+                                "stat": "em",
+                                "who": "self",
+                                "tag": "any",
+                                "duration": 78,
+                                "icd": 0,
+                                "hitlag": false,
+                                "extra": false,
+                                "element": "cryo"
+                              },
+                              "amount": {
+                                "const": 0
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "event": "begin"
+                }
+              ],
+              "motion": {
+                "queue": 30,
+                "speed": false,
+                "energyDelay": 0,
+                "channel": false,
+                "cancel": {
+                  "skill": 30,
+                  "swap": 49,
+                  "attack": 42,
+                  "dash": 42,
+                  "jump": 42,
+                  "burst": 43
+                },
+                "deny": [],
+                "support": []
+              }
+            }
+          },
+          "burst": {
+            "name": "保持前台",
+            "frames": 55,
+            "hit": 20,
+            "ratio": 400,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 720,
+            "recovery": 0,
+            "graph": {
+              "firstTick": 18,
+              "overdriveFirstTick": 21,
+              "windup": 25,
+              "beamRate": 60,
+              "maxBeams": 3,
+              "maxBeamsC1": 6,
+              "variables": [
+                {
+                  "id": "本次限制编号",
+                  "initial": 0,
+                  "max": 1000000,
+                  "shared": true
+                },
+                {
+                  "id": "解除次数",
+                  "initial": 0,
+                  "max": 100,
+                  "shared": true
+                },
+                {
+                  "id": "全队换人次数",
+                  "initial": 0,
+                  "max": 100,
+                  "shared": true
+                }
+              ],
+              "rules": [
+                {
+                  "after": 0,
+                  "do": [
+                    {
+                      "node": "n_577af5",
+                      "key": "front_guard",
+                      "type": "spawn",
+                      "amount": {
+                        "const": 180
+                      },
+                      "spawn": {
+                        "name": "保持前台",
+                        "mode": "replace",
+                        "shell": true,
+                        "gate": {
+                          "targets": {
+                            "group": "others",
+                            "index": 0
+                          }
+                        },
+                        "created": [
+                          {
+                            "type": "write",
+                            "var": "本次限制编号",
+                            "amount": {
+                              "source": {
+                                "op": "entryRef",
+                                "ref": "front_guard"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "else": [
+                        {
+                          "type": "add",
+                          "var": "解除次数",
+                          "amount": {
+                            "const": 1
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "event": "begin"
+                },
+                {
+                  "after": 0,
+                  "do": [
+                    {
+                      "type": "add",
+                      "var": "全队换人次数",
+                      "amount": {
+                        "const": 1
+                      }
+                    }
+                  ],
+                  "event": "listen",
+                  "listen": {
+                    "signal": {
+                      "id": "core.swapCompleted",
+                      "version": 1,
+                      "scope": "team",
+                      "name": "换人到场",
+                      "fields": [
+                        {
+                          "id": "request",
+                          "unit": "number",
+                          "optional": false
+                        },
+                        {
+                          "id": "reason",
+                          "unit": "number",
+                          "optional": false
+                        },
+                        {
+                          "id": "from",
+                          "unit": "object",
+                          "optional": false
+                        },
+                        {
+                          "id": "to",
+                          "unit": "object",
+                          "optional": false
+                        },
+                        {
+                          "id": "caller",
+                          "unit": "object",
+                          "optional": false
+                        }
+                      ]
+                    },
+                    "node": "n_73199f",
+                    "priority": 0,
+                    "temporary": false
+                  }
+                }
+              ],
+              "reads": [
+                {
+                  "name": "保持前台剩余帧",
+                  "value": {
+                    "query": "object.remaining",
+                    "key": "front_guard",
+                    "objectKind": "gate"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "curve": [
+          [
+            900,
+            20,
+            50,
+            0
+          ],
+          [
+            3275,
+            77,
+            202,
+            0
+          ],
+          [
+            5775,
+            137,
+            362,
+            0
+          ],
+          [
+            7025,
+            167,
+            442,
+            4.8
+          ],
+          [
+            8275,
+            197,
+            522,
+            9.6
+          ],
+          [
+            9525,
+            227,
+            602,
+            9.6
+          ],
+          [
+            10775,
+            257,
+            682,
+            14.4
+          ],
+          [
+            12025,
+            287,
+            762,
+            19.2
+          ],
+          [
+            12650,
+            302,
+            802,
+            19.2
+          ],
+          [
+            13275,
+            317,
+            842,
+            19.2
+          ]
+        ],
+        "traitNames": {}
+      }
+    },
+    {
+      "id": "lisa",
+      "weapon": "favoniuscodex",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 0,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "emblemofseveredfate",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "electro%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": ""
+    },
+    {
+      "id": "kaeya",
+      "weapon": "favoniussword",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 0,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "emblemofseveredfate",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "cryo%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": ""
+    },
+    {
+      "id": "bennett",
+      "weapon": "favoniussword",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 0,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "emblemofseveredfate",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "pyro%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": ""
+    }
+  ],
+  "steps": [
+    {
+      "who": 0,
+      "key": "burst",
+      "times": 1,
+      "params": "",
+      "zone": 1
+    },
+    {
+      "who": 1,
+      "key": "attack",
+      "times": 1,
+      "params": "",
+      "zone": 1
+    }
+  ],
+  "fixedSeed": 12345
+}

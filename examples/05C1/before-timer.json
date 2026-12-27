@@ -1,0 +1,107 @@
+{
+  "id": "bp_80e7f2dc",
+  "name": "05B.1 · 逐次加速",
+  "character": {
+    "firstTick": 18,
+    "overdriveFirstTick": 21,
+    "windup": 25,
+    "beamRate": 60,
+    "maxBeams": 3,
+    "maxBeamsC1": 6,
+    "variables": [],
+    "rules": [
+      {
+        "after": 0,
+        "do": [
+          {
+            "node": "timer",
+            "key": "local_28D9D53593761A1911D2736E",
+            "type": "spawn",
+            "amount": {
+              "const": 0
+            },
+            "spawn": {
+              "name": "逐次加速",
+              "mode": "replace",
+              "first": {
+                "const": 15
+              },
+              "interval": {
+                "add": [
+                  {
+                    "mul": [
+                      {
+                        "query": "object.ticks",
+                        "key": "local_28D9D53593761A1911D2736E",
+                        "objectKind": "cycle"
+                      },
+                      {
+                        "const": -3
+                      }
+                    ]
+                  },
+                  {
+                    "query": "param",
+                    "key": "gap",
+                    "const": 30
+                  }
+                ]
+              },
+              "cycle": {
+                "count": {
+                  "const": 6
+                },
+                "cast": {
+                  "const": 0
+                }
+              }
+            },
+            "then": [
+              {
+                "type": "launch",
+                "node": "launch",
+                "launch": {
+                  "area": {
+                    "shape": "circle",
+                    "width": 8,
+                    "length": 15,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "angle": 90,
+                    "limit": 0,
+                    "pick": "all"
+                  },
+                  "damage": {
+                    "mult": {
+                      "const": 1
+                    },
+                    "element": "hydro",
+                    "tag": "skill",
+                    "label": "周期伤害",
+                    "poise": 0
+                  },
+                  "center": "owner",
+                  "icd": "skill",
+                  "units": 1,
+                  "hitlag": 0,
+                  "factor": 0,
+                  "blunt": false,
+                  "alternatePoise": 0,
+                  "defenseHalt": false,
+                  "snapshot": 0,
+                  "travel": "",
+                  "reaction": {
+                    "const": 0
+                  }
+                },
+                "then": []
+              }
+            ],
+            "else": []
+          }
+        ],
+        "event": "begin"
+      }
+    ]
+  }
+}

@@ -1,0 +1,127 @@
+{
+  "id": "bp_1a5a70e7",
+  "name": "05B.1 · 召唤物与间隔序列",
+  "character": {
+    "firstTick": 18,
+    "overdriveFirstTick": 21,
+    "windup": 25,
+    "beamRate": 60,
+    "maxBeams": 3,
+    "maxBeamsC1": 6,
+    "variables": [],
+    "rules": [
+      {
+        "after": 0,
+        "do": [
+          {
+            "node": "n_8c1dac",
+            "key": "tide",
+            "type": "spawn",
+            "amount": {
+              "const": 105
+            },
+            "spawn": {
+              "name": "召唤物存续",
+              "mode": "replace",
+              "policy": {
+                "const": 0
+              },
+              "shell": true,
+              "created": [
+                {
+                  "node": "n_cf4c69",
+                  "key": "local_95F69297B66EE58DAAB93C5D",
+                  "type": "spawn",
+                  "amount": {
+                    "const": 0
+                  },
+                  "spawn": {
+                    "name": "召唤物周期",
+                    "mode": "replace",
+                    "first": {
+                      "const": 15
+                    },
+                    "interval": {
+                      "const": 30
+                    },
+                    "cycle": {
+                      "count": {
+                        "const": 0
+                      },
+                      "cast": {
+                        "const": 0
+                      },
+                      "host": "tide",
+                      "series": [
+                        {
+                          "const": 15
+                        },
+                        {
+                          "const": 25
+                        }
+                      ]
+                    }
+                  },
+                  "then": [
+                    {
+                      "type": "launch",
+                      "node": "launch",
+                      "launch": {
+                        "area": {
+                          "shape": "circle",
+                          "width": 8,
+                          "length": 15,
+                          "offsetX": 0,
+                          "offsetY": 0,
+                          "angle": 90,
+                          "limit": 0,
+                          "pick": "all"
+                        },
+                        "damage": {
+                          "mult": {
+                            "const": 1
+                          },
+                          "element": "hydro",
+                          "tag": "skill",
+                          "label": "潮汐脉冲",
+                          "poise": 0
+                        },
+                        "center": "owner",
+                        "icd": "skill",
+                        "units": 1,
+                        "hitlag": 0,
+                        "factor": 0,
+                        "blunt": false,
+                        "alternatePoise": 0,
+                        "defenseHalt": false,
+                        "snapshot": 0,
+                        "travel": "",
+                        "reaction": {
+                          "const": 0
+                        }
+                      },
+                      "then": []
+                    }
+                  ],
+                  "else": []
+                }
+              ]
+            },
+            "else": []
+          }
+        ],
+        "event": "begin"
+      }
+    ],
+    "reads": [
+      {
+        "name": "脉冲次数",
+        "value": {
+          "query": "object.ticks",
+          "key": "local_95F69297B66EE58DAAB93C5D",
+          "objectKind": "cycle"
+        }
+      }
+    ]
+  }
+}

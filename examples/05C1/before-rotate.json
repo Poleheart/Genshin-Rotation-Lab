@@ -1,0 +1,65 @@
+{
+  "id": "bp_5f6f6011",
+  "name": "三击追击（逐目标）",
+  "character": {
+    "firstTick": 18,
+    "overdriveFirstTick": 21,
+    "windup": 25,
+    "beamRate": 60,
+    "maxBeams": 3,
+    "maxBeamsC1": 6,
+    "variables": [],
+    "rules": [
+      {
+        "every": 26,
+        "after": 0,
+        "do": [
+          {
+            "type": "submit",
+            "node": "n_0ca1f7",
+            "submit": {
+              "probe": "n_587025",
+              "area": {
+                "shape": "circle",
+                "width": 8,
+                "length": 15,
+                "offsetX": 0,
+                "offsetY": 0,
+                "angle": 90,
+                "limit": 0,
+                "pick": "rotate"
+              },
+              "damage": {
+                "mult": {
+                  "const": 1
+                },
+                "element": "cryo",
+                "tag": "charge"
+              },
+              "aura": {
+                "element": "cryo",
+                "units": 1,
+                "frames": 150,
+                "every": 3,
+                "timerOnly": false,
+                "group": "node:n_73d88b"
+              },
+              "follow": {
+                "counter": "n_122fe2",
+                "shared": false,
+                "every": 3,
+                "damage": {
+                  "mult": {
+                    "const": 0.5
+                  },
+                  "element": "cryo",
+                  "tag": "charge"
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

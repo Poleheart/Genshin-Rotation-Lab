@@ -1,0 +1,461 @@
+{
+  "graphs": 18,
+  "changes": 24,
+  "retained": 0,
+  "frames": 51708,
+  "hits": 1861,
+  "heals": 305,
+  "events": 20965,
+  "states": 264069,
+  "nativeFrames": 50987,
+  "nativeHits": 1849,
+  "firstDifference": null,
+  "cases": [
+    {
+      "label": "public",
+      "seed": 12345,
+      "frames": 721,
+      "hits": 8,
+      "heals": 0,
+      "events": 49,
+      "native": true
+    },
+    {
+      "label": "zone",
+      "seed": 12345,
+      "frames": 721,
+      "hits": 12,
+      "heals": 0,
+      "events": 48,
+      "native": true
+    },
+    {
+      "label": "quill",
+      "seed": 12345,
+      "frames": 721,
+      "hits": 10,
+      "heals": 0,
+      "events": 64,
+      "native": true
+    },
+    {
+      "label": "banner",
+      "seed": 12345,
+      "frames": 721,
+      "hits": 18,
+      "heals": 0,
+      "events": 69,
+      "native": true
+    },
+    {
+      "label": "salon",
+      "seed": 12345,
+      "frames": 1441,
+      "hits": 37,
+      "heals": 2,
+      "events": 791,
+      "native": true
+    },
+    {
+      "label": "ember",
+      "seed": 12345,
+      "frames": 1321,
+      "hits": 60,
+      "heals": 21,
+      "events": 278,
+      "native": true
+    },
+    {
+      "label": "ice",
+      "seed": 12345,
+      "frames": 1201,
+      "hits": 39,
+      "heals": 4,
+      "events": 331,
+      "native": true
+    },
+    {
+      "label": "sand",
+      "seed": 12345,
+      "frames": 1201,
+      "hits": 40,
+      "heals": 0,
+      "events": 181,
+      "native": true
+    },
+    {
+      "label": "overlap",
+      "seed": 12345,
+      "frames": 241,
+      "hits": 10,
+      "heals": 0,
+      "events": 39,
+      "native": true
+    },
+    {
+      "label": "sanctuary",
+      "seed": 12345,
+      "frames": 1621,
+      "hits": 9,
+      "heals": 0,
+      "events": 46,
+      "native": true
+    },
+    {
+      "label": "joint",
+      "seed": 12345,
+      "frames": 1921,
+      "hits": 246,
+      "heals": 38,
+      "events": 3152,
+      "native": true
+    },
+    {
+      "label": "zone-local",
+      "seed": 12345,
+      "frames": 721,
+      "hits": 12,
+      "heals": 0,
+      "events": 48
+    },
+    {
+      "label": "menus",
+      "seed": 12345,
+      "frames": 721,
+      "hits": 12,
+      "heals": 0,
+      "events": 44,
+      "native": true
+    },
+    {
+      "label": "tag-skill",
+      "seed": 12345,
+      "frames": 721,
+      "hits": 12,
+      "heals": 0,
+      "events": 44,
+      "native": true
+    },
+    {
+      "label": "recipient-self",
+      "seed": 12345,
+      "frames": 721,
+      "hits": 12,
+      "heals": 0,
+      "events": 44,
+      "native": true
+    },
+    {
+      "label": "recipient-active",
+      "seed": 12345,
+      "frames": 721,
+      "hits": 15,
+      "heals": 0,
+      "events": 48,
+      "native": true
+    },
+    {
+      "label": "member",
+      "seed": 12345,
+      "frames": 241,
+      "hits": 10,
+      "heals": 0,
+      "events": 31,
+      "native": true
+    },
+    {
+      "label": "field-max",
+      "seed": 12345,
+      "frames": 241,
+      "hits": 10,
+      "heals": 0,
+      "events": 39,
+      "native": true
+    },
+    {
+      "label": "field-unique",
+      "seed": 12345,
+      "frames": 241,
+      "hits": 10,
+      "heals": 0,
+      "events": 39,
+      "native": true
+    },
+    {
+      "label": "field-grace",
+      "seed": 12345,
+      "frames": 241,
+      "hits": 10,
+      "heals": 0,
+      "events": 39,
+      "native": true
+    },
+    {
+      "label": "field-restore-true",
+      "seed": 12345,
+      "frames": 241,
+      "hits": 10,
+      "heals": 0,
+      "events": 40,
+      "native": true
+    },
+    {
+      "label": "field-restore-false",
+      "seed": 12345,
+      "frames": 241,
+      "hits": 10,
+      "heals": 0,
+      "events": 37,
+      "native": true
+    },
+    {
+      "label": "salon-C1",
+      "seed": 12345,
+      "frames": 1441,
+      "hits": 37,
+      "heals": 2,
+      "events": 794,
+      "native": true
+    },
+    {
+      "label": "salon-C2",
+      "seed": 12345,
+      "frames": 1441,
+      "hits": 37,
+      "heals": 2,
+      "events": 796,
+      "native": true
+    },
+    {
+      "label": "salon-C3",
+      "seed": 12345,
+      "frames": 1441,
+      "hits": 37,
+      "heals": 2,
+      "events": 796,
+      "native": true
+    },
+    {
+      "label": "salon-C4",
+      "seed": 12345,
+      "frames": 1441,
+      "hits": 37,
+      "heals": 2,
+      "events": 796,
+      "native": true
+    },
+    {
+      "label": "salon-C5",
+      "seed": 12345,
+      "frames": 1441,
+      "hits": 37,
+      "heals": 2,
+      "events": 796,
+      "native": true
+    },
+    {
+      "label": "salon-C6",
+      "seed": 12345,
+      "frames": 1441,
+      "hits": 37,
+      "heals": 58,
+      "events": 1213,
+      "native": true
+    },
+    {
+      "label": "ember-C0",
+      "seed": 12345,
+      "frames": 1321,
+      "hits": 20,
+      "heals": 12,
+      "events": 167,
+      "native": true
+    },
+    {
+      "label": "ember-C1",
+      "seed": 12345,
+      "frames": 1321,
+      "hits": 20,
+      "heals": 12,
+      "events": 167,
+      "native": true
+    },
+    {
+      "label": "ember-C2",
+      "seed": 12345,
+      "frames": 1321,
+      "hits": 20,
+      "heals": 12,
+      "events": 168,
+      "native": true
+    },
+    {
+      "label": "ember-C3",
+      "seed": 12345,
+      "frames": 1321,
+      "hits": 20,
+      "heals": 12,
+      "events": 168,
+      "native": true
+    },
+    {
+      "label": "ember-C4",
+      "seed": 12345,
+      "frames": 1321,
+      "hits": 20,
+      "heals": 12,
+      "events": 169,
+      "native": true
+    },
+    {
+      "label": "ember-C5",
+      "seed": 12345,
+      "frames": 1321,
+      "hits": 20,
+      "heals": 12,
+      "events": 169,
+      "native": true
+    },
+    {
+      "label": "ice-C1",
+      "seed": 12345,
+      "frames": 1201,
+      "hits": 39,
+      "heals": 4,
+      "events": 332,
+      "native": true
+    },
+    {
+      "label": "ice-C2",
+      "seed": 12345,
+      "frames": 1201,
+      "hits": 39,
+      "heals": 4,
+      "events": 338,
+      "native": true
+    },
+    {
+      "label": "ice-C3",
+      "seed": 12345,
+      "frames": 1201,
+      "hits": 39,
+      "heals": 4,
+      "events": 338,
+      "native": true
+    },
+    {
+      "label": "ice-C4",
+      "seed": 12345,
+      "frames": 1201,
+      "hits": 39,
+      "heals": 4,
+      "events": 338,
+      "native": true
+    },
+    {
+      "label": "ice-C5",
+      "seed": 12345,
+      "frames": 1201,
+      "hits": 39,
+      "heals": 4,
+      "events": 338,
+      "native": true
+    },
+    {
+      "label": "ice-C6",
+      "seed": 12345,
+      "frames": 1201,
+      "hits": 42,
+      "heals": 4,
+      "events": 345,
+      "native": true
+    },
+    {
+      "label": "sand-C0",
+      "seed": 12345,
+      "frames": 1201,
+      "hits": 21,
+      "heals": 0,
+      "events": 145,
+      "native": true
+    },
+    {
+      "label": "sand-C1",
+      "seed": 12345,
+      "frames": 1201,
+      "hits": 33,
+      "heals": 0,
+      "events": 174,
+      "native": true
+    },
+    {
+      "label": "sand-C2",
+      "seed": 12345,
+      "frames": 1201,
+      "hits": 33,
+      "heals": 0,
+      "events": 174,
+      "native": true
+    },
+    {
+      "label": "sand-C3",
+      "seed": 12345,
+      "frames": 1201,
+      "hits": 33,
+      "heals": 0,
+      "events": 174,
+      "native": true
+    },
+    {
+      "label": "sand-C4",
+      "seed": 12345,
+      "frames": 1201,
+      "hits": 35,
+      "heals": 0,
+      "events": 176,
+      "native": true
+    },
+    {
+      "label": "sand-C5",
+      "seed": 12345,
+      "frames": 1201,
+      "hits": 35,
+      "heals": 0,
+      "events": 176,
+      "native": true
+    },
+    {
+      "label": "joint-1",
+      "seed": 1,
+      "frames": 1921,
+      "hits": 240,
+      "heals": 38,
+      "events": 3122,
+      "native": true
+    },
+    {
+      "label": "joint-4294967295",
+      "seed": 4294967295,
+      "frames": 1921,
+      "hits": 240,
+      "heals": 38,
+      "events": 3095,
+      "native": true
+    }
+  ],
+  "positiveControl": {
+    "input": "zone",
+    "from": 20,
+    "to": 25,
+    "capture": {
+      "frame": 0,
+      "key": "events",
+      "index": 3
+    },
+    "firstHit": {
+      "frame": 21,
+      "key": "hits",
+      "index": 0
+    }
+  }
+}

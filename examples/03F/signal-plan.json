@@ -1,0 +1,1612 @@
+{
+  "version": 1,
+  "title": "集合采样、事件广播与挂载隔离",
+  "duration": 6,
+  "iterations": 1,
+  "delay": 12,
+  "cycles": 1,
+  "ignore": false,
+  "hitlag": false,
+  "particles": 0,
+  "hurt": 0,
+  "hurtEvery": 3,
+  "enemy": 100,
+  "res": 10,
+  "overrides": {},
+  "targets": 2,
+  "radius": 2,
+  "distance": 2.4,
+  "freeze": 0,
+  "script": "",
+  "custom": false,
+  "team": [
+    {
+      "id": "labactora010f2ecbf894ae6bb75edba520d3df6",
+      "weapon": "mod_9f52dc93ab09493a9729b3003882b3c4",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 0,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "mod_4b908278487d407494d534e7ed9ac8e7",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ],
+          "modifiers": [
+            {
+              "id": "mod_00769d90cd2e479095eab7ec1ef2364f",
+              "revision": 1,
+              "enabled": true,
+              "inputs": [],
+              "kind": "modifier",
+              "name": "限时监听",
+              "spec": {
+                "id": "mod_00769d90cd2e479095eab7ec1ef2364f",
+                "name": "限时监听",
+                "rules": [
+                  {
+                    "event": "listen",
+                    "listen": {
+                      "signal": {
+                        "id": "frost.pulse",
+                        "version": 1,
+                        "scope": "team",
+                        "name": "霜印脉冲",
+                        "fields": [
+                          {
+                            "id": "amount",
+                            "unit": "number",
+                            "optional": false
+                          },
+                          {
+                            "id": "caster",
+                            "unit": "object",
+                            "optional": false
+                          }
+                        ]
+                      },
+                      "node": "entry",
+                      "priority": 0,
+                      "temporary": true
+                    },
+                    "do": [
+                      {
+                        "type": "choose",
+                        "test": {
+                          "source": {
+                            "op": "contains",
+                            "set": {
+                              "group": "active",
+                              "index": 0
+                            },
+                            "at": {
+                              "source": {
+                                "op": "event",
+                                "field": "field.caster"
+                              }
+                            }
+                          }
+                        },
+                        "do": [
+                          {
+                            "type": "shared",
+                            "operation": {
+                              "node": "roll",
+                              "op": "sample",
+                              "mode": "weight",
+                              "min": 0,
+                              "max": 1,
+                              "weights": [
+                                0,
+                                1,
+                                0
+                              ]
+                            }
+                          },
+                          {
+                            "type": "createBuff",
+                            "spawn": {
+                              "key": "grant",
+                              "duration": 120,
+                              "span": 0,
+                              "limit": 1,
+                              "policy": "replace",
+                              "effects": [
+                                {
+                                  "id": "first",
+                                  "source": {
+                                    "kind": "stat",
+                                    "stat": "em",
+                                    "value": {
+                                      "mul": [
+                                        {
+                                          "source": {
+                                            "op": "event",
+                                            "field": "field.amount"
+                                          }
+                                        },
+                                        {
+                                          "source": {
+                                            "op": "list",
+                                            "field": "index",
+                                            "table": [
+                                              3,
+                                              30,
+                                              90
+                                            ],
+                                            "at": {
+                                              "source": {
+                                                "op": "sample",
+                                                "ref": "roll"
+                                              }
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "formula": {
+                                    "local": "stored.first"
+                                  }
+                                }
+                              ]
+                            },
+                            "targets": {
+                              "group": "team",
+                              "index": 0
+                            }
+                          }
+                        ],
+                        "else": []
+                      }
+                    ]
+                  },
+                  {
+                    "event": "listen",
+                    "listen": {
+                      "signal": {
+                        "id": "core.begin",
+                        "version": 1,
+                        "scope": "team",
+                        "name": "战斗开始",
+                        "fields": []
+                      },
+                      "node": "begin",
+                      "priority": 0,
+                      "temporary": false
+                    },
+                    "do": [
+                      {
+                        "type": "shared",
+                        "operation": {
+                          "node": "subscription",
+                          "op": "start",
+                          "ref": "entry",
+                          "frames": 60,
+                          "mode": "owner"
+                        },
+                        "do": [],
+                        "else": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              "mount": "short"
+            },
+            {
+              "id": "mod_a64ddc600dbb4811b084542b11695829",
+              "revision": 1,
+              "enabled": true,
+              "modifiers": [
+                {
+                  "id": "mod_1a5b27efc2b842f082fe803997534056",
+                  "revision": 1,
+                  "enabled": true,
+                  "inputs": [
+                    {
+                      "id": "amount",
+                      "name": "初始精通",
+                      "unit": "number",
+                      "default": 5,
+                      "value": 5
+                    }
+                  ],
+                  "kind": "modifier",
+                  "name": "提供者",
+                  "spec": {
+                    "id": "mod_1a5b27efc2b842f082fe803997534056",
+                    "name": "提供者",
+                    "exports": [
+                      {
+                        "key": "grant",
+                        "name": "effect",
+                        "client": "writer",
+                        "slot": "first",
+                        "unit": "number",
+                        "version": 1,
+                        "write": true
+                      }
+                    ],
+                    "rules": [
+                      {
+                        "event": "listen",
+                        "listen": {
+                          "signal": {
+                            "id": "core.begin",
+                            "version": 1,
+                            "scope": "team",
+                            "name": "战斗开始",
+                            "fields": []
+                          },
+                          "node": "entry",
+                          "priority": 0,
+                          "temporary": false
+                        },
+                        "do": [
+                          {
+                            "type": "createBuff",
+                            "spawn": {
+                              "key": "grant",
+                              "duration": 0,
+                              "span": 0,
+                              "limit": 1,
+                              "policy": "replace",
+                              "effects": [
+                                {
+                                  "id": "first",
+                                  "source": {
+                                    "kind": "stat",
+                                    "stat": "em",
+                                    "value": {
+                                      "inputId": "amount"
+                                    }
+                                  },
+                                  "formula": {
+                                    "local": "stored.first"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "mount": "reader"
+                },
+                {
+                  "id": "mod_14f4e956c1aa4661bb6d6980991d65ba",
+                  "revision": 1,
+                  "enabled": true,
+                  "inputs": [
+                    {
+                      "id": "amount",
+                      "name": "增量",
+                      "unit": "number",
+                      "default": 7,
+                      "value": 7
+                    }
+                  ],
+                  "kind": "modifier",
+                  "name": "调用者",
+                  "spec": {
+                    "id": "mod_14f4e956c1aa4661bb6d6980991d65ba",
+                    "name": "调用者",
+                    "rules": [
+                      {
+                        "event": "listen",
+                        "listen": {
+                          "signal": {
+                            "id": "frost.pulse",
+                            "version": 1,
+                            "scope": "team",
+                            "name": "霜印脉冲",
+                            "fields": [
+                              {
+                                "id": "amount",
+                                "unit": "number",
+                                "optional": false
+                              },
+                              {
+                                "id": "caster",
+                                "unit": "object",
+                                "optional": false
+                              }
+                            ]
+                          },
+                          "node": "entry",
+                          "priority": 0,
+                          "temporary": false
+                        },
+                        "do": [
+                          {
+                            "type": "shared",
+                            "operation": {
+                              "node": "write",
+                              "op": "store",
+                              "access": {
+                                "host": "reader",
+                                "slot": "first",
+                                "name": "effect",
+                                "version": 1,
+                                "unit": "number"
+                              },
+                              "values": {
+                                "value": {
+                                  "add": [
+                                    {
+                                      "source": {
+                                        "op": "read",
+                                        "field": "stored",
+                                        "access": {
+                                          "host": "reader",
+                                          "slot": "first",
+                                          "name": "effect",
+                                          "version": 1,
+                                          "unit": "number"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "inputId": "amount"
+                                    }
+                                  ]
+                                }
+                              }
+                            },
+                            "do": [],
+                            "else": []
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "mount": "writer"
+                }
+              ],
+              "inputs": [],
+              "kind": "modifier",
+              "name": "跨组 · 读写",
+              "spec": {
+                "id": "mod_a64ddc600dbb4811b084542b11695829",
+                "name": "跨组 · 读写"
+              },
+              "mount": "pairA"
+            },
+            {
+              "id": "mod_a64ddc600dbb4811b084542b11695829",
+              "revision": 1,
+              "enabled": true,
+              "modifiers": [
+                {
+                  "id": "mod_1a5b27efc2b842f082fe803997534056",
+                  "revision": 1,
+                  "enabled": true,
+                  "inputs": [
+                    {
+                      "id": "amount",
+                      "name": "初始精通",
+                      "unit": "number",
+                      "default": 5,
+                      "value": 5
+                    }
+                  ],
+                  "kind": "modifier",
+                  "name": "提供者",
+                  "spec": {
+                    "id": "mod_1a5b27efc2b842f082fe803997534056",
+                    "name": "提供者",
+                    "exports": [
+                      {
+                        "key": "grant",
+                        "name": "effect",
+                        "client": "writer",
+                        "slot": "first",
+                        "unit": "number",
+                        "version": 1,
+                        "write": true
+                      }
+                    ],
+                    "rules": [
+                      {
+                        "event": "listen",
+                        "listen": {
+                          "signal": {
+                            "id": "core.begin",
+                            "version": 1,
+                            "scope": "team",
+                            "name": "战斗开始",
+                            "fields": []
+                          },
+                          "node": "entry",
+                          "priority": 0,
+                          "temporary": false
+                        },
+                        "do": [
+                          {
+                            "type": "createBuff",
+                            "spawn": {
+                              "key": "grant",
+                              "duration": 0,
+                              "span": 0,
+                              "limit": 1,
+                              "policy": "replace",
+                              "effects": [
+                                {
+                                  "id": "first",
+                                  "source": {
+                                    "kind": "stat",
+                                    "stat": "em",
+                                    "value": {
+                                      "inputId": "amount"
+                                    }
+                                  },
+                                  "formula": {
+                                    "local": "stored.first"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "mount": "reader"
+                },
+                {
+                  "id": "mod_14f4e956c1aa4661bb6d6980991d65ba",
+                  "revision": 1,
+                  "enabled": true,
+                  "inputs": [
+                    {
+                      "id": "amount",
+                      "name": "增量",
+                      "unit": "number",
+                      "default": 7,
+                      "value": 9
+                    }
+                  ],
+                  "kind": "modifier",
+                  "name": "调用者",
+                  "spec": {
+                    "id": "mod_14f4e956c1aa4661bb6d6980991d65ba",
+                    "name": "调用者",
+                    "rules": [
+                      {
+                        "event": "listen",
+                        "listen": {
+                          "signal": {
+                            "id": "frost.pulse",
+                            "version": 1,
+                            "scope": "team",
+                            "name": "霜印脉冲",
+                            "fields": [
+                              {
+                                "id": "amount",
+                                "unit": "number",
+                                "optional": false
+                              },
+                              {
+                                "id": "caster",
+                                "unit": "object",
+                                "optional": false
+                              }
+                            ]
+                          },
+                          "node": "entry",
+                          "priority": 0,
+                          "temporary": false
+                        },
+                        "do": [
+                          {
+                            "type": "shared",
+                            "operation": {
+                              "node": "write",
+                              "op": "store",
+                              "access": {
+                                "host": "reader",
+                                "slot": "first",
+                                "name": "effect",
+                                "version": 1,
+                                "unit": "number"
+                              },
+                              "values": {
+                                "value": {
+                                  "add": [
+                                    {
+                                      "source": {
+                                        "op": "read",
+                                        "field": "stored",
+                                        "access": {
+                                          "host": "reader",
+                                          "slot": "first",
+                                          "name": "effect",
+                                          "version": 1,
+                                          "unit": "number"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "inputId": "amount"
+                                    }
+                                  ]
+                                }
+                              }
+                            },
+                            "do": [],
+                            "else": []
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "mount": "writer"
+                }
+              ],
+              "inputs": [],
+              "kind": "modifier",
+              "name": "跨组 · 读写",
+              "spec": {
+                "id": "mod_a64ddc600dbb4811b084542b11695829",
+                "name": "跨组 · 读写"
+              },
+              "mount": "pairB"
+            }
+          ]
+        },
+        {
+          "set": "mod_4b908278487d407494d534e7ed9ac8e7",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "mod_4b908278487d407494d534e7ed9ac8e7",
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "mod_4b908278487d407494d534e7ed9ac8e7",
+          "main": "cryo%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": "",
+      "avatar": {
+        "version": 1,
+        "revision": 1,
+        "id": "labactora010f2ecbf894ae6bb75edba520d3df6",
+        "base": "",
+        "name": "试作 · 霜印",
+        "stars": 5,
+        "el": "cryo",
+        "type": "CATALYST",
+        "asc": "cr",
+        "charges": 2,
+        "energy": 60,
+        "stamina": 50,
+        "normals": 3,
+        "passives": {
+          "c1": {
+            "id": "bp_f0f85644",
+            "name": "元素精通加成",
+            "rules": [
+              {
+                "event": "equip",
+                "who": "self",
+                "do": [
+                  {
+                    "type": "createBuff",
+                    "spawn": {
+                      "key": "bonus",
+                      "duration": 0,
+                      "span": 0,
+                      "limit": 1,
+                      "policy": "replace",
+                      "effects": [
+                        {
+                          "id": "first",
+                          "source": {
+                            "kind": "stat",
+                            "stat": "em",
+                            "value": {
+                              "const": 80
+                            }
+                          },
+                          "formula": {
+                            "local": "live.first"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "moves": {
+          "attack1": {
+            "name": "普通攻击·第1段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 80,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack2": {
+            "name": "普通攻击·第2段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 90,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack3": {
+            "name": "普通攻击·第3段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 100,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack4": {
+            "name": "普通攻击·第4段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 110,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack5": {
+            "name": "普通攻击·第5段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 120,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack6": {
+            "name": "普通攻击·第6段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 130,
+            "growth": 5,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "charge": {
+            "name": "化霜",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0,
+            "graph": {
+              "firstTick": 18,
+              "overdriveFirstTick": 21,
+              "windup": 25,
+              "beamRate": 60,
+              "maxBeams": 3,
+              "maxBeamsC1": 6,
+              "variables": [
+                {
+                  "id": "霜印",
+                  "initial": 0,
+                  "max": 3,
+                  "shared": true
+                }
+              ],
+              "rules": [
+                {
+                  "after": 0,
+                  "do": [
+                    {
+                      "type": "submit",
+                      "node": "n_77c7f3",
+                      "submit": {
+                        "probe": "n_f5239c",
+                        "area": {
+                          "shape": "circle",
+                          "width": 8,
+                          "length": 15,
+                          "offsetX": 0,
+                          "offsetY": 0,
+                          "angle": 90,
+                          "limit": 0,
+                          "pick": "all"
+                        },
+                        "damage": {
+                          "mult": {
+                            "talent": [
+                              1.8,
+                              1.9,
+                              2,
+                              2.1,
+                              2.2,
+                              2.3,
+                              2.4,
+                              2.5,
+                              2.6,
+                              2.7,
+                              2.8,
+                              2.9,
+                              3,
+                              3.1,
+                              3.2
+                            ]
+                          },
+                          "element": "cryo",
+                          "tag": "charge",
+                          "label": "化霜"
+                        },
+                        "aura": {
+                          "element": "cryo",
+                          "units": 1,
+                          "frames": 0,
+                          "every": 1,
+                          "timerOnly": false,
+                          "group": "node:n_2470a3"
+                        }
+                      }
+                    },
+                    {
+                      "type": "add",
+                      "var": "霜印",
+                      "amount": {
+                        "const": -1
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "low_plunge": {
+            "name": "低空下落攻击",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "high_plunge": {
+            "name": "高空下落攻击",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "skill": {
+            "name": "凝霜",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 360,
+            "recovery": 15,
+            "graph": {
+              "firstTick": 18,
+              "overdriveFirstTick": 21,
+              "windup": 25,
+              "beamRate": 60,
+              "maxBeams": 3,
+              "maxBeamsC1": 6,
+              "variables": [],
+              "rules": [
+                {
+                  "after": 0,
+                  "do": [
+                    {
+                      "type": "shared",
+                      "operation": {
+                        "node": "frozen",
+                        "op": "snapshot",
+                        "targets": {
+                          "group": "filter",
+                          "left": {
+                            "group": "enemies",
+                            "index": 0
+                          },
+                          "order": "distance",
+                          "origin": "player",
+                          "limit": 2,
+                          "element": "any",
+                          "tag": "",
+                          "actor": "",
+                          "area": {
+                            "shape": "circle",
+                            "width": 8,
+                            "length": 15,
+                            "angle": 90,
+                            "offsetX": 0,
+                            "offsetY": 0
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "shared",
+                      "operation": {
+                        "node": "send",
+                        "op": "publish",
+                        "signal": {
+                          "id": "frost.pulse",
+                          "version": 1,
+                          "scope": "team",
+                          "name": "霜印脉冲",
+                          "fields": [
+                            {
+                              "id": "amount",
+                              "unit": "number",
+                              "optional": false
+                            },
+                            {
+                              "id": "caster",
+                              "unit": "object",
+                              "optional": false
+                            }
+                          ]
+                        },
+                        "mode": "once",
+                        "targets": {
+                          "group": "team",
+                          "index": 0
+                        },
+                        "values": {
+                          "amount": {
+                            "source": {
+                              "op": "count",
+                              "field": "atk",
+                              "stat": "em",
+                              "set": {
+                                "group": "snapshot",
+                                "ref": "frozen"
+                              }
+                            }
+                          },
+                          "caster": {
+                            "source": {
+                              "op": "item",
+                              "field": "id",
+                              "at": {
+                                "const": 0
+                              },
+                              "set": {
+                                "group": "self",
+                                "index": 0
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "then": [
+                        {
+                          "type": "submit",
+                          "node": "submit",
+                          "submit": {
+                            "probe": "contact",
+                            "area": {
+                              "shape": "circle",
+                              "width": 120,
+                              "length": 15,
+                              "offsetX": 0,
+                              "offsetY": 0,
+                              "angle": 360,
+                              "limit": 0,
+                              "pick": "all"
+                            },
+                            "targets": {
+                              "group": "snapshot",
+                              "ref": "frozen"
+                            },
+                            "setOnly": true,
+                            "damage": {
+                              "mult": {
+                                "const": 1
+                              },
+                              "element": "cryo",
+                              "tag": "skill",
+                              "label": "霜印 · 脉冲"
+                            }
+                          }
+                        }
+                      ],
+                      "else": []
+                    }
+                  ],
+                  "event": "begin"
+                }
+              ]
+            }
+          },
+          "burst": {
+            "name": "元素爆发",
+            "frames": 90,
+            "hit": 20,
+            "ratio": 400,
+            "growth": 10,
+            "element": "cryo",
+            "units": 1,
+            "cd": 720,
+            "recovery": 0
+          }
+        },
+        "curve": [
+          [
+            900,
+            20,
+            50,
+            0
+          ],
+          [
+            3275,
+            77,
+            202,
+            0
+          ],
+          [
+            5775,
+            137,
+            362,
+            0
+          ],
+          [
+            7025,
+            167,
+            442,
+            4.8
+          ],
+          [
+            8275,
+            197,
+            522,
+            9.6
+          ],
+          [
+            9525,
+            227,
+            602,
+            9.6
+          ],
+          [
+            10775,
+            257,
+            682,
+            14.4
+          ],
+          [
+            12025,
+            287,
+            762,
+            19.2
+          ],
+          [
+            12650,
+            302,
+            802,
+            19.2
+          ],
+          [
+            13275,
+            317,
+            842,
+            19.2
+          ]
+        ]
+      },
+      "equipment": {
+        "mod_9f52dc93ab09493a9729b3003882b3c4": {
+          "id": "mod_9f52dc93ab09493a9729b3003882b3c4",
+          "revision": 1,
+          "type": "CATALYST",
+          "star": 5,
+          "minStar": 4,
+          "parts": [
+            "生之花",
+            "死之羽",
+            "时之沙",
+            "空之杯",
+            "理之冠"
+          ],
+          "modifiers": [
+            {
+              "id": "mod_1c16aa03868f4737a30a5462cf50fe4d",
+              "revision": 1,
+              "enabled": true,
+              "inputs": [
+                {
+                  "id": "amount",
+                  "name": "每个目标 · 元素精通",
+                  "unit": "number",
+                  "default": 10,
+                  "value": 10
+                }
+              ],
+              "kind": "modifier",
+              "name": "霜印 · 监听并授予全队",
+              "spec": {
+                "id": "mod_1c16aa03868f4737a30a5462cf50fe4d",
+                "name": "霜印 · 监听并授予全队",
+                "rules": [
+                  {
+                    "event": "listen",
+                    "listen": {
+                      "signal": {
+                        "id": "frost.pulse",
+                        "version": 1,
+                        "scope": "team",
+                        "name": "霜印脉冲",
+                        "fields": [
+                          {
+                            "id": "amount",
+                            "unit": "number",
+                            "optional": false
+                          },
+                          {
+                            "id": "caster",
+                            "unit": "object",
+                            "optional": false
+                          }
+                        ]
+                      },
+                      "node": "entry",
+                      "priority": 0,
+                      "temporary": false
+                    },
+                    "do": [
+                      {
+                        "type": "choose",
+                        "test": {
+                          "source": {
+                            "op": "contains",
+                            "set": {
+                              "group": "active",
+                              "index": 0
+                            },
+                            "at": {
+                              "source": {
+                                "op": "event",
+                                "field": "field.caster"
+                              }
+                            }
+                          }
+                        },
+                        "do": [
+                          {
+                            "type": "createBuff",
+                            "spawn": {
+                              "key": "grant",
+                              "duration": 120,
+                              "span": 0,
+                              "limit": 1,
+                              "policy": "replace",
+                              "effects": [
+                                {
+                                  "id": "first",
+                                  "source": {
+                                    "kind": "stat",
+                                    "stat": "em",
+                                    "value": {
+                                      "mul": [
+                                        {
+                                          "source": {
+                                            "op": "event",
+                                            "field": "field.amount"
+                                          }
+                                        },
+                                        {
+                                          "inputId": "amount"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "formula": {
+                                    "local": "stored.first"
+                                  }
+                                }
+                              ]
+                            },
+                            "targets": {
+                              "group": "team",
+                              "index": 0
+                            }
+                          }
+                        ],
+                        "else": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              "mount": "weaponBuff"
+            }
+          ],
+          "curve": "favoniuscodex",
+          "substat": "cd",
+          "attack": [
+            44,
+            110,
+            187,
+            225,
+            263,
+            301,
+            339,
+            377
+          ],
+          "secondary": [
+            19.2,
+            33.9,
+            49.4,
+            57.2,
+            65,
+            72.7,
+            80.4,
+            88.2
+          ],
+          "ascension": [
+            0,
+            31,
+            62,
+            93,
+            124,
+            155,
+            186
+          ],
+          "inputs": [],
+          "kind": "weapon",
+          "name": "试作 · 广播法器",
+          "spec": {
+            "id": "mod_9f52dc93ab09493a9729b3003882b3c4",
+            "name": "试作 · 广播法器"
+          }
+        },
+        "mod_4b908278487d407494d534e7ed9ac8e7": {
+          "id": "mod_4b908278487d407494d534e7ed9ac8e7",
+          "revision": 1,
+          "type": "CATALYST",
+          "star": 5,
+          "minStar": 4,
+          "parts": [
+            "生之花",
+            "死之羽",
+            "时之沙",
+            "空之杯",
+            "理之冠"
+          ],
+          "modifiers": [
+            {
+              "id": "mod_1c16aa03868f4737a30a5462cf50fe4d",
+              "revision": 1,
+              "enabled": true,
+              "inputs": [
+                {
+                  "id": "amount",
+                  "name": "每个目标 · 元素精通",
+                  "unit": "number",
+                  "default": 10,
+                  "value": 20
+                }
+              ],
+              "kind": "modifier",
+              "name": "霜印 · 监听并授予全队",
+              "spec": {
+                "id": "mod_1c16aa03868f4737a30a5462cf50fe4d",
+                "name": "霜印 · 监听并授予全队",
+                "rules": [
+                  {
+                    "event": "listen",
+                    "listen": {
+                      "signal": {
+                        "id": "frost.pulse",
+                        "version": 1,
+                        "scope": "team",
+                        "name": "霜印脉冲",
+                        "fields": [
+                          {
+                            "id": "amount",
+                            "unit": "number",
+                            "optional": false
+                          },
+                          {
+                            "id": "caster",
+                            "unit": "object",
+                            "optional": false
+                          }
+                        ]
+                      },
+                      "node": "entry",
+                      "priority": 0,
+                      "temporary": false
+                    },
+                    "do": [
+                      {
+                        "type": "choose",
+                        "test": {
+                          "source": {
+                            "op": "contains",
+                            "set": {
+                              "group": "active",
+                              "index": 0
+                            },
+                            "at": {
+                              "source": {
+                                "op": "event",
+                                "field": "field.caster"
+                              }
+                            }
+                          }
+                        },
+                        "do": [
+                          {
+                            "type": "createBuff",
+                            "spawn": {
+                              "key": "grant",
+                              "duration": 120,
+                              "span": 0,
+                              "limit": 1,
+                              "policy": "replace",
+                              "effects": [
+                                {
+                                  "id": "first",
+                                  "source": {
+                                    "kind": "stat",
+                                    "stat": "em",
+                                    "value": {
+                                      "mul": [
+                                        {
+                                          "source": {
+                                            "op": "event",
+                                            "field": "field.amount"
+                                          }
+                                        },
+                                        {
+                                          "inputId": "amount"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "formula": {
+                                    "local": "stored.first"
+                                  }
+                                }
+                              ]
+                            },
+                            "targets": {
+                              "group": "team",
+                              "index": 0
+                            }
+                          }
+                        ],
+                        "else": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              "mount": "setBuff"
+            }
+          ],
+          "curve": "",
+          "substat": "cd",
+          "attack": [
+            44,
+            110,
+            187,
+            225,
+            263,
+            301,
+            339,
+            377
+          ],
+          "secondary": [
+            19.2,
+            33.9,
+            49.4,
+            57.2,
+            65,
+            72.7,
+            80.4,
+            88.2
+          ],
+          "ascension": [
+            0,
+            31,
+            62,
+            93,
+            124,
+            155,
+            186
+          ],
+          "inputs": [],
+          "kind": "set",
+          "name": "试作 · 霜印",
+          "spec": {
+            "id": "mod_4b908278487d407494d534e7ed9ac8e7",
+            "name": "试作 · 霜印"
+          }
+        }
+      }
+    },
+    {
+      "id": "lisa",
+      "weapon": "favoniuscodex",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 0,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "emblemofseveredfate",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "electro%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": ""
+    }
+  ],
+  "steps": [
+    {
+      "who": 0,
+      "zone": 1,
+      "key": "skill",
+      "times": 1,
+      "params": ""
+    }
+  ]
+}

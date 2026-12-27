@@ -1,0 +1,48 @@
+{
+  "oldEngine": "blueprint-v2-03e-final",
+  "seed": 12345,
+  "frames": 4685,
+  "hits": 62,
+  "cases": [
+    {
+      "id": "edict",
+      "legacy": 3,
+      "active": 0,
+      "frames": 1321,
+      "hits": 10,
+      "restored": true
+    },
+    {
+      "id": "flower",
+      "legacy": 5,
+      "active": 0,
+      "frames": 841,
+      "hits": 22,
+      "restored": true
+    },
+    {
+      "id": "modifier",
+      "legacy": 1,
+      "active": 0,
+      "frames": 841,
+      "hits": 10,
+      "restored": true
+    },
+    {
+      "id": "stacks",
+      "legacy": 1,
+      "active": 0,
+      "frames": 841,
+      "hits": 10,
+      "restored": true
+    },
+    {
+      "id": "cancel",
+      "legacy": 1,
+      "active": 0,
+      "frames": 841,
+      "hits": 10,
+      "restored": true
+    }
+  ]
+}

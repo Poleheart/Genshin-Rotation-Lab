@@ -1,0 +1,40 @@
+{
+  "version": "1",
+  "flower": [
+    {
+      "setName": "emblemOfSeveredFate",
+      "position": "flower",
+      "detailName": "明威之镡",
+      "mainTag": {
+        "name": "lifeStatic",
+        "value": 4780
+      },
+      "normalTags": [
+        {
+          "name": "lifePercentage",
+          "value": 0.111
+        },
+        {
+          "name": "critical",
+          "value": 0.039
+        },
+        {
+          "name": "criticalDamage",
+          "value": 0.21
+        },
+        {
+          "name": "attackPercentage",
+          "value": 0.099
+        }
+      ],
+      "omit": false,
+      "id": 0,
+      "level": 20,
+      "star": 5
+    }
+  ],
+  "feather": [],
+  "sand": [],
+  "cup": [],
+  "head": []
+}

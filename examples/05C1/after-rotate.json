@@ -1,0 +1,237 @@
+{
+  "id": "bp_5f6f6011",
+  "name": "三击追击（逐目标）",
+  "character": {
+    "firstTick": 18,
+    "overdriveFirstTick": 21,
+    "windup": 25,
+    "beamRate": 60,
+    "maxBeams": 3,
+    "maxBeamsC1": 6,
+    "variables": [],
+    "rules": [
+      {
+        "every": 26,
+        "after": 0,
+        "do": [
+          {
+            "type": "launch",
+            "node": "n_0ca1f7",
+            "launch": {
+              "probe": "n_587025",
+              "area": {
+                "shape": "circle",
+                "width": 8,
+                "length": 15,
+                "angle": 90,
+                "offsetX": 0,
+                "offsetY": 0,
+                "pick": "rotate"
+              },
+              "timing": "lock",
+              "version": 2,
+              "order": "near",
+              "center": "owner",
+              "index": {
+                "query": "attack.cursor",
+                "objectKind": "n_587025"
+              },
+              "damage": {
+                "node": "n_6b65b2",
+                "mult": {
+                  "const": 1
+                },
+                "element": "cryo",
+                "tag": "charge"
+              },
+              "icd": "custom",
+              "aura": {
+                "node": "n_73d88b",
+                "element": "cryo",
+                "units": 1,
+                "group": "node:n_9ac618",
+                "frames": 150,
+                "every": 3,
+                "timerOnly": false
+              },
+              "clock": "delay",
+              "delay": 0,
+              "sites": {
+                "order": "n_afd181",
+                "index": "n_573ca0",
+                "icd": "n_9ac618",
+                "group": "n_9ac618",
+                "frames": "n_9ac618",
+                "every": "n_9ac618",
+                "timerOnly": "n_9ac618"
+              },
+              "callbacks": {
+                "submitted": [
+                  {
+                    "type": "branch",
+                    "test": [
+                      {
+                        "predicate": {
+                          "op": "not",
+                          "args": [
+                            {
+                              "query": "attack.follow",
+                              "key": "n_0ca1f7"
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "node": "n_a50fbf",
+                    "then": [
+                      {
+                        "type": "strikeWrite",
+                        "node": "n_122fe2",
+                        "op": "target",
+                        "key": "n_122fe2",
+                        "amount": {
+                          "op": "modulo",
+                          "args": [
+                            {
+                              "add": [
+                                {
+                                  "query": "attack.byTarget",
+                                  "objectKind": "n_122fe2"
+                                },
+                                {
+                                  "const": 1
+                                }
+                              ]
+                            },
+                            {
+                              "const": 3
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "type": "branch",
+                        "test": [
+                          {
+                            "predicate": {
+                              "op": "eq",
+                              "args": [
+                                {
+                                  "query": "attack.byTarget",
+                                  "objectKind": "n_122fe2"
+                                },
+                                {
+                                  "const": 0
+                                }
+                              ]
+                            }
+                          }
+                        ],
+                        "node": "n_116dc8",
+                        "then": [
+                          {
+                            "type": "launch",
+                            "node": "n_d4bb44",
+                            "launch": {
+                              "setOnly": true,
+                              "targets": {
+                                "group": "current",
+                                "index": 0
+                              },
+                              "probe": "n_6d5953",
+                              "area": {
+                                "shape": "circle",
+                                "width": 120,
+                                "angle": 360,
+                                "pick": "all"
+                              },
+                              "timing": "lock",
+                              "version": 2,
+                              "center": "owner",
+                              "order": "native",
+                              "role": "follow",
+                              "nativeBeam": true,
+                              "damage": {
+                                "node": "n_121f3c",
+                                "mult": {
+                                  "const": 0.5
+                                },
+                                "element": "cryo",
+                                "tag": "charge",
+                                "beam": false
+                              },
+                              "icd": "none",
+                              "clock": "delay",
+                              "delay": 0,
+                              "sites": {
+                                "role": "n_468697",
+                                "beam": "n_468697",
+                                "clock": "n_1e5ccf",
+                                "delay": "n_1e5ccf"
+                              }
+                            }
+                          }
+                        ],
+                        "else": []
+                      }
+                    ],
+                    "else": []
+                  }
+                ]
+              }
+            },
+            "then": [
+              {
+                "type": "branch",
+                "test": [
+                  {
+                    "predicate": {
+                      "op": "and",
+                      "args": [
+                        {
+                          "op": "gt",
+                          "args": [
+                            {
+                              "query": "attack.locked",
+                              "key": "n_0ca1f7"
+                            },
+                            {
+                              "const": 0
+                            }
+                          ]
+                        },
+                        {
+                          "query": "attack.rotating",
+                          "key": "n_0ca1f7"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "then": [
+                  {
+                    "type": "strikeWrite",
+                    "node": "n_83d09d",
+                    "op": "cursor",
+                    "key": "n_587025",
+                    "amount": {
+                      "add": [
+                        {
+                          "query": "attack.cursor",
+                          "objectKind": "n_587025"
+                        },
+                        {
+                          "const": 1
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "id": "bp_87471e37",
+  "name": "附着判定演示",
+  "character": {
+    "firstTick": 18,
+    "overdriveFirstTick": 21,
+    "windup": 25,
+    "beamRate": 60,
+    "maxBeams": 3,
+    "maxBeamsC1": 6,
+    "variables": [],
+    "rules": [],
+    "timeline": [
+      {
+        "frame": 50,
+        "phase": "period",
+        "duration": 140,
+        "interval": 20,
+        "actions": [
+          {
+            "type": "submit",
+            "node": "n_305bfe",
+            "submit": {
+              "probe": "n_e002fc",
+              "area": {
+                "shape": "circle",
+                "width": 8,
+                "length": 15,
+                "offsetX": 0,
+                "offsetY": 0,
+                "angle": 90,
+                "limit": 0,
+                "pick": "all"
+              },
+              "damage": {
+                "mult": {
+                  "const": 1
+                },
+                "element": "cryo",
+                "tag": "charge"
+              },
+              "aura": {
+                "element": "cryo",
+                "units": 1,
+                "frames": 150,
+                "every": 3,
+                "timerOnly": false,
+                "group": "node:n_45d5df"
+              }
+            }
+          }
+        ],
+        "count": 7,
+        "id": "pulse",
+        "track": "contacts",
+        "group": "n_01bc90"
+      }
+    ]
+  }
+}

@@ -1,0 +1,623 @@
+{
+  "core.effectGrant": {
+    "name": "授予按次效果",
+    "fields": [
+      {"id": "limit", "unit": "integer"},
+      {"id": "duration", "unit": "integer"},
+      {"id": "hold", "unit": "boolean"}
+    ]
+  },
+  "core.begin": {
+    "name": "战斗开始",
+    "fields": []
+  },
+  "core.end": {
+    "name": "战斗结束",
+    "fields": []
+  },
+  "core.beforeAttack": {
+    "name": "攻击分发前",
+    "fields": [
+      { "id": "flatDamage", "unit": "number" }, {"id": "arkhe", "unit": "number", "optional": true},
+      {"id": "attackPayload", "unit": "number", "optional": true},
+      {"id": "snapshotCR", "unit": "number", "optional": true},
+      {"id": "snapshotCD", "unit": "number", "optional": true},
+      {"id": "snapshotAtk", "unit": "number", "optional": true},
+      {"id": "snapshotDef", "unit": "number", "optional": true},
+      {"id": "snapshotHP", "unit": "number", "optional": true},
+      {"id": "snapshotEM", "unit": "number", "optional": true}
+    ]
+  },
+  "core.beforeReaction": {
+    "name": "特殊反应结算前",
+    "fields": [
+      {"id": "snapshotCR", "unit": "number", "optional": true},
+      {"id": "snapshotCD", "unit": "number", "optional": true},
+      {"id": "snapshotAtk", "unit": "number", "optional": true},
+      {"id": "snapshotDef", "unit": "number", "optional": true},
+      {"id": "snapshotHP", "unit": "number", "optional": true},
+      {"id": "snapshotEM", "unit": "number", "optional": true}
+    ]
+  },
+  "core.beforeHit": {
+    "name": "命中结算前",
+    "fields": [
+      { "id": "flatDamage", "unit": "number" }, {"id": "arkhe", "unit": "number", "optional": true},
+      {"id": "attackPayload", "unit": "number", "optional": true},
+      {"id": "snapshotCR", "unit": "number", "optional": true},
+      {"id": "snapshotCD", "unit": "number", "optional": true},
+      {"id": "snapshotAtk", "unit": "number", "optional": true},
+      {"id": "snapshotDef", "unit": "number", "optional": true},
+      {"id": "snapshotHP", "unit": "number", "optional": true},
+      {"id": "snapshotEM", "unit": "number", "optional": true}
+    ]
+  },
+  "core.hit": {
+    "name": "判定命中",
+    "fields": [
+      {"id": "arkhe", "unit": "number", "optional": true},
+      {"id": "attackPayload", "unit": "number", "optional": true}
+    ]
+  },
+  "core.damage": {
+    "name": "伤害结算后",
+    "fields": [
+      {"id": "firstDamage", "unit": "boolean", "optional": true},
+      {
+        "id": "amount",
+        "unit": "number"
+      },
+      {
+        "id": "crit",
+        "unit": "boolean"
+      },
+      {"id": "snapshotAtk", "unit": "number"},
+      {"id": "snapshotDef", "unit": "number"},
+      {"id": "snapshotHP", "unit": "number"},
+      {"id": "snapshotEM", "unit": "number"},
+      {"id": "attackUnits", "unit": "number", "optional": true},
+      {"id": "arkhe", "unit": "number", "optional": true},
+      {"id": "attackPayload", "unit": "number", "optional": true},
+      {"id": "snapshotCR", "unit": "number", "optional": true},
+      {"id": "snapshotCD", "unit": "number", "optional": true}
+    ]
+  },
+  "core.fallen": {
+    "name": "角色倒下",
+    "fields": []
+  },
+  "core.revive": {
+    "name": "角色复苏",
+    "fields": [{"id": "amount", "unit": "number"}]
+  },
+  "core.heal": {
+    "name": "治疗结算后",
+    "fields": [
+      {
+        "id": "amount",
+        "unit": "number"
+      },
+      {
+        "id": "overheal",
+        "unit": "number"
+      },
+      {
+        "id": "beforeDebt",
+        "unit": "number"
+      },
+      {"id": "maxHP", "unit": "number"},
+      {"id": "toTeam", "unit": "boolean"}
+    ]
+  },
+  "core.incoming": {
+    "name": "角色受到攻击时（伤害计算前）",
+    "fields": [
+      {"id": "elementId", "unit": "integer"}
+    ]
+  },
+  "core.struck": {
+    "name": "承受攻击结算后（含护盾挡下）",
+    "fields": [
+      {"id": "amount", "unit": "number"},
+      {"id": "absorbed", "unit": "number"},
+      {"id": "beforeShield", "unit": "number"},
+      {"id": "elementId", "unit": "integer"}
+    ]
+  },
+  "core.hurt": {
+    "name": "受击扣血后",
+    "fields": [
+      {
+        "id": "amount",
+        "unit": "number"
+      },
+      {"id": "maxHP", "unit": "number"},
+      {"id": "poiseDMG", "unit": "number", "optional": true},
+      {"id": "poiseLoss", "unit": "number", "optional": true},
+      {"id": "poiseBroken", "unit": "boolean", "optional": true}
+    ]
+  },
+  "core.beforeLoss": {
+    "name": "扣除生命前",
+    "fields": [
+      {
+        "id": "amount",
+        "unit": "number"
+      },
+      {
+        "id": "requested",
+        "unit": "number"
+      },
+      {
+        "id": "previous",
+        "unit": "number"
+      },
+      {
+        "id": "maxHP",
+        "unit": "number"
+      },
+      {
+        "id": "external",
+        "unit": "boolean"
+      },
+      {
+        "id": "fatal",
+        "unit": "boolean"
+      },
+      {
+        "id": "transaction",
+        "unit": "number"
+      },
+      {
+        "id": "absorbed",
+        "unit": "number"
+      },
+      {
+        "id": "actual",
+        "unit": "number"
+      }
+    ]
+  },
+  "core.afterLoss": {
+    "name": "扣除生命结算",
+    "fields": [
+      {
+        "id": "amount",
+        "unit": "number"
+      },
+      {
+        "id": "requested",
+        "unit": "number"
+      },
+      {
+        "id": "previous",
+        "unit": "number"
+      },
+      {
+        "id": "maxHP",
+        "unit": "number"
+      },
+      {
+        "id": "external",
+        "unit": "boolean"
+      },
+      {
+        "id": "fatal",
+        "unit": "boolean"
+      },
+      {
+        "id": "transaction",
+        "unit": "number"
+      },
+      {
+        "id": "absorbed",
+        "unit": "number"
+      },
+      {
+        "id": "actual",
+        "unit": "number"
+      }
+    ]
+  },
+  "core.support": {
+    "name": "技能支援队员",
+    "fields": [
+      {
+        "id": "kind",
+        "unit": "number"
+      },
+      {
+        "id": "first",
+        "unit": "boolean"
+      },
+      {
+        "id": "castID",
+        "unit": "number"
+      },
+      {
+        "id": "amount",
+        "unit": "number"
+      }
+    ]
+  },
+  "core.swapAccepted": {
+    "name": "换人受理",
+    "fields": [
+      {"id":"request","unit":"number"}, {"id":"reason","unit":"number"},
+      {"id":"from","unit":"object"}, {"id":"to","unit":"object"}, {"id":"caller","unit":"object"}
+    ]
+  },
+  "core.swapRejected": {
+    "name": "换人拒绝",
+    "fields": [
+      {"id":"request","unit":"number"}, {"id":"reason","unit":"number"},
+      {"id":"from","unit":"object"}, {"id":"to","unit":"object"}, {"id":"caller","unit":"object"}
+    ]
+  },
+  "core.swapCompleted": {
+    "name": "换人到场",
+    "fields": [
+      {"id":"request","unit":"number"}, {"id":"reason","unit":"number"},
+      {"id":"from","unit":"object"}, {"id":"to","unit":"object"}, {"id":"caller","unit":"object"}
+    ]
+  },
+  "core.swapCanceled": {
+    "name": "换人取消",
+    "fields": [
+      {"id":"request","unit":"number"}, {"id":"reason","unit":"number"},
+      {"id":"from","unit":"object"}, {"id":"to","unit":"object"}, {"id":"caller","unit":"object"}
+    ]
+  },
+  "core.swapIn": {
+    "name": "切入",
+    "fields": [
+      {
+        "id": "other",
+        "unit": "object"
+      }
+    ]
+  },
+  "core.swapOut": {
+    "name": "切出",
+    "fields": [
+      {
+        "id": "other",
+        "unit": "object"
+      }
+    ]
+  },
+  "core.resource": {
+    "name": "资源变化",
+    "fields": [
+      {
+        "id": "amount",
+        "unit": "number"
+      },
+      {
+        "id": "previous",
+        "unit": "number"
+      },
+      {
+        "id": "current",
+        "unit": "number"
+      }
+    ]
+  },
+  "core.harmony": { "name": "触发月笼谐奏", "fields": [] },
+  "core.constructSpawn": {
+    "name": "岩造物创建后",
+    "fields": [
+      { "id": "distance", "unit": "number" },
+      { "id": "units", "unit": "integer" }
+    ]
+  },
+  "core.shardPickup": {
+    "name": "拾取结晶晶片后",
+    "fields": [
+      { "id": "shardOwner", "unit": "object" },
+      { "id": "elementId", "unit": "integer" },
+      { "id": "strength", "unit": "number" }
+    ]
+  },
+  "core.shield": {
+    "name": "创造护盾后",
+    "fields": [
+      { "id": "strength", "unit": "number" },
+      { "id": "duration", "unit": "integer" },
+      { "id": "elementId", "unit": "integer" },
+      { "id": "mobile", "unit": "boolean" },
+      { "id": "crystallize", "unit": "boolean", "optional": true },
+      { "id": "overwritten", "unit": "boolean", "optional": true }
+    ]
+  },
+  "core.shieldHit": {
+    "name": "每面护盾承受伤害后",
+    "fields": [
+      { "id": "beforeShield", "unit": "number" },
+      { "id": "absorbed", "unit": "number" },
+      { "id": "priorStrength", "unit": "number" },
+      { "id": "strength", "unit": "number" },
+      { "id": "shattered", "unit": "boolean" },
+      { "id": "duration", "unit": "integer" },
+      { "id": "elementId", "unit": "integer" },
+      { "id": "incomingElement", "unit": "integer" },
+      { "id": "mobile", "unit": "boolean" },
+      { "id": "crystallize", "unit": "boolean" }
+    ]
+  },
+  "core.shieldBreak": {
+    "name": "护盾破裂时",
+    "fields": [
+      { "id": "strength", "unit": "number" },
+      { "id": "duration", "unit": "integer" },
+      { "id": "elementId", "unit": "integer" },
+      { "id": "mobile", "unit": "boolean" },
+      { "id": "crystallize", "unit": "boolean", "optional": true }
+    ]
+  },
+  "core.particle": {
+    "name": "接收微粒后",
+    "fields": [
+      { "id": "amount", "unit": "number" },
+      { "id": "elementId", "unit": "integer" }
+    ]
+  },
+  "core.vortexCreated": {
+    "name": "星辉风旋生成时",
+    "fields": [
+      { "id": "wandering", "unit": "boolean" }
+    ]
+  },
+  "core.vortexDetonating": {
+    "name": "风旋引爆前",
+    "fields": [
+      { "id": "wandering", "unit": "boolean" }
+    ]
+  },
+  "core.vortexDetonated": {
+    "name": "风旋引爆时",
+    "fields": [
+      { "id": "wandering", "unit": "boolean" }
+    ]
+  },
+  "core.abilityTargetAdded": {
+    "name": "可被技能选取的物件生成时",
+    "fields": []
+  },
+  "core.verdantDew": {
+    "name": "队伍获得草露时",
+    "fields": [
+      { "id": "amount", "unit": "number" },
+      { "id": "count", "unit": "number" }
+    ]
+  },
+  "core.dendroCore": {
+    "name": "草原核生成时",
+    "fields": []
+  },
+  "core.selfAura": {
+    "name": "角色受到元素附着后",
+    "fields": [
+      { "id": "amount", "unit": "number" },
+      { "id": "elementId", "unit": "integer" }
+    ]
+  },
+  "core.hpDebt": {
+    "name": "生命之契变化后",
+    "fields": [
+      { "id": "amount", "unit": "number" },
+      { "id": "previous", "unit": "number" },
+      { "id": "current", "unit": "number" }
+    ]
+  },
+  "core.energyLoss": {
+    "name": "元素能量减少后",
+    "fields": [
+      { "id": "amount", "unit": "number" },
+      { "id": "previous", "unit": "number" },
+      { "id": "current", "unit": "number" },
+      { "id": "burstCost", "unit": "boolean" }
+    ]
+  },
+  "core.energy": {
+    "name": "获得元素能量",
+    "fields": [
+      {
+        "id": "amount",
+        "unit": "number"
+      },
+      {
+        "id": "previous",
+        "unit": "number"
+      },
+      {
+        "id": "current",
+        "unit": "number"
+      },
+      {
+        "id": "particle",
+        "unit": "boolean"
+      }
+    ]
+  },
+  "core.nightsoulBurst": {
+    "name": "触发夜魂迸发",
+    "fields": []
+  },
+  "core.nightsoulGenerate": {
+    "name": "获得夜魂值",
+    "fields": [
+      {
+        "id": "amount",
+        "unit": "number"
+      }
+    ]
+  },
+  "core.nightsoulConsume": {
+    "name": "消耗夜魂值",
+    "fields": [
+      {
+        "id": "amount",
+        "unit": "number"
+      }
+    ]
+  },
+  "core.reaction": {
+    "name": "触发元素反应",
+    "fields": [
+      {
+        "id": "kind",
+        "unit": "integer"
+      },
+      { "id": "reactedElement", "unit": "integer", "optional": true },
+      { "id": "bonusElementA", "unit": "integer", "optional": true },
+      { "id": "bonusElementB", "unit": "integer", "optional": true },
+      {"id": "attackPayload", "unit": "number", "optional": true}
+    ]
+  },
+  "core.defeat": {
+    "name": "击败敌人",
+    "fields": []
+  },
+  "core.exit": {
+    "name": "敌人退场",
+    "fields": []
+  },
+  "core.skill": {
+    "name": "施放元素战技",
+    "fields": []
+  },
+  "core.burst": {
+    "name": "施放元素爆发",
+    "fields": []
+  },
+  "core.aim": {
+    "name": "瞄准射击",
+    "fields": []
+  },
+  "core.tick": {
+    "name": "每帧判定",
+    "fields": []
+  },
+  "core.animation": {
+    "name": "动作状态变化",
+    "fields": [
+      {"id": "prevState", "unit": "integer"},
+      {"id": "nextState", "unit": "integer"},
+      {"id": "segmented", "unit": "boolean"}
+    ]
+  },
+  "core.movement": {
+    "name": "前台移动距离已记录",
+    "fields": [
+      { "id": "amount", "unit": "number" }
+    ]
+  },
+  "core.dash": {
+    "name": "冲刺",
+    "fields": []
+  },
+  "core.normal": {
+    "name": "普通攻击",
+    "fields": []
+  },
+  "core.charge": {
+    "name": "重击",
+    "fields": []
+  },
+  "core.plunge": {
+    "name": "下落攻击",
+    "fields": []
+  },
+  "core.actionStart": {
+    "name": "开始施放动作",
+    "fields": [
+      {"id": "kind", "unit": "integer"}
+    ]
+  },
+  "core.action": {
+    "name": "执行动作",
+    "fields": [
+      {
+        "id": "kind",
+        "unit": "integer"
+      }
+    ]
+  },
+  "core.castBegin": {
+    "name": "施放开始",
+    "fields": []
+  },
+  "core.castEnd": {
+    "name": "施放结束",
+    "fields": []
+  },
+  "core.castCancel": {
+    "name": "施放取消",
+    "fields": []
+  },
+  "core.apply": {
+    "name": "获得状态",
+    "fields": [
+      {
+        "id": "duration",
+        "unit": "integer"
+      }
+    ]
+  },
+  "core.refresh": {
+    "name": "刷新状态",
+    "fields": [
+      {
+        "id": "duration",
+        "unit": "integer"
+      }
+    ]
+  },
+  "core.remove": {
+    "name": "移除状态",
+    "fields": [
+      {
+        "id": "duration",
+        "unit": "integer"
+      }
+    ]
+  },
+  "core.equip": {
+    "name": "装备生效",
+    "fields": [
+      {
+        "id": "current",
+        "unit": "integer"
+      }
+    ]
+  },
+  "core.unequip": {
+    "name": "卸下装备",
+    "fields": [
+      {
+        "id": "current",
+        "unit": "integer"
+      }
+    ]
+  },
+  "core.pieces": {
+    "name": "套装件数变化",
+    "fields": [
+      {
+        "id": "current",
+        "unit": "integer"
+      }
+    ]
+  },
+  "core.drain": {
+    "name": "损耗生命值",
+    "fields": [
+      {
+        "id": "amount",
+        "unit": "number"
+      },
+      {"id": "maxHP", "unit": "number"}
+    ]
+  }
+}

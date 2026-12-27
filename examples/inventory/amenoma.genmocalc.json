@@ -1,0 +1,18 @@
+[
+  {
+    "asKey": "seal_of_insulation",
+    "rarity": 5,
+    "slot": "flower",
+    "level": 20,
+    "mainStat": "flatHP",
+    "mark": "none",
+    "subStat1Type": "percentHP",
+    "subStat2Type": "critRate",
+    "subStat3Type": "critDamage",
+    "subStat4Type": "percentATK",
+    "subStat1Value": "11.1",
+    "subStat2Value": "3.9",
+    "subStat3Value": "21.0",
+    "subStat4Value": "9.9"
+  }
+]

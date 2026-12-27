@@ -1,0 +1,811 @@
+{
+  "version": 1,
+  "title": "05B.2 · 套装创建领域",
+  "duration": 4,
+  "iterations": 1,
+  "delay": 12,
+  "cycles": 1,
+  "ignore": false,
+  "hitlag": false,
+  "particles": 0,
+  "hurt": 0,
+  "hurtEvery": 3,
+  "enemy": 100,
+  "res": 10,
+  "overrides": {},
+  "targets": 1,
+  "radius": 2,
+  "distance": 2.4,
+  "freeze": 0,
+  "script": "",
+  "custom": false,
+  "team": [
+    {
+      "id": "labactor4ee225920a18475a9949ae9c7919e792",
+      "weapon": "favoniuscodex",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 0,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "emblemofseveredfate",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "mod_18c2af75719442d1bf8aacd57de3df44",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "hydro%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": "",
+      "avatar": {
+        "version": 1,
+        "revision": 1,
+        "id": "labactor4ee225920a18475a9949ae9c7919e792",
+        "base": "",
+        "name": "05B.2 · 施放与装备效果",
+        "stars": 5,
+        "el": "hydro",
+        "type": "CATALYST",
+        "asc": "cr",
+        "charges": 1,
+        "energy": 60,
+        "stamina": 50,
+        "normals": 3,
+        "passives": {},
+        "moves": {
+          "attack1": {
+            "name": "普通攻击·第1段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 80,
+            "growth": 5,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack2": {
+            "name": "普通攻击·第2段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 90,
+            "growth": 5,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack3": {
+            "name": "普通攻击·第3段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 100,
+            "growth": 5,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack4": {
+            "name": "普通攻击·第4段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 110,
+            "growth": 5,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack5": {
+            "name": "普通攻击·第5段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 120,
+            "growth": 5,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "attack6": {
+            "name": "普通攻击·第6段",
+            "frames": 30,
+            "hit": 10,
+            "ratio": 130,
+            "growth": 5,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "charge": {
+            "name": "续时",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0,
+            "graph": {
+              "firstTick": 18,
+              "overdriveFirstTick": 21,
+              "windup": 25,
+              "beamRate": 60,
+              "maxBeams": 3,
+              "maxBeamsC1": 6,
+              "variables": [],
+              "rules": [
+                {
+                  "after": 0,
+                  "do": [
+                    {
+                      "type": "renew",
+                      "node": "change",
+                      "key": "tide",
+                      "amount": {
+                        "const": 90
+                      },
+                      "then": [],
+                      "else": []
+                    }
+                  ],
+                  "event": "begin"
+                }
+              ]
+            }
+          },
+          "low_plunge": {
+            "name": "低空下落攻击",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "high_plunge": {
+            "name": "高空下落攻击",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "physical",
+            "units": 1,
+            "cd": 0,
+            "recovery": 0
+          },
+          "skill": {
+            "name": "精通增益",
+            "frames": 60,
+            "hit": 20,
+            "ratio": 180,
+            "growth": 10,
+            "element": "hydro",
+            "units": 1,
+            "cd": 120,
+            "recovery": 15,
+            "graph": {
+              "firstTick": 18,
+              "overdriveFirstTick": 21,
+              "windup": 25,
+              "beamRate": 60,
+              "maxBeams": 3,
+              "maxBeamsC1": 6,
+              "variables": [],
+              "rules": [
+                {
+                  "after": 0,
+                  "do": [
+                    {
+                      "type": "effect",
+                      "node": "buff",
+                      "effect": {
+                        "type": "createBuff",
+                        "spawn": {
+                          "key": "buff",
+                          "duration": 150,
+                          "span": 0,
+                          "limit": 1,
+                          "policy": "replace",
+                          "effects": [
+                            {
+                              "id": "first",
+                              "source": {
+                                "kind": "stat",
+                                "stat": "em",
+                                "value": {
+                                  "query": "param",
+                                  "key": "em",
+                                  "const": 60
+                                }
+                              },
+                              "formula": {
+                                "local": "stored.first"
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      "else": []
+                    },
+                    {
+                      "type": "effect",
+                      "node": "delay",
+                      "effect": {
+                        "type": "schedule",
+                        "ref": "delay",
+                        "delay": 30
+                      },
+                      "then": [
+                        {
+                          "type": "effect",
+                          "node": "write",
+                          "effect": {
+                            "type": "changeBuff",
+                            "change": {
+                              "key": "buff",
+                              "pick": "created",
+                              "op": "write",
+                              "slot": "first",
+                              "value": {
+                                "add": [
+                                  {
+                                    "lookup": {
+                                      "key": "buff",
+                                      "pick": "created",
+                                      "field": "stored.first"
+                                    }
+                                  },
+                                  {
+                                    "const": 15
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "else": []
+                        },
+                        {
+                          "type": "effect",
+                          "node": "end",
+                          "effect": {
+                            "type": "schedule",
+                            "ref": "end",
+                            "delay": 65
+                          },
+                          "then": [
+                            {
+                              "type": "effect",
+                              "node": "remove",
+                              "effect": {
+                                "type": "changeBuff",
+                                "change": {
+                                  "key": "buff",
+                                  "pick": "created",
+                                  "op": "remove"
+                                }
+                              },
+                              "else": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "event": "begin"
+                }
+              ]
+            },
+            "argumentHints": {
+              "em": {
+                "hint": "本次施放创建的元素精通增益",
+                "menu": null
+              }
+            }
+          },
+          "burst": {
+            "name": "召回",
+            "frames": 90,
+            "hit": 20,
+            "ratio": 400,
+            "growth": 10,
+            "element": "hydro",
+            "units": 1,
+            "cd": 720,
+            "recovery": 0,
+            "graph": {
+              "firstTick": 18,
+              "overdriveFirstTick": 21,
+              "windup": 25,
+              "beamRate": 60,
+              "maxBeams": 3,
+              "maxBeamsC1": 6,
+              "variables": [],
+              "rules": [
+                {
+                  "after": 0,
+                  "do": [
+                    {
+                      "type": "dismiss",
+                      "node": "change",
+                      "key": "tide",
+                      "then": [],
+                      "else": []
+                    }
+                  ],
+                  "event": "begin"
+                }
+              ]
+            }
+          }
+        },
+        "curve": [
+          [
+            900,
+            20,
+            50,
+            0
+          ],
+          [
+            3275,
+            77,
+            202,
+            0
+          ],
+          [
+            5775,
+            137,
+            362,
+            0
+          ],
+          [
+            7025,
+            167,
+            442,
+            4.8
+          ],
+          [
+            8275,
+            197,
+            522,
+            9.6
+          ],
+          [
+            9525,
+            227,
+            602,
+            9.6
+          ],
+          [
+            10775,
+            257,
+            682,
+            14.4
+          ],
+          [
+            12025,
+            287,
+            762,
+            19.2
+          ],
+          [
+            12650,
+            302,
+            802,
+            19.2
+          ],
+          [
+            13275,
+            317,
+            842,
+            19.2
+          ]
+        ]
+      },
+      "equipment": {
+        "mod_18c2af75719442d1bf8aacd57de3df44": {
+          "id": "mod_18c2af75719442d1bf8aacd57de3df44",
+          "revision": 1,
+          "type": "CATALYST",
+          "star": 5,
+          "minStar": 4,
+          "parts": [
+            "生之花",
+            "死之羽",
+            "时之沙",
+            "空之杯",
+            "理之冠"
+          ],
+          "modifiers": [],
+          "curve": "",
+          "substat": "cd",
+          "attack": [
+            44,
+            110,
+            187,
+            225,
+            263,
+            301,
+            339,
+            377
+          ],
+          "secondary": [
+            19.2,
+            33.9,
+            49.4,
+            57.2,
+            65,
+            72.7,
+            80.4,
+            88.2
+          ],
+          "ascension": [
+            0,
+            31,
+            62,
+            93,
+            124,
+            155,
+            186
+          ],
+          "inputs": [
+            {
+              "id": "bonus",
+              "name": "圈内元素精通",
+              "unit": "number",
+              "default": 100,
+              "value": 100
+            }
+          ],
+          "kind": "set",
+          "name": "05B.2 · 圈内精通与周期增益 · set",
+          "spec": {
+            "id": "mod_18c2af75719442d1bf8aacd57de3df44",
+            "name": "05B.2 · 圈内精通与周期增益 · set",
+            "reads": [
+              {
+                "name": "圈内人数",
+                "value": {
+                  "query": "object.members",
+                  "key": "tide",
+                  "objectKind": "field"
+                }
+              }
+            ],
+            "rules": [
+              {
+                "event": "listen",
+                "listen": {
+                  "signal": {
+                    "id": "core.begin",
+                    "version": 1,
+                    "scope": "team",
+                    "name": "战斗开始",
+                    "fields": []
+                  },
+                  "node": "entry",
+                  "priority": 0,
+                  "temporary": false
+                },
+                "do": [
+                  {
+                    "type": "behavior",
+                    "behavior": [
+                      {
+                        "node": "clock_host",
+                        "key": "tide",
+                        "type": "spawn",
+                        "amount": {
+                          "const": 180
+                        },
+                        "spawn": {
+                          "name": "领域成员检测",
+                          "mode": "replace",
+                          "policy": {
+                            "const": 0
+                          },
+                          "shell": true,
+                          "field": {
+                            "anchor": "origin",
+                            "candidates": {
+                              "group": "active",
+                              "index": 0
+                            },
+                            "scan": 15,
+                            "grace": 0,
+                            "restore": false,
+                            "bind": false,
+                            "enter": [
+                              {
+                                "node": "grant",
+                                "then": [],
+                                "else": [],
+                                "type": "grant",
+                                "grant": {
+                                  "kind": "stat",
+                                  "group": "圈内精通",
+                                  "policy": "sum",
+                                  "element": "",
+                                  "stat": "em"
+                                },
+                                "amount": {
+                                  "inputId": "bonus"
+                                }
+                              }
+                            ],
+                            "stay": [],
+                            "leave": [],
+                            "area": {
+                              "shape": "circle",
+                              "width": 8,
+                              "length": 7,
+                              "angle": 90,
+                              "offsetX": 0,
+                              "offsetY": 0,
+                              "inputs": {
+                                "shape": {
+                                  "const": 0
+                                },
+                                "width": {
+                                  "op": "menu",
+                                  "key": "radius",
+                                  "args": [
+                                    {
+                                      "const": 0
+                                    },
+                                    {
+                                      "const": 8
+                                    },
+                                    {
+                                      "const": 4
+                                    },
+                                    {
+                                      "const": 10
+                                    }
+                                  ]
+                                }
+                              },
+                              "node": "area"
+                            },
+                            "inputs": {
+                              "anchor": {
+                                "const": 0
+                              },
+                              "scan": {
+                                "const": 15
+                              },
+                              "grace": {
+                                "const": 0
+                              },
+                              "restore": {
+                                "const": 0
+                              },
+                              "bind": {
+                                "const": 0
+                              }
+                            }
+                          },
+                          "created": [
+                            {
+                              "node": "clock_timer",
+                              "key": "local_95F69297B66EE58DAAB93C5D",
+                              "type": "spawn",
+                              "amount": {
+                                "const": 0
+                              },
+                              "spawn": {
+                                "name": "领域周期",
+                                "mode": "replace",
+                                "first": {
+                                  "const": 15
+                                },
+                                "interval": {
+                                  "const": 30
+                                },
+                                "cycle": {
+                                  "count": {
+                                    "const": 0
+                                  },
+                                  "cast": {
+                                    "const": 0
+                                  },
+                                  "host": "tide"
+                                }
+                              },
+                              "then": [
+                                {
+                                  "node": "clock_each",
+                                  "key": "tide",
+                                  "type": "eachMember",
+                                  "then": []
+                                },
+                                {
+                                  "type": "effect",
+                                  "node": "pulse",
+                                  "effect": {
+                                    "type": "createBuff",
+                                    "spawn": {
+                                      "key": "pulse",
+                                      "duration": 25,
+                                      "span": 0,
+                                      "limit": 1,
+                                      "policy": "replace",
+                                      "effects": [
+                                        {
+                                          "id": "first",
+                                          "source": {
+                                            "kind": "stat",
+                                            "stat": "em",
+                                            "value": {
+                                              "mul": [
+                                                {
+                                                  "query": "object.members",
+                                                  "key": "tide",
+                                                  "objectKind": "field"
+                                                },
+                                                {
+                                                  "const": 5
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "formula": {
+                                            "local": "stored.first"
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "else": []
+                                }
+                              ],
+                              "else": []
+                            }
+                          ]
+                        },
+                        "else": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "steps": [
+    {
+      "who": 0,
+      "key": "skill",
+      "times": 1,
+      "zone": 1,
+      "params": ""
+    }
+  ],
+  "fixedSeed": 12345
+}
