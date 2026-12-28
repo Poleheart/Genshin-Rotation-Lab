@@ -3,7 +3,7 @@ namespace Rotation;
 partial class MainWin {
   sealed record GearContext(Window Dialog,GearDefinition Owner,ModCatalog Index,Action<string,bool> Report,bool Set);
   Window GearGraphWindow(Window parent,BlueprintDoc source,string caption,Action<BlueprintDoc> accept,string action){
-    var window=Dialog(parent,caption,Math.Min(1450,SystemParameters.WorkArea.Width),Math.Min(900,SystemParameters.WorkArea.Height));
+    var window=Dialog(parent,caption,Math.Min(1450,DesktopBounds.Visible.Width),Math.Min(900,DesktopBounds.Visible.Height));
     var doc=Blueprint.CopyGraph(source);
     var session=new BlueprintSession(Home,doc){Embedded=true};
     var pane=new BlueprintPane(this,session);

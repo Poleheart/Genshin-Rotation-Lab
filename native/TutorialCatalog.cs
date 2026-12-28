@@ -18,6 +18,7 @@ partial class MainWin {
     "反应记录" or "元素与反应"=>"topic.elements",
     "蓝图编辑器" or "逐帧调试"=>"topic.blueprint",
     "技能时间轴"=>"actor.simple",
+    "结果对照"=>"topic.icd",
     "模组管理器"=>"topic.release",
     "练度与背包"=>"topic.inventory",
     "战斗规则"=>"topic.buff",

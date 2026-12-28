@@ -88,7 +88,7 @@ partial class MainWin {
    Owner=owner;archive=history;recording=history.Run;plan=recording.Plan;comparison=owner.comparison;
    Title="逐帧调试   /   "+history.Label+"     ·     "+recording.Summary;
    FontFamily=owner.FontFamily;FontSize=owner.FontSize;Background=B(Back);Foreground=B(White);
-   Width=Math.Min(1490,SystemParameters.WorkArea.Width);Height=Math.Min(920,SystemParameters.WorkArea.Height);
+   Width=Math.Min(1490,DesktopBounds.Visible.Width);Height=Math.Min(920,DesktopBounds.Visible.Height);
    MinWidth=720;MinHeight=510;WindowStartupLocation=WindowStartupLocation.CenterOwner;UseLayoutRounding=true;
    result=history.Report;
    chart.Total=recording.TotalFrames;chart.Names=recording.Names;

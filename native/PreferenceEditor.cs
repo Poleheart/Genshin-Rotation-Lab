@@ -33,7 +33,7 @@ internal sealed class PreferenceEditor:Window {
   internal PreferenceEditor(MainWin owner){
     Owner=owner;Title="首选项　·　原神排轴";ShowInTaskbar=false;UseLayoutRounding=true;
     FontFamily=new FontFamily(PreferenceTheme.FontStack);FontSize=13;Background=B(Back);Foreground=B(White);
-    Width=Math.Min(1128,SystemParameters.WorkArea.Width);Height=Math.Min(758,SystemParameters.WorkArea.Height);
+    Width=Math.Min(1128,DesktopBounds.Visible.Width);Height=Math.Min(758,DesktopBounds.Visible.Height);
     MinWidth=Math.Min(548,Width);MinHeight=Math.Min(408,Height);WindowStartupLocation=WindowStartupLocation.CenterOwner;
     previousScale=(int)draft["appearance.scale"];
     preview=new(owner.PreferenceSample()){Width=282};

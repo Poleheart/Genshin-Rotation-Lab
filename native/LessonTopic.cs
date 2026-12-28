@@ -5,9 +5,11 @@ partial class MainWin {
   // transaction. Each topic owns only its controls, inputs and measured results.
   partial void RegisterTopicLessons(List<LessonCourse> items){
     items.Add(TopicRotation.Course());
+    items.Add(TopicGap.Course());
     items.Add(TopicCurves.Course());
     items.Add(TopicDisplacement.Course());
     items.Add(TopicBlueprint.Course());
+    items.Add(TopicAttachment.Course());
     items.Add(TopicBuff.Course());
     items.Add(TopicElements.Course());
     items.Add(TopicOptimize.Course());

@@ -1,0 +1,68 @@
+{
+  "format": "GOOD",
+  "version": 3,
+  "source": "Inventory_Kamera",
+  "kamera_version": "1.10.1",
+  "artifacts": [
+    {
+      "slotKey": "flower",
+      "setKey": "EmblemOfSeveredFate",
+      "mainStatKey": "hp",
+      "rarity": 5,
+      "level": 0,
+      "lock": false,
+      "location": "Kaeya",
+      "substats": [
+        {
+          "key": "critRate_",
+          "value": 3.9
+        },
+        {
+          "key": "critDMG_",
+          "value": 7.8
+        },
+        {
+          "key": "eleMas",
+          "value": 23
+        }
+      ],
+      "id": 0,
+      "unactivatedSubstats": [
+        {
+          "key": "atk_",
+          "value": 5.8
+        }
+      ]
+    },
+    {
+      "slotKey": "flower",
+      "setKey": "EmblemOfSeveredFate",
+      "mainStatKey": "hp",
+      "rarity": 5,
+      "level": 0,
+      "lock": false,
+      "location": "Lisa",
+      "substats": [
+        {
+          "key": "critRate_",
+          "value": 3.9
+        },
+        {
+          "key": "critDMG_",
+          "value": 7.8
+        },
+        {
+          "key": "eleMas",
+          "value": 23
+        }
+      ],
+      "id": 1,
+      "unactivatedSubstats": [
+        {
+          "key": "def_",
+          "value": 7.3
+        }
+      ]
+    }
+  ]
+}

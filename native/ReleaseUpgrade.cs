@@ -1,6 +1,16 @@
 namespace Rotation;
 
 sealed class ReleaseUpgrade(ModCatalog catalog,J db,bool resetBreaking=false) {
+  // A paired trial substitutes exactly one registration. Other versions stay
+  // locked to the plan even if the local library has a newer copy.
+  Released trial;
+  internal async Task<J> Substitute(J original,Released candidate){
+    if(trial!=null||batch.Plan!=null)throw new InvalidOperationException("每次复测须使用新的临时副本。");
+    trial=candidate??throw new ArgumentNullException(nameof(candidate));
+    await Plan(original);
+    if(batch.Notes.Count==0)throw new InvalidDataException("方案没有引用选中的对象，未进行替换。");
+    return batch.Plan;
+  }
   readonly Dictionary<string,Released> compiled=new();
   readonly Dictionary<string,ModEntry> selected=new();
   readonly HashSet<string> visiting=[];
@@ -13,6 +23,7 @@ sealed class ReleaseUpgrade(ModCatalog catalog,J db,bool resetBreaking=false) {
     if(locked==null)return null;
     var key=new ReleaseKey(kind,locked);
     var id=kind+"/"+key.Id;
+    if(trial!=null)return trial.Item.Key==id?trial:null;
     if(selected.TryGetValue(id,out var source))await UpgradeEntry(source);
     if(compiled.TryGetValue(id,out var earlier))return earlier.Key.Revision>key.Revision&&earlier.Item.State==ModState.Published?earlier:null;
     var item=catalog.Find(kind,key.Id);
@@ -181,6 +192,17 @@ sealed class ReleaseUpgrade(ModCatalog catalog,J db,bool resetBreaking=false) {
     }
     foreach(string kind in new[]{"rules","elementRules"}){
       if(next[kind]?["package"]?["source"] is not {} source)continue;
+      if(kind=="elementRules"&&trial?.Item.Kind is "element" or "reaction"){
+        var field=trial.Item.Kind=="element"?"elements":"reactions";
+        if(source[field] is Arr rows){
+          for(int i=0;i<rows.Count;i++)if(RuleBook.Id(rows[i])==trial.Item.Id){
+            Note("元素与反应 / "+trial.Item.Name,rows[i]["revision"].I(),trial);
+            rows[i]=trial.Item.Source.Copy();
+            var replacement=await ReleaseCodec.Compile(catalog.Folder,ElementLibrary.Wrap(ElementLibrary.Set,source),db,true);
+            next[kind]["package"]=replacement.Runtime.Copy();break;
+          }
+        }
+      }
       if(await Latest(kind,source,ModCatalog.Label(kind)) is {} newer){
         next[kind]["package"]=newer.Runtime.Copy();Note(ModCatalog.Label(kind),source["revision"].I(),newer);
       }

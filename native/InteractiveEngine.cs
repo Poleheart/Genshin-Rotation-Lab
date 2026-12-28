@@ -73,6 +73,7 @@ internal sealed class InteractiveEngine : IDisposable {
   }
  }
  internal static async Task<InteractiveEngine> Create(J plan,int frame=0){
+  await RuntimeHealth.Require("live");
   var engine=new InteractiveEngine();
   try{await engine.Open(plan);await engine.SeekTo(frame);return engine;}
   catch{engine.Dispose();throw;}

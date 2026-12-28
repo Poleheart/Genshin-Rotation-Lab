@@ -7,11 +7,15 @@ static partial class ReleaseCodec {
     sample["fixedSeed"]??=90317;
     return await Bridge("release-proof",sample);
   }
-  internal static async Task<Obj> Example(J original,bool replay){
+  internal static J StandalonePlan(J original){
     J plan=original.Copy();
     // A sample is opt-in. No home, roster, layout or debug state is read.
     foreach(var key in new[]{"uid","account","roster","layout","breakpoints","history","result","debug"})plan.AsObject().Remove(key);
     foreach(var member in plan["team"].AsArray())foreach(var key in new[]{"uid","rosterUid","account"})member.AsObject().Remove(key);
+    return plan;
+  }
+  internal static async Task<Obj> Example(J original,bool replay){
+    var plan=StandalonePlan(original);
     if(replay&&plan["enemyBlueprint"] is Obj enemy)enemy.Remove("source");
     plan["fixedSeed"]??=90317;
     if(plan["enemyBlueprint"]?["source"]!=null)EnemyLibrary.Unpack(plan["enemyBlueprint"]);
@@ -53,7 +57,7 @@ static partial class ReleaseCodec {
       await Bridge("manifest",p);
     }else await Bridge("check",p);
   }
-  internal static async Task<ReleaseBundle> Open(string home,J document,J db,IProgress<string> progress=null){
+  internal static async Task<ReleaseBundle> Open(string home,J document,J db,IProgress<string> progress=null,ReleaseActorCache actorCache=null){
     if(document?["format"].Str()!=Format){
       if(document is Obj&&document["team"]==null&&ReleaseRepair.Check(document) is {} legacy)throw legacy;
       return await Legacy(home,document,db);
@@ -80,7 +84,7 @@ static partial class ReleaseCodec {
       if(row["definition"] is not Obj data||Digest(data)!=row["sha256"].Str()||Digest(row["runtime"])!=row["runtimeSha256"].Str())
         throw new InvalidDataException(key+" 的源图或运行快照摘要不匹配。");
       progress?.Report("预检 "+(assets.Count+1)+" / "+rows.Count+"   "+row["name"]);
-      var item=await Compile(home,data,db);
+      var item=await Compile(home,data,db,actorCache:actorCache);
       if(item.Key!=key||row["name"].Str()!=item.Item.Name||row["minimum"].Str()!=Locked(item)["minimum"].Str()||
          !J.DeepEquals(item.Runtime,row["runtime"])||!J.DeepEquals(Portable(item.Item),data))
         throw new InvalidDataException(key+" 编译快照、启用状态或编号与发布清单不一致。");

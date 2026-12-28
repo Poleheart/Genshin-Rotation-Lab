@@ -2,7 +2,7 @@ namespace Rotation;
 
 static partial class ModifierMigration {
   internal static Window Review(Window owner,IReadOnlyList<(string Slot,Plan Change)> graphs,string button,string hint,Action confirm){
-    var d=Dialog(owner,"修正迁移预览",Math.Min(880,SystemParameters.WorkArea.Width),Math.Min(600,SystemParameters.WorkArea.Height));
+    var d=Dialog(owner,"修正迁移预览",Math.Min(880,DesktopBounds.Visible.Width),Math.Min(600,DesktopBounds.Visible.Height));
     var mapped=graphs.Sum(x=>x.Change.Changes.Count);
     int kept=graphs.Sum(x=>x.Change.Keep.Count),errors=graphs.Sum(x=>x.Change.Errors.Count);
     var heading=Col(T($"可迁移 {mapped} 处    保留 {kept} 项    错误 {errors} 项",errors>0?Gold:Blue,16,true),

@@ -169,7 +169,7 @@ sealed class EnemyLibrary {
   }
   // Keep a bound native preset's geometry, resistance overrides and number
   // of targets together, even across successive blueprint changes.
-  static readonly string[] NativeSettings=["targets","enemy","res","overrides","freeze","radius","distance","dummyAuras"];
+  static readonly string[] NativeSettings=["targets","enemy","res","overrides","freeze","radius","distance","dummyAuras","dummyLayout"];
   internal static void Bind(J p,J pkg){
     var environment=Unpack(pkg).Enemy?.Environment;
     var units=pkg["program"]?["scene"]?["units"] as Arr;
@@ -181,11 +181,12 @@ sealed class EnemyLibrary {
     if(p["monster"] is {} native)target["previousMonster"]=native.Copy();
     else if(active?["previousMonster"] is {} previous)target["previousMonster"]=previous.Copy();
     if(active?["previousSettings"] is {} saved)target["previousSettings"]=saved.Copy();
-    else if(p["monster"]!=null||environment!=null||units!=null){
+    else if(p["monster"]!=null||environment!=null||units!=null||p["dummyLayout"]!=null){
       var settings=new Obj();
       foreach(var key in NativeSettings)if(p[key]!=null)settings[key]=p[key].Copy();
       target["previousSettings"]=settings;
     }
+    p.AsObject().Remove("dummyLayout");
     if(environment!=null)foreach(var (key,value) in environment)p[key]=value.Copy();
     if(units!=null){
       bool same=active?["program"]?["id"].Str()==target["program"]["id"].Str();

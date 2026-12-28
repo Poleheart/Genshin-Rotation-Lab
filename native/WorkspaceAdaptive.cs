@@ -30,7 +30,7 @@ partial class MainWin {
    var candidates=workspace.Leaves().ToArray();
    if(currentTab.CompactLeaf==null||!candidates.Contains(currentTab.CompactLeaf)){
      string main=currentTab.Source switch{
-       "rotation"=>"战斗时间轴","frames"=>"逐击伤害","battlefield" or "enemies"=>"二维战场",
+       "rotation"=>"战斗时间轴","frames" or "inspection"=>"逐击伤害","calibration"=>"蓝图编辑器","comparison"=>"结果对照","battlefield" or "enemies"=>"二维战场",
        "curves"=>"数据曲线","rules"=>"逐帧调试","blueprint"=>"蓝图编辑器","gear"=>"圣遗物优化","experiment"=>"参数反演",_=>""
      };
      currentTab.CompactLeaf=candidates.FirstOrDefault(a=>a.Kind==main)??candidates.MaxBy(a=>{

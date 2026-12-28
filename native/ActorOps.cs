@@ -49,6 +49,10 @@ sealed class LaunchOptions {
  public bool Blunt {get;set;}
 }
 static class ActorOps {
+ internal const string TraitPrefix="trait.";
+ internal static bool ValidTrait(string key)=>!string.IsNullOrWhiteSpace(key)&&key==key.Trim()&&
+   !key.Any(c=>c is '\r' or '\n' or '\0')&&System.Text.Encoding.UTF8.GetByteCount(key)<=144;
+ internal static bool NamedTrait(string key)=>key?.StartsWith(TraitPrefix,StringComparison.Ordinal)==true;
  // Order matches selfElements in the simulation. Append query options after
  // the existing target entries to keep saved menu ordinal values stable.
  internal static readonly Dictionary<string,string> SelfElements=new(){
@@ -257,7 +261,7 @@ static class ActorOps {
    if(op is "memberMark" or "jumpAssist" &&(string.IsNullOrWhiteSpace(n.Key)||n.Key.IndexOfAny(['\r','\n'])>=0))Error("请填写单行队员标记名。");
    if(op=="extraHitChance"&&n.Key is not ("lunarcharged" or "lunarcrystallize"))Error("请选择月感电或月结晶。");
    if(op=="stellarRule"&&!StarKeys.Contains(n.Key))Error("请选择一项星反应参数。");
-   if(op=="flag"&&!Features.Contains(n.Key)||op=="talent"&&!TalentKeys.Contains(n.Key)||
+   if(op=="flag"&&!(Features.Contains(n.Key)||NamedTrait(n.Key)&&ValidTrait(n.Key[TraitPrefix.Length..]))||op=="talent"&&!TalentKeys.Contains(n.Key)||
      op is "reduce" or "extendCD" or "reset" or "useCD"&&n.Key is not ("skill" or "burst" or "special_skill")||op=="phase"&&n.Key is not ("first" or "second"))Error("目标类型无效。");
    if(op is "stat" or "attack"&&!Blueprint.Stats.Contains(n.Stat)||op is "react" or "attack" or "elevation" or "base"&&!ModSignature.TagLabels.ContainsKey(n.HitTag))Error("属性或攻击类型无效。");
    var command=new Obj{["op"]=op,["key"]=n.Key,["stat"]=n.Stat,["who"]=n.Who,["tag"]=n.HitTag,["duration"]=n.Duration,
@@ -630,7 +634,15 @@ sealed partial class BlueprintPane {
    }
    if(op=="polestar")Note("以当前场上角色为中心。刷新时保留脉冲进度和待结算层数。启用「跟随前台」后中心逐帧移动。");
    if(op=="flag"&&n.Key=="manualPolestar")Note("全队星超导仍会触发反应事件，改由「创建或刷新极星辉域」决定领域的生成时机。需另行启用星超导。");
-   if(op=="flag")Choice("特性",ActorOps.Features,ActorOps.FeatureLabels,n.Key,v=>n.Key=v);
+   if(op=="flag"){
+     bool named=ActorOps.NamedTrait(n.Key);
+     Choice("特性",[..ActorOps.Features,ActorOps.TraitPrefix],[..ActorOps.FeatureLabels,"自定义队伍特性"],named?ActorOps.TraitPrefix:n.Key,
+       v=>n.Key=v==ActorOps.TraitPrefix?v+"队伍特性":v);
+     if(named){
+       Key("特性名",n.Key[ActorOps.TraitPrefix.Length..],v=>n.Key=ActorOps.TraitPrefix+v);
+       Note("在角色初始化时声明，其他角色可用「对象属性」和「统计集合」按同名特性读取。特性随角色保留，临时效果请用队员标记。");
+     }
+   }
    if(op is "reduce" or "extendCD" or "reset" or "useCD")Choice("目标",["skill","burst","special_skill"],["元素战技","元素爆发","独立战技"],n.Key,v=>n.Key=v);
    if(op=="phase")Choice("阶段",["first","second"],["阶段一","阶段二"],n.Key,v=>n.Key=v);
    if(op=="jumpAssist"){

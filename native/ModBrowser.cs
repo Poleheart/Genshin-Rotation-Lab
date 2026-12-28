@@ -47,7 +47,7 @@ partial class MainWin {
         Btn("角色工坊",w.ActorWorkshop),Btn("敌人蓝图",()=>{w.OpenEnemyEditor();Refresh();}),Btn("战斗规则",()=>w.OpenModArea("战斗规则")),
         Btn("新建元素",()=>EditElement("element")),Btn("新建反应",()=>EditElement("reaction")),
         Btn("新建元素规则集",()=>EditElement("elementRules")),Btn("原版规则",()=>EditElement("original")),Btn("元素与反应",()=>w.OpenModArea("元素与反应")));
-      var tools=Wrap(types,states,T("搜索",Dim),search,Btn("清除",()=>Select(null)),Btn("导入",Import),Btn("迁移与发布",()=>ReleaseDialog(),true,"批量打包、预检导入、升级方案和回退"),Btn("刷新",Reload),summary);
+      var tools=Wrap(types,states,T("搜索",Dim),search,Btn("清除",()=>Select(null)),Btn("导入",Import),Btn("参数依据",()=>ShowEvidenceList(null),false,"按版本、状态与参数名筛选，双击定位节点"),Btn("迁移与发布",()=>ReleaseDialog(),true,"批量打包、预检导入、升级方案和回退"),Btn("刷新",Reload),summary);
       panel=Block(Scroll(detail),PanelBg,10);
       ArrangeView(false);
       Child=Docked(layout,top:Block(BrowserCommands(header,tools),Bar,5),bottom:Block(message,Back,4));
@@ -71,7 +71,7 @@ partial class MainWin {
     void Tell(string text,bool bad=false){message.Text=text;message.Foreground=B(bad?Gold:Dim);}
     async void Reload(){
       IsEnabled=false;
-      try{w.GearMods.Reload();w.EnemyBook.Reload();await w.actors.Read();w.RefreshActors();w.RefreshMods();Refresh();}
+      try{await w.RefreshPublishedObjects();Refresh();}
       catch(Exception e){Tell(e.Message,true);}
       finally{IsEnabled=true;}
     }
@@ -127,6 +127,7 @@ partial class MainWin {
       Actions(item,actions);
       TargetActions(item,actions);ElementActions(item,actions);
       detail.Children.Add(actions);
+      AddEvidenceSummary(item);
       Connections(item);
       var deps=catalog.Dependencies(item).ToList();
       var used=catalog.Uses(item).ToList();

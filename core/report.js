@@ -4,10 +4,13 @@ const problems={insufficient_energy:'元素能量不足',insufficient_stamina:'�
 const rx=k=>cnReaction(k)||'—';
 const round2=v=>Number(v.toFixed(2));
 function makeReport(plan,out,sample){
-  const frames=[],mods=[],logs=[];
+  const frames=[],mods=[],logs=[],flow=[],misses=[];
   for(const l of sample.logs){
     if(l.msg!=='lab.frame'||l.event!=='debug'||!l.logs?.v){logs.push(l);continue}
     const [active,stamina,swap,state,since,total,party,targets,shields,stellar,motion]=l.logs.v;
+    for(const action of l.logs.actions||[])flow.push({...action,frame:l.frame});
+    for(const seq of l.logs.cancelled||[])flow.push({seq,frame:l.frame,state:l.logs.recasts?.includes(seq)?'recast':'cancelled'});
+    for(const miss of l.logs.misses||[])misses.push({...miss,frame:l.frame});
     for(let j=0;j<party.length;j++){
       if(party[j][14])mods[j]=party[j][14];
       party[j][14]=mods[j]||{};
@@ -47,5 +50,5 @@ function makeReport(plan,out,sample){
   for(let row of st.source_reactions||[])for(let [k,v] of Object.entries(row.sources||{}))reactionsAll[k]=(reactionsAll[k]||0)+v.mean;
   assignNeferCharges(team,events,blocks,frames);
   assignActionLabels(events,blocks,frames);
-  return {plan,out,st,sample,team,duration,hits,events,buckets,blocks,reactionsAll,frames,sourceTags};
+  return {flow,misses,plan,out,st,sample,team,duration,hits,events,buckets,blocks,reactionsAll,frames,sourceTags};
 }

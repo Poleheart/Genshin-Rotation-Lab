@@ -26,8 +26,9 @@ type Character interface {
 }
 
 type Handler struct {
-	Scene  *spatial.Tape // optional, selected sample only
-	Fields FieldEffects
+	LabMisses []info.LabMiss
+	Scene     *spatial.Tape // optional, selected sample only
+	Fields    FieldEffects
 	Opt
 	// PhaseTargets allows enemies to enter and leave during a timed battle.
 	PhaseTargets bool
@@ -62,6 +63,20 @@ func New(opt Opt) *Handler {
 	h.gadgets = make([]info.Gadget, 0, 10)
 
 	return h
+}
+
+// RecordScene installs the same observer for live rehearsals and report samples.
+// It only snapshots the current target and pose, without triggering aim updates.
+func (h *Handler) RecordScene(seed uint64, f *int) *spatial.Tape {
+	scene := spatial.New(seed, f)
+	scene.Observer = func() *spatial.Observer {
+		if player := h.Player(); player != nil {
+			return &spatial.Observer{Pose: spatial.Body(player), PrimaryKey: h.DefaultTarget}
+		}
+		return nil
+	}
+	h.Scene = scene
+	return scene
 }
 
 func (h *Handler) nextkey() info.TargetKey {

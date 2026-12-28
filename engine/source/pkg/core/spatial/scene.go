@@ -91,13 +91,15 @@ func (p Pose) same(q Pose) bool {
 }
 
 type Tape struct {
-	Version                int       `json:"version"`
-	Seed                   string    `json:"seed"`
-	End                    int       `json:"end"`
-	Tracks                 []*Track  `json:"tracks"`
-	Attacks                []*Attack `json:"attacks"`
-	Cut                    *int      `json:"cut,omitempty"`
-	Invalid                int       `json:"invalid,omitempty"`
+	// Observer is sampled at selection and contact, before damage can move or kill a target.
+	Observer               func() *Observer `json:"-"`
+	Version                int              `json:"version"`
+	Seed                   string           `json:"seed"`
+	End                    int              `json:"end"`
+	Tracks                 []*Track         `json:"tracks"`
+	Attacks                []*Attack        `json:"attacks"`
+	Cut                    *int             `json:"cut,omitempty"`
+	Invalid                int              `json:"invalid,omitempty"`
 	f                      *int
 	last                   map[string]*Track
 	geo                    map[construct.Construct]string

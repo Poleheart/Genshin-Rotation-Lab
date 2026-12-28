@@ -194,9 +194,9 @@ sealed class CurveLine {
   internal string Name=>Item?.Caption??Pin.Caption;
   internal double Min,Max,Mean;
   internal int Peak;
-  internal CurveLine(CurveBook book,CurveItem item,CurvePin pin){
-    Item=item;Pin=pin;reactionInk=BattleColors.ForSeries(item?.Caption);
-    Values=item?.Expand(book);
+  internal CurveLine(CurveBook book,CurveItem item,CurvePin pin,double[] frozen=null,bool colorByReaction=true){
+    Item=item;Pin=pin;reactionInk=colorByReaction?BattleColors.ForSeries(item?.Caption):null;
+    Values=frozen??item?.Expand(book);
   }
   internal void Summarize(int first,int last){
     Min=double.PositiveInfinity;Max=double.NegativeInfinity;Mean=0;Peak=-1;

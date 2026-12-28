@@ -46,7 +46,7 @@ partial class MainWin {
      win=host;digest=payload;target=snapshot.Profile;now=clock??(()=>DateTimeOffset.UtcNow);
      Owner=owner;Title="脱敏摘要  /  仅预览所选字段";
      FontFamily=owner.FontFamily;FontSize=13;Foreground=B(White);Background=B(PanelBg);UseLayoutRounding=true;
-     Width=Math.Min(1090,SystemParameters.WorkArea.Width);Height=Math.Min(748,SystemParameters.WorkArea.Height);
+     Width=Math.Min(1090,DesktopBounds.Visible.Width);Height=Math.Min(748,DesktopBounds.Visible.Height);
      MinWidth=510;MinHeight=360;WindowStartupLocation=WindowStartupLocation.CenterOwner;ShowInTaskbar=false;
      copy=Btn("复制脱敏文本",CopyText);export=Btn("导出摘要 JSON",Export);
      allow=Btn("允许本次只读查询",Permit);revoke=Btn("撤销",()=>Revoke("授权已撤销，本地预览仍可查看。"));

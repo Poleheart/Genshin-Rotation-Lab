@@ -6,6 +6,7 @@ const types={POLE:'长柄武器',SWORD_ONE_HAND:'单手剑',CLAYMORE:'双手剑'
 const stats={hp:'生命值',atk:'攻击力',def:'防御力','hp%':'生命值 %','atk%':'攻击力 %','def%':'防御力 %',em:'元素精通',er:'元素充能效率 %',cr:'暴击率 %',cd:'暴击伤害 %',heal:'治疗加成 %'};
 for(let [el,name] of Object.entries(elements))stats[el==='physical'?'phys%':el+'%']=name+(el==='physical'?'':'元素')+'伤害加成 %';
 const subKeys=Object.keys(stats).slice(0,10), flat=['hp','atk','def','em'];
+const isCircletSet=k=>typeof k==='string'&&k.startsWith('prayers')&&Object.hasOwn(sets,k);
 const parts=['生之花','死之羽','时之沙','空之杯','理之冠'];
 const common=['atk%','hp%','def%','em'];
 const mains=[['hp'],['atk'],[...common,'er'],[...common,...Object.keys(stats).slice(11)],[...common,'cr','cd','heal']];
@@ -246,6 +247,10 @@ function validate(p){
   validateMonster(p.monster);
   if(p.petrifyImmune!=null&&typeof p.petrifyImmune!=='boolean')throw Error('石化免疫设置无效');
   enemySlots(p);
+  if(p.dummyLayout!=null){
+    check(!p.monster&&!p.enemyBlueprint?.program?.scene&&Array.isArray(p.dummyLayout)&&p.dummyLayout.length===p.targets,'布桩数量与当前目标不一致');
+    for(const v of p.dummyLayout)check(v&&Number.isFinite(v.x)&&Math.abs(v.x)<=200&&Number.isFinite(v.y)&&Math.abs(v.y)<=200&&Number.isFinite(v.radius)&&v.radius>=0.1&&v.radius<=10,'每根木桩需要有效坐标和碰撞半径');
+  }
   if(p.fixedSeed!=null)num(p.fixedSeed,1,4294967295,'固定种子');
   if(p.polestarPulseFrames!=null)num(p.polestarPulseFrames,1,10800,'极星辉域结算间隔帧');
   if(p.polestarFrames!=null)num(p.polestarFrames,1,10800,'极星辉域持续帧');
@@ -266,6 +271,7 @@ function validate(p){
     c.talents.forEach(v=>num(v,1,10,'天赋等级'));
     c.pieces.forEach((a,i)=>{
       check(Array.isArray(a.subs)&&typeof a.main==='string'&&typeof a.set==='string'&&(a.set===''||equippedMod(c,a.set,'set')||a.set==='labblueprintset'||Object.hasOwn(sets,a.set))&&mains[i].includes(a.main)&&a.subs.length===4,'检查圣遗物部位或套装');
+      check(i===4||!isCircletSet(a.set)&&!c.equipment?.[a.set]?.circletOnly,'此套装仅可装备在理之冠');
       num(a.value,0,99999,'主词条',false);
       for(let [k,v] of a.subs){check(!k||subKeys.includes(k),'副词条无效');num(v,0,99999,'副词条',false)}
     });
@@ -331,7 +337,7 @@ function config(p){
     let customPieces=0
     for(const [set,n] of Object.entries(counts)){
       if(equippedMod(c,set,'set')||(set==='labblueprintset'&&n>=2))customPieces+=n
-      else if(n>=2)lines.push(id+' add set="'+set+'" count='+n+';')
+      else if(n>=2||isCircletSet(set))lines.push(id+' add set="'+set+'" count='+n+';')
     }
     if(customPieces)lines.push(id+' add set="labblueprintset" count='+customPieces+';')
     lines.push(id+' add stats '+Object.entries(values).map(([k,v])=>k+'='+rounded(flat.includes(k)?v:v/100)).join(' ')+';');
@@ -340,7 +346,7 @@ function config(p){
   const slots=enemySlots(p);
   const immune=p.petrifyImmune??(p.monster?.id<29||!!p.enemyBlueprint);
   for(let i=0;i<slots;i++){
-    const spot=(track?require('./interactive.cjs').placement(p,i):null)??p.enemyBlueprint?.program?.scene?.units?.[i];
+    const spot=p.dummyLayout?.[i]??(track?require('./interactive.cjs').placement(p,i):null)??p.enemyBlueprint?.program?.scene?.units?.[i];
     let x=spot?.x??(i?Math.ceil(i/2)*(i%2?1:-1)*p.radius*2.01:0);
     lines.push('target lvl='+p.enemy+' resist='+rounded(p.res/100)+' '+res+' freeze_resist='+rounded(p.freeze/100)+ (p.pullWeight?' pull_weight='+p.pullWeight:'')+(immune?' petrify_immune=1':'')+' radius='+(spot?.radius??p.radius)+' pos='+rounded(x)+','+rounded(spot?.y??p.distance)+';');
   }

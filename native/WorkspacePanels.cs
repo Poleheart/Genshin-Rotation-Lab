@@ -136,8 +136,22 @@ partial class MainWin {
    for(int i=0;i<Team.Count;i++){
      int index=i;var c=Team[i];string id=c["id"].Str();
      var name=Name(id);var weapon=WeaponLabel(c);
-     col.Children.Add(TeamChoice(name,ColorOf(id),$"Lv.{c["level"]}  ·  {weapon}",c["cons"]+" 命",()=>Character(index),
-       $"{name}　等级 {c["level"]}　{c["cons"]} 命　{weapon}\n点击调整角色和装备",(i+1).ToString()));
+     var member=TeamChoice(name,ColorOf(id),$"Lv.{c["level"]}  ·  {weapon}",c["cons"]+" 命",()=>Character(index),
+       $"{name}　等级 {c["level"]}　{c["cons"]} 命　{weapon}\n点击调整角色和装备，右键交换队伍位置",(i+1).ToString());
+     if(Team.Count>1){
+       var menu=new ContextMenu();
+       for(int n=0;n<Team.Count;n++){
+         int target=n;if(target==index)continue;
+         var item=new MenuItem{Header=$"与 {target+1} 号位 · {Name(Id(target))} 换位"};
+         item.Click+=(_,_)=>{
+           if(!FinishWorkspaceInput()||Team.At(index)!=c||Team.At(target)==null)return;
+           ExecuteWork(plan,"team.swap",McpObj(("slot",index),("other",target)));Mark();Reload();
+         };
+         menu.Items.Add(item);
+       }
+       member.ContextMenu=menu;
+     }
+     col.Children.Add(member);
    }
    if(Team.Count<4)col.Children.Add(QuietAction("＋  添加队员",()=>Choose(Team.Count),"选择新队员",true));
  }

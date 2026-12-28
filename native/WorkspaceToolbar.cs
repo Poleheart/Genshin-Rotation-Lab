@@ -11,6 +11,10 @@ partial class MainWin {
  Button toolbarMore,undoButton,redoButton,findCommand,connectButton,favoriteList,planMenu;
  ComboBox teamTemplates;
  DockPanel commandBar;
+ Border sampleStrip;
+ Button footerPlan,footerSample;
+ StackPanel foldedControls;
+ bool Folded=>foldedControls?.Visibility==Visibility.Visible;
  string savedPlanText;
  Func<string> mcStatus;
  bool suppressHeaderUpdate;
@@ -45,7 +49,7 @@ partial class MainWin {
    title=WorkspaceControl(Box(""),"plan.title","当前方案名称");
    title.TextChanged+=(_,_)=>{
      if(suppressHeaderUpdate)return;
-     plan["title"]=title.Text;Mark();
+     WorkTitle(plan,title.Text);Mark();
    };
    teamTemplates=WorkspaceControl(Pick(new[]{"队伍预设"}.Concat(db["presets"].AsArray().Select(x=>x["title"].Str())),0),
      "plan.presets","选用预设将更换队伍和动作，切换布局会保留方案。");
@@ -53,7 +57,7 @@ partial class MainWin {
      int i=teamTemplates.SelectedIndex;
      if(i<1)return;
      teamTemplates.SelectedIndex=0;
-     if(!busy&&FinishWorkspaceInput()){HideWorkspacePopup();Use(db["presets"][i-1]);}
+     if(!busy&&FinishWorkspaceInput()){HideWorkspacePopup();Use(WorkTemplate(i-1));}
    };
    planMenu=FlatTool("",ShowPlanOptions,"plan.options","更改方案名或选用队伍预设");
    changedPlan.Margin=M(1,0);
@@ -98,7 +102,11 @@ partial class MainWin {
    compactConnection.MaxWidth=135;compactConnection.Visibility=Visibility.Collapsed;
    compactConnection.Cursor=Cursors.Hand;
    compactConnection.MouseLeftButtonUp+=(_,_)=>ExecuteWorkspaceCommand("tools.mcp");
-   var footer=Docked(status,left:Row(currentFrameText,ToolRule(3,13)),right:Row(selectionNotice,hint,compactConnection,unofficial));
+   footerPlan=GlyphTool("\uE8A5",ShowPlanOptions,"plan.compact","方案与队伍预设");
+   footerSample=FlatTool("结果",ShowMetricDetails,"sample.compact","查看完整结果与对比基准");
+   footerSample.MaxWidth=128;footerSample.Padding=M(3,1);
+   foldedControls=Row(footerPlan,footerSample);foldedControls.Visibility=Visibility.Collapsed;
+   var footer=Docked(status,left:Row(foldedControls,currentFrameText,ToolRule(3,13)),right:Row(selectionNotice,hint,compactConnection,unofficial));
    footer.Background=B(PanelBg);
    footer.SizeChanged+=(_,_)=>{
      hint.MaxWidth=Math.Max(0,footer.ActualWidth*.27);
@@ -106,7 +114,18 @@ partial class MainWin {
    };
    var head=Block(commandBar,PanelBg);
    head.BorderBrush=B(Line);head.BorderThickness=new Thickness(0,0,0,1);
-   Content=Docked(rootGrid,Col(head,BuildMetricStrip()),Block(footer,PanelBg,1));
+   sampleStrip=BuildMetricStrip();
+   var shell=Docked(rootGrid,Col(head,sampleStrip),Block(footer,PanelBg,1));
+   shell.SizeChanged+=(_,e)=>{
+    if(!e.HeightChanged)return;
+    bool fold=e.NewSize.Height>0&&UiUnits(e.NewSize.Height)<257;
+    if(fold==Folded)return;
+    if(areaPopup is {IsOpen:true,PlacementTarget:Button b}&&(b==planMenu||b==resultDetails||b==footerPlan||b==footerSample))HideWorkspacePopup();
+    Display(sampleStrip,!fold);Display(foldedControls,fold);
+    workspaceControls["plan.title"]=workspaceControls["plan.presets"]=fold?footerPlan:planMenu;
+    RefreshFrameStatus();
+   };
+   Content=shell;
  }
  void ShowPlanOptions(){
    HideWorkspacePopup();
@@ -114,7 +133,7 @@ partial class MainWin {
    var info=Para("队伍预设会替换当前方案的队员和动作。");
    var body=Col(T("方案名称",White,12,true),title,T("队伍预设",White,12,true),teamTemplates,info);
    body.Width=Math.Clamp(ActualWidth*.34,265,406);
-   ShowWorkspacePopup(planMenu,body);
+   ShowWorkspacePopup(Folded?footerPlan:planMenu,body);
    areaPopup.Closed+=(_,_)=>body.Children.Clear();
  }
  void ShowWorkspaceDiagnosis(){
@@ -178,13 +197,22 @@ partial class MainWin {
    ReflowMetrics();
  }
  void RefreshFrameStatus(){
-   bool showConnection=connectButton?.Visibility==Visibility.Collapsed;
+   var narrow=UiUnits(commandBar?.ActualWidth??1000)<475;
+   bool showConnection=connectButton?.Visibility==Visibility.Collapsed&&(!Folded||!narrow||mcp?.Running==true);
+   if(Folded){
+    footerPlan.ToolTip=planMenu.ToolTip;
+    footerSample.IsEnabled=result!=null;
+    footerSample.Content=result==null?"暂无样本":(dirty?"旧样本 ":"DPS ")+PreferenceTables.Damage(result["dps"].D());
+    footerSample.Foreground=B(dirty?Gold:Green);
+    footerSample.ToolTip=sampleState.Text+"  ·  结果与基准";
+   }
    Display(compactConnection,showConnection);
    Display(hint,commandBar?.ActualWidth>=(showConnection?935:774));
    Display(unofficial,commandBar?.ActualWidth>=1280);
    string sample=sampleState.Visibility==Visibility.Visible?"":"　"+sampleState.Text;
    currentFrameText.Text=(HasInteractiveArea?"公共帧  ":"")+$"F{current}   {current/60d:0.000} s"+sample;
    currentFrameText.ToolTip="公共播放头 · "+currentFrameText.Text;
+   if(Folded&&narrow)currentFrameText.Text="F"+current;
  }
  static double UiUnits(double width)=>width/Math.Max(1,PreferenceTheme.FontRatio);
  void ReflowToolbar(){
@@ -195,13 +223,13 @@ partial class MainWin {
    int count=width>=880?6:width>=758?4:width>=650?2:width>=558?1:0;
    for(int i=0;i<workspaceMenus.Length;i++)Display(menuButtons[workspaceMenus[i]],i<count);
    Display(toolbarMore,count<workspaceMenus.Length);
-   toolbarMore.Content=count==0?"菜单 ▾":"更多 ▾";
+   toolbarMore.Content=width<315?"菜单":count==0?"菜单 ▾":"更多 ▾";
    Display(connectButton,width>=1140);
    Display(historyButtons,width>=1030);
    Display(findCommand,width>=565);Display(searchCaption,width>=1250);
    run.Content=busy?width<450?"■ 停止":"■  停止模拟":width<450?"▶ 运行":"▶  运行模拟";
    run.Padding=M(width<550?6:12,5);
-   run.MinWidth=width<450?62:92;
+   run.MinWidth=width<450?66:92;
    SetTabDensity(width);
    double favoritesWidth=0;
    foreach(FrameworkElement item in favoriteButtons.Children){item.Measure(new Size(double.PositiveInfinity,double.PositiveInfinity));favoritesWidth+=item.DesiredSize.Width;}
@@ -273,7 +301,7 @@ partial class MainWin {
    }
    RefreshFavorites();SaveWorkspace();
  }
- internal static ScrollViewer ScrollCommands(UIElement items)=>new(){Content=items,MaxHeight=Math.Max(180,SystemParameters.WorkArea.Height*.78),
+ internal static ScrollViewer ScrollCommands(UIElement items)=>new(){Content=items,MaxHeight=Math.Max(180,DesktopBounds.Visible.Height*.78),
    VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};
  Button CommandButton(WorkCommand cmd,Area area){
    var button=StripButton("",()=>{HideWorkspacePopup();DispatchWorkspaceCommand(cmd.Id,area);},cmd.Id,cmd.Tip+"\n右键固定或取消固定");

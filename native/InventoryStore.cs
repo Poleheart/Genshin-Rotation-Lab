@@ -67,6 +67,17 @@ static class InventoryStore {
   var doc=ReadSnapshot(profile.Id,profile.Head);
   var data=doc["state"].AsObject();
   if(data["items"].AsArray().Count!=profile.Count)throw new InvalidDataException("背包清单与记录数不符。");
+  // Availability is derived from the installed simulation catalog. Keep the
+  // archived document and previous batch reports intact, including rollback.
+  foreach(var item in data["items"].AsArray()){
+    if(item["kind"].Str()!="artifacts"||item["usable"]?.Yes()!=false)continue;
+    string key=item["key"].Str();
+    int star=item["star"].I(),slot=item["slot"].I(-1);
+    if(slot is >=0 and <=4 &&
+       (EarlySets.ThreeStar(key)&&star is >=1 and <=3 ||
+        (key=="tinymiracle"||EarlySets.Crown(key)&&slot==4)&&star is 3 or 4))
+      item["usable"]=true;
+  }
   return new(profile,data,header["history"].AsArray(),doc["batch"] as Obj);
  }
  public static InventorySnapshot Load(string id)=>Read(ReadHeader(id));
@@ -103,13 +114,8 @@ static class InventoryStore {
    var result=await Bridge("inventory",extra:new Obj{{"op","preview"},{"state",source.ForBridge()},{"files",files.Copy()},{"options",opts},{"time",Time()}},token:token);
    result["profile"]=source.Profile.Id;result["revision"]=source.Profile.Revision;return result;
  }
- public static Arr ReadFiles(string[] paths,CancellationToken token){
-  if(paths.Length is <1 or >16)throw new InvalidDataException("一次请选择 1 至 16 个 JSON 或 CSV 文件。");
-  var files=new Arr();long total=0;
-  foreach(var path in paths){
-   token.ThrowIfCancellationRequested();
+ internal static string LocalInput(string path){
    var full=Path.GetFullPath(path);
-   if(Path.GetExtension(full).ToLowerInvariant() is not (".json" or ".csv"))throw new InvalidDataException("仅接受 JSON 或工作台 CSV。");
    if(!Regex.IsMatch(full,@"\A[A-Za-z]:\\")||new DriveInfo(Path.GetPathRoot(full)).DriveType==DriveType.Network)
      throw new InvalidDataException("请先将导出文件保存在本地磁盘。");
    // 从盘符向下逐层检查，避免通过目录链接间接访问网络共享。
@@ -117,6 +123,15 @@ static class InventoryStore {
    for(var dir=Path.GetDirectoryName(full);dir!=null;dir=Path.GetDirectoryName(dir))ancestors.Push(dir);
    foreach(var dir in ancestors)Local(dir);
    Local(full);
+   return full;
+ }
+ public static Arr ReadFiles(string[] paths,CancellationToken token){
+  if(paths.Length is <1 or >16)throw new InvalidDataException("一次请选择 1 至 16 个 JSON 或 CSV 文件。");
+  var files=new Arr();long total=0;
+  foreach(var path in paths){
+   token.ThrowIfCancellationRequested();
+   var full=LocalInput(path);
+   if(Path.GetExtension(full).ToLowerInvariant() is not (".json" or ".csv"))throw new InvalidDataException("仅接受 JSON 或工作台 CSV。");
    using var s=new FileStream(full,FileMode.Open,FileAccess.Read,FileShare.Read);
    total+=s.Length;
    if(s.Length>16*1024*1024||total>32*1024*1024)throw new InvalidDataException("每个文件上限 16 MiB，单批总计上限 32 MiB。");

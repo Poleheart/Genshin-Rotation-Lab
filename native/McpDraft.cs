@@ -48,6 +48,7 @@ partial class MainWin {
  string McpMode=>GrantedDraft!=null?"draft":mcpDebugId!=null?"debug":"read_only";
  internal void EndMcpSession(McpBridge bridge){
   if(bridge!=mcp)return;
+  workGrant=null;
   InventoryPreviewRevoke();
   StopMcpDebug();
   mcpDraft?.Revoke();
@@ -56,7 +57,7 @@ partial class MainWin {
   if(!Mcp.Running||draft!=mcpDraft)throw new McpException("permission_denied","需要开启连接并选择草稿副本");
   DropDraftJobs();
   draft.Revoke();
-  draft.Grant=McpId();draft.Continuous=continuous;
+  draft.Grant=McpId();draft.Continuous=workGrant==null?continuous:workGrant.Mode=="full";
   Mcp.UpdateMode(McpMode);
  }
  void RevokeDraft(){
@@ -93,7 +94,7 @@ partial class MainWin {
   var session=new BlueprintSession(Home,copy){Embedded=true};
   var pane=new BlueprintPane(this,session);
   var draft=mcpDraft=new(){Pane=pane,Actor=actor==null?null:ActorLibrary.Duplicate(actor),Slot=slot};
-  var win=draft.Window=Dialog(this,"临时蓝图   /   "+copy.Name,Math.Min(1400,SystemParameters.WorkArea.Width),Math.Min(900,SystemParameters.WorkArea.Height));
+  var win=draft.Window=Dialog(this,"临时蓝图   /   "+copy.Name,Math.Min(1400,DesktopBounds.Visible.Width),Math.Min(900,DesktopBounds.Visible.Height));
   win.Content=Docked(pane,bottom:Block(Docked(Para("仅在内存中编辑。停止 MCP 会保留这个窗口和撤销记录。关闭窗口将丢弃副本。"),right:Wrap(
     Btn("审阅改动",()=>ReviewMcpChange(draft),true),Btn("停止草稿授权",RevokeDraft),Btn("另存蓝图副本",()=>SaveMcpCopy(draft)))),Bar,5));
   win.PreviewKeyDown+=(_,e)=>pane.HandleKey(e);
@@ -160,12 +161,10 @@ partial class MainWin {
  }
  static McpException RevisionConflict(BlueprintSession session,long expected)=>new("revision_conflict","草稿已变动，请读取最新修订并重新预览",new Obj{
   ["expectedRevision"]=expected,["revision"]=session.Revision,["refresh"]=new Arr("read_graph","read_timeline")});
- Obj McpPreview(McpDraft draft,Obj args,int revision){
-  if(args["commands"] is not Arr {Count:>0 and <=64} commands)throw McpEditCommands.Bad("每批允许 1 到 64 条命令");
-  var s=draft.Session;
-  if(draft.Pending!=null)throw new McpException("pending_change","请先处理或丢弃已有预览",new Obj{["changeId"]=draft.Pending.Id});
-  if(Encoding.UTF8.GetByteCount(s.Snapshot())>3_000_000)throw new McpException("budget_exceeded","草稿过大，请拆分后再编辑");
-  var shadow=new BlueprintSession(Home,Blueprint.Parse(s.Snapshot())){Embedded=true};
+ BlueprintSession EditMcpGraph(BlueprintDoc document,Arr commands,out Obj created){
+  var source=Blueprint.Serialize(document);
+  if(Encoding.UTF8.GetByteCount(source)>3_000_000)throw new McpException("budget_exceeded","草稿过大，请拆分后再编辑");
+  var shadow=new BlueprintSession(Home,Blueprint.Parse(source)){Embedded=true};
   var edit=new McpEditCommands(shadow);
   for(int i=0;i<commands.Count;i++){
    try{
@@ -181,6 +180,13 @@ partial class MainWin {
    checkedCopy=new BlueprintSession(Home,Blueprint.Parse(text)){Embedded=true};
   }catch(McpException){throw;}
   catch(Exception){throw new McpException("invalid_graph","结构校验失败，请修复该批命令");}
+  created=edit.Created;return checkedCopy;
+ }
+ Obj McpPreview(McpDraft draft,Obj args,int revision){
+  if(args["commands"] is not Arr {Count:>0 and <=64} commands)throw McpEditCommands.Bad("每批允许 1 到 64 条命令");
+  var s=draft.Session;
+  if(draft.Pending!=null)throw new McpException("pending_change","请先处理或丢弃已有预览",new Obj{["changeId"]=draft.Pending.Id});
+  var checkedCopy=EditMcpGraph(s.Doc,commands,out var created);
   var after=checkedCopy.Doc;
   var validation=McpValidation(checkedCopy,draft.DocumentId);
   validation.Remove("revision");validation["baseRevision"]=revision;
@@ -190,7 +196,7 @@ partial class MainWin {
   if(changes.Count==0)throw new McpException("no_changes","这批命令没有造成改动");
   string id=McpId(),before=McpGraphHash(s.Doc),digest=McpHash($"{draft.Grant}|{id}|{revision}|{before}|{McpGraphHash(after)}");
   var reply=new Obj{["changeId"]=id,["documentId"]=draft.DocumentId,["baseRevision"]=revision,["digest"]=digest,
-   ["approvalRequired"]=!draft.Continuous,["created"]=edit.Created,["changes"]=changes,["validation"]=validation,
+   ["approvalRequired"]=!draft.Continuous,["created"]=created,["changes"]=changes,["validation"]=validation,
    ["layoutOnly"]=commands.All(c=>c["op"].Str() is "align_nodes" or "move_node")};
   if(Encoding.UTF8.GetByteCount(reply.ToJsonString())>800000)throw new McpException("budget_exceeded","预览差异过大，请拆分命令");
   draft.Pending=new(id,digest,revision,before,after,(Obj)reply.Copy()){Owner=McpText(args,"_client")};
@@ -198,7 +204,7 @@ partial class MainWin {
  }
  Obj McpEdit(string command,Obj args){
   var draft=GrantedDraft;
-  if(draft==null||McpText(args,"sessionId")!=draft.Grant||McpText(args,"documentId")!=draft.DocumentId)
+  if(WorkOtherClient(args)||draft==null||McpText(args,"sessionId")!=draft.Grant||McpText(args,"documentId")!=draft.DocumentId)
    throw new McpException("permission_denied","仅允许操作桌面明确授权的单个内存副本，请查看 get_context");
   var s=draft.Session;
   string request=McpEditCommands.Text(args,"requestId",96);

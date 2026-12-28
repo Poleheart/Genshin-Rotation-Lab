@@ -2,11 +2,12 @@ namespace Rotation;
 
 // Commands are evaluated on a detached, embedded BlueprintSession. Nothing from
 // this interpreter can address a file, the desktop plan or an arbitrary object.
-internal sealed class McpEditCommands(BlueprintSession session) {
+internal sealed partial class McpEditCommands(BlueprintSession session) {
  internal readonly Obj Created=new();
- readonly BlueprintDoc doc=session.Doc;
+ BlueprintDoc local;
+ BlueprintDoc doc=>local??session.Doc;
  internal static readonly string[] Supported=["add_node","remove_node","set_node","move_node","align_nodes","connect","disconnect",
-  "group_nodes","expand_group","set_parameter","add_track","remove_track","add_event","remove_event","set_event","move_modifier"];
+  "group_nodes","expand_group","set_parameter","set_port","show_port","rewire","add_track","remove_track","add_event","remove_event","set_event","move_modifier"];
  internal static readonly string[] TrackKinds=["cue","ownerCue","worldCue","beam","sweep","heat","state","period","release","cancelWindow","tryCancel","vulnerable","resist"];
  internal static readonly string[] Fields=["name","note","value","unit","text","key","stack","shared","max","num","duration","delay","exposed","muted","element","event","stat","bonus","flat","width","collapsed"];
  internal static McpException Bad(string detail)=>new("invalid_argument",detail);
@@ -125,7 +126,20 @@ internal sealed class McpEditCommands(BlueprintSession session) {
  }
  internal void Apply(Obj c){
   string op=Text(c,"op");
+  if(c["scopeId"]!=null){
+   if(local!=null||op is not ("set_node" or "set_port" or "set_parameter" or "show_port" or "move_node" or "align_nodes" or "connect" or "disconnect" or "rewire"))
+    throw Bad("组内局部编辑仅支持属性、端口、位置与连线");
+   string id=Ref(c,"scopeId");
+   var group=doc.Groups.SingleOrDefault(g=>g.Id==id)??throw new McpException("unknown_group","此组编号不存在");
+   var command=c.Copy().AsObject();command.Remove("scopeId");
+   GroupInterface.Sync(doc);
+   local=new BlueprintDoc{Kind=doc.Kind,Id=group.Id,Nodes=group.Nodes,Links=group.Links,Groups=doc.Groups};
+   try{Apply(command);}finally{local=null;GroupInterface.Sync(doc);}
+   return;
+  }
   switch(op){
+   case "set_port":case "show_port":EditPort(c,op);break;
+   case "rewire":Rewire(c);break;
    case "add_node":{
     Only(c,"type","x","y","fields","groupId","as");string type=Text(c,"type");
     if(type=="formulaGroup"||!(BlueprintPane.FindNodes(doc.Kind,"",false).Any(p=>p.type==type)||ObjectGroups.Template(type)))

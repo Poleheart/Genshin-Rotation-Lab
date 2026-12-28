@@ -68,8 +68,15 @@ static class ReleaseStore {
       }
     }
   }
-  static bool Same(string file,ModEntry expected)=>expected==null?!File.Exists(file)&&!Directory.Exists(file):
-    File.Exists(file)&&J.DeepEquals(ReleaseCodec.ReadFile(file),expected.Data);
+  static bool Same(string file,ModEntry expected){
+    if(expected==null)return !File.Exists(file)&&!Directory.Exists(file);
+    if(!File.Exists(file))return false;
+    // Compare the entire current file every time. JsonNode.DeepEquals would
+    // expand both trees and keep the expected one expanded until commit.
+    using var actual=ReleaseCodec.ReadDocument(file);
+    using var original=JsonSerializer.SerializeToDocument(expected.Data,ReleaseVolume.Compact);
+    return JsonElement.DeepEquals(actual.RootElement,original.RootElement);
+  }
   static void Unchanged(string file,ModEntry expected){
     if(!Same(file,expected))throw new InvalidDataException(Path.GetFileName(file)+" 在预检后已变化，请重新预检。");
   }
@@ -132,7 +139,7 @@ static class ReleaseStore {
         ModEntry Read(string field){
           var part=rows[i][field];
           if(part==null)return null;
-          return ReadEntry(home,version==1?part:J.Parse(ReadBackup(zip,i+"-"+field+".json",part.Str())));
+          return ReadEntry(home,version==1?part:J.Parse(ReadBackup(zip,i+"-"+field+".json",part.Str()),documentOptions:new(){AllowDuplicateProperties=false}));
         }
         edits.Add(new(Read("before"),Read("after")));
       }
@@ -205,7 +212,7 @@ static class ReleaseStore {
         if(e.After==null)continue;
         var tmp=Stage(home,id,i);
         using(var output=new FileStream(tmp,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
-          output.Write(Encoding.UTF8.GetBytes(e.After.Data.ToJsonString(Pretty)));output.Flush(true);
+          JsonSerializer.Serialize(output,e.After.Data,Pretty);output.Flush(true);
         }
         if(!Same(tmp,e.After))throw new InvalidDataException("暂存读回失败 "+e.Target.Name);
       }

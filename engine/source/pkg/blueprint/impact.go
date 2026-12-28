@@ -96,6 +96,7 @@ type seriesKey struct {
 }
 type auraSeries struct{ end, hits int }
 type impactState struct {
+	labRequest                                int
 	path                                      *core.SkillPath
 	modID, flights                            int
 	ended                                     bool
@@ -288,12 +289,15 @@ func (o *abilityOverride) candidates(p *Submission) []info.Target {
 	}
 	return targets
 }
-func (o *abilityOverride) impactLog(cast int, name string, key info.TargetKey, id, parent int, units float64) {
+func (o *abilityOverride) impactLog(cast int, name string, key info.TargetKey, id, parent int, units float64, trace ...*info.LabDecision) {
 	if !o.c.Flags.LogDebug {
 		return
 	}
-	o.c.Log.NewEvent("蓝图命中 · "+name, glog.LogSimEvent, o.owner.Index()).
-		Write("target", key).Write("cast", cast).Write("contact", id).Write("parent", parent).Write("units", units)
+	evt := o.c.Log.NewEvent("蓝图命中 · "+name, glog.LogSimEvent, o.owner.Index())
+	if len(trace) > 0 && trace[0] != nil {
+		evt.Write("lab_detail", trace[0])
+	}
+	evt.Write("target", key).Write("cast", cast).Write("contact", id).Write("parent", parent).Write("units", units)
 }
 
 // A character may add reaction conversion, constellation hooks and a particle

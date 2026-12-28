@@ -102,6 +102,11 @@ static partial class Handbook {
       p.Add(q.Label,Blueprint.PortLabel(q.Type)+(q.Fixed?" · 编译时读取":" · 使用时求值")+"\n"+ParamInfo(q,live),"opt/"+q.Id,"可展开");
     if(options.Count>0)
       p.Add("额外端口","节点属性中的「参数输入与输出」可显示更多端口。连接输入后接线优先。菜单值保留选项所属的类型。");
+    if(type=="skillICD"){
+      p.Add("命中与附着",AttachmentGuide.Rule+"\n"+AttachmentGuide.Example);
+      foreach(var id in new[]{"key","frames","timerOnly","every"})p.Add("自定义冷却 · "+(id switch{
+        "key"=>"冷却组","frames"=>"冷却帧","timerOnly"=>"仅按时间冷却",_=>"每几击"}),AttachmentGuide.Help(id),"custom/"+id,"自定义冷却");
+    }
     if(type=="skillLaunch"&&StrikeNodes.Current(n)){
       p.Add("攻击附加设置","从空心 ＋ 接入需要的设置，已展开的输入按连线读取。");
       foreach(var port in StrikeNodes.Options.Where(o=>!ins.Any(i=>i.Id==o.Id)))

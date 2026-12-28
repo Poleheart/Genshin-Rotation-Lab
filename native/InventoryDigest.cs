@@ -39,7 +39,7 @@ sealed class InventoryDigest {
    if(plans==null||report==null||selected==null)return;
    var map=items.ToDictionary(x=>x["id"].Str());
    var before=report["base"];var after=selected["outcome"];
-   var goal=report["goal"].Str() switch{"wait"=>"wait","total"=>"total",_=>"dps"};
+   var goal=report["goal"].Str() switch{"window"=>"window","wait"=>"wait","total"=>"total",_=>"dps"};
    var sign=goal=="wait"?-1:1;
    var checkedAgain=verified!=null&&verified["row"]?["proof"].Str()==selected["proof"].Str();
    var reportId=Alias("N",selected["number"].Str());
@@ -49,6 +49,20 @@ sealed class InventoryDigest {
      {"complete",stat["complete"].Yes()},{"baseline",before[goal].D()},{"result",after[goal].D()},{"delta",selected["delta"].D()*sign},
      {"upgradeDelta",selected["upgradeDelta"].D()*sign},{"replayed",checkedAgain},{"canApply",checkedAgain&&verified["applicable"].Yes()},
      {"constraintsPassed",after["losses"].AsArray().Count==0},{"payable",selected["payment"]["ok"].Yes()}};
+   bool gap=report["gap"]!=null,swap=report["gap"]?["baseline"].Str()=="equipped";
+   if(gap){
+    sections["trial"][swap?"swapEquipped":"emptySlots"]=true;
+    if(swap&&report["gap"]["solo"].Yes()){
+     sections["trial"]["practice"]=true;
+     sections["trial"]["canApply"]=false;
+    }
+    if(swap&&report["gap"]["allParts"].Yes())sections["trial"]["allParts"]=true;
+    if(report["gap"]["filters"] is Arr filters){
+     sections["trial"]["filteredSlots"]=filters.Count;
+     sections["trial"]["specifiedSlots"]=filters.Count(x=>x["specified"].Yes());
+     sections["trial"]["combinations"]=report["gap"]["combinations"].Str();
+    }
+   }
    string Team(int t)=>Alias("T",t.ToString());
    string Actor(string id)=>Alias("C",ActorKey(id));
    var roles=new Arr();var rosters=new Dictionary<string,string>();
@@ -58,7 +72,7 @@ sealed class InventoryDigest {
     var reference=info["ref"].Str();
     rosters[reference]=Actor(id);
     var record=info["character"].Yes()?items.First(x=>x["kind"].Str()=="characters"&&x["key"].Str()==id&&!x["missing"].Yes()):c;
-    roles.Add(new Obj{{"team",Team(t)},{"role",Actor(id)},{"inventoryLevel",info["character"].Yes()},
+    roles.Add(new Obj{{"team",Team(t)},{"role",Actor(id)},{"inventoryLevel",gap||info["character"].Yes()},
      {"level",record["level"].I()},{"cap",record["cap"].I()},{"constellation",record["cons"].I()},
      {"baseTalents",new Arr(record["talents"].AsArray().Take(3).Select(x=>(J)x.I()).ToArray())}});
    }
@@ -110,11 +124,15 @@ sealed class InventoryDigest {
         window[which]=spans;
       }
     }
+    if(team["range"] is J range&&range["active"].Yes()){
+      window["from"]=range["from"].I();window["to"]=range["to"].I();window["contact"]=range["clock"].Str()=="contact";
+      window["damage"]=new Arr((J)old["window"].D(),(J)team["window"].D());
+    }
     windows.Add(window);
     foreach(var (a,i) in team["actors"].AsArray().Select((a,i)=>(a,i))){
       string key=a["ref"].Str();if(!rosters.TryGetValue(key,out var who))continue;
       var b=old["actors"][i];
-      var line=new Obj{{"team",Team(t)},{"role",who},{"frame",a["frame"].I()}};
+      var line=new Obj{{"team",Team(t)},{"role",who},{"frame",a["energyFrame"].I()},{"beforeFrame",b["energyFrame"].I()},{"checks",a["energyChecks"].I()}};
       foreach(var field in new[]{"energy","er","crit","wait","bursts"})line[field]=new Arr((J)b[field].D(),(J)a[field].D());
       if(checkedAgain){
         var details=verified["details"][t];
@@ -125,11 +143,12 @@ sealed class InventoryDigest {
    }
    foreach(var loss in after["losses"].AsArray()){
     var key=loss["kind"].Str();
-    if(key is not ("crit" or "er" or "energy" or "wait" or "bursts" or "cycle" or "set"))continue;
-    constraints.Add(new Obj{{"role",rosters.GetValueOrDefault(loss["role"].Str(),"fixed")},{"kind",key},
+    if(key is not ("crit" or "er" or "energy" or "wait" or "bursts" or "cycle" or "set" or "dps" or "window"))continue;
+    constraints.Add(new Obj{{"role",loss["team"]!=null?Team(loss["team"].I()):rosters.GetValueOrDefault(loss["role"].Str(),"fixed")},{"kind",key},
       {"value",loss["value"].D()},{"need",loss["need"].D()},{"frame",OptionalNumber(loss["frame"])},{"to",OptionalNumber(loss["to"])}});
    }
    sections["cycle"]=new Obj{{"windows",windows},{"baselineToCandidate",measurements},{"failed",constraints}};
+   if(gap)sections["cycle"][swap?"swapEquipped":"emptySlots"]=true;
  }
  public Obj Select(IEnumerable<string> fields){
   var selected=new Obj();
@@ -144,14 +163,22 @@ sealed class InventoryDigest {
    void Put(string value)=>result.AppendLine(value);
    if(s["trial"] is J trial){
     var goal=trial["goal"].Str();
-    var name=goal switch{"total"=>"总伤害","wait"=>"平均缺能等待（秒）",_=>"秒伤"};
+    var name=goal switch{"window"=>"指定帧伤害","total"=>"总伤害","wait"=>"平均缺能等待（秒）",_=>"秒伤"};
     var delta=trial["delta"].D();
     var better=goal=="wait"?delta<0:delta>0;
+    if(trial["allParts"].Yes())Put("全部位单件对比。每个候选与同一套原装比较，只换一件。各部位的收益不能相加。");
+    else if(trial["swapEquipped"].Yes())Put("试换一件。原装指扫描时本人穿戴的整套装备。只比较同一部位的空闲实物。");
+    if(trial["practice"].Yes())Put("单人普攻练习只读。请在原队伍验证实际收益。");
+    if(trial["emptySlots"].Yes())Put("试补缺件。基准使用扫描到的练度和装备，缺件部位按空位计算。");
+    if(trial["filteredSlots"]!=null)Put($"已筛选 {trial["filteredSlots"]} 个部位，其中 {trial["specifiedSlots"]} 个指定实物。筛选范围内共 {trial["combinations"]} {(trial["allParts"].Yes()?"件":"种组合")}。");
     Put($"本机候选 {trial["candidate"]}　{name} {F(trial["baseline"].D(),2)} → {F(trial["result"].D(),2)}，差值 {delta:+0.00;-0.00;0.00}。");
     if(!trial["constraintsPassed"].Yes())Put("有约束未通过，请先核对套装、充能、爆发次数和时间窗。");
     else if(!trial["payable"].Yes())Put("存在缺口或未核实的材料，暂不能按库存执行。");
+    else if(!better&&trial["swapEquipped"].Yes())Put("该候选未超过原装，可保留原件。");
+    else if(!better&&trial["emptySlots"].Yes())Put("目标未优于空位基准。可再核对漏扫和缺件部位。");
     else if(!better)Put("目标未优于原排轴。若当前装备已经可用，优先保留原方案。");
     else if(!trial["replayed"].Yes())Put("当前结果来自候选试算，应用前请复算。");
+    else if(trial["practice"].Yes())Put("单人候选已通过复算。");
     else Put("候选通过本机复算，符合已选约束，可另存副本对照。");
     Put($"每个方案 {trial["samples"]} 个样本。已评估 {trial["evaluated"]} 个候选。"+(trial["complete"].Yes()?"已遍历所选范围。":"达到本次预算，可能遗漏其他组合。"));
    }
@@ -159,9 +186,10 @@ sealed class InventoryDigest {
     foreach(var w in cycle["windows"].AsArray()){
       Put($"{w["team"]}　{w["seconds"]} 秒，首样本命中 {w["baselineHits"]} → {w["candidateHits"]}。"+
         (w["firstChangedHitFrame"]!=null?"首个逐击变化 F"+w["firstChangedHitFrame"]+"。":"未观察到逐击变化。"));
+      if(w["damage"] is Arr interval)Put($"F{w["from"]}–F{w["to"]} {(w["contact"].Yes()?"命中":"结算")}伤害 {F(interval[0].D(),2)} → {F(interval[1].D(),2)}。");
       if(w["ignoredEnergy"].Yes())Put("本轮忽略爆发能量，无法证明循环稳定。");
       foreach(var which in new[]{"before","after"})if(w[which] is Arr spans){
-        var title=which=="before"?"原轴":"候选";
+        var title=which=="before"?(cycle["emptySlots"].Yes()?"空位基准":cycle["swapEquipped"].Yes()?"原装":"原轴"):"候选";
         foreach(var span in spans){
           var kind=span["kind"].Str()=="phase"?"敌方阶段":span["role"]+" 动作等待";
           var until=span["to"].I()==span["frame"].I()?"":"–F"+span["to"];
@@ -172,10 +200,11 @@ sealed class InventoryDigest {
       if(w["truncated"].Yes())Put("每组仅列前 64 个等待或阶段区间。");
     }
     foreach(var a in cycle["baselineToCandidate"].AsArray()){
-      Put($"{a["role"]}　F{a["frame"]} 能量 {F(a["energy"][0].D(),1)} → {F(a["energy"][1].D(),1)}，缺能等待 {F(a["wait"][0].D(),2)} → {F(a["wait"][1].D(),2)} 秒。");
+      var probe=a["checks"].I()>1?$"{a["checks"]} 次检查最低能量（F{a["beforeFrame"]} → F{a["frame"]}）":"F"+a["frame"]+" 能量";
+      Put($"{a["role"]}　{probe} {F(a["energy"][0].D(),1)} → {F(a["energy"][1].D(),1)}，缺能等待 {F(a["wait"][0].D(),2)} → {F(a["wait"][1].D(),2)} 秒。");
     }
     foreach(var loss in cycle["failed"].AsArray()){
-      var label=loss["kind"].Str() switch{"er"=>"充能","crit"=>"暴击","energy"=>"能量","wait"=>"缺能等待","bursts"=>"爆发次数","cycle"=>"本轮爆发",_=>"套装"};
+      var label=loss["kind"].Str() switch{"window"=>"指定帧伤害","dps"=>"全队平均秒伤","er"=>"充能","crit"=>"暴击","energy"=>"能量","wait"=>"缺能等待","bursts"=>"爆发次数","cycle"=>"本轮爆发",_=>"套装"};
       Put(loss["role"]+" 的"+label+"未达标"+(loss["frame"]==null?"":"，请核对 F"+loss["frame"])+"。");
     }
    }

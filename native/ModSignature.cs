@@ -38,7 +38,7 @@ sealed class ModSignature {
   internal static bool IsDirect(J p)=>Stage(p)==Direct;
   internal static bool HasStat(string step)=>step is Panel or Attack or Contributor;
   internal static IEnumerable<string> StatsFor(string step)=>step==Contributor?["em","cr","cd"]:
-    step==Attack?Blueprint.Stats.Where(x=>!x.EndsWith("_res")&&x is not ("movespd%" or "taken%")):Blueprint.Stats;
+    step==Attack?Blueprint.Stats.Where(x=>!x.EndsWith("_res")&&!x.EndsWith("_duration_reduction")&&x is not ("movespd%" or "taken%")):Blueprint.Stats;
   internal static bool TakesHit(string step)=>step is Direct or Attack or Flat or Contributor;
   internal static string Participant(string step)=>step switch{Panel or Received or Shield or Stamina or Poise or Cooldown=>"recipient",Given=>"healer",_=>"actor"};
   internal static string SideOf(J j)=>string.IsNullOrEmpty(j?["side"].Str())?Participant(Stage(j)):j["side"].Str();

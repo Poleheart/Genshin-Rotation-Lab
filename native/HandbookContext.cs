@@ -28,7 +28,7 @@ static partial class Handbook {
     "动作编辑器" or "添加动作"=>"faq/loop",
     "战斗时间轴" or "出伤时间轴" or "逐击伤害" or "目标伤害"=>"faq/hit",
     "逐帧"=>"faq/frame",
-    "伤害构成" or "综合分析" or "能量与等待"=>"doc/排轴与逐帧/0",
+    "结果对照" or "伤害构成" or "综合分析" or "能量与等待"=>"doc/排轴与逐帧/0",
     "战斗日志" or "反应记录"=>"faq/bloom",
     "敌人阶段" or "敌人蓝图"=>"node/enemyProfile",
     "二维战场"=>"doc/二维战场/0",

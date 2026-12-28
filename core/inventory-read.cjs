@@ -28,6 +28,7 @@ function index(db,get){
 const characters=index(api.chars,v=>v.name), weapons=index(api.weapons,v=>v.name)
 const sets=index(data.sets,v=>v[0]), materials=index(data.materials,v=>v[0])
 const traveler=/^(?:aether|lumine|traveler)(anemo|geo|electro|dendro|hydro|pyro|cryo)?$/
+const isNeutralTraveler=name=>typeof name==='string'&&norm(name).startsWith('traveler')&&traveler.test(norm(name))
 const ownerKey=k=>traveler.test(k)?'traveler':k
 const aliases=(map,extra)=>{for(const [k,v] of Object.entries(extra))if(map.has(norm(v)))map.set(norm(k),v)}
 aliases(sets,{
@@ -130,11 +131,12 @@ function initialCounts(star,level,main,value,subs){
 }
 // 对已激活的四条分配总次数。初始值必须能与后续合法档位相加得到观察值。
 // 显示值会舍入，多种可行拆分同时保留，不据此生成更高词条。
+class RollEvidenceConflict extends Error {}
 function rollEvidence(star,level,main,value,subs,initialValues,totalRolls){
   const choices=initialCounts(star,level,main,value,subs)
   check(choices.length,'无法用合法强化次数及舍入规则还原，保留观察值待核对')
   const gains=Math.floor(level/4)
-  if(totalRolls!=null)check(choices.includes(totalRolls-gains),'totalRolls 与星级和强化值不符')
+  if(totalRolls!=null&&!choices.includes(totalRolls-gains))throw new RollEvidenceConflict('totalRolls 与星级和强化值不符')
   const first=new Map(initialValues)
   const counts=subs.map(()=>new Set()),possible=new Set()
   const matches=(key,n,raw)=>same(n,raw)||same(n,flat.has(key)?Math.round(raw):Math.round(raw*10)/10)
@@ -164,7 +166,7 @@ function rollEvidence(star,level,main,value,subs,initialValues,totalRolls){
     }
     visit(0,total,[])
   }
-  check(possible.size,'初始副词条与最终值、强化次数不符')
+  if(!possible.size)throw new RollEvidenceConflict('初始副词条与最终值、强化次数不符')
   return {initial:[...possible],rollCounts:counts.map(nums=>[...nums].sort((a,b)=>a-b))}
 }
 function artifact(x,format,opt,parentSlot){
@@ -315,11 +317,29 @@ function parseRoster(roster){
 }
 const sourceNames=new Map([['yas','yas'],['amenoma','Amenoma'],['inventorykamera','Inventory_Kamera'],
   ['genshinoptimizer','Genshin Optimizer'],['genshinoptimiser','Genshin Optimizer'],['go','Genshin Optimizer']])
+// A date export has no levels. Resolve only known identities. Never store stray keys as names.
+function obtainInfo(name,raw){
+  let key='',day=null,error=''
+  try {key=resolveCharacter(name,undefined,true);check(key,'角色未匹配')}
+  catch{error='没有识别到对应角色'}
+  try{
+    check(typeof raw==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(raw)&&date(raw),'日期格式不符')
+    day=raw
+  }catch{error='获取日期无效'}
+  return {key,day,error,name:key==='traveler'?'旅行者':api.chars[key]?.name||'未识别角色'}
+}
+function obtainTable(x,hint,part){
+  if(!object(x)||Object.hasOwn(x,'format'))return false
+  if(part==='dates'||hint==='obtained')return true
+  const entries=Object.entries(x)
+  return entries.length>0&&entries.length<=512&&entries.every(([k,d])=>/^[A-Za-z0-9_]{1,48}$/.test(k)&&typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d))&&
+    entries.some(([k,d])=>obtainInfo(k,d).key)
+}
 function parseFile(file,opt={}){
   const text=String(file.text??'').replace(/^\uFEFF/,'')
   check(Buffer.byteLength(text)<=16*1024*1024,'单文件限 16 MiB')
   const hint=file.hint||'auto'
-  let rows=[],format,source,version,tool=null,stamp=null,uid=null,sourceTag=null,extraFields=0
+  let rows=[],dates=[],format,source,version,tool=null,stamp=null,uid=null,sourceTag=null,extraFields=0
   const sections=Object.fromEntries(kinds.map(k=>[k,null]))
   function add(array,kind,prefix,parentSlot){
     check(Array.isArray(array),prefix+' 应为数组')
@@ -348,7 +368,12 @@ function parseFile(file,opt={}){
       if(x.game!=null)check(['genshin','genshinimpact','原神','gi'].includes(norm(x.game)),'$.game 不是原神')
       if(x.scanDate!=null||x.scannedAt!=null)stamp=date(x.scanDate??x.scannedAt)
     }
-    if(x.format==='GOOD'){
+    if(obtainTable(x,hint,file.kameraPart)){
+      const entries=Object.entries(x)
+      check(entries.length>0&&entries.length<=512&&entries.every(([k,d])=>/^[A-Za-z][A-Za-z0-9]{0,47}$/.test(k)&&typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)),'获取日期表应只含角色名称和日期')
+      dates=entries.map(([key,raw])=>obtainInfo(key,raw))
+      format='obtained';source='Inventory_Kamera';version='获取日期'
+    }else if(x.format==='GOOD'){
       format='good'
       check(typeof x.source==='string'&&x.source.trim()&&x.source.length<=100,'$.source 缺少导出来源')
       source=sourceNames.get(norm(x.source))||'GOOD'
@@ -378,12 +403,13 @@ function parseFile(file,opt={}){
       extraFields=Object.keys(x).filter(k=>!['version','game','uid','UID','scanDate','scannedAt',...slots.mona].includes(k)).length
     }
   }
-  check(hint==='auto'||hint===format,'指定格式与文件结构不一致')
+  check(hint==='auto'||hint===format||hint==='good'&&format==='obtained','指定格式与文件结构不一致')
   if(uid!==null)check(uid===opt.uid,'文件 UID 与目标档案不符，请先选定对应的 UID')
   check(rows.length<=50000,'单文件记录过多')
   const digest=hash(file.roster?JSON.stringify(rows):text)
   const meta={format,source,version,tool,stamp,sections,extraFields,digest,hasUid:!!uid,...(sourceTag?{sourceTag}:{})}
-  return {meta,rows}
+  if(dates.length)meta.dateCount=dates.length
+  return {meta,rows,...(dates.length?{dates}:{})}
 }
 const allowedFields={
   characters:['key','level','constellation','ascension','talent'],
@@ -395,7 +421,7 @@ const allowedFields={
 function convertRow(record,meta,opt={}){
   const {kind,parentSlot,path}=record
   let {raw}=record
-  const fields=allowedFields[kind]
+  const fields=kind==='characters'&&meta.source==='Inventory_Kamera'?[...allowedFields[kind],'obtained']:allowedFields[kind]
   const ignored=object(raw)?Object.keys(raw).filter(k=>!fields.includes(k)).length:0
   if(object(raw))raw=Object.fromEntries(Object.entries(raw).filter(([k])=>fields.includes(k)))
   const preview={kind,path,parentSlot,ignored,raw}
@@ -411,6 +437,7 @@ function convertRow(record,meta,opt={}){
     item.source=meta.format==='csv'&&['GOOD','Inventory_Kamera','Amenoma','yas','展柜','补录','工作台','CSV'].includes(raw.source)?raw.source:meta.source
     if(meta.sourceTag&&['artifacts','weapons'].includes(kind))item.sourceTag=meta.sourceTag
     item.date=kind==='materials'&&meta.format==='csv'?date(raw.date):meta.stamp
+    if(kind==='characters'&&raw.obtained!=null)preview.obtained=obtainInfo(raw.key,raw.obtained)
     return {...preview,item}
   }catch(e){return {...preview,error:e.message}}
 }
@@ -421,11 +448,11 @@ function read(files,opt={}){
     try{
       bytes+=Buffer.byteLength(file.text??'')
       check(bytes<=32*1024*1024,'总大小限 32 MiB')
-      const {meta,rows}=parseFile(file,opt)
-      count+=rows.length
+      const {meta,rows,dates}=parseFile(file,opt)
+      count+=rows.length+(dates?.length||0)
       check(count<=50000,'单批限 50,000 条')
-      return {meta,rows:rows.map(v=>convertRow(v,meta,opt))}
+      return {meta,rows:rows.map(v=>convertRow(v,meta,opt)),...(dates?{dates}:{}),...(file.kameraBatch?{group:file.kameraBatch}:{})}
     }catch(e){throw Error('文件 '+(index+1)+' · '+e.message)}
   })
 }
-module.exports={read,rollEvidence,strictJson,convertRow,parseFile,check,int,object,own,labels,kinds,caps,talentCaps,ownerKey,hash,slots,stats,data,material}
+module.exports={read,isNeutralTraveler,rollEvidence,RollEvidenceConflict,strictJson,convertRow,parseFile,check,int,object,own,labels,kinds,caps,talentCaps,ownerKey,hash,slots,stats,data,material}

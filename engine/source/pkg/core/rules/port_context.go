@@ -46,7 +46,8 @@ func StatUnit(stat string) Unit {
 	case "em", "hp", "atk", "def", "base_atk", "base_hp", "base_def":
 		return Amount
 	case "hp%", "atk%", "def%", "er", "cr", "cd", "dmg%", "heal", "phys%", "geo%", "pyro%", "electro%", "cryo%", "anemo%", "hydro%", "dendro%", "atkspd%",
-		"pyro_res", "hydro_res", "electro_res", "cryo_res", "dendro_res", "geo_res", "anemo_res", "physical_res", "movespd%", "taken%":
+		"pyro_res", "hydro_res", "electro_res", "cryo_res", "dendro_res", "geo_res", "anemo_res", "physical_res", "movespd%", "taken%",
+		"pyro_duration_reduction", "hydro_duration_reduction", "electro_duration_reduction", "cryo_duration_reduction":
 		return Percent
 	default:
 		return ""
@@ -61,8 +62,8 @@ func (p Port) CheckContext() error {
 		if stage == StepContributor && p.Stat != "em" && p.Stat != "cr" && p.Stat != "cd" {
 			return fmt.Errorf("端口 %s · 反应参与者只读取元素精通、暴击率或暴击伤害", p.ID)
 		}
-		if stage == StepAttack && (strings.HasSuffix(p.Stat, "_res") || p.Stat == "movespd%" || p.Stat == "taken%") {
-			return fmt.Errorf("端口 %s · 角色抗性、移动速度或受到伤害变化需在面板属性步骤提供", p.ID)
+		if stage == StepAttack && (strings.HasSuffix(p.Stat, "_res") || strings.HasSuffix(p.Stat, "_duration_reduction") || p.Stat == "movespd%" || p.Stat == "taken%") {
+			return fmt.Errorf("端口 %s · 角色抗性、附着减时、移动速度或受到伤害变化需在面板属性步骤提供", p.ID)
 		}
 		if stage == StepPanel {
 			expectedSide = "recipient"

@@ -1,0 +1,25 @@
+{
+  "format": "GOOD",
+  "version": 3,
+  "source": "RotationLabSample",
+  "weapons": [
+    {
+      "key": "FavoniusSword",
+      "level": 80,
+      "ascension": 6,
+      "refinement": 2,
+      "location": "Kaeya",
+      "lock": false,
+      "id": 0
+    },
+    {
+      "key": "SacrificialSword",
+      "level": 60,
+      "ascension": 4,
+      "refinement": 1,
+      "location": "Bennett",
+      "lock": false,
+      "id": 1
+    }
+  ]
+}

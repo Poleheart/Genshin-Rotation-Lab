@@ -36,7 +36,7 @@ $rows=foreach ($file in Get-ChildItem -LiteralPath $app -Recurse -Force -File | 
 $info=[ordered]@{
     format='genshin-rotation/distribution';version=1;release=$Version;commit=$Revision;target='win-x64'
     runtime=$Runtime;entry='原神排轴.exe';catalog='examples/08/all-mods.zip';components='third_party/components.json'
-    capabilities=@('source-v2','blueprint-ir-v1','rules-v1','elements-v1','release-proof-v1','interactive-v1','encounter-v1','interactive-replay-v1')
+    capabilities=@('source-v2','blueprint-ir-v1','rules-v1','elements-v1','release-proof-v1','interactive-v1','encounter-v1','interactive-replay-v1','workbench-commands-v1','sample-comparison-v1','evidence-v1')
     files=@($rows)
 }
 [IO.File]::WriteAllText("$app/RELEASE.json",($info|ConvertTo-Json -Depth 6))

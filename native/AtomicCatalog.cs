@@ -15,8 +15,10 @@ static partial class AtomicCatalog {
         var w=item.Data["info"];
         gear.Type=w["type"].Str();gear.Star=w["star"].I();gear.Curve=Id;
       }else{
-        bool small=FourStar.Contains(Id);
-        gear.MinStar=small?3:4;gear.Star=small?4:5;
+        gear.CircletOnly=EarlySets.Crown(Id);
+        bool small=FourStar.Contains(Id)||gear.CircletOnly||Id=="tinymiracle";
+        bool low=EarlySets.ThreeStar(Id);
+        gear.MinStar=low?1:small?3:4;gear.Star=low?3:small?4:5;
       }
       foreach(var part in Parts){
         var nodes=new AtomicEffects(part.Name,part.Mount);

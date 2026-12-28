@@ -287,6 +287,13 @@ func (r *Reactable) SetAuraDurability(mod info.ReactionModKey, dur info.Durabili
 }
 
 func (r *Reactable) SetAuraDecayRate(mod info.ReactionModKey, decay info.Durability) {
+	if decay > 0 {
+		if receiver, ok := r.self.(interface {
+			CharacterAuraRate(info.Reactable, info.ReactionModKey, info.Durability) info.Durability
+		}); ok {
+			decay = receiver.CharacterAuraRate(r, mod, decay)
+		}
+	}
 	r.DecayRate[mod] = decay
 }
 
@@ -314,7 +321,7 @@ func (r *Reactable) attachOverlap(mod info.ReactionModKey, amt, length info.Dura
 	} else {
 		r.SetAuraDurability(mod, amt, src)
 		if length > info.ZeroDur {
-			r.DecayRate[mod] = amt / length
+			r.SetAuraDecayRate(mod, amt/length)
 		}
 	}
 }
@@ -332,7 +339,7 @@ func (r *Reactable) attachOverlapSrcs(mod info.ReactionModKey, amt, length info.
 			r.SetAuraDurability(mod, amt, src)
 		}
 		if length > info.ZeroDur {
-			r.DecayRate[mod] = amt / length
+			r.SetAuraDecayRate(mod, amt/length)
 		}
 	}
 }
@@ -347,7 +354,7 @@ func (r *Reactable) attachOverlapRefreshDuration(mod info.ReactionModKey, amt, l
 	if amt < r.GetAuraDurability(mod) {
 		return
 	}
-	r.DecayRate[mod] = amt / length
+	r.SetAuraDecayRate(mod, amt/length)
 }
 
 func (r *Reactable) attachBurning(src int) {

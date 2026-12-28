@@ -41,7 +41,7 @@ partial class MainWin {
     var old=GearMods.Find(gear.Id);
     var catalog=new ModCatalog(Home,plan);
     var title=group?"节点组":weapon?"武器":"圣遗物套装";
-    var dialog=Dialog(owner??this,(local!=null?"本次挂载 · ":session!=null?"注册":"编辑")+title+"   /   "+doc.Name,940,Math.Min(790,SystemParameters.WorkArea.Height));
+    var dialog=Dialog(owner??this,(local!=null?"本次挂载 · ":session!=null?"注册":"编辑")+title+"   /   "+doc.Name,940,Math.Min(790,DesktopBounds.Visible.Height));
     var name=Box(doc.Name.Replace("模板 · ","").Trim());
     name.Tag="装备名称";
     var form=Col(T(group?"装备节点组":weapon?"武器定义":"套装定义",Blue,16,true),Labelled("显示名称",name));
@@ -130,6 +130,7 @@ partial class MainWin {
     } else {
       form.Children.Add(Labelled("星级范围",Row(Num(gear.MinStar,v=>gear.MinStar=(int)v,98,true,1,5),
         T("至"),Num(gear.Star,v=>gear.Star=(int)v,98,true,1,5))));
+      form.Children.Add(Check("仅限理之冠 · 一件生效",gear.CircletOnly,v=>gear.CircletOnly=v));
       for(int j=0;j<5;j++){
         int i=j;form.Children.Add(Labelled(db["parts"][i].Str(),Box(gear.Parts[i],double.NaN,t=>gear.Parts[i]=t)));
       }

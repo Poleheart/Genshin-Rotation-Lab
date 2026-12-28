@@ -117,6 +117,7 @@ partial class MainWin {
      yield return new("help.learn","学习此功能","帮助",part,()=>LearnEditor(area.Kind),"",
        LessonEntry(area.Kind)?"":"当前分区还没有对应课程。可打开交互教程查看全部课程。","学习 教程 练习 "+area.Kind);
    yield return new("help.shortcuts","快捷键与操作","帮助",app,()=>FindWorkspaceCommand(area,true),"","","按键");
+   yield return new("help.runtime","运行检查…","帮助",app,ShowRuntimeHealth,"","","版本 引擎 MCP 缺失 兼容 修复");
    yield return new("help.quick","简短帮助","帮助",app,Help);
    if(FeatureAction("OpenLicenses") is {} licenses)yield return new("help.licenses","开源许可…","帮助",app,licenses,"","","第三方 声明");
    if(FeatureAction("OpenAbout") is {} about)yield return new("help.about","关于原神排轴…","帮助",app,about,"","","版本 项目声明 非官方 由粉丝制作");

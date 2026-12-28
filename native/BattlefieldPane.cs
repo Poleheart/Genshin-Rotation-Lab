@@ -101,7 +101,8 @@ partial class MainWin {
      }
      Add(bar,fit,147);Add(bar,follow,229);Add(bar,ruler,292);Add(bar,layers,109);Add(bar,details,215);
      Add(bar,Tool("适配范围",map.FitArea,"显示当前全部对象、领域和攻击范围    A"),473);
-     Add(bar,count,706);
+     Add(bar,Tool("布置…",()=>{Pause();w.EditFieldLayout();},"布置训练木桩或调整遭遇部件"),412);
+     Add(bar,count,786);
      var head=Docked(position,left:bar);head.Background=Brushes.Transparent;
      header.Child=head;header.Padding=M(3,2);
      Add(controls,prev,335);
@@ -173,7 +174,7 @@ partial class MainWin {
      if(!Playing)return;
      timer.Stop();clock.Reset();Light(play,false);play.Content="▶";
    }
-   void Inspect(Hit h){Pause();w.Info("逐击伤害 · "+h.Skill,h.Details,h.Frame);}
+   void Inspect(Hit h){Pause();w.InspectHit(h);}
    internal bool HandleKey(KeyEventArgs e){
      if(e.Handled||Keyboard.Modifiers!=ModifierKeys.None||Keyboard.FocusedElement is TextBoxBase or ComboBox)return false;
      if(Keyboard.FocusedElement is NumericField&&e.Key is Key.Left or Key.Right)return false;
@@ -234,6 +235,7 @@ partial class MainWin {
        var item=new MenuItem{Header=name};item.Click+=(_,_)=>run();popup.Items.Add(item);
      }
      popup.Items.Add(new Separator());
+     Command("布置木桩或遭遇部件…",()=>{Pause();w.EditFieldLayout();});
      Command("适配当前范围    A",map.FitArea);
      Command("测距    M",()=>map.SetMeasure(!map.Measuring));
      Command("导出本帧 JSON",()=>{Pause();w.ExportFrame();});
@@ -241,7 +243,7 @@ partial class MainWin {
        Pause();
        w.Info("二维战场 · 图例与快捷键",
          "前台角色用箭头表示，敌人按目标编号显示。轮廓圆是引擎的碰撞体，绿色虚线标出领域，召唤物的虚线表示作用范围。\n\n"+
-         "元素色填充区域是攻击范围，四角标记是命中时的位置。未命中也会留下判定记录。标为「余迹 F…」的图形来自更早的一帧，可在「图层 → 判定保留时间」切换为「仅当前帧」。\n\n"+
+         "青色点线表示已记录的瞄准指示区，元素色实线表示当帧攻击范围，四角标记是命中时的位置。点击「逐目标判定」查看中心距、边缘距离及去重原因。未命中也会留下判定记录。标为「余迹 F…」的图形来自更早的一帧，可在「图层 → 判定保留时间」切换为「仅当前帧」。\n\n"+
          "空格播放或暂停，← → 逐帧，Shift 加左右键跨一秒。↑ ↓ 在判定间跳转，拖动底部时间轴时按住 Shift 吸附。\n\n"+
          "滚轮缩放，拖动画面平移。Home 全览，A 适配范围，F 跟随前台，N 展开详情。M 拖动测距，Alt 取消吸附，Esc 清除。\n\n"+
          "单击对象或名称查看详情。重复单击轮选，Shift 单击范围空白处优先选领域。双击命中对象查看逐击伤害。PageUp / PageDown 切换同帧判定，S 只看选中判定。");

@@ -47,6 +47,8 @@ type objectWorld struct {
 	exclusive              map[string]*livingObject
 }
 type livingObject struct {
+	labRequest                                      int
+	labDismiss                                      *info.LabDecision
 	panel                                           *info.Snapshot
 	construct                                       *constructLink
 	pet                                             *companionState
@@ -322,9 +324,16 @@ func (o *abilityOverride) objectValue(key, field string) float64 {
 func (x *livingObject) trace(state string, old, next int) func() {
 	o := x.graph
 	if o.c.Log != nil && o.c.Flags.LogDebug && state != "enter" && state != "pulse" {
-		o.c.Log.NewEvent(x.label, glog.LogCharacterEvent, x.slot.actor).
+		evt := o.c.Log.NewEvent(x.label, glog.LogCharacterEvent, x.slot.actor).
 			Write("object_event", state).Write("object_instance", x.instance).
 			Write("object_frames", next).Write("object_group", x.group)
+		if state == "spawn" || state == "field" || state == "expired" || state == "dismissed" || state == "replaced" {
+			link := &info.LabDecision{Node: x.node, Publisher: o.owner.Index() + 1, Slot: o.ability, Request: x.labRequest, Cast: x.cast}
+			if state == "dismissed" && x.labDismiss != nil {
+				link = x.labDismiss
+			}
+			evt.Write("lab_object", link).Write("object_born", x.born)
+		}
 	}
 	t := o.tape()
 	if t == nil {
@@ -403,6 +412,14 @@ func (o *abilityOverride) createInstance(key, label, group, node string, site or
 	}
 	x := &livingObject{graph: o, impact: o.strikeState(), slot: slot, label: label, group: group, where: site, node: node,
 		cast: cast, born: o.c.F, until: o.c.F + duration, instance: w.serial, inputs: o.inputs, restore: o.port.capture()}
+	if o.c.Flags.LogDebug {
+		if x.impact != nil {
+			x.labRequest = x.impact.labRequest
+		}
+		if o.contextObject != nil {
+			x.labRequest = o.contextObject.labRequest
+		}
+	}
 	if o.c.Combat != nil && o.c.Combat.Player() != nil {
 		x.pos = o.c.Combat.Player().Pos()
 	}
@@ -644,6 +661,13 @@ func (o *abilityOverride) objectAction(a CharAction, src int) {
 			return
 		}
 		if a.Type == "dismiss" {
+			if o.c.Flags.LogDebug {
+				x.labDismiss = &info.LabDecision{Node: a.Node, Publisher: o.owner.Index() + 1, Slot: o.ability}
+				if s := o.strikeState(); s != nil {
+					x.labDismiss.Request = s.labRequest
+					x.labDismiss.Cast = s.cast
+				}
+			}
 			x.close("dismissed")
 		} else {
 			n := o.eval(a.Amount)

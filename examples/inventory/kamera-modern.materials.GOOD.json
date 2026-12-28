@@ -1,0 +1,11 @@
+{
+  "format": "GOOD",
+  "version": 3,
+  "kamera_version": "2.1.3",
+  "source": "Inventory_Kamera",
+  "materials": {
+    "Mora": 100000,
+    "HerosWit": 0,
+    "MysticEnhancementOre": 3
+  }
+}

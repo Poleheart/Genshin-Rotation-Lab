@@ -95,7 +95,7 @@ func validateCommand(c *Command) error {
 			return fmt.Errorf("额外命中概率仅适用于月感电、月结晶")
 		}
 	case "flag":
-		if !contains([]string{"stellarconduct", "stellarswirl", "arkhe", "moonsign", "hexerei", "lunarbloom", "lunarcharged", "lunarcrystallize", "manualPolestar"}, c.Key) {
+		if !isTraitFlag(c.Key) && !contains([]string{"stellarconduct", "stellarswirl", "arkhe", "moonsign", "hexerei", "lunarbloom", "lunarcharged", "lunarcrystallize", "manualPolestar"}, c.Key) {
 			return fmt.Errorf("无效反应")
 		}
 	case "polestar":

@@ -60,10 +60,22 @@ func (c *Core) QueueAttackWithSnap(
 			ae.Callbacks = append(ae.Callbacks, f)
 		}
 	}
+	c.labInput(&ae)
 	c.queueDmg(&ae, dmgDelay)
 }
 
+func (c *Core) labInput(a *info.AttackEvent) {
+	if c.LabRequest != 0 && a.Lab == nil && a.Info.ActorIndex == c.Player.Active() && !a.Info.SourceIsSim {
+		a.Lab = &info.LabDecision{Request: c.LabRequest}
+	}
+}
+
 func (c *Core) QueueAttackEvent(ae *info.AttackEvent, dmgDelay int) {
+	if c.LabRequest != 0 && ae.Lab == nil {
+		local := *ae
+		c.labInput(&local)
+		ae = &local
+	}
 	c.queueDmg(ae, dmgDelay)
 }
 
@@ -95,6 +107,7 @@ func (c *Core) QueueAttack(
 		}
 	}
 
+	c.labInput(&ae)
 	switch {
 	case snapshotDelay < 0:
 		// snapshotDelay < 0 means we don't need a snapshot; optimization for reaction

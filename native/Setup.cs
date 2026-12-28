@@ -9,7 +9,7 @@ partial class MainWin {
    var list=Table(("编号","Id",50),("名称","Name",0),("分类","Type",113));
    var pane=Col();
    J Profile()=>all[choice]["modes"][choice<29?mode:"W9"];
-   void Apply(){plan.AsObject().Remove("enemyBlueprint");foreach(var pair in Profile().Pairs())plan[pair.Key]=pair.Value.Copy();plan["hurtEnemy"]=0;plan["pullWeight"]=0;d.Close();Mark();Sidebar();}
+   void Apply(){ExecuteWork(plan,"enemy.select",McpObj(("id",choice),("difficulty",choice<29?mode:"W9")));d.Close();Mark();Sidebar();}
    void Describe(){
     var e=all[choice];var q=Profile();var spec=q["monster"];pane.Children.Clear();
     pane.Children.Add(Para(e["name"].Str(),Blue));pane.Children.Add(T(e["family"].Str()+"   ·   "+e["phase"],White,14,true));
@@ -36,12 +36,14 @@ partial class MainWin {
    list.SelectionChanged+=(_,_)=>{if(list.SelectedValue is int n){choice=n;Describe();}};
    list.MouseDoubleClick+=(_,_)=>{if(list.SelectedIndex>=0)Apply();};
    family.SelectionChanged+=(_,_)=>Refresh();search.TextChanged+=(_,_)=>Refresh();Refresh();
-   d.Content=Docked(Split(true,list,Scroll(Block(pane,PanelBg,10)),.54,270,220),Block(Wrap(T("分类"),family,T("查找"),search,Btn("敌人蓝图",()=>{d.Close();OpenEnemyEditor();}),Btn("切回训练目标",()=>{plan.AsObject().Remove("enemyBlueprint");plan.AsObject().Remove("monster");plan["overrides"]=new Obj();plan["res"]=10;plan["freeze"]=0;plan["pullWeight"]=0;plan["hurtEnemy"]=0;plan["targets"]=1;plan["enemy"]=100;plan["radius"]=2;plan["distance"]=2.4;d.Close();Mark();Sidebar();})),Bar,6));d.ShowDialog();
+   d.Content=Docked(Split(true,list,Scroll(Block(pane,PanelBg,10)),.54,270,220),Block(Wrap(T("分类"),family,T("查找"),search,Btn("敌人蓝图",()=>{d.Close();OpenEnemyEditor();}),Btn("切回训练目标",()=>{ExecuteWork(plan,"enemy.dummy",new Obj());d.Close();Mark();Sidebar();})),Bar,6));d.ShowDialog();
  }
  void EnvironmentEditor()=>EnvironmentDialog().ShowDialog();
  Window EnvironmentDialog(){
   var d=Dialog(this,"战斗环境与机制参数",650,710);var p=plan.Copy();var col=Col(T("目标与位置",Blue,14,true));
-  void Fields(J a,params (string,string)[] items){foreach(var (key,title) in items)col.Children.Add(Labelled(title,Number(a,key,double.NaN,key is "hp" or "enemy" or "targets" or "freeze" or "hurt" or "pullWeight"),210));}
+  void Fields(J a,params (string,string)[] items){foreach(var (key,title) in items)col.Children.Add(Labelled(title,Number(a,key,double.NaN,key is "hp" or "enemy" or "targets" or "freeze" or "hurt" or "pullWeight",assign:v=>{
+    if(a==p)WorkEnvironmentField(p,key,v);else WorkMonsterField(a,key,v);
+   }),210));}
   var hurtSources=Wrap();
   void DrawHurtSources(){
     hurtSources.Children.Clear();
@@ -60,25 +62,43 @@ partial class MainWin {
   else if(p["enemyBlueprint"]?["program"] is {} target)
     col.Children.Add(Para("已使用敌人蓝图「"+target["name"]+"」。目标数量仅指首领，每个首领单独结算血线与增援。生命值上限和阶段请在敌人蓝图中编辑。",Green));
   Fields(p,("enemy","等级"));
-  if(!isScene)col.Children.Add(Labelled("目标数量  1 – 5",Number(p,"targets",double.NaN,true,RefreshDummies),210));
+  NumericField amount=null;
+  var radius=Number(p,"radius",double.NaN,false);var ahead=Number(p,"distance",double.NaN,false);
+  var spotNote=Para("");
+  amount=Number(p,"targets",double.NaN,true,RefreshDummies);
+  if(!isScene){
+   col.Children.Add(Labelled("目标数量  1 – 5",amount,210));
+   col.Children.Add(Labelled("目标半径 / 米",radius,210));
+   col.Children.Add(Labelled("正前方距离 / 米",ahead,210));
+   if(p["monster"]==null&&p["enemyBlueprint"]==null)col.Children.Add(Docked(spotNote,left:Btn("布置木桩…",()=>{
+    LayoutWindow(d,p,(choice,positions)=>{
+     ExecuteWork(p,"enemy.layout",McpObj(("preset",choice),("positions",positions?.Copy())));
+     RefreshDummies();
+    }).ShowDialog();
+   })));
+  }
   void RefreshDummies(){
+    var places=PlacementOf(p);
+    amount.Text=p["targets"].Str();amount.IsEnabled=radius.IsEnabled=ahead.IsEnabled=places==null;
+    spotNote.Text=places==null?"自动排列。可单独编辑每个目标的位置。":places.Count+" 根木桩采用独立位置与半径。";
     DrawHurtSources();
     dummyRows.Children.Clear();if(p["monster"]!=null||isScene)return;
     if(p["dummyAuras"]==null)p["dummyAuras"]=new Arr();
     var entries=p["dummyAuras"].AsArray();
-    string[] elements=["","hydro","pyro","cryo","electro","dendro"];
+    var elements=WorkAuraElements;
     dummyRows.Children.Add(T("木桩元素附着",Blue,14,true));
     for(int i=0;i<p["targets"].I();i++){
       if(i>=entries.Count)entries.Add(new Obj{{"element",""},{"units",1},{"fixed",false}});
+      int dummy=i;
       var cfg=entries[i];
       var strip=Wrap();
-      var strength=Number(cfg,"units",87,false);
-      var fixedAura=Check("持续附着",cfg["fixed"].Yes(),v=>cfg["fixed"]=v);
+      var strength=Number(cfg,"units",87,false,assign:v=>WorkSetAura(p,dummy,McpObj(("units",v))));
+      var fixedAura=Check("持续附着",cfg["fixed"].Yes(),v=>WorkSetAura(p,dummy,McpObj(("fixed",v))));
       void Paint(){
         strip.Children.Clear();
         foreach(string el in elements){
           var active=cfg["element"].Str()==el;
-          var b=Btn(el==""?"无":db["elements"][el].Str(),()=>{cfg["element"]=el;Paint();},active);
+          var b=Btn(el==""?"无":db["elements"][el].Str(),()=>{WorkSetAura(p,dummy,McpObj(("element",el)));Paint();},active);
           b.Padding=M(7,4);b.MinWidth=27;
           if(el!=""){b.Foreground=B(active?Back:Palette[el]);if(active)b.Background=B(Palette[el]);}
           strip.Children.Add(b);
@@ -93,8 +113,7 @@ partial class MainWin {
   RefreshDummies();col.Children.Add(dummyRows);
   col.Children.Add(T("星超导 · 极星辉域",Blue,14,true));
   void SetField(int frames){
-    if(frames==360)p.AsObject().Remove("polestarFrames");
-    else p["polestarFrames"]=frames;
+    WorkEnvironmentField(p,"polestarFrames",frames);
   }
   var lifetime=new NumericField((p["polestarFrames"]?.I()??360).ToString(),1,10800,true,
     v=>SetField(int.Parse(v)),112){Tag="polestarFrames",DefaultValue=()=>360,ToolTip="每次展开、刷新后重新计时。刷新持续时间不会重置结算间隔。"};
@@ -102,8 +121,7 @@ partial class MainWin {
   col.Children.Add(Labelled("持续帧",Wrap(lifetime,Btn("默认 360",()=>PresetFrames(360)),
       Btn("试用 480",()=>PresetFrames(480))),118));
   void Pulse(int frames){
-    if(frames==240)p.AsObject().Remove("polestarPulseFrames");
-    else p["polestarPulseFrames"]=frames;
+    WorkEnvironmentField(p,"polestarPulseFrames",frames);
   }
   var period=new NumericField((p["polestarPulseFrames"]?.I()??240).ToString(),1,10800,true,
     v=>Pulse(int.Parse(v)),112){Tag="polestarPulseFrames",DefaultValue=()=>240,ToolTip="从辉域形成时起，按这一间隔结算实际附着层数。"};
@@ -129,10 +147,10 @@ partial class MainWin {
   col.Children.Add(Para("自动按幽境敌人、敌人蓝图免疫，木桩和地方传奇可石化。石化暂停指定敌人的攻击，环境伤害照常。",Dim));
   Fields(p,("pullWeight","牵引重量，0 固定"));
   col.Children.Add(Para("只影响牵引。0 表示不移动，60 可测试轻型敌人，120 可测试重型敌人。所有初始目标使用相同重量。",Dim));
-  Fields(p,("radius","目标半径 / 米"),("distance","正前方距离 / 米"),("freeze","冻结抗性 %"),("res","基础抗性 %"));
+  Fields(p,("freeze","冻结抗性 %"),("res","基础抗性 %"));
   col.Children.Add(T("单独抗性 · 留空沿用基础值",Blue,14,true));
   foreach(var kv in db["elements"].Pairs()){
-   var a=p["overrides"];var k=kv.Key;col.Children.Add(Labelled(kv.Value+"抗性 %",new NumericField(a[k].Str(),-200,500,false,v=>{if(v=="")a.AsObject().Remove(k);else a[k]=double.Parse(v);},allowEmpty:true){DefaultValue=()=>p["res"].D()},210));
+   var a=p["overrides"];var k=kv.Key;col.Children.Add(Labelled(kv.Value+"抗性 %",new NumericField(a[k].Str(),-200,500,false,v=>{WorkResistance(p,k,v==""?null:(J)double.Parse(v));},allowEmpty:true){DefaultValue=()=>p["res"].D()},210));
   }
   Fields(p,("particles","无色微粒间隔 / 秒，0 关闭"),("hurt","周期受击伤害，0 关闭"),("hurtEvery","受击间隔 / 秒"),("hurtPoise","削韧值，0 沿用原打断判定"));
   col.Children.Add(Labelled("周期受击来源",hurtSources,118));
@@ -184,8 +202,7 @@ partial class MainWin {
   d.Content=Docked(list,Block(Wrap(T("查找"),q,el,type,region,star),Bar,5),Btn("选用角色",Select,true));d.ShowDialog();
  }
  bool SetMember(int slot,J c){
-   var id=c["id"].Str();if(Team.Where((m,i)=>i!=slot).Any(x=>x["id"].Str()==id)){Warn("该角色已在队内。");return false;}
-   if(slot>=Team.Count)Team.Add(c.Copy());else Team[slot]=c.Copy();
+   try{WorkPutMember(plan,slot,c);}catch(McpException e){Warn(e.Message);return false;}
    Mark();Reload();return true;
  }
  // Keep stable keys in the plan. A stale or disabled version stays selectable
@@ -200,12 +217,13 @@ partial class MainWin {
      string piece=weapon?"":"  ·  "+m["parts"].At(part).Str();
      return $"{star}★  {m["name"]}{piece}   [自定义 v{m["revision"]}]";
    }
-   foreach(var item in GearMods.Items.Where(x=>x.Enabled&&x.Graph.Kind==kind&&(!weapon||x.Gear.Type==type))
+   foreach(var item in GearMods.Items.Where(x=>x.Enabled&&x.Graph.Kind==kind&&(!weapon||x.Gear.Type==type)&&
+     (!x.Gear.CircletOnly||part==4&&!member["pieces"].AsArray().Take(4).Any(p=>p["set"].Str()==x.Gear.Id)))
      .OrderByDescending(x=>x.Gear.Star).ThenBy(x=>x.Graph.Name)){
      choices.Add((item.Gear.Id,Label(item.Snapshot),ReleaseInputs.NewMount(item.Snapshot.Copy()).AsObject()));
    }
    foreach(var (key,data) in member["equipment"].Pairs().Where(x=>x.Value?["kind"].Str()==kind)){
-     if(data is not Obj snapshot || choices.Any(x=>x.key==key&&J.DeepEquals(snapshot,x.data)))continue;
+     if(data is not Obj snapshot || part!=4&&snapshot["circletOnly"].Yes() || choices.Any(x=>x.key==key&&J.DeepEquals(snapshot,x.data)))continue;
      var origin=GearMods.Find(key);
      string suffix=origin==null?"来源不在库中":!origin.Enabled?"来源已停用":"保留已选版本";
      choices.Insert(0,(key,Label(snapshot)+"  ·  方案快照 · "+suffix,snapshot));
@@ -224,11 +242,11 @@ partial class MainWin {
    var c=Team[slot].Copy();var id=c["id"].Str();var who=people[id];var d=Dialog(this,Name(id)+"  /  角色配置",800,706);
    var tab=new TabControl();
    var settings=Col(T("角色与武器",Blue,14,true));
-   void Field(string label,string key)=>settings.Children.Add(Labelled(label,Number(c,key,double.NaN),234));
+   void Field(string label,string key)=>settings.Children.Add(Labelled(label,Number(c,key,double.NaN,assign:v=>WorkMemberField(c,key,v)),234));
    Field("角色等级","level");Field("突破上限  20 / 40 / 50 … 100","cap");
    ComboBox cons=null;
    var rank=new NumericField(c["cons"].Str(),0,6,true,v=>cons.SelectedIndex=int.Parse(v),90);
-   cons=Pick(new[]{"未激活"}.Concat(who["cons"].AsArray().Select((v,i)=>$"第{i+1}层 · {v}")),c["cons"].I(),i=>{c["cons"]=i;rank.Text=i.ToString();});
+   cons=Pick(new[]{"未激活"}.Concat(who["cons"].AsArray().Select((v,i)=>$"第{i+1}层 · {v}")),c["cons"].I(),i=>{WorkMemberField(c,"cons",i);rank.Text=i.ToString();});
    settings.Children.Add(Labelled("命之座",Docked(cons,right:rank),234));
    bool HasGraph(string kind)=>plan["blueprints"] is Arr items && items.Any(x=>x?["who"]?.Str()==id && x?["kind"]?.Str()==kind);
    var weapons=db["weapons"].Pairs().Where(k=>k.Value["type"].Str()==who["type"].Str()).OrderByDescending(k=>k.Value["star"].I()).Select(k=>(k.Key,k.Value["star"]+"★   "+k.Value["name"]));
@@ -281,7 +299,9 @@ partial class MainWin {
    var setBoxes=new Border[5];
    void RefreshSets(){
      for(int j=0;j<5;j++){
-       var choices=db["sets"].Pairs().Select(k=>(k.Key,k.Value.Str()));
+       int slot=j;
+       var choices=db["sets"].Pairs().Where(k=>slot==4||!EarlySets.Crown(k.Key))
+         .Select(k=>(k.Key,k.Value.Str()+(EarlySets.Crown(k.Key)?"  ·  1 件":"")));
        if(HasGraph("set"))choices=choices.Prepend(("labblueprintset",BlueprintLabel(id,"set")+"  ·  临时"));
        setBoxes[j].Child=GearPick(c,j,choices.Prepend(("","散件")),()=>Dispatcher.BeginInvoke(new Action(RefreshSets)));
      }
@@ -292,7 +312,7 @@ partial class MainWin {
     pc["modifiers"]??=new Arr();
     field.Children.Add(ModifierPanel(pc["modifiers"].AsArray(),"单件节点组",setGate:true));
     var val=Number(pc,"value",102,false);
-    var main=KeyPick(db["mains"][j].AsArray().Select(k=>(k.Str(),db["stats"][k.Str()].Str())),pc["main"].Str(),k=>{pc["main"]=k;val.SetValueText(db["maxMain"][k].Str());},228);
+    var main=KeyPick(db["mains"][j].AsArray().Select(k=>(k.Str(),db["stats"][k.Str()].Str())),pc["main"].Str(),k=>{WorkMain(pc,k);val.SetValueText(db["maxMain"][k].Str());},228);
     field.Children.Add(T("主词条",Blue,14,true));field.Children.Add(Wrap(main,val,Btn("满级数值",()=>val.SetValueText(db["maxMain"][pc["main"].Str()].Str()))));
     field.Children.Add(T("副词条   ·   百分比按面板数字填写",Blue,14,true));
     foreach(var a in pc["subs"].AsArray()){
@@ -314,12 +334,12 @@ partial class MainWin {
     foreach(var piece in updated["pieces"].AsArray())
       if(piece["modifiers"] is Arr {Count:0})piece.AsObject().Remove("modifiers");
     var v=plan.Copy();v["team"][slot]=updated.Copy();
-    try{await Bridge("check",v);Team[slot]=updated;Mark();Reload();d.Close();}catch(Exception e){Warn(e.Message);}
+    try{await Bridge("check",v);WorkPutMember(plan,slot,updated);Mark();Reload();d.Close();}catch(Exception e){Warn(e.Message);}
    }
    void Remove(){
     if(Team.Count==1){Warn("至少保留一名角色");return;}
     if(MessageBox.Show("同时移除对应的排轴动作？","移除队员",MessageBoxButton.OKCancel)!=MessageBoxResult.OK)return;
-    Team.RemoveAt(slot);for(int i=Steps.Count-1;i>=0;i--){var s=Steps[i];if(s["who"].I()==slot)Steps.RemoveAt(i);else if(s["who"].I()>slot)s["who"]=s["who"].I()-1;}
+    ExecuteWork(plan,"team.remove",McpObj(("slot",slot)));
     Mark();Reload();d.Close();
    }
    d.Content=Docked(tab,Block(header,Bar,7),Block(Wrap(Btn("应用配置",Apply,true),Btn("取消",d.Close),Btn("移出队伍",Remove)),Bar,5));d.ShowDialog();

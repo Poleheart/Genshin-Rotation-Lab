@@ -3793,6 +3793,14 @@
   },
   {
     "kind": "set",
+    "id": "adventurer",
+    "status": "已搭建",
+    "scope": "2 件 · 生命值。4 件只涉及探索，战斗中不触发",
+    "groups": 1,
+    "nodes": 5
+  },
+  {
+    "kind": "set",
     "id": "archaicpetra",
     "status": "已搭建",
     "scope": "2 件 · 岩元素伤害加成，4 件 · 拾取晶片后全队获得对应元素伤害加成，月结晶获得水伤加成",
@@ -4025,6 +4033,14 @@
   },
   {
     "kind": "set",
+    "id": "luckydog",
+    "status": "已搭建",
+    "scope": "2 件 · 防御力。4 件只涉及探索，战斗中不触发",
+    "groups": 1,
+    "nodes": 5
+  },
+  {
+    "kind": "set",
     "id": "maidenbeloved",
     "status": "已搭建",
     "scope": "2 件 · 治疗加成，4 件 · 战技与爆发后全队受治疗加成",
@@ -4102,6 +4118,38 @@
     "scope": "2 件 · 物理伤害加成，4 件 · 战技命中提高攻击力，满层提高物理伤害",
     "groups": 2,
     "nodes": 44
+  },
+  {
+    "kind": "set",
+    "id": "prayersfordestiny",
+    "status": "已搭建",
+    "scope": "1 件 · 水元素附着时间缩短。仅限理之冠，不改变敌人身上的附着",
+    "groups": 1,
+    "nodes": 4
+  },
+  {
+    "kind": "set",
+    "id": "prayersforillumination",
+    "status": "已搭建",
+    "scope": "1 件 · 火元素附着时间缩短。仅限理之冠，不改变敌人身上的附着",
+    "groups": 1,
+    "nodes": 4
+  },
+  {
+    "kind": "set",
+    "id": "prayersforwisdom",
+    "status": "已搭建",
+    "scope": "1 件 · 雷元素附着时间缩短。仅限理之冠，不改变敌人身上的附着",
+    "groups": 1,
+    "nodes": 4
+  },
+  {
+    "kind": "set",
+    "id": "prayerstospringtime",
+    "status": "已搭建",
+    "scope": "1 件 · 冰元素附着时间缩短。仅限理之冠，不改变敌人身上的附着",
+    "groups": 1,
+    "nodes": 4
   },
   {
     "kind": "set",
@@ -4198,6 +4246,22 @@
     "scope": "2 件 · 雷元素抗性，4 件 · 雷元素附着时增伤",
     "groups": 2,
     "nodes": 10
+  },
+  {
+    "kind": "set",
+    "id": "tinymiracle",
+    "status": "已搭建",
+    "scope": "2 件 · 七种元素抗性，4 件 · 受到元素伤害后提高对应抗性",
+    "groups": 2,
+    "nodes": 62
+  },
+  {
+    "kind": "set",
+    "id": "travelingdoctor",
+    "status": "已搭建",
+    "scope": "2 件 · 受治疗加成，4 件 · 施放元素爆发治疗自身",
+    "groups": 2,
+    "nodes": 11
   },
   {
     "kind": "set",

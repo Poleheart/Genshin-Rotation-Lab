@@ -2,6 +2,7 @@ package avatar
 
 import (
 	"log"
+	"math"
 
 	"github.com/genshinsim/gcsim/pkg/core"
 	"github.com/genshinsim/gcsim/pkg/core/attributes"
@@ -254,6 +255,11 @@ func (p *Player) ApplyCharacterAura(index int, ele attributes.Element, dur info.
 	if index < 0 || index >= len(p.Core.Player.Chars()) || frames < 1 || dur <= info.ZeroDur {
 		return
 	}
+	p.splitAuras()
+	p.applyInfusion(p.memberAuras[index], index, index, ele, dur, frames)
+}
+
+func (p *Player) splitAuras() {
 	if p.memberAuras == nil {
 		p.memberAuras = make([]info.Reactable, len(p.Core.Player.Chars()))
 		for i := range p.memberAuras {
@@ -265,7 +271,6 @@ func (p *Player) ApplyCharacterAura(index int, ele attributes.Element, dur info.
 		}
 		p.Core.Player.SelectAura = func(active int) { p.Reactable = p.memberAuras[active] }
 	}
-	p.applyInfusion(p.memberAuras[index], index, index, ele, dur, frames)
 }
 
 func (p *Player) Tick() {
@@ -301,16 +306,58 @@ func (p *Player) AuraApplied(body info.Reactable, mod info.ReactionModKey, amoun
 	if selfAuraKey(ele) != mod || mod == info.ReactionModKeyInvalid {
 		return
 	}
+	if i := p.auraRecipient(body); i >= 0 {
+		p.Core.Events.Emit(event.OnCharacterAura, i, ele, amount)
+	}
+}
+
+func (p *Player) auraRecipient(body info.Reactable) int {
 	if p.memberAuras == nil {
-		p.Core.Events.Emit(event.OnCharacterAura, p.Core.Player.Active(), ele, amount)
-		return
+		if body == p.Reactable {
+			return p.Core.Player.Active()
+		}
+		return -1
 	}
 	for i, member := range p.memberAuras {
 		if body == member {
-			p.Core.Events.Emit(event.OnCharacterAura, i, ele, amount)
-			return
+			return i
 		}
 	}
+	return -1
+}
+
+// Sample at creation, when the reaction code assigns a new decay rate. A refill
+// which keeps its original rate must not apply the reduction a second time.
+func (p *Player) CharacterAuraRate(body info.Reactable, mod info.ReactionModKey, rate info.Durability) info.Durability {
+	ele := mod.Element()
+	stat := attributes.AuraDurationReduction(ele)
+	if stat == attributes.NoStat || mod != selfAuraKey(ele) {
+		return rate
+	}
+	i := p.auraRecipient(body)
+	if i < 0 || i >= len(p.Core.Player.Chars()) {
+		return rate
+	}
+	reduction := p.Core.Player.ByIndex(i).Stat(stat)
+	if reduction == 0 {
+		// Another member can be the first to receive this element. Split
+		// before a swap can hand their unreduced aura to the circlet wearer.
+		if p.memberAuras == nil {
+			for j, teammate := range p.Core.Player.Chars() {
+				if j != i && teammate.Stat(stat) != 0 {
+					p.splitAuras()
+					break
+				}
+			}
+		}
+		return rate
+	}
+	// A shortened attachment belongs to its wearer, even across a swap.
+	p.splitAuras()
+	if reduction >= 1 {
+		return max(rate, body.GetAuraDurability(mod))
+	}
+	return rate / info.Durability(1-reduction)
 }
 
 func (p *Player) CharacterAura(index int, ele attributes.Element) info.Durability {
@@ -332,7 +379,7 @@ func (p *Player) ApplySelfInfusion(ele attributes.Element, dur info.Durability, 
 }
 
 func (p *Player) applyInfusion(body info.Reactable, index, logActor int, ele attributes.Element, dur info.Durability, f int) {
-	p.Core.Log.NewEventBuildMsg(glog.LogPlayerEvent, logActor, "self infusion applied: "+ele.String()).
+	entry := p.Core.Log.NewEventBuildMsg(glog.LogPlayerEvent, logActor, "self infusion applied: "+ele.String()).
 		Write("durability", dur).
 		Write("duration", f)
 	if ele == attributes.Frozen {
@@ -342,6 +389,17 @@ func (p *Player) applyInfusion(body info.Reactable, index, logActor int, ele att
 	if reactionKey == info.ReactionModKeyInvalid {
 		p.Core.Log.NewEventBuildMsg(glog.LogPlayerEvent, logActor, "invalid self infusion element: "+ele.String())
 		return
+	}
+	if stat := attributes.AuraDurationReduction(ele); stat != attributes.NoStat && index >= 0 && index < len(p.Core.Player.Chars()) && p.Core.Player.ByIndex(index).Stat(stat) != 0 {
+		// A refill can retain an earlier rate. Measure after the change and
+		// report the remaining ticks, not the new request's nominal duration.
+		defer func() {
+			if rate := body.GetAuraDecayRate(reactionKey); rate > 0 {
+				amount := body.GetAuraDurability(reactionKey)
+				remaining := math.Ceil(float64(max(0, amount-info.ZeroDur) / rate))
+				entry.Write("aura_requested_frames", f).Write("duration", remaining)
+			}
+		}()
 	}
 	// Native self application skips the enemy aura tax. Refills retain
 	// the original decay rate and can only increase the remaining amount.

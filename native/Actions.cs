@@ -8,7 +8,7 @@ partial class MainWin {
      NumericField n=null;
      n=new NumericField("1",1,50,true,v=>{
        if(n.DataContext is not StepRow row||row.Step.Parent!=owner.Steps)return;
-       row.Step["times"]=int.Parse(v);owner.Mark();
+       owner.ExecuteWork(owner.plan,"rotation.count",McpObj(("index",owner.Steps.IndexOf(row.Step)),("times",int.Parse(v))));owner.Mark();
        foreach(var panel in owner.actionPanels.Append(owner.editHost))
          if(panel.Tag is DataGrid grid)
            foreach(var other in grid.Items.OfType<StepRow>().Where(r=>r.Step==row.Step))
@@ -18,7 +18,7 @@ partial class MainWin {
      void Bind(object data){
        if(data is not StepRow row)return;
        string key=row.Step["key"].Str();
-       n.Cancel();n.Maximum=key is "wait" or "returnpos"?MaxPlanFrames:50;n.Text=row.Step["times"].Str();
+       n.Cancel();n.Maximum=WorkMaximum(key);n.Text=row.Step["times"].Str();
        n.ToolTip=(key switch{"returnpos"=>"回位帧数","wait"=>"等待帧数",_=>"执行次数"})+"  1 – "+n.Maximum+"   左右拖动、点两端或点击数字输入";
      }
      n.DataContextChanged+=(_,e)=>Bind(e.NewValue);Bind(item);return n;
@@ -32,7 +32,8 @@ partial class MainWin {
    return false;
  }
  int Zone(J s)=>s["zone"].I(1);
- int InsertAt(int z){int i=0;while(i<Steps.Count&&Zone(Steps[i])<=z)i++;return i;}
+ int InsertAt(int z)=>InsertAt(Steps,z);
+ int InsertAt(Arr steps,int z){int i=0;while(i<steps.Count&&Zone(steps[i])<=z)i++;return i;}
  string Id(int i)=>Team[i]["id"].Str();
  void CommitStep(int select){Mark();Editor(select);}
  void Editor(int selected=-1){
@@ -50,6 +51,7 @@ partial class MainWin {
   grid.Columns.Add(new BattleColumn("Zone"){Header="区域",Width=55,MinWidth=44,Binding=new Binding("Zone")});
   grid.Columns.Add(new BattleColumn("Who"){Header="队员",Width=84,MinWidth=54,Binding=new Binding("Who")});
   grid.Columns.Add(new StepActionColumn(this,editHost){Header="动作",Width=new DataGridLength(1,DataGridLengthUnitType.Star),MinWidth=80,Binding=new Binding("Action")});
+  grid.Columns.Add(new VerdictColumn(this){Header="动作判定",Width=106,MinWidth=56});
   grid.Columns.Add(new StepCountColumn(this){Header="次数 / 帧",Width=91,MinWidth=80});
   grid.Columns[0].CanUserReorder=false;grid.Columns[0].CanUserResize=false;
   foreach(var c in grid.Columns)c.CanUserSort=false;
@@ -68,8 +70,8 @@ partial class MainWin {
    var start=Pick(labels,Math.Max(0,first));var end=Pick(labels,last<0?Steps.Count-1:last);var count=new NumericField(plan["cycles"].Str(),1,200);var time=new NumericField(plan["duration"].Str(),1,MaxPlanSeconds,false);
    void Accept(){
      if(start.SelectedIndex>end.SelectedIndex||!int.TryParse(count.Text,out var n)||n<1||n>200||!double.TryParse(time.Text,out var secs)||!double.IsFinite(secs)||secs<1||secs>MaxPlanSeconds){Warn("检查首尾步号、次数（1 – 200）和时长（1 – "+MaxPlanSeconds+" 秒）。");return;}
-     for(int i=0;i<Steps.Count;i++)Steps[i]["zone"]=i<start.SelectedIndex?0:i<=end.SelectedIndex?1:2;
-     plan["duration"]=secs;plan["cycles"]=n;zone=1;Mark();Reload();d.Close();
+     ExecuteWork(plan,"rotation.loop",McpObj(("first",start.SelectedIndex),("last",end.SelectedIndex),("duration",secs),("cycles",n)));
+     zone=1;Mark();Reload();d.Close();
    }
    d.Content=Block(Col(Para("首步前是起手，末步后是收尾，都只执行一次。循环区包含首尾两步。",Blue),Labelled("循环首步",start),Labelled("循环末步",end),Labelled("总循环次数",count),Labelled("限时 / 秒",time),Para("到达限时后停止模拟。若能量不足或冷却未结束，动作会等待。"),Btn("应用循环区",Accept,true)),PanelBg,14);d.ShowDialog();
  }

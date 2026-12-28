@@ -25,7 +25,7 @@ partial class MainWin {
     readonly TextBox report=Box();
     StackPanel rows=Col();
     readonly HashSet<string> chosen=new(StringComparer.OrdinalIgnoreCase);
-    readonly string[] tabs=["打包发布","导入预检","批量升级","记录与回退"];
+    readonly string[] tabs=["打包发布","导入预检","批量升级","记录与回退","版本对照","局部修订"];
     ModCatalog library;
     int page=-1;
     bool busy,withPlan,onlyReplay,reset;
@@ -38,8 +38,8 @@ partial class MainWin {
     string filename="";
     internal ReleaseDesk(MainWin owner,ModEntry initial=null){
       w=owner;
-      var width=Math.Min(1110,SystemParameters.WorkArea.Width-16);
-      var height=Math.Min(740,SystemParameters.WorkArea.Height-32);
+      var width=Math.Min(1110,DesktopBounds.Visible.Width-16);
+      var height=Math.Min(740,DesktopBounds.Visible.Height-32);
       View=Dialog(owner,"模组   /   迁移与发布",width,height);
       View.MinWidth=Math.Min(805,width);View.MinHeight=Math.Min(535,height);
       View.Closing+=(_,e)=>{if(busy)e.Cancel=true;};
@@ -83,6 +83,7 @@ partial class MainWin {
         ShowRepair(repair);
       }catch(Exception e){
         Error=e.Message;Hint("操作未完成，请检查预检结果。",true);
+        if(page==4){title.Text="暂时无法对照";headline.Text=e.Message;headline.Foreground=B(Gold);report.Text="原排轴与模组库未变更。";return;}
         Present("需要处理",e.Message,["请修复后再预检。原文件与当前排轴不会因预检失败而改变。"],true);
       }finally{busy=false;workArea.IsEnabled=close.IsEnabled=true;workArea.Cursor=null;}
     }
@@ -113,6 +114,8 @@ partial class MainWin {
     }
     void Ready(){
       switch(page){
+        case 5:PatchPage();return;
+        case 4:actions.Children.Clear();ComparePage();return;
         case 0:
           Present(onlyReplay?"仅回放包":"可编辑包",onlyReplay?"包含当前排轴和固定种子的逐帧对照。":"发布清单会自动收集依赖并核对每个对象的版本。",
             ["勾选需要一起分发的对象，再检查发布清单。","",
@@ -143,11 +146,12 @@ partial class MainWin {
       // while the user browses history or reverses a batch.
       if(index!=1)incoming=null;
       page=index;nav.Children.Clear();body.Child=null;
-      library=index is 0 or 2?new ModCatalog(Home,w.plan):null;
+      library=index is 0 or 2 or 4?new ModCatalog(Home,w.plan):null;
       for(int i=0;i<tabs.Length;i++){
         int tab=i;var button=Btn(tabs[i],()=>Change(tab),i==page);
         button.Padding=M(15,6);nav.Children.Add(button);
       }
+      if(index is 4 or 5){Ready();return;}
       Ready();
       if(index is 0 or 2)Objects();
       else if(index==1)ImportPage();

@@ -2,6 +2,14 @@
 // Static main values and integer hundredths for individual substat rolls.
 // Source: AnimeGameData/ExcelBinOutput/Reliquary{Level,Affix}ExcelConfigData.json.
 const values=require('./artifact-values.json');
+const sets=require('./inventory-data.json').sets;
+// Keep hand-authored hypothetical plans valid for ordinary simulation. The
+// upgrade search may only use the tiers available to this particular set.
+const setStars=Object.fromEntries(Object.entries(sets).map(([id,[,stars]])=>[id,stars]));
+function allowedStars(piece,mod){
+ if(mod)return [1,2,3,4,5].filter(s=>s>=mod.minStar&&s<=mod.star);
+ return Object.hasOwn(setStars,piece.set)?setStars[piece.set]:[1,2,3,4,5];
+}
 const flat=new Set(['hp','atk','def','em']);
 const show=(k,cents)=>flat.has(k)?Math.round(cents/100):Math.round(cents/10)/10;
 function check(ok,message){if(!ok)throw Error(message)}
@@ -31,9 +39,9 @@ function fixedRoll(star,k,n,value){
 }
 function levels(piece,mod){
  const key=piece.main.endsWith('%')&&!['atk%','def%','hp%','phys%'].includes(piece.main)?'elemental':piece.main;
- const list=[];
+ const list=[],supported=allowedStars(piece,mod);
  for(let star=5;star>=1;star--){
-  if(mod&&(star<mod.minStar||star>mod.star))continue;
+  if(!supported.includes(star))continue;
   const t=values[star];
   (t.main[key]||[]).forEach((v,level)=>{
    if(match(piece.value,v)||match(piece.value,show(key,Math.round(v*100)))){
@@ -64,9 +72,11 @@ function space(plan,s,api){
  const title=api.chars[c.id].name+' · '+api.parts[s.slot];
  const insist=(ok,m)=>check(ok,title+'　'+m);
  const mod=c.equipment?.[p.set];
+ const allowed=allowedStars(p,mod);
+ insist(!s.star||allowed.includes(s.star),'该套装仅支持 '+allowed.join('、')+' 星，请核对星级。');
  const candidates=levels(p,mod);
  const found=candidates.find(l=>(!s.star||s.star===l.star)&&(s.level==null||s.level<0||s.level===l.level));
- insist(found,'主词条数值与星级、等级不符，请先核对圣遗物。');
+ insist(found,'主词条数值与星级、等级不符，请核对该部位的套装和主词条。');
  const {star,level}=found,t=values[star];
  let initial=s.initial??-1;
  const inferred=initial===-1;
@@ -169,4 +179,4 @@ function space(plan,s,api){
  const note=inferred&&found.possible.length!==1?(found.possible.length?'初始条数有多解，按较少条数':'原件不能精确还原，按最低初始条数'):'';
  return {size,draw,ranges,meta:{title,star,level,initial,total,size,note:note+((!s.star&&candidates.length>1)?' 主词条有多种星级，请核对':'')}};
 }
-module.exports={space,levels,rolls,values};
+module.exports={allowedStars,setStars,space,levels,rolls,values};

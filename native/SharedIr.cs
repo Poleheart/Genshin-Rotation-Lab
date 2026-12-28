@@ -168,6 +168,7 @@ static partial class SharedNodes {
    case "forObjects":if(port=="index")Op("index");else Op("event","current");break;
    case "property":
      if((n.Text is "constructDistance" or "constructKind")&&!SharedNodes.Constructs.ContainsKey(n.Stat??""))r.Issues.Add(new("object.construct",IssueLevel.Error,"请选择要查询的岩造物。",n.Id));
+     if(n.Text=="partyTrait"&&!ActorOps.ValidTrait(n.Stat))r.Issues.Add(new("object.partyTrait",IssueLevel.Error,"请填入单行特性名，上限 144 字节。",n.Id));
      if(n.Text=="characterKey"&&string.IsNullOrWhiteSpace(n.Stat))r.Issues.Add(new("object.character",IssueLevel.Error,"请选择角色。",n.Id));
      if(n.Text is "weaponParam" or "hasWeaponParam"&&string.IsNullOrWhiteSpace(n.Stat))r.Issues.Add(new("object.weaponParam",IssueLevel.Error,"请填写武器参数名。",n.Id));
      if(n.Text=="region"&&!SharedNodes.Regions.ContainsKey(n.Stat??""))r.Issues.Add(new("object.region",IssueLevel.Error,"请选择角色所属地区。",n.Id));
@@ -181,6 +182,7 @@ static partial class SharedNodes {
      if(n.Text!="count"&&n.Key is "memberMark" or "memberMarkLeft" &&(string.IsNullOrWhiteSpace(n.Stat)||n.Stat.IndexOfAny(['\r','\n'])>=0))r.Issues.Add(new("object.memberMark",IssueLevel.Error,"请填写要统计的单行队员标记名。",n.Id));
      if(n.Text!="count"&&n.Key is "gameStatus" or "gameStatusLeft" &&string.IsNullOrWhiteSpace(n.Stat))r.Issues.Add(new("object.status",IssueLevel.Error,"请填写要统计的战斗状态编号。",n.Id));
      if(n.Text!="count"&&(n.Key is "constructDistance" or "constructKind")&&!SharedNodes.Constructs.ContainsKey(n.Stat??""))r.Issues.Add(new("object.construct",IssueLevel.Error,"请选择要查询的岩造物。",n.Id));
+     if(n.Text!="count"&&n.Key=="partyTrait"&&!ActorOps.ValidTrait(n.Stat))r.Issues.Add(new("object.partyTrait",IssueLevel.Error,"请填入要统计的单行特性名，上限 144 字节。",n.Id));
      if(n.Text!="count"&&n.Key=="characterKey"&&string.IsNullOrWhiteSpace(n.Stat))r.Issues.Add(new("object.character",IssueLevel.Error,"请选择要统计的角色。",n.Id));
      if(n.Text!="count"&&n.Key is "weaponParam" or "hasWeaponParam"&&string.IsNullOrWhiteSpace(n.Stat))r.Issues.Add(new("object.weaponParam",IssueLevel.Error,"请填写要统计的武器参数名。",n.Id));
      if(n.Text!="count"&&n.Key=="region"&&!SharedNodes.Regions.ContainsKey(n.Stat??""))r.Issues.Add(new("object.region",IssueLevel.Error,"请选择要统计的地区。",n.Id));

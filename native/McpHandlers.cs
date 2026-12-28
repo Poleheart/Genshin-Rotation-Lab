@@ -19,7 +19,7 @@ partial class MainWin {
  static readonly HashSet<string> McpPlanFields=new(StringComparer.Ordinal){
   "version","title","duration","iterations","fixedSeed","delay","cycles","ignore","hitlag","particles","hurt","hurtEvery","hurtPoise",
   "hurtElement","hurtEnemy","pullWeight","enemy","res","overrides","targets","radius","distance","freeze","script","custom","team","steps",
-  "blueprints","monster","enemyBlueprint","dummyAuras","petrifyImmune","polestarFrames","polestarPulseFrames","rules","elementRules"
+  "blueprints","interactive","simulateDisplacement","monster","enemyBlueprint","dummyAuras","petrifyImmune","polestarFrames","polestarPulseFrames","rules","elementRules"
  };
  static Arr McpArr(IEnumerable<J> items){var a=new Arr();foreach(var item in items)a.Add(item);return a;}
  static Obj McpObj(params (string Key,J Value)[] pairs){var o=new Obj();foreach(var (key,value) in pairs)if(value!=null)o[key]=value;return o;}
@@ -140,7 +140,7 @@ partial class MainWin {
   var docList=McpArr(docs.Select(d=>McpDocSummary(d)));
   var ctx=new Obj{
    ["instanceId"]=instanceId??Mcp.InstanceId,["app"]=new Obj{["name"]="原神排轴",["bridgeProtocol"]=1},
-   ["mode"]=McpMode,["milestone"]=McpStage,
+   ["mode"]=McpMode,["milestone"]=McpStage,["workbench"]=WorkContext(args),
    ["permissions"]=new Arr("read_context","read_documents","read_graph","read_timeline","read_node_types","read_validation","read_plan","read_result","read_frame","read_hits"),
    ["notSupported"]=new Arr("file_system","shell","account_credentials"),
    ["plan"]=new Obj{["title"]=plan?["title"]?.Str()??"",["durationSeconds"]=plan?["duration"]?.D()??0,["iterations"]=plan?["iterations"]?.I()??0,["cycles"]=plan?["cycles"]?.I()??0,["dirty"]=dirty,["busy"]=busy},
@@ -150,6 +150,18 @@ partial class MainWin {
    ["activeDocumentId"]=active?.Doc.DocumentId,
    ["selectedNodeIds"]=new Arr((active?.Pane.SelectedIds??Array.Empty<string>()).Select(id=>(J)id).ToArray())
   };
+  if(WorkOtherClient(args))return ctx;
+  if(ctx["workbench"]["sessionId"]!=null){
+   ctx["permissions"].AsArray().Add("preview_workbench");
+   ctx["permissions"].AsArray().Add("run_workbench");
+   if(workGrant.Mode!="experiment")ctx["permissions"].AsArray().Add("apply_workbench");
+   if(workGrant.Mode=="full"){
+    ctx["permissions"].AsArray().Add("preview_workbench_mod");
+    ctx["permissions"].AsArray().Add("apply_workbench_mod");
+    ctx["permissions"].AsArray().Add("workbench_file");
+    ctx["permissions"].AsArray().Add("apply_workbench_preferences");
+   }
+  }
   if(mcpDebugId!=null){
    ctx["permissions"].AsArray().Add("run_simulation");
    ctx["debugId"]=mcpDebugId;
@@ -373,14 +385,19 @@ partial class MainWin {
   return node;
  }
  Obj McpReadRotation(Obj args){
-  var safe=new Obj();
-  foreach(var (key,value) in plan.Pairs())if(McpPlanFields.Contains(key))safe[key]=value.Copy();
-  return new Obj{["plan"]=safe,["currentFrame"]=current,["totalFrames"]=chart.Total,["dirty"]=dirty,["busy"]=busy};
+  var safe=SafeWorkPlan(plan);
+  return new Obj{["documentId"]=WorkDocument,["revision"]=planRevision,["plan"]=safe,["currentFrame"]=current,["totalFrames"]=chart.Total,["dirty"]=dirty,["busy"]=busy};
  }
  static string McpWho(string[] names,int index)=>index>=0&&index<names.Length?names[index]:"系统";
- Obj McpHit(Arr hit,int index,bool includeDetails,string[] names=null){
+ Obj McpHit(Arr hit,int index,bool includeDetails,string[] names=null,DecisionIndex decisions=null){
   var o=new Obj{["index"]=index,["frame"]=hit.At(0).I(),["actorIndex"]=hit.At(1).I(),["actorName"]=McpWho(names??chart.Names,hit.At(1).I()),["skill"]=hit.At(2).Str(),["element"]=hit.At(3).Str(),["reaction"]=hit.At(4).Str(),["critical"]=hit.At(5).Yes(),["target"]=hit.At(6).I(),["damage"]=hit.At(7).D()};
-  if(includeDetails)o["details"]=hit.At(8).Str();return o;
+  if(includeDetails){
+   o["details"]=hit.At(8).Str();
+   if(decisions!=null&&decisions.ByHit.TryGetValue(index,out var facts)){
+    o["contact"]=facts.Copy();o["explanation"]=decisions.Explain(facts);
+   }
+  }
+  return o;
  }
  Obj McpEvent(Arr ev,int index,string[] names)=>new Obj{["index"]=index,["frame"]=ev.At(0).I(),["actorIndex"]=ev.At(1).I(),["actorName"]=McpWho(names,ev.At(1).I()),["kind"]=ev.At(2).Str(),["description"]=ev.At(3).Str(),["info"]=ev.At(4).Str()};
  Obj McpFrame(Obj args){
@@ -411,8 +428,18 @@ partial class MainWin {
    ["frameDamage"]=x.At(5)?.D()??0,["cumulativeDamage"]=x.At(6)?.D()??0,["party"]=party,["targets"]=targets,["shields"]=shields,
    ["stellar"]=x.At(10)?.DeepClone()??new Arr()};
   if(x.Count>11&&x[11]!=null)o["motion"]=x[11].DeepClone();
-  if(includeEvents){var list=new Arr();int index=0;foreach(var ev in result["events"].AsArray()){if(ev.At(0).I()==frame&&ev is Arr e)list.Add(McpEvent(e,index,names));index++;}o["events"]=list;}
-  if(includeHits){var list=new Arr();int index=0;foreach(var ev in result["hits"].AsArray()){if(ev.At(0).I()==frame&&ev is Arr hit)list.Add(McpHit(hit,index,includeDetails,names));index++;}o["hits"]=list;}
+  if(includeEvents){
+   var rows=result["events"].AsArray();
+   o["events"]=McpArr(AtFrame(rows,frame).Select(i=>McpEvent(rows[i].AsArray(),i,names)));
+  }
+  if(includeHits){
+   var rows=result["hits"].AsArray();var list=new Arr();DecisionIndex decisions=null;
+   foreach(int i in AtFrame(rows,frame)){
+    if(includeDetails)decisions??=DecisionsFor(result,names);
+    list.Add(McpHit(rows[i].AsArray(),i,includeDetails,names,decisions));
+   }
+   o["hits"]=list;
+  }
   return o;
  }
  Obj McpListHits(Obj args){
@@ -422,7 +449,9 @@ partial class MainWin {
   int? actor=args?["actorIndex"]!=null?McpReadInt(args,"actorIndex"):null,target=args?["target"]!=null?McpReadInt(args,"target"):null;
   string skill=McpText(args,"skill"),element=McpText(args,"element"),reaction=McpText(args,"reaction");bool? critical=McpOptionalFlag(args,"critical");
   int offset=Math.Max(0,McpReadInt(args,"offset",0)),limit=McpBounded(args,"limit",50,1,200);bool details=McpFlag(args,"includeDetails",false);
-  var matches=new List<(Arr Hit,int Index)>();int index=0;
+  var where=args.ContainsKey("where")?HitSelection.Parse(args["where"] as Obj):null;
+  var ids=result["ids"] as Arr;
+  var matches=new List<(Arr Hit,int Index)>();int index=0;double sum=0;
   foreach(var row in result["hits"].AsArray()){
    int currentIndex=index++;if(row is not Arr h)continue;
    int frame=h.At(0).I(),who=h.At(1).I();
@@ -431,14 +460,32 @@ partial class MainWin {
    if(skill!=""&&!h.At(2).Str().Contains(skill,StringComparison.OrdinalIgnoreCase))continue;
    if(element!=""&&!h.At(3).Str().Contains(element,StringComparison.OrdinalIgnoreCase))continue;
    if(reaction!=""&&!h.At(4).Str().Contains(reaction,StringComparison.OrdinalIgnoreCase))continue;
-   matches.Add((h,currentIndex));
+   if(where!=null&&!where.Matches(who>=0&&who<(ids?.Count??0)?ids[who].Str():"",McpWho(names,who),
+     h.At(2).Str(),h.At(4).Str(),h.At(6).I(),h.At(3).Str(),h.At(5).Yes()))continue;
+   matches.Add((h,currentIndex));sum+=h.At(7).D();
   }
   var page=matches.Skip(offset).Take(limit).ToList();
-  return new Obj{["total"]=matches.Count,["offset"]=offset,["limit"]=limit,["nextOffset"]=McpNextOffset(offset,page.Count,matches.Count),["hits"]=McpArr(page.Select(x=>McpHit(x.Hit,x.Index,details,names)))};
+  var decisions=details&&page.Count>0?DecisionsFor(result,names):null;
+  var response=new Obj{["total"]=matches.Count,["offset"]=offset,["limit"]=limit,["nextOffset"]=McpNextOffset(offset,page.Count,matches.Count),
+   ["hits"]=McpArr(page.Select(x=>{var h=McpHit(x.Hit,x.Index,details,names,decisions);int who=h["actorIndex"].I();
+    if(where!=null&&who>=0&&who<(ids?.Count??0))h["actorId"]=ids[who].Str();return h;}))};
+  if(where!=null)response["sumDamage"]=sum;
+  return response;
  }
 
  internal Obj McpDispatch(string command,Obj args,string instanceId=null){
-  return command switch{
+  var grant=workGrant;
+  var reply=command switch{
+   "read_workbench_view"=>ReadWorkView(),"read_workbench_series"=>ReadWorkSeries(args),"arrange_workbench"=>ChangeWorkView(args),
+   "read_workbench_field"=>ReadWorkField(args),
+   "read_workbench_library"=>ReadWorkLibrary(args),"list_workbench_studies"=>WorkStudyCatalog(),
+   "read_workbench_study"=>ReadWorkStudy(args),"start_workbench_study"=>StartWorkStudy(args),
+   "read_workbench_mods"=>ReadWorkMods(args),
+   "list_workbench_capabilities"=>WorkCapabilities(args),"read_workbench_preferences"=>WorkPreferenceList(args),
+   "read_workbench_files"=>WorkFileGuide(args),"apply_workbench_preferences"=>ApplyWorkSettings(args),
+   "run_workbench"=>StartWorkSimulation(args),"read_workbench_report"=>ReadWorkReport(args),
+   "list_workbench_commands"=>WorkList(args),"inspect_workbench"=>InspectWorkbench(args),
+   "apply_workbench" or "discard_workbench" or "workbench_history"=>WorkDispatch(command,args),
    "request_inventory_summary" or "read_inventory_summary"=>McpInventory(command,args,instanceId),
    "close_client"=>McpCloseClient(args),"trace_hit"=>McpTraceHit(args),"capture_canvas"=>McpCapture(args),
    "focus_item"=>McpFocus(args),"set_playhead"=>McpPlayhead(args),
@@ -452,5 +499,9 @@ partial class MainWin {
    "preview_edits" or "apply_edits" or "discard_edits" or "undo_edit" or "redo_edit"=>McpEdit(command,args),
    _=>throw new McpException("unknown_command","当前桌面端未提供此命令")
   };
+  if(grant!=null&&grant==workGrant&&grant.Owner==null&&command is "run_simulation" or "start_optimization" or "focus_item" or "set_playhead" or "preview_edits" or "capture_canvas"){
+   grant.Owner=McpText(args,"_client");Mcp.Notify();
+  }
+  return reply;
  }
 }

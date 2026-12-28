@@ -97,7 +97,7 @@ partial class MainWin {
    status.SetBinding(ToolTipProperty,new Binding("Text"){Source=status});
    var header=Block(Col(
     Wrap(title,Profiles,Btn("新建档案",NewProfile),more,refresh,delete,notice),
-    Wrap([Requires("导入圣遗物与背包",()=>Import(),true),Requires("从背包试配",Trial,true),toggleDetails,..extra]),
+    Wrap([Requires("导入圣遗物与背包",()=>Import(),true),Requires("已装备配装",()=>Equipped(),false,"按当前队伍匹配扫描时的配装，核对每个部位后带入排轴"),Requires("从背包试配",Trial),toggleDetails,..extra]),
     status),Bar,5);
    var headerView=Scroll(header);
    var root=Docked(center,headerView,footer);
@@ -237,8 +237,9 @@ partial class MainWin {
    details.Children.Add(T(row.Item["name"].Str(),Gold,15,true));
    details.Children.Add(Para(win.InventoryDetail(row.Item),White));
    if(row.Type=="characters"){
-    var key=row.Item["key"].Str();
-    if(key.StartsWith("aether",StringComparison.Ordinal)||key.StartsWith("lumine",StringComparison.Ordinal))key="traveler";
+    var id=row.Item["key"].Str();
+    var key=GearOwner(id);
+    details.Children.Add(Wrap(Btn("核对已装备配装",()=>Equipped(id),true)));
     foreach(var item in lines.Where(v=>v.Item["location"].Str()==key&&!v.Item["missing"].Yes()))
       details.Children.Add(Para("· "+item.Name+"  "+item.Value,Blue));
    }
@@ -339,6 +340,15 @@ partial class MainWin {
    if(Snapshot==null)return;
    if(!InventoryStore.Unchanged(Snapshot.Profile)){status.Text="档案已有变化，请刷新后重新预览。";return;}
    new InventoryAdvice(win,Owner,Snapshot,new InventoryDigest(Snapshot)).ShowDialog();
+  }
+  void Equipped(string key=null){
+   if(Snapshot==null)return;
+   try{
+    if(!InventoryStore.Unchanged(Snapshot.Profile))throw new InvalidOperationException("档案已有变化，请刷新后重新核对。");
+    var view=new EquippedWindow(win,Owner,Snapshot,key);
+    view.ShowDialog();
+    if(view.Applied>0)status.Text=$"已带入 {view.Applied} 名队员的配装。重新模拟即可查看结果，背包未修改。";
+   }catch(Exception e){status.Text=e.Message;}
   }
   void Trial(){
    if(Snapshot==null)return;

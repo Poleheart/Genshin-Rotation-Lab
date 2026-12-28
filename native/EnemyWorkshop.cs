@@ -4,7 +4,7 @@ partial class MainWin {
   // The modal editor owns a private graph. Only its Apply button can replace
   // the parent draft. Root nodes keep their IDs for links in the combat log.
   Window EnemySourceWindow(Window owner,BlueprintDoc input,string focus,Action<BlueprintDoc> accept){
-    var d=Dialog(owner,"目标源图   /   "+input.Name,Math.Min(1440,SystemParameters.WorkArea.Width),Math.Min(895,SystemParameters.WorkArea.Height));
+    var d=Dialog(owner,"目标源图   /   "+input.Name,Math.Min(1440,DesktopBounds.Visible.Width),Math.Min(895,DesktopBounds.Visible.Height));
     var s=new BlueprintSession(Home,Blueprint.CopyGraph(input)){Embedded=true};
     var pane=new BlueprintPane(this,s);
     var note=Para("在同一图上编辑敌人事件和数值。新建的独立节点默认留在主图，可回到挂载页分组。");
@@ -24,7 +24,7 @@ partial class MainWin {
   }
   internal Window EnemyWindow(Window parent,BlueprintDoc input,Action<BlueprintDoc> accept=null){
     var doc=Blueprint.CopyGraph(input);
-    var d=Dialog(parent,"目标定义   /   "+doc.Name,934,Math.Min(772,SystemParameters.WorkArea.Height));
+    var d=Dialog(parent,"目标定义   /   "+doc.Name,934,Math.Min(772,DesktopBounds.Visible.Height));
     var notice=Para("",Gold);var tabs=new TabControl{Tag="目标标签"};
     var basic=Col();var parts=Col();var graph=Col();
     foreach(var (label,page) in new[]{("基本资料",basic),("挂载节点组",parts),("节点与阶段",graph)})

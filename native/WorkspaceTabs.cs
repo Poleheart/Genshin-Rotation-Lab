@@ -37,6 +37,7 @@ partial class MainWin {
      right.IsEnabled=workspaceScroller.HorizontalOffset<workspaceScroller.ScrollableWidth-.5;
    };
    workspaceScroller.SizeChanged+=(_,e)=>{
+     if(e.WidthChanged&&commandBar!=null)SetTabDensity(UiUnits(commandBar.ActualWidth));
      if(e.WidthChanged&&draggedLabel==null&&currentTab!=null&&workspaceButtons.TryGetValue(currentTab,out var button))
        button.Dispatcher.BeginInvoke(DispatcherPriority.Loaded,new Action(()=>{if(button.IsVisible&&draggedLabel==null)button.BringIntoView();}));
    };
@@ -82,10 +83,11 @@ partial class MainWin {
    tabMenu.ToolTip=label+"　·　切换工作区、管理和导入导出";
    tabMenu.Content=width<880?"▾":label+" ▾";
    tabMenu.MinWidth=24;
-   if(compactAreas!=null&&workspace!=null)compactAreas.Content=width<650?"分区 ▾":"分区 "+workspace.Leaves().Count()+" ▾";
+   if(compactAreas!=null&&workspace!=null)compactAreas.Content=width<315?"分区":width<650?"分区 ▾":"分区 "+workspace.Leaves().Count()+" ▾";
    foreach(var button in workspaceButtons.Values){
      button.MinWidth=width<765?47:56;
-     button.MaxWidth=width<520?84:width<850?128:176;
+     double budget=workspaceScroller.ActualWidth>0?Math.Floor(workspaceScroller.ActualWidth)-3:176;
+     button.MaxWidth=Math.Max(button.MinWidth,Math.Min(budget,width<520?84:width<850?128:176));
    }
  }
  void PaintTabSelection(){
@@ -214,7 +216,19 @@ partial class MainWin {
    Item("导出所有已打开的工作区…","workspace.exportAll",()=>ExportWorkspaces(null));
    Item("将当前标签组固定为启动布局","workspace.startup",()=>SetStartupGroup(true),!workspaceReadOnly);
    if(workspaceBook.Startup.Count!=0)Item("启动时继续上次退出的布局","workspace.resume",()=>SetStartupGroup(false));
-   ShowWorkspacePopup(anchor,new ScrollViewer{Content=items,MaxHeight=Math.Max(180,SystemParameters.WorkArea.Height*.78),VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
+   ShowWorkspacePopup(anchor,new ScrollViewer{Content=items,MaxHeight=Math.Max(180,DesktopBounds.Visible.Height*.78),VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
+ }
+ string NameWorkspace(WorkspaceTab tab,string name,bool template){
+   var group=template?workspaceBook.Templates:workspaceBook.Tabs;
+   string value=CleanTabName(name,"");
+   if(value=="")return "请输入名称。";
+   if(group.Any(t=>t!=tab&&value.Equals(t.Name,StringComparison.OrdinalIgnoreCase)))return "名称已使用。";
+   if(template){
+    if(group.Count>=MaxWorkspaceTabs)return "个人模板已满。";
+    CaptureWorkspaceState();
+    group.Add(new WorkspaceTab{Name=value,Source="personal",Root=CloneTree(tab.Root)});
+   }else tab.Name=value;
+   SaveWorkspace();RefreshWorkspaceStrip();return "";
  }
  void RenameWorkspace(WorkspaceTab tab,bool template=false){
    var d=Dialog(this,template?"另存为个人模板":"重命名工作区",455,192);
@@ -223,15 +237,9 @@ partial class MainWin {
    var error=T("",Gold,12);
    var cancel=Btn("取消",d.Close);cancel.IsCancel=true;
    var ok=Btn(template?"保存模板":"确定",()=>{
-     var value=CleanTabName(name.Text,"");
-     if(value==""||group.Any(t=>t!=tab&&value.Equals(t.Name,StringComparison.OrdinalIgnoreCase))){
-       error.Text=value==""?"请输入名称。":"名称已使用。";name.Focus();return;
-     }
-     if(template){
-       CaptureWorkspaceState();
-       group.Add(new WorkspaceTab{Name=value,Source="personal",Root=CloneTree(tab.Root)});
-     }else tab.Name=value;
-     SaveWorkspace();RefreshWorkspaceStrip();d.DialogResult=true;
+     error.Text=NameWorkspace(tab,name.Text,template);
+     if(error.Text!=""){name.Focus();return;}
+     d.DialogResult=true;
    },true);ok.IsDefault=true;
    d.Content=Block(Col(T(template?"只保存分区与视图选项":"工作区名称",Dim,12),name,error,Row(ok,cancel)),PanelBg,12);
    d.Loaded+=(_,_)=>{name.Focus();name.SelectAll();};d.ShowDialog();

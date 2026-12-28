@@ -5,6 +5,7 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core/action"
 	a "github.com/genshinsim/gcsim/pkg/core/attributes"
 	"github.com/genshinsim/gcsim/pkg/core/glog"
+	"github.com/genshinsim/gcsim/pkg/core/info"
 	"github.com/genshinsim/gcsim/pkg/core/keys"
 	"github.com/genshinsim/gcsim/pkg/core/player/character"
 	"maps"
@@ -17,6 +18,11 @@ func labRound(x float64) float64 { return math.Round(x*1000) / 1000 }
 // The optimizer requests only selected frame boundaries. Never run extra actions to obtain stats.
 func (s *Simulation) labFrame() {
 	c := s.C
+	if s.FrameBoundary != nil || s.LabFrames != nil {
+		c.Combat.LabMisses = nil
+		c.LabCancelled = nil
+		c.LabRecasts = nil
+	}
 	if c.F < 0 {
 		return
 	}
@@ -35,8 +41,12 @@ func (s *Simulation) labFrame() {
 	}
 	p := c.Player
 	var team, targets, shields, motion []any
+	self, _ := c.Combat.Player().(interface {
+		CharacterAura(int, a.Element) info.Durability
+	})
 	for i, u := range p.Chars() {
-		st := u.SelectStat(false, a.BaseHP, a.HPP, a.HP, a.BaseATK, a.ATKP, a.ATK, a.BaseDEF, a.DEFP, a.DEF, a.EM, a.ER, a.CR, a.CD, a.MoveSpeed, a.DamageTaken)
+		st := u.SelectStat(false, a.BaseHP, a.HPP, a.HP, a.BaseATK, a.ATKP, a.ATK, a.BaseDEF, a.DEFP, a.DEF, a.EM, a.ER, a.CR, a.CD, a.MoveSpeed, a.DamageTaken,
+			a.PyroDurationReduction, a.HydroDurationReduction, a.ElectroDurationReduction, a.CryoDurationReduction)
 		hp := st.MaxHP()
 		row := []any{labRound(u.CurrentHPRatio() * hp), labRound(hp), labRound(u.Energy), labRound(u.EnergyMax), max(0, u.Cooldown(action.ActionSkill)), max(0, u.Cooldown(action.ActionBurst)), u.Charges(action.ActionSkill), labRound(u.CurrentHPDebt()), labRound(st.TotalATK()), labRound(st.TotalDEF()), labRound(st[a.EM]), labRound(st[a.ER] * 100), labRound(st[a.CR] * 100), labRound(st[a.CD] * 100)}
 		mods := u.LabMods()
@@ -53,6 +63,37 @@ func (s *Simulation) labFrame() {
 			LabMountValues(int, map[string]float64) map[string]float64
 		}); ok {
 			resource = observers.LabMountValues(i, resource)
+		}
+		for _, v := range [...]struct {
+			element a.Element
+			label   string
+		}{{a.Pyro, "火"}, {a.Hydro, "水"}, {a.Electro, "雷"}, {a.Cryo, "冰"}, {a.Dendro, "草"}} {
+			var pct float64
+			if stat := a.AuraDurationReduction(v.element); stat != a.NoStat {
+				pct = st[stat]
+			}
+			var gauge info.Durability
+			if self != nil {
+				gauge = self.CharacterAura(i, v.element)
+			}
+			// Include the unmodified side of a gear comparison, too. Empty
+			// frames need no extra data unless a reduction is being tracked.
+			if pct == 0 && gauge <= info.ZeroDur {
+				continue
+			}
+			if resource == nil {
+				resource = map[string]float64{}
+			}
+			if pct != 0 {
+				resource[v.label+"元素附着时间缩短%"] = labRound(pct * 100)
+			}
+			if self != nil {
+				units := float64(max(0, gauge)) / 25
+				if rounded := labRound(units); rounded > 0 || gauge <= info.ZeroDur {
+					units = rounded
+				}
+				resource["自身"+v.label+"元素附着量 U"] = units
+			}
 		}
 		if st[a.MoveSpeed] != 0 || st[a.DamageTaken] != 0 {
 			if resource == nil {
@@ -127,7 +168,24 @@ func (s *Simulation) labFrame() {
 		s.lastRow = row
 		return
 	}
-	c.Log.NewEvent("lab.frame", glog.LogDebugEvent, -1).Write("v", row)
+	evt := c.Log.NewEvent("lab.frame", glog.LogDebugEvent, -1)
+	if len(c.LabRecasts) > 0 {
+		evt.Write("recasts", c.LabRecasts)
+		c.LabRecasts = nil
+	}
+	if len(c.LabCancelled) > 0 {
+		evt.Write("cancelled", c.LabCancelled)
+		c.LabCancelled = nil
+	}
+	if len(s.actions.changes) > 0 {
+		evt.Write("actions", s.actions.changes)
+		s.actions.changes = nil
+	}
+	if len(s.C.Combat.LabMisses) > 0 {
+		evt.Write("misses", s.C.Combat.LabMisses)
+		s.C.Combat.LabMisses = nil
+	}
+	evt.Write("v", row)
 }
 
 // Only read established numeric conditions. Do not poll abilities or consume resources.

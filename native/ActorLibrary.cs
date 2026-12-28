@@ -190,15 +190,17 @@ sealed class ActorLibrary {
     }
     return await Bridge("avatarMember",null,new Obj{["avatar"]=def},cancellation);
   }
-  public async Task Read(){
+  public Task Read()=>Read(null);
+  internal async Task Read(ReleaseActorCache checkedActors){
     Packages.Clear();Members.Clear();Errors.Clear();
     if(!Directory.Exists(folder))return;
+    if(checkedActors?.BeginRefresh()!=true)checkedActors=null;
     foreach(var file in Directory.EnumerateFiles(folder,"labactor*.json").Order()){
       try{
-        var pkg=J.Parse(File.ReadAllText(file));
+        var pkg=ModJson.Tree(file);
         var id=Id(pkg);
         if(Path.GetFileNameWithoutExtension(file)!=id)throw new Exception("文件名与角色编号不一致");
-        Members[id]=await Compile(pkg);Packages[id]=pkg;
+        Members[id]=checkedActors?.Take(pkg)??await Compile(pkg);Packages[id]=pkg;
       }catch(Exception e){Errors.Add(Path.GetFileName(file)+" · "+e.Message);}
     }
   }

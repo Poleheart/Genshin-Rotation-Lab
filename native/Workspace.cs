@@ -142,7 +142,7 @@ partial class MainWin {
    if(SupportsComparison(a))Operation("area.pin","\uE718");
    if(a.Frozen==null&&HasLocalOptions(a))Operation("area.options","\uE713");
    if(FeatureAction("OpenPreferences")!=null)Operation("preferences","\uE713");
-   pop.Child=new Border{Child=new ScrollViewer{Content=menu,MaxWidth=SystemParameters.WorkArea.Width*.91,MaxHeight=SystemParameters.WorkArea.Height*.85,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto},BorderThickness=new Thickness(1),BorderBrush=B("#535862"),Background=B("#1C1E22"),CornerRadius=new CornerRadius(4),Padding=new Thickness(4)};
+   pop.Child=new Border{Child=new ScrollViewer{Content=menu,MaxWidth=DesktopBounds.Visible.Width*.91,MaxHeight=DesktopBounds.Visible.Height*.85,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto},BorderThickness=new Thickness(1),BorderBrush=B("#535862"),Background=B("#1C1E22"),CornerRadius=new CornerRadius(4),Padding=new Thickness(4)};
    return pop;
  }
  void DrawWorkspace(){
@@ -165,6 +165,7 @@ partial class MainWin {
        "蓝图编辑器" or "技能时间轴"=>new BlueprintPane(this,Blueprints(),a.Kind=="技能时间轴",LocalState(a).Camera??=new()),
        "数据曲线"=>new CurvePane(this,a.Curves??=new()),
        "交互排轴"=>new InteractivePane(this),
+       "结果对照"=>new DifferencePanel(this),
        "二维战场"=>new BattlefieldPane(this,a.Battlefield??=new()),
        "缺少编辑器"=>Block(Col(T("缺少编辑器",Gold,14,true),Para(a.MissingId),Para("原配置仍在。可通过左上角菜单改用其他编辑器。")),PanelBg,12),
        "使用手册" when manualPane!=null=>(UIElement)manualPane.Invoke(this,null),
@@ -320,12 +321,13 @@ partial class MainWin {
    var types=Pick(reactions?["全部反应记录","草种子","草露与幻戏","星烁反应","反应触发","反应伤害"]:["全部事件"],0,null,128);
    var count=T("",Dim,11);
    Item[] projected=null;
+   HitLens lens=null;
    if(reactions)types.ToolTip=count.ToolTip="反应触发、反应伤害和特殊机制分开记录。条数不代表触发次数。双击查看原始详情。";
    void Refresh(){
      if(result==null)return;
      var q=LogQuery(search.Text);var filter=types.SelectedIndex>0?types.SelectedItem?.ToString():null;
      bool Matches(string value)=>q==""||value.Contains(q,StringComparison.OrdinalIgnoreCase);
-     if(source==hits)table.ItemsSource=chart.Hits.Where(h=>Matches(h.Who+h.Skill+h.Element+h.Reaction)).ToList();
+     if(source==hits){lens.Refresh(count);return;}
      else {
        var rows=reactions?(projected??=ReactionRows(events,chart.Hits).OrderBy(row=>row.Frame).ToArray()):logged?events:source.ItemsSource?.Cast<Item>()??Enumerable.Empty<Item>();
        table.ItemsSource=rows.Where(i=>(filter==null||i.Kind==filter)&&Matches(i.Who+i.Kind+i.Desc+(source==enemy?i.Info:""))).ToList();
@@ -351,12 +353,16 @@ partial class MainWin {
      if(table.SelectedItem is Item i&&(logged||source==enemy))ReportPosition(i);
    };
    table.MouseDoubleClick+=(_,_)=>{
-     if(table.SelectedItem is Hit h)Info("逐击分析",h.Details,h.Frame);
-     else if(table.SelectedItem is Item i&&(logged||source==enemy))Info(i.RelatedHit==null?"事件详情":"逐击分析",i.Details,i.Frame);
+     if(table.SelectedItem is Hit h)InspectHit(h);
+     else if(table.SelectedItem is Item i&&(logged||source==enemy))InspectEvent(i,logged);
    };
    search.TextChanged+=(_,_)=>Refresh();types.SelectionChanged+=(_,_)=>Refresh();
+   if(source==hits){
+     LinkDebugTable(table);lens=new(this,table,search,Refresh);
+     return RegisterTable(Docked(table,lens.Standalone(count)),table,search,null,lens);
+   }
    var tools=Wrap();if(logged)tools.Children.Add(types);
-   if(logged||source==hits)LinkDebugTable(table);
+   if(logged)LinkDebugTable(table);
    tools.Children.Add(T("查找",Dim,12));tools.Children.Add(search);tools.Children.Add(count);
    return RegisterTable(Docked(table,batch==null?tools:Col(tools,batch)),table,search,logged?types:null);
  }

@@ -31,7 +31,7 @@ partial class MainWin {
  internal async Task<ModEntry> ElementDialog(string kind,J existing=null){
    var tools=await EL.Catalog();
    var editor=new ElementEditor(this,tools,existing??EL.Create(Home,tools,kind));
-   var bounds=SystemParameters.WorkArea;
+   var bounds=DesktopBounds.Visible;
    var dialog=Dialog(this,ModCatalog.Label(EL.Kind(editor.Data))+"    /    "+Title(EL.Source(editor.Data)),
         Math.Min(1220,bounds.Width-24),Math.Min(826,bounds.Height-34));
    dialog.MinWidth=Math.Min(680,dialog.Width);

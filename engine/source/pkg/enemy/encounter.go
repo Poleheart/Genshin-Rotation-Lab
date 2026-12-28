@@ -440,6 +440,9 @@ func (b *encounter) hit(e *Enemy, at *info.AttackEvent, d float64, evt glog.Even
 	}
 	raw := d
 	if (el == a.Hydro && (b.Rule == "water" || b.Rule == "tulpa")) || (b.immune != a.NoElement && b.immune == el) {
+		if at.Lab != nil {
+			at.Lab.Immune = true
+		}
 		d = 0
 	}
 	if b.weakEnd > 0 && b.Rule == "trial" {
@@ -722,6 +725,9 @@ func (b *encounter) hit(e *Enemy, at *info.AttackEvent, d float64, evt glog.Even
 		}
 		b.g = math.Min(b.Gate+32, b.g-progress)
 		if shield {
+			if at.Lab != nil {
+				at.Lab.Shielded = true
+			}
 			if at.Report != nil {
 				at.Report.Absorbed = max(0, d)
 			}

@@ -142,7 +142,7 @@ partial class MainWin {
    }
    internal void Remove(string id){Unpin(id);SelectionChanged();}
    void SelectionChanged(bool reset=false){
-     settings.Lines=lines.Select(x=>x.Pin).ToList();
+     settings.Lines=lines.Where(x=>!x.Id.StartsWith("trial:",StringComparison.Ordinal)).Select(x=>x.Pin).ToList();
      plot.Bind(lines,book.End,reset);
      choose.Content=(widthClass<1?"选数据":"选择数据")+"  "+lines.Count;
      export.IsEnabled=lines.Any(l=>l.Visible);

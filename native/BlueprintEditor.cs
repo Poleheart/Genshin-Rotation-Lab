@@ -566,6 +566,7 @@ sealed partial class BlueprintPane : Border {
 
   void NodeProps(BlueprintNode node) {
     props.Children.Add(T(LegacyNodes.Title(node) + " 节点", Blue, 13, true));
+    AddEvidenceButton(node);
     if(LegacyNodes.Hint(node) is {} legacy)
       props.Children.Add(Block(Para("旧版节点 · 保留原有行为。"+legacy,Gold),"#322D26",3));
     if(NodeMute.Can(node)){
@@ -651,6 +652,8 @@ sealed partial class BlueprintPane : Border {
 
   internal static string StatName(string stat) => stat switch {
     "physical_res"=>"物理抗性","movespd%"=>"移动速度加成","taken%"=>"受到伤害变化",
+    "pyro_duration_reduction" or "hydro_duration_reduction" or "electro_duration_reduction" or "cryo_duration_reduction"=>
+     ActorOps.AuraName(stat.Split('_')[0])+"附着时间缩短",
     "pyro_res" or "hydro_res" or "electro_res" or "cryo_res" or "dendro_res" or "geo_res" or "anemo_res"=>ActorOps.AuraName(stat[..^4])+"抗性",
     "base_atk"=>"基础攻击力","base_hp"=>"基础生命值","base_def"=>"基础防御力",
     "em" => "元素精通", "cd" => "暴击伤害", "cr" => "暴击率", "atk%" => "攻击力%", "atk" => "攻击力",
@@ -1360,7 +1363,7 @@ sealed partial class BlueprintPane : Border {
     Item("时间轴 · 节点组控制",SkillFlow.ControlExample);
     Item("桑多涅重击（旧图对照）", SkillTemplates.SandroneCharge);
     popup.Child = new Border {
-      Child = new ScrollViewer{Content=menu,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,MaxHeight=SystemParameters.WorkArea.Height*.72}, BorderThickness = new Thickness(1), BorderBrush = B("#535862"),
+      Child = new ScrollViewer{Content=menu,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,MaxHeight=DesktopBounds.Visible.Height*.72}, BorderThickness = new Thickness(1), BorderBrush = B("#535862"),
       Background = B("#1C1E22"), CornerRadius = new CornerRadius(4), Padding = new Thickness(4)
     };
     popup.IsOpen = true;

@@ -27,7 +27,8 @@ static class Store {
  public static JsonSerializerOptions Pretty=new(){WriteIndented=true,Encoder=System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping};
  static string FindRoot(){
    var p=new DirectoryInfo(AppContext.BaseDirectory);
-   while(p!=null&&!File.Exists(Path.Combine(p.FullName,"core","bridge.cjs")))p=p.Parent;
+   while(p!=null&&!File.Exists(Path.Combine(p.FullName,"core","bridge.cjs"))&&
+     !File.Exists(Path.Combine(p.FullName,"RELEASE.json"))&&!File.Exists(Path.Combine(p.FullName,"engine","gcsim.exe")))p=p.Parent;
    return p?.FullName??AppContext.BaseDirectory;
  }
  public static string Str(this J j)=>j?.ToString()??"";
@@ -48,8 +49,9 @@ static class Store {
    info.Environment.Remove("NODE_OPTIONS");info.Environment.Remove("NODE_PATH");
    return info;
  }
- public static async Task<J> Bridge(string cmd,J plan=null,Obj extra=null,CancellationToken token=default,string tempRoot=null){
+ public static async Task<J> Bridge(string cmd,J plan=null,Obj extra=null,CancellationToken token=default,string tempRoot=null,int maxBytes=32_000_000){
    token.ThrowIfCancellationRequested();
+   await RuntimeHealth.Require(cmd,token,plan?["interactive"] is Obj ix&&ix["enabled"]?.Yes()!=false);
    if(cmd=="check"&&plan?["enemyBlueprint"] is J enemy)EnemyLibrary.Unpack(enemy);
    Obj q=extra??new();q["cmd"]=cmd;q["plan"]=plan.Copy();
    var info=StartInfo(Path.Combine(Root,"engine/js/node.exe"),Root,"--max-old-space-size=3072","core/bridge.cjs");
@@ -62,7 +64,7 @@ static class Store {
     await p.WaitForExitAsync();token.ThrowIfCancellationRequested();
     if(p.ExitCode!=0)throw new Exception((await errors).Trim());
     var json=await output;
-    if(tempRoot!=null&&Encoding.UTF8.GetByteCount(json)>32_000_000)throw new McpException("budget_exceeded","结果超过 32 MB，请缩短时长");
+    if(tempRoot!=null&&Encoding.UTF8.GetByteCount(json)>maxBytes)throw new McpException("budget_exceeded",$"结果超过 {maxBytes/1000000} MB，请缩短时长");
     return await Task.Run(()=>J.Parse(json),token);
    }finally{
     // A cancelled write can fail before WaitForExitAsync. Let the owner
@@ -115,18 +117,21 @@ static class Ui {
   x.SetResourceReference(ToolTipService.InitialShowDelayProperty,"HintDelay");
   if(changed!=null)x.TextChanged+=(_,_)=>changed(x.Text);return x;
  }
- public static NumericField Number(J j,string k,double w=68,bool integer=true,Action after=null){
-   (double min,double max)=k switch {
+ internal static (double Min,double Max) NumberLimits(string k,J j=null)=>k switch {
      "duration"=>(1,MaxPlanSeconds),"cycles"=>(1,200),"iterations"=>(1,1000),"fixedSeed"=>(1d,4294967295d),"delay"=>(1,120),
      "units"=>(.1,4),"targets"=>(1,5),"enemy"=>(1,200),"res"=>(-200,500),"freeze"=>(0,100),"pullWeight"=>(0,10000),"radius"=>(.1,10),"distance"=>(0,20),
      "particles"=>(0,60),"hurt"=>(0,999999),"hurtEvery"=>(.5,60),"hurtPoise"=>(0,9999),
      "level"=>(1,100),"cap"=>(20,100),"wl"=>(1,90),"wcap"=>(20,90),"refine"=>(1,5),
-     "hp" when j["level"]!=null=>(1,100),"hp"=>(1,999999999),"energy"=>(-1,200),"value"=>(0,99999),
+     "hp" when j?["level"]!=null=>(1,100),"hp"=>(1,999999999),"energy"=>(-1,200),"value"=>(0,99999),
      "gate"=>(.1,99999999),"armor"=>(-100,500),"weak"=>(0,200),"back"=>(0,500),
      "start"=>(0,180),"period"=>(.1,600),"window"=>(.1,300),_=>throw new ArgumentOutOfRangeException(nameof(k))
    };
+ public static NumericField Number(J j,string k,double w=68,bool integer=true,Action after=null,Action<J> assign=null){
+   var (min,max)=NumberLimits(k,j);
    var field=new NumericField(k=="hurtPoise"&&j[k]==null?"0":j[k].Str(),min,max,integer,v=>{
-     if(k=="fixedSeed")j[k]=long.Parse(v,CultureInfo.InvariantCulture);else if(integer)j[k]=int.Parse(v);else j[k]=double.Parse(v,CultureInfo.InvariantCulture);
+     J value;
+     if(k=="fixedSeed")value=long.Parse(v,CultureInfo.InvariantCulture);else if(integer)value=int.Parse(v);else value=double.Parse(v,CultureInfo.InvariantCulture);
+     if(assign!=null)assign(value);else j[k]=value;
      after?.Invoke();
    },w,dragScale:max>1000000&&j[k].D()>10000?1000:1);
    return field;

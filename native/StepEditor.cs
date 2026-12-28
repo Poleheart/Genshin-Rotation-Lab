@@ -61,8 +61,8 @@ partial class MainWin {
    var keys=T("1–4 选队员    E / Q / A … 选动作    Esc 取消",Dim,11);keys.Margin=M(10,3);
    var head=Col(title,keys,MenuSeparator());
    var shell=Docked(edit,head);
-   shell.Width=Math.Min(Math.Max(360,425*PreferenceTheme.FontRatio),SystemParameters.WorkArea.Width*.84);
-   shell.MaxHeight=Math.Min(596*PreferenceTheme.FontRatio,Math.Max(250,SystemParameters.WorkArea.Height*.77));
+   shell.Width=Math.Min(Math.Max(360,425*PreferenceTheme.FontRatio),DesktopBounds.Visible.Width*.84);
+   shell.MaxHeight=Math.Min(596*PreferenceTheme.FontRatio,Math.Max(250,DesktopBounds.Visible.Height*.77));
    ShowWorkspacePopup(anchor,shell,PlacementMode.Right);
    popup=areaPopup;
    edit.Dispatcher.BeginInvoke(DispatcherPriority.Input,new Action(()=>{if(popup.IsOpen)edit.Focus();}));

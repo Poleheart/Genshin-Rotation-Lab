@@ -7,7 +7,6 @@ import (
 
 	"github.com/genshinsim/gcsim/pkg/core/glog"
 	"github.com/genshinsim/gcsim/pkg/core/labtrace"
-	"github.com/genshinsim/gcsim/pkg/core/spatial"
 	"github.com/genshinsim/gcsim/pkg/gcs/ast"
 	"github.com/genshinsim/gcsim/pkg/gcs/eval"
 	"github.com/genshinsim/gcsim/pkg/model"
@@ -43,8 +42,7 @@ func GenerateTrackedSample(cfg string, seed uint64, opts Options, tape *labtrace
 		c.Log.(*glog.Ctrl).Observe = tape.Log
 	}
 	if opts.SpatialPath != "" {
-		scene := spatial.New(seed, &c.F)
-		c.Combat.Scene = scene
+		scene := c.Combat.RecordScene(seed, &c.F)
 		log := c.Log.(*glog.Ctrl)
 		prior := log.Observe
 		log.Observe = func(raw, actor int, channel, name string) {

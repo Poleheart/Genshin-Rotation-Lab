@@ -92,11 +92,15 @@ can be viewed in the browser via "go tool pprof -http=localhost:3000 mem.prof" (
 	liveID := flag.String("lab-live", "", "step a local rotation on stdin and stdout")
 	labTrack := flag.Bool("lab-track", false, "accept version 1 action tracks")
 	labSeed := flag.Uint64("lab-seed", 0, "use a reproducible RotationLab batch (0 for random)")
+	labCapabilities := flag.Bool("lab-capabilities", false, "report the local RotationLab command contract without running a simulation")
 	labSpatial := flag.String("lab-spatial", "", "write the selected sample geometry as JSON")
 	labTraceFile := flag.String("lab-trace", "", "record actual instructions for a selected sample")
 	labEval := flag.Bool("lab-eval", false, "evaluate a RotationLab optimization candidate")
 	blueprintFile := flag.String("blueprint", "", "load blueprint IR for custom weapons and artifact sets")
 	flag.Parse()
+	if *labCapabilities {
+		return writeLabCapabilities()
+	}
 	if *blueprintFile != "" {
 		if err := blueprint.Load(*blueprintFile); err != nil {
 			return err

@@ -36,9 +36,11 @@ partial class MainWin {
  sealed class TablePrefs {
    public string Query {get;set;}
    public string Filter {get;set;}
+   public HitSelection Hits {get;set;}
    public ColumnPrefs[] Columns {get;set;}
    public double ScrollX {get;set;}
    public double ScrollY {get;set;}
+   internal TablePrefs WithNewHitColumns(DataGrid grid)=>new(){ScrollX=ScrollX,ScrollY=ScrollY,Columns=[..Columns,..ReadTableView(new(grid)).Columns.Skip(6)]};
  }
  sealed class LocalView {
    public int Tab {get;set;}
@@ -57,7 +59,7 @@ partial class MainWin {
    public WorkspaceCamera Camera {get;set;}
    public TablePrefs[] Tables {get;set;}
  }
- sealed record TableBinding(DataGrid Grid,TextBox Query=null,ComboBox Filter=null);
+ sealed record TableBinding(DataGrid Grid,TextBox Query=null,ComboBox Filter=null){internal HitLens Lens {get;init;}}
  sealed record TimelineBinding(CheckBox Numbers,ComboBox Mode=null);
  readonly ConditionalWeakTable<UIElement,TableBinding> tableTools=new();
  readonly ConditionalWeakTable<Timeline,TimelineBinding> timelineTools=new();
@@ -70,13 +72,13 @@ partial class MainWin {
      if(Scroller(VisualTreeHelper.GetChild(root,i)) is {} found)return found;
    return null;
  }
- UIElement RegisterTable(UIElement container,DataGrid table,TextBox search,ComboBox choices){
-   tableTools.Add(container,new(table,search,choices));return container;
+ UIElement RegisterTable(UIElement container,DataGrid table,TextBox search,ComboBox choices,HitLens lens=null){
+   tableTools.Add(container,new(table,search,choices){Lens=lens});return container;
  }
  IEnumerable<TableBinding> TablesFor(Area area){
    if(area.Live?.Content is not {} content)yield break;
    if(content==viewHost){
-     yield return new(hits,find,eventFilter);
+     yield return new(hits,find,eventFilter){Lens=mainHitLens};
      foreach(var table in new[]{log,sources,energy,enemy})yield return new(table);
    }else if(content is TabControl extra){
      foreach(var item in extra.Items.OfType<TabItem>())
@@ -88,7 +90,7 @@ partial class MainWin {
  static TablePrefs ReadTableView(TableBinding view){
    var scroll=Scroller(view.Grid);
    return new(){
-     Query=view.Query?.Text,Filter=view.Filter?.SelectedItem as string,
+     Query=view.Query?.Text,Filter=view.Filter?.SelectedItem as string,Hits=view.Lens?.Choice,
      ScrollX=scroll?.HorizontalOffset??0,ScrollY=scroll?.VerticalOffset??0,
      Columns=view.Grid.Columns.Select(c=>new ColumnPrefs(c.DisplayIndex,PreferenceTables.OriginalWidth(view.Grid,c).Value,c.Width.IsStar,c.Visibility!=Visibility.Visible)).ToArray()
    };
@@ -97,7 +99,13 @@ partial class MainWin {
    if(prefs==null)return;
    if(view.Query!=null)view.Query.Text=prefs.Query??"";
    if(view.Filter!=null&&prefs.Filter!=null&&view.Filter.Items.Contains(prefs.Filter))view.Filter.SelectedItem=prefs.Filter;
+   if(view.Lens!=null&&prefs.Hits?.Valid==true){
+     var value=prefs.Hits with{Query=LogQuery(prefs.Query??"")};
+     if(value.Valid)view.Lens.Apply(value);
+   }
    var cols=view.Grid.Columns;
+   if(view.Lens!=null&&prefs.Columns?.Length==6&&cols.Count==8)
+     prefs=prefs.WithNewHitColumns(view.Grid);
    if(prefs.Columns?.Length==cols.Count&&prefs.Columns.All(x=>x!=null&&x.Index>=0&&x.Index<cols.Count)&&
       prefs.Columns.Select(c=>c.Index).Distinct().Count()==cols.Count&&prefs.Columns.Any(x=>!x.Hidden)){
      foreach(var pair in cols.Zip(prefs.Columns).OrderBy(p=>p.Second.Index)){

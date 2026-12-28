@@ -15,6 +15,16 @@ static partial class AtomicCatalog {
     Panel("atk%",18,"epochaladvent","adaycarvedfromrisingwinds","braveheart","disenchantmentindeepshadow","echoesofanoffering",
       "fragmentofharmonicwhimsy","gladiatorsfinale","heartofthefurnace","nighttimewhispersintheechoingwoods",
       "resolutionofsojourner","scarletproof","shimenawasreminiscence","unfinishedreverie","vermillionhereafter");
+    Panel("hp",1000,"adventurer");
+    Panel("def",100,"luckydog");
+    Put("travelingdoctor",2,"受治疗加成",a=>a.Define(ModSignature.Received,"",a.Percent(20,"受治疗加成")));
+    Put("travelingdoctor",4,"施放元素爆发治疗自身",a=>a.DoctorBurst(),false);
+    Put("tinymiracle",2,"七种元素抗性",a=>{
+      foreach(string el in SkillImpact.Elements.Take(7))a.Panel(el+"_res",20);
+    });
+    Put("tinymiracle",4,"受到元素伤害后提高对应抗性",a=>a.Miracle(),false);
+    foreach(var (id,el) in EarlySets.Circlets)
+      Put(id,1,ActorOps.AuraName(el)+"附着时间缩短",a=>a.Panel(el+"_duration_reduction",40));
     Panel("hp%",20,"tenacityofthemillelith","vourukashasglow");
     Panel("def%",30,"defenderswill","huskofopulentdreams");
     Panel("em",80,"aubadeofmorningstarandmoon","flowerofparadiselost","gildeddreams","instructor",
@@ -134,8 +144,10 @@ static partial class AtomicCatalog {
     Put("empyreansojourn",4,"元素战技和元素爆发伤害提升",a=>a.Attack("dmg%",25,0,a.Tag("skill","hold","burst")));
     Put("epochaladvent",4,"星火 · 施放战技、爆发或普通攻击时获得，按前台时间消耗，提升冰伤和星烁冰伤的暴击率",a=>a.Epochal());
     foreach(var (id,parts) in pieces){
-      string gap=parts.Count<2?"4 件效果待补":"";
+      string gap=parts.Count<2&&!EarlySets.Exploration(id)&&!EarlySets.Crown(id)?"4 件效果待补":"";
       string scope=string.Join("，",parts.Select(p=>p.Name))+(gap==""?"":"。"+gap);
+      if(EarlySets.Exploration(id))scope+="。4 件只涉及探索，战斗中不触发";
+      if(EarlySets.Crown(id))scope+="。仅限理之冠，不改变敌人身上的附着";
       add(new("set",id,scope,gap!="",[..parts]));
     }
   }

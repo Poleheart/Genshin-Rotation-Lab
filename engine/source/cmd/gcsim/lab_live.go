@@ -86,8 +86,7 @@ func labLive(config string, batch uint64, id string, in io.Reader, out io.Writer
 	if err != nil {
 		return err
 	}
-	scene := spatial.New(seed, &c.F)
-	c.Combat.Scene = scene
+	scene := c.Combat.RecordScene(seed, &c.F)
 	ctrl := c.Log.(*glog.Ctrl)
 	ctrl.Observe = func(raw, actor int, channel, name string) {
 		if channel == "damage" {

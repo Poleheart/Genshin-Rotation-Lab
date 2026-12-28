@@ -32,6 +32,7 @@ partial class MainWin {
    public List<WorkspaceTab> Closed {get;set;}=[];
    public List<WorkspaceTab> Templates {get;set;}=[];
    public List<string> Favorites {get;set;}=[];
+   public List<HitBookmark> HitViews {get;set;}=[];
    public List<WorkspaceTab> Startup {get;set;}=[];
    public string StartAt {get;set;}
  }
@@ -136,6 +137,12 @@ partial class MainWin {
      book.Closed=Read("Closed");book.Templates=Read("Templates");
      ids.Clear(); // The startup snapshot intentionally shares ids with the live tabs.
      book.Startup=Read("Startup");book.StartAt=data["StartAt"].Str();
+     if(data["HitViews"] is Arr saved)
+       foreach(var raw in saved.Take(32))try{
+         var item=raw?.Deserialize<HitBookmark>(WorkspaceJson);
+         if(ValidHitBookmark(item)&&!book.HitViews.Any(v=>v.Name.Equals(item.Name,StringComparison.OrdinalIgnoreCase)))book.HitViews.Add(item);
+         else repairs++;
+       }catch(Exception ex)when(LayoutError(ex)){repairs++;}
      if(data["Favorites"] is Arr commands)
        book.Favorites=commands.Select(c=>c.Str()).Where(x=>x.Length is >0 and <=80).Distinct().Take(12).ToList();
    }

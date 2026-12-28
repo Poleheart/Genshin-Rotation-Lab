@@ -48,7 +48,7 @@ partial class MainWin {
    var combo=pane.Combo=Wrap();
    bool dashAfter=currentStep?["dashAfter"].Yes()??false;
    bool lateDash=currentStep?["lateDash"].Yes()??false;
-   var count=pane.Count=new NumericField(currentStep?["times"].Str()??"1",1,key is "wait" or "returnpos"?MaxPlanFrames:50);
+   var count=pane.Count=new NumericField(currentStep?["times"].Str()??"1",1,WorkMaximum(key));
    var param=pane.Parameters=Box(currentStep?["params"].Str()??"");
    var suggestions=pane.ArgumentHints=Col();
    List<ActionArgument> arguments=[];
@@ -217,7 +217,7 @@ partial class MainWin {
      submit.IsEnabled=!ActorLibrary.MissingAction(actor,key);
      again.IsEnabled=submit.IsEnabled&&next!=null;
      bool timed=key is "wait" or "returnpos";
-     count.Maximum=timed?MaxPlanFrames:50;
+     count.Maximum=WorkMaximum(key);
      if(reset){
        bool wasTimed=previousAction is "wait" or "returnpos";
        if(edit)variants[(previousMember,previousAction)]=(param.Text,count.Text,dashAfter,lateDash);
@@ -231,7 +231,7 @@ partial class MainWin {
      }
      previousMember=member;previousAction=key;
      timing.Text=key switch{"wait"=>"等待帧","returnpos"=>"回位帧",_=>"次数"};
-     arguments=timed?[]:actor?["moves"]==null?ActionArguments.Native(shownCard,member,key,shownCons):ActionArguments.Read(actor,key);
+     arguments=WorkStepHints(shownCard,selected,key);
      var hints=(shownCard["params"][key] as Arr??new Arr()).Select(n=>n.Str()).ToList();
      if(member=="neuvillette"&&key=="charge")hints.Add("转圈 spin=1");
      combo.Children.Clear();
@@ -302,15 +302,10 @@ partial class MainWin {
      if(!count.CommitWorkspaceInput()){Error("请检查次数或帧数。");return;}
      if(!edit&&Steps.Count>=MaxActionSteps){Error($"本方案已达到 {MaxActionSteps} 步。");return;}
      string args=key is "wait" or "returnpos"?"":param.Text.Trim().Replace('，',',');
-     if(args.Length>=400||args!=""&&!Regex.IsMatch(args,@"\A[a-zA-Z_][a-zA-Z0-9_%]*=-?[0-9]+(?:,[a-zA-Z_][a-zA-Z0-9_%]*=-?[0-9]+)*\z")){
-       Error("参数格式示例   hold=1");return;
-     }
-     if(ActionArguments.Problem(args,arguments) is {} problem){Error(problem);return;}
      var z=section;
      int at=edit&&Zone(currentStep)==z?index:anchor==null?-1:Steps.IndexOf(anchor);
      var s=new Obj{{"who",Array.IndexOf(roster,member)},{"key",key},{"times",int.Parse(count.Text)},{"params",args},{"zone",z}};
      if(member=="nefer"&&key=="charge"&&dashAfter){
-       if(lateDash&&args.Split(',').Any(a=>a.StartsWith("early_cancel=")&&a!="early_cancel=0")){Error("二段后闪避与提前取消冲突，请移除 early_cancel。");return;}
        s["dashAfter"]=true;if(lateDash)s["lateDash"]=true;
      }
      if(edit){
@@ -321,11 +316,10 @@ partial class MainWin {
          currentStep["times"].I()!=s["times"].I()||currentStep["params"].Str()!=args||
          currentStep["dashAfter"].Yes()!=s["dashAfter"].Yes()||currentStep["lateDash"].Yes()!=s["lateDash"].Yes();
        if(changed){
-         if(!sameZone){Steps.RemoveAt(index);at=InsertAt(z);}
-         var dst=currentStep.AsObject();
-         dst.Remove("dashAfter");dst.Remove("lateDash");
-         foreach(var (k,value) in s)dst[k]=value.Copy();
-         if(!sameZone)Steps.Insert(at,dst);
+         s["index"]=index;s["dashAfter"]=dashAfter&&member=="nefer"&&key=="charge";s["lateDash"]=s["dashAfter"].Yes()&&lateDash;
+         try{ExecuteWork(plan,"rotation.update",s);}
+         catch(McpException ex){Error(ex.Message);return;}
+         at=Steps.IndexOf(currentStep);
          zone=z;CommitStep(at);
        }
        int after=advance&&next!=null?Steps.IndexOf(next):-1;
@@ -333,7 +327,10 @@ partial class MainWin {
        return;
      }
      if(at<0)at=InsertAt(z);
-     Steps.Insert(at,s);zone=z;CommitStep(at);
+     s["gap"]=at;
+     try{ExecuteWork(plan,"rotation.insert",s);}
+     catch(McpException ex){Error(ex.Message);return;}
+     zone=z;CommitStep(at);
      string amount=key is "wait" or "returnpos"?count.Text+" 帧":"× "+count.Text;
      note.Foreground=B(Green);note.Text=$"已添加第 {at+1} 步   {Name(member)}   {(s["dashAfter"].Yes()?"重击接闪避":db["actions"][key][0].Str())} {amount}";
    }

@@ -54,10 +54,11 @@ partial class MainWin {
       Use(p);OnPlanOpened(path);
     }catch(Exception e){Warn("打开方案失败。\n"+e.Message);}
   }
+  static string PlanFileText(J snapshot)=>snapshot.ToJsonString(Pretty);
   void SavePlanAs(){
     var dialog=new Microsoft.Win32.SaveFileDialog{Filter="排轴方案|*.json",FileName=string.Concat(plan["title"].Str().Split(Path.GetInvalidFileNameChars()))+".json"};
     if(dialog.ShowDialog(this)!=true)return;
-    try{Atomic(dialog.FileName,plan.ToJsonString(Pretty));OnPlanOpened(dialog.FileName);}
+    try{Atomic(dialog.FileName,PlanFileText(plan));OnPlanOpened(dialog.FileName);}
     catch(Exception e)when(e is UnauthorizedAccessException or IOException){Warn("另存方案失败。\n"+e.Message);}
   }
   void RecentMenu(){

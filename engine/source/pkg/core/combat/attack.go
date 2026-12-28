@@ -175,6 +175,9 @@ func (h *Handler) ApplyContacts(a *info.AttackEvent, selection *spatial.Selectio
 			}
 		}
 	}
+	if h.Debug && !landed && !a.Pattern.SkipTargets[info.TargettableEnemy] && a.Lab != nil {
+		h.LabMisses = append(h.LabMisses, info.LabMiss{Request: a.Lab.Request, Actor: a.Info.ActorIndex, Ability: a.Info.Abil, Node: a.Lab.Node})
+	}
 	// check gadgets
 	if !a.Pattern.SkipTargets[info.TargettableGadget] {
 		for i := 0; i < len(h.gadgets); i++ {

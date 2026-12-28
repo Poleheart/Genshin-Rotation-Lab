@@ -25,8 +25,8 @@ partial class MainWin {
    return preview;
  }
  Window DirectoryWindow(string name){
-   var d=Dialog(this,name,Math.Min(822,Math.Min(ActualWidth,SystemParameters.WorkArea.Width)-24),
-     Math.Min(657,Math.Min(ActualHeight,SystemParameters.WorkArea.Height)-28));
+   var d=Dialog(this,name,Math.Min(822,Math.Min(ActualWidth,DesktopBounds.Visible.Width)-24),
+     Math.Min(657,Math.Min(ActualHeight,DesktopBounds.Visible.Height)-28));
    d.PreviewKeyDown+=(_,e)=>{if(e.Key==Key.Escape){e.Handled=true;d.Close();}};
    return d;
  }

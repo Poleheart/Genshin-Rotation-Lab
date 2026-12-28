@@ -83,7 +83,7 @@ sealed partial class BlueprintPane {
   }
 
   Window NestedWindow(string title)=>new(){Owner=Window.GetWindow(this),Title=title,
-    Width=Math.Min(1400,SystemParameters.WorkArea.Width),Height=Math.Min(870,SystemParameters.WorkArea.Height),
+    Width=Math.Min(1400,DesktopBounds.Visible.Width),Height=Math.Min(870,DesktopBounds.Visible.Height),
     WindowStartupLocation=WindowStartupLocation.CenterOwner,Background=B(Back)};
 
   void ModifierSidebar(){

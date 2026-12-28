@@ -67,7 +67,7 @@ internal static class PreferenceCatalog {
     const string look="外观",ink="战斗配色",canvas="蓝图与时间轴",table="数值与表格",
       input="输入",files="保存与隐私",newPlan="新建排轴";
     yield return new("appearance.theme",look,"主题","深色","夜间 白天 亮色 黑白 对比度",Choices:["深色","浅色","高对比度","跟随系统"]);
-    yield return new("appearance.scale",look,"界面缩放",100,"大小 DPI 放大 缩小 Ctrl+0","%",75,175);
+    yield return new("appearance.scale",look,"界面缩放",100,"大小 DPI 放大 缩小 Ctrl+0","%",75,200);
     yield return new("appearance.font",look,"界面字号",13,"字体 字太小 文字大小"," DIP",11,18);
     yield return new("appearance.row",look,"表格行高",28,"行距 列表"," DIP",24,48);
     yield return new("appearance.density",look,"按钮紧凑度","标准","间距 留白",Choices:["紧凑","标准","宽松"]);

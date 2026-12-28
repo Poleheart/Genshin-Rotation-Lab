@@ -69,6 +69,15 @@ static class ElementLibrary {
  internal static J NewReaction(string trigger,string aura,int priority=10)=>new Obj{
    ["id"]=NewId(Reaction),["name"]="新反应",["revision"]=1,["trigger"]=trigger,["aura"]=aura,["priority"]=priority,
    ["reverse"]=false,["path"]=Paths[0]};
+ internal static void SwitchFormula(J r,string path,J tools){
+   if(!Paths.Contains(path))throw new InvalidDataException("请选择已支持的反应结算类型。");
+   if(r["path"].Str()==path)return;
+   r["path"]=path;
+   if(path is "reaction.strike" or "reaction.product")r["damage"]??=r["trigger"].Str();
+   else r.AsObject().Remove("damage");
+   if(path=="reaction.product")r["delay"]=30;else r.AsObject().Remove("delay");
+   if(r["formula"]!=null)r["formula"]=Template(tools,path);
+ }
  internal static IEnumerable<string> Uses(J r)=>new[]{r["trigger"].Str(),r["aura"].Str(),r["damage"].Str()}.Where(x=>x!="").Distinct();
  internal static J CopyObject(J data){
    var result=Wrap(Kind(data),Source(data),List(data,"elements"));

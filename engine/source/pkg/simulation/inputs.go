@@ -174,6 +174,7 @@ func (s *Simulation) dropInput(status, reason string) (stateFn, error) {
 		reason = "等待动作结束或切换角色"
 	}
 	s.receipt(status, reason)
+	s.labDecision(status, reason)
 	// Includes an implicit swap, if the owner changed while waiting.
 	s.queue = s.queue[:0]
 	s.inputs.pending = nil

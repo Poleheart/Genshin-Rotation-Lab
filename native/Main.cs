@@ -40,7 +40,7 @@ partial class MainWin:Window {
  CancellationTokenSource cancellation;
  Stack<string> undo=new(),redo=new();
  string previous;
- double baseline;
+ double baseline=>baselineSample?.BatchDps??0;
  Border side=new(),editHost=new(),viewHost=new();
  Border rootGrid=new();
  UIElement graph;
@@ -54,12 +54,13 @@ partial class MainWin:Window {
  readonly StackPanel metrics=Row();
  MainWin(){
   Title="原神排轴   /   "+AboutInfo.Badge+(AboutInfo.Portable?"   ·   便携版":"");FontFamily=new FontFamily(PreferenceTheme.FontStack);FontSize=Preferences.Current.Number("appearance.font");Background=B(Back);Foreground=B(White);
-  Width=Math.Min(1580,SystemParameters.WorkArea.Width);Height=Math.Min(960,SystemParameters.WorkArea.Height);
+  Width=Math.Min(1580,DesktopBounds.Visible.Width);Height=Math.Min(960,DesktopBounds.Visible.Height);
   MinWidth=680;MinHeight=440;WindowStartupLocation=WindowStartupLocation.CenterScreen;UseLayoutRounding=true;
   WindowState=WindowState.Maximized;
   Content=Block(status,Back,12);
   Loaded+=async(_,_)=>{
    try{
+    if(!await PrepareRuntime())return;
     ReleaseStore.Recover(Home);
     db=await Bridge("catalog");manualSeed=db.Copy();BattleColors.Initialize(db);people=db["people"].AsArray().ToDictionary(v=>v["id"].Str());
     showLessonWelcome=!InLesson&&!File.Exists(SavePath);
@@ -68,17 +69,21 @@ partial class MainWin:Window {
     plan=startup=="新建空白方案"?BlankPlan(Preferences.Saved):db["presets"][0].Copy();
     if(!preserveLast&&File.Exists(SavePath)){
       try{var p=J.Parse(File.ReadAllText(SavePath));await Bridge("check",p);plan=p;}
+      catch(RuntimeMismatch){throw;}
       catch(Exception e){File.Copy(SavePath,SavePath+".backup",true);Warn("上次方案无法打开，已保留备份。\n"+e.Message);}
     }
     actors=new ActorLibrary(Path.Combine(Home,"characters"));await actors.Read();RefreshActors();
     ((Border)Content).Child=null;Layout();PreferenceTheme.Scale(this);AttachPreferences();Reload();
+    runtimeLoaded=true;
     if(InLesson){await BeginLesson();return;}
     ShowFirstNotice();
     if(Environment.GetCommandLineArgs().Contains("--miyoushe"))OpenMiyoushe();
     await SimulateIfReady();OfferTutorials();
-   }catch(Exception e){Warn("启动遇到问题\n"+e.Message);}
+   }catch(OperationCanceledException)when(startupStop.IsCancellationRequested){}
+   catch(Exception e){Warn("启动遇到问题\n"+e.Message);}
   };
   Closing+=(_,e)=>{
+   if(!runtimeLoaded){startupStop.Cancel();return;}
    if(lessonCoach!=null&&!lessonCoach.Exiting){e.Cancel=true;lessonCoach.Pause();return;}
    if(e.Cancel||(!InLesson&&!ConfirmWorkspaceExit())){e.Cancel=true;return;}
    lessonCoach?.Dispose();
@@ -86,6 +91,7 @@ partial class MainWin:Window {
    mcp?.Stop();SaveWorkspace();cancellation?.Cancel();if(plan!=null)Save();
   };
   PreviewKeyDown+=(_,e)=>{
+   if(!runtimeLoaded)return;
    if(activeStepDrag is {} moving){moving.KeyDown(e);return;}
    if(lessonCoach?.Handle(e)==true)return;
    if(e.Handled||DockKey(e)||PreferenceKey(e)||WorkspaceKey(e))return;
@@ -104,7 +110,7 @@ partial class MainWin:Window {
  }
  void Layout(){
   InitDocking();
-  chart.Seek=Seek;chart.OpenHit=h=>Info("逐击分析",h.Details,h.Frame);chart.Hint=s=>{hint.Text=s;hint.ToolTip=s;};
+  chart.Seek=Seek;chart.OpenHit=InspectHit;chart.Hint=s=>{hint.Text=s;hint.ToolTip=s;};
   chart.OpenEvents=rows=>Info($"F{rows[0].Frame} · {rows[0].Kind} · {rows.Length} 条",string.Join("\n\n",rows.Select(e=>e.Details)),rows[0].Frame);
   var mode=Pick(["动作 + 出伤","仅看动作","仅看出伤"],0,i=>{chart.DisplayMode=i;chart.InvalidateVisual();},119);
   frameNum=FrameInput();
@@ -124,7 +130,7 @@ partial class MainWin:Window {
  void Save(){if(!preserveLast)Atomic(SavePath,plan.ToJsonString(Pretty));}
  void Mark(){
   InputTape.Reconcile(plan);
-  preserveLast=false;planRevision++;interactive?.ChangedOutside();
+  preserveLast=false;planRevision++;WorkPlanChanged();UpdateDecisionCells();interactive?.ChangedOutside();
   lessonCoach?.Lab?.PlanEdited();
   dirty=true;status.Text="配置已修改   ·   请重新模拟，当前结果仍对应上次运行";status.Foreground=B(Gold);
   var now=plan.ToJsonString();if(previous!=null&&now!=previous){undo.Push(previous);redo.Clear();}previous=now;
@@ -134,7 +140,8 @@ partial class MainWin:Window {
    var a=back?undo:redo;var b=back?redo:undo;if(a.Count==0)return;
    b.Push(plan.ToJsonString());plan=J.Parse(a.Pop());previous=plan.ToJsonString();Mark();Reload();
  }
- void Use(J p){planDocument++;plan=p.Copy();zone=1;Mark();Reload();_=SimulateIfReady();}
+ void UsePlanData(J p){planDocument++;plan=p.Copy();zone=1;Mark();Reload();}
+ void Use(J p){UsePlanData(p);_=SimulateIfReady();}
  void Reload(){
   SyncActorSnapshots();
   previous=plan.ToJsonString();ReloadWorkspaceHeader();
@@ -177,7 +184,7 @@ partial class MainWin:Window {
   col.Children.Add(parameters);
   foreach(var (label,key) in new[]{("时长 / 秒","duration"),("循环次数","cycles"),("模拟次数","iterations"),("切人延迟 / 帧","delay")})
   {
-    var field=Number(p,key,double.NaN,key!="duration",()=>{Mark();RefreshSides(side);if(key=="cycles")Editor(stepsGrid?.SelectedIndex??-1);});
+    var field=Number(p,key,double.NaN,key!="duration",()=>{Mark();RefreshSides(side);if(key=="cycles")Editor(stepsGrid?.SelectedIndex??-1);},v=>WorkSetting(p,key,v));
     var caption=T(label,Dim,12);caption.ToolTip=label;
     var row=Docked(field,left:caption);
     row.SizeChanged+=(_,e)=>{
@@ -191,16 +198,16 @@ partial class MainWin:Window {
     row.Margin=M(5,0);col.Children.Add(row);
   }
   var fixedSeed=Check("固定随机种子",p["fixedSeed"]!=null,v=>{
-     if(v)p["fixedSeed"]=12345;else p.AsObject().Remove("fixedSeed");
+     if(v)WorkSetting(p,"fixedSeed",12345);else WorkSetting(p,"randomSeed",true);
      Mark();Sidebar();
   });
   fixedSeed.ToolTip="用于复现暴击与随机事件。时间轴展示第一个样本，平均伤害统计整个批次。优化器种子请单独设置。";
   col.Children.Add(fixedSeed);
-  if(p["fixedSeed"]!=null)col.Children.Add(Labelled("种子",Number(p,"fixedSeed",double.NaN,true,()=>{Mark();RefreshSides(side);}),62));
-  col.Children.Add(Check("计入命中停顿",p["hitlag"].Yes(),v=>{p["hitlag"]=v;Mark();RefreshSides(side);}));
-  col.Children.Add(WorkspaceControl(Check("忽略元素爆发能量限制",p["ignore"].Yes(),v=>{p["ignore"]=v;Mark();RefreshSides(side);}),"plan.ignoreEnergy","忽略元素爆发能量限制"));
+  if(p["fixedSeed"]!=null)col.Children.Add(Labelled("种子",Number(p,"fixedSeed",double.NaN,true,()=>{Mark();RefreshSides(side);},v=>WorkSetting(p,"fixedSeed",v)),62));
+  col.Children.Add(Check("计入命中停顿",p["hitlag"].Yes(),v=>{WorkSetting(p,"hitlag",v);Mark();RefreshSides(side);}));
+  col.Children.Add(WorkspaceControl(Check("忽略元素爆发能量限制",p["ignore"].Yes(),v=>{WorkSetting(p,"ignore",v);Mark();RefreshSides(side);}),"plan.ignoreEnergy","忽略元素爆发能量限制"));
   var motion=Check("模拟角色强制位移",p["simulateDisplacement"]==null||p["simulateDisplacement"].Yes(),v=>{
-    p["simulateDisplacement"]=v;Mark();RefreshSides(side);
+    WorkSetting(p,"simulateDisplacement",v);Mark();RefreshSides(side);
   });
   motion.ToolTip="控制技能引起的突进、后退与瞬移。位移后留在落点，下一招可原地转向。需要时在动作中插入「回位」。\n关闭后仍保留主动绕行、手填移动距离与敌人位移。旧方案默认开启。";
   col.Children.Add(motion);
@@ -227,28 +234,25 @@ partial class MainWin:Window {
  }
  async Task Simulate(Obj capture=null,long replaySeed=0){
    if(busy||plan==null)return;
-   if(workspace!=null)foreach(var area in workspace.Leaves())if(area.Live?.Content is BattlefieldPane field)field.Pause();
+   PauseReportViews();
    busy=true;cancellation=new();RefreshPlanStatus();status.Text="模拟中…";status.Foreground=B(Blue);
    var snapshot=plan.Copy();var before=plan.ToJsonString();long document=planDocument;
    try{
      TraceRun recorded=null;
      if(capture!=null&&replaySeed>0&&snapshot["fixedSeed"]==null)snapshot["fixedSeed"]=replaySeed;
      var draft=capture!=null&&blueprints!=null?Blueprint.Serialize(blueprints.Doc):null;
-     var data=await Bridge(capture==null?"run":"debug",snapshot,new Obj{["series"]=true,["spatial"]=true,["debug"]=capture?.Copy()},cancellation.Token);
+     var data=await RunPlanModel(snapshot,cancellation.Token,capture);
      if(capture!=null){
        var token=cancellation.Token;
        status.Text="整理逐帧记录与节点来源…";
        recorded=await PrepareTrace(snapshot,data,draft,token);
      }
-     actual=snapshot;result=data;reportedDocument=document;BindReport(recorded);RuleResult?.Invoke();
-     dirty=plan.ToJsonString()!=before;
-     string warn=string.Join("、",data["warnings"].AsArray().Select(s=>s.Str()));
-     status.Foreground=B(dirty||warn.Length>0?Gold:Green);
-     status.Text=dirty?"运行期间方案已修改，需重新运行":$"已模拟 {data["seconds"].D():0.##} 秒   ·   {data["iterations"]} 次    {warn}";
-     if(recording!=null&&!dirty)status.Text+="   ·   "+recording.Summary;
-     if(!dirty)Save();
+     InstallReport(snapshot,data,before,document,recorded);
    }catch(Exception e){
-    
+    if(e is RuntimeMismatch&&!cancellation.IsCancellationRequested){
+     status.Text="模拟未启动   ·   请查看运行检查"+(result!=null?"   ·   保留上次结果":"");status.Foreground=B(Gold);
+     ShowRuntimeHealth();return;
+    }
     status.Text=cancellation.IsCancellationRequested?"本次模拟已停止":"模拟失败，请核对设置";status.Foreground=B(Gold);if(!cancellation.IsCancellationRequested)Warn(e.Message);
    }finally{busy=false;RefreshPlanStatus();cancellation.Dispose();cancellation=null;}
  }

@@ -251,8 +251,13 @@ func (s *Simulation) queueAction(next *action.Eval) (stateFn, error) {
 		// we do the same skip here as if eval doesn't have any more ations
 		return s.advanceFrames(1, queuePhase)
 	}
+	if next.Action != action.ActionDelay {
+		s.labRequested(next)
+	}
 	// handle sleep here since it's just a frame skip before requeing next
 	if next.Action == action.ActionWait {
+		s.labDecision("ready", "")
+		s.labDecision("executed", "")
 		return s.handleWait(next)
 	}
 	// if next action is delay, we can just queue up the action after that right now
@@ -284,6 +289,7 @@ func actionReadyCheckPhase(s *Simulation) (stateFn, error) {
 		}
 		q := s.queue[0]
 		if q.Action != action.ActionSwap && s.C.Player.Swapping() {
+			s.labDecision("waiting", "swap")
 			if s.inputs != nil {
 				s.blockedInput("正在切换角色")
 			}
@@ -321,9 +327,13 @@ func actionReadyCheckPhase(s *Simulation) (stateFn, error) {
 		//nolint:errorlint // see above
 		switch err := s.C.Player.ReadyCheck(q.Action, q.Char, q.Param); err {
 		case nil, player.ErrActionNoOp, player.ErrActionRejected:
+			if q == s.actions.intent && err == nil {
+				s.labDecision("ready", "")
+			}
 			// Pending delays still apply. Exec makes the final, atomic reservation.
 			return executeActionPhase, nil
 		case player.ErrActionNotReady:
+			s.labDecision("waiting", s.C.Player.LastReadyReason)
 			if s.inputs != nil {
 				s.blockedInput(s.failureReason(q.Action))
 			}
@@ -331,6 +341,7 @@ func actionReadyCheckPhase(s *Simulation) (stateFn, error) {
 				s.C.Log.NewEvent(fmt.Sprintf("could not execute %v; action not ready", q.Action), glog.LogSimEvent, s.C.Player.Active())
 			}
 		case player.ErrPlayerNotReady:
+			s.labDecision("waiting", s.C.Player.LastReadyReason)
 			if s.inputs != nil {
 				s.blockedInput("动作未结束或角色受控")
 			}
@@ -382,6 +393,7 @@ func executeActionPhase(s *Simulation) (stateFn, error) {
 		return nil, errors.New("unexpected queue length is 0")
 	}
 	if s.preActionDelay > 0 {
+		s.labDecision("waiting", "delay")
 		delay := s.preActionDelay
 		s.C.Log.NewEvent(fmt.Sprintf("pre action delay: %v", delay), glog.LogActionEvent, s.C.Player.Active()).
 			Write("delay", delay)
@@ -394,7 +406,12 @@ func executeActionPhase(s *Simulation) (stateFn, error) {
 			return s.dropInput("rejected", "指定目标已失效")
 		}
 	}
+	if q == s.actions.intent {
+		s.C.LabRequest = s.actions.seq
+	}
 	err := s.C.Player.Exec(q.Action, q.Char, q.Param)
+	s.C.LabRequest = 0
+	s.labExecuted(q, err)
 	if s.inputs != nil {
 		s.afterInput(q, err)
 	}

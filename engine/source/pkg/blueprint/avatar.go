@@ -819,6 +819,10 @@ func (a *customActor) perform(p map[string]int, slot string, state action.Animat
 
 func (o *abilityOverride) beginMove(m Move, p map[string]int) func(action.AnimationState) {
 	if o.vars["casting"] != 0 {
+		if o.impact != nil && o.c.Flags.LogDebug && o.impact.labRequest > 0 && o.c.LabRequest > 0 {
+			// Same move recast replaces its script, not a user cancellation.
+			o.c.LabRecasts = append(o.c.LabRecasts, o.impact.labRequest)
+		}
 		o.finish(true)
 	}
 	o.frames = false
@@ -840,6 +844,7 @@ func (o *abilityOverride) beginMove(m Move, p map[string]int) func(action.Animat
 	o.first, o.end, o.length = o.c.F+m.Hit, o.c.F+m.Frames-1, m.Frames
 	o.impact = &impactState{applications: o.impact.applications, cast: o.impact.cast}
 	o.impact.begin()
+	o.impact.labRequest = o.c.LabRequest
 	clock := o.prepareClock(m, p)
 	o.enterRealm()
 	o.lifecycle("begin")

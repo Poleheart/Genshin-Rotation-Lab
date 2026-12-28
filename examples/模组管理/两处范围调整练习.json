@@ -1,0 +1,49 @@
+{
+  "format": "genshin-rotation/graph-patch",
+  "version": 1,
+  "practice": true,
+  "objects": [
+    {
+      "kind": "actor",
+      "id": "labactorb701542fbebb432e8fe89518f49051b9",
+      "revision": 2,
+      "sha256": "24fa41540159be0dcbd55d44a230e7b1f5725e0dcccde25122a3882159b544b7",
+      "steps": [
+        {
+          "op": "graph",
+          "slot": "skill",
+          "commands": [
+            {
+              "op": "set_port",
+              "scopeId": "board",
+              "nodeId": "n_d29430d3f39774d1",
+              "portId": "width",
+              "value": 5.25
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "actor",
+      "id": "labactorff185f112b0e4d928b8c93f952b5b59c",
+      "revision": 2,
+      "sha256": "7953105a39c222d3f37dee712ee36c8453bf29bc57561e6d475c0779611d47e6",
+      "steps": [
+        {
+          "op": "graph",
+          "slot": "skill",
+          "commands": [
+            {
+              "op": "set_port",
+              "scopeId": "vista",
+              "nodeId": "n_d18d30d3f39774d1",
+              "portId": "width",
+              "value": 8.25
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

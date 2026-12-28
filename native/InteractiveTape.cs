@@ -23,6 +23,7 @@ static class InputTape {
   if(p["interactive"]?["version"].I(1)!=1&&p["interactive"]!=null)throw new InvalidOperationException("当前交互轨版本不受支持。");
   p["interactive"]??=new Obj{{"version",1}};
   var t=p["interactive"];t["enabled"]=true;
+  if(p["dummyLayout"] is Arr layout){t["placement"]=layout.Copy();p.AsObject().Remove("dummyLayout");}
   t["initial"]??=p["steps"].AsArray().FirstOrDefault(a=>a["key"].Str() is not ("wait" or "returnpos"))?["who"].I()??0;
   t["moves"]??=new Arr();t["aims"]??=new Arr();
   for(int k=0;k<3;k++)foreach(var row in Track(p,k))row[k==0?"sid":"id"]??=NewId();

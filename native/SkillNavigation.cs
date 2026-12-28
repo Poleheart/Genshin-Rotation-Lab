@@ -55,6 +55,7 @@ sealed partial class BlueprintPane {
     var prior=parent.Groups.ToDictionary(g=>g.Id,g=>GroupInterface.Exposed(g.Nodes).Select(x=>x.Id).ToHashSet());
     var sockets=parent.Groups.ToDictionary(g=>g.Id,g=>g.Nodes.Where(x=>ClockNodes.Boundary(x.Type)).Select(ClockNodes.Port).ToHashSet());
     var priorResults=parent.Groups.ToDictionary(g=>g.Id,g=>GroupInterface.Returns(g.Nodes).Select(x=>x.Id).ToHashSet());
+    EvidenceBook.Merge(parent,group.Id,draft);
     group.Name=draft.Name;group.Nodes=draft.Nodes;group.Links=draft.Links;group.Panels=draft.Panels;
     foreach(var nested in draft.Groups){
       int index=parent.Groups.FindIndex(g=>g.Id==nested.Id);
@@ -88,12 +89,13 @@ sealed partial class BlueprintPane {
 
   // Edit the shared definition in a private undo session. Only Apply changes
   // the parent graph, and all references retain their stable group ID.
-  void OpenTimelineGroup(string id,bool inline=false) {
+  void OpenTimelineGroup(string id,bool inline=false,string focusNode=null) {
     var group=s.Doc.Groups.FirstOrDefault(g=>g.Id==id);
     if(group==null){Tell("节点组引用已失效。",Gold);return;}
     var fragment=Blueprint.Parse(Blueprint.Serialize(new BlueprintDoc{
       Id=Blueprint.NewObjectId(),Name=group.Name,Kind="skill",Panels=group.Panels,Nodes=group.Nodes,Links=group.Links,Groups=s.Doc.Groups.Where(g=>g.Id!=id).ToList()
     }));
+    EvidenceBook.Project(s.Doc,id,fragment);
     SocketInterfaces.Prepare(fragment);
     var edit=new BlueprintSession(s.Folder,fragment){Fragment=true,
       FragmentClips=s.Doc.Tracks.Where(t=>!t.Disabled&&t.Kind=="action").SelectMany(t=>t.Events).ToArray(),
@@ -112,6 +114,6 @@ sealed partial class BlueprintPane {
     }
     ShowFragment(pane,"节点组 · "+group.Name,"应用到全部引用",inline,ValidateGroup,
       ()=>ApplySkillDefinition(s.Doc,group,edit.Doc),
-      ()=>s.Doc.Groups.Contains(group)&&original==JsonSerializer.Serialize(s.Doc.Groups));
+      ()=>s.Doc.Groups.Contains(group)&&original==JsonSerializer.Serialize(s.Doc.Groups),focusNode);
   }
 }

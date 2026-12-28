@@ -4,7 +4,7 @@ partial class MainWin {
  TextBox find=Box("",140);
  ComboBox eventFilter,actorFilter;
  DataGrid log=Table(("帧","Frame",62),("归属","Who",94),("事件","Kind",100),("说明","Desc",0));
- DataGrid hits=Table(("帧","Frame",56),("角色","Who",95),("伤害来源","Skill",0),("反应","Reaction",88),("暴击","Critical",44),("伤害","Amount",91));
+ DataGrid hits=Table(("帧","Frame",56),("角色","Who",95),("伤害来源","Skill",0),("反应","Reaction",88),("暴击","Critical",44),("伤害","Amount",91),("目标","Target",56),("元素","Element",76));
  DataGrid sources=Table(("角色","Who",95),("来源","Desc",0),("平均命中","Value",80),("每秒伤害","SourceDps",90),("占比","SourceShare",75));
  DataGrid energy=Table(("角色","Who",96),("站场 / 秒","Value",88),("剩余能量","Extra",82),("等待原因 / 秒","Desc",0));
  DataGrid enemy=Table(("帧","Frame",68),("目标","Who",85),("机制","Desc",180),("数值","Info",0));
@@ -17,15 +17,16 @@ partial class MainWin {
    var forHits=new Border();var forEvents=new Border();
    Tab("逐帧",Scroll(frameBody));Tab("逐击",Docked(hits,forHits));Tab("战斗日志",Docked(log,forEvents));Tab("伤害构成",sources);Tab("能量",energy);Tab("敌人",enemy);
    eventFilter=Pick(["全部事件"],0,null,119);actorFilter=Pick(["全部角色"],0,null,107);
+   mainHitLens=new(this,hits,find,Filter,true);
    eventFilter.SelectionChanged+=(_,_)=>{if(!changing){if(tabs.SelectedIndex!=2)tabs.SelectedIndex=2;Filter();}};
-   actorFilter.SelectionChanged+=(_,_)=>{if(!changing){if(tabs.SelectedIndex!=1&&tabs.SelectedIndex!=2)tabs.SelectedIndex=2;Filter();}};
+   actorFilter.SelectionChanged+=(_,_)=>{if(!changing){mainHitLens.PickActor(actorFilter.SelectedIndex);if(tabs.SelectedIndex!=1&&tabs.SelectedIndex!=2)tabs.SelectedIndex=2;Filter();}};
    find.TextChanged+=(_,_)=>{if(tabs.SelectedIndex!=1&&tabs.SelectedIndex!=2)tabs.SelectedIndex=2;Filter();};
    var filters=ReportFilters();
    tabs.SelectionChanged+=(_,e)=>{
      if(e.Source!=tabs)return;
      forHits.Child=forEvents.Child=null;
      if(tabs.SelectedIndex==1||tabs.SelectedIndex==2){
-       Display(eventFilter,tabs.SelectedIndex==2);
+       Display(eventFilter,tabs.SelectedIndex==2);Display(mainHitLens.Tools,tabs.SelectedIndex==1);
        (tabs.SelectedIndex==2?forEvents:forHits).Child=filters;
      }
      if(!changing)Filter();
@@ -34,8 +35,8 @@ partial class MainWin {
    log.SelectionChanged+=(_,_)=>{if(log.SelectedItem is Item a)ReportPosition(a.Frame,a.Index,false);};
    hits.SelectionChanged+=(_,_)=>{if(hits.SelectedItem is Hit a)ReportPosition(a.Frame,a.Index,true);};
    enemy.SelectionChanged+=(_,_)=>{if(enemy.SelectedItem is Item a)Seek(a.Frame);};
-   hits.MouseDoubleClick+=(_,_)=>{if(hits.SelectedItem is Hit h)Info("逐击分析",h.Details,h.Frame);};
-   foreach(var t in new[]{log,enemy})t.MouseDoubleClick+=(_,_)=>{if(t.SelectedItem is Item a)Info("事件详情",a.Details,a.Frame);};
+   hits.MouseDoubleClick+=(_,_)=>{if(hits.SelectedItem is Hit h)InspectHit(h);};
+   foreach(var t in new[]{log,enemy})t.MouseDoubleClick+=(_,_)=>{if(t.SelectedItem is Item a)InspectEvent(a,t==log);};
    viewHost.Child=Docked(tabs);
  }
  UIElement ReportFilters(){
@@ -49,8 +50,8 @@ partial class MainWin {
    box.Children.Add(ghost);
    void Hint()=>Display(ghost,find.Text.Length==0&&!find.IsKeyboardFocused);
    find.TextChanged+=(_,_)=>Hint();find.IsKeyboardFocusedChanged+=(_,_)=>Hint();
-   var clear=QuietAction("清除",()=>{actorFilter.SelectedIndex=0;eventFilter.SelectedIndex=0;find.Clear();},"清除角色、事件和关键字筛选");
-   var row=Docked(box,left:Row(actorFilter,eventFilter),right:clear);
+   var clear=QuietAction("清除",()=>{if(tabs.SelectedIndex==1){mainHitLens.Apply(HitSelection.All);return;}actorFilter.SelectedIndex=0;eventFilter.SelectedIndex=0;find.Clear();},"清除角色、事件和关键字筛选");
+   var row=Docked(box,left:Row(actorFilter,eventFilter),right:Row(mainHitLens.Tools,clear));
    row.SizeChanged+=(_,_)=>{
      var width=UiUnits(row.ActualWidth);
      actorFilter.Width=width>506?124:width>352?99:73;
@@ -82,17 +83,17 @@ partial class MainWin {
   if(result==null||changing)return;
   int a=actorFilter.SelectedIndex-1;string k=eventFilter.SelectedIndex>0?eventFilter.SelectedItem?.ToString():"",q=LogQuery(find.Text);if(q=="草种子"&&k=="")k=q;
   bool Match(string s)=>s.Contains(q,StringComparison.OrdinalIgnoreCase);
-  if(q=="草种子")q="";filterCount.Text="";
+  if(q=="草种子")q="";filterCount.Text="";filterCount.Tag=null;filterCount.ToolTip=null;filterCount.Foreground=B(Dim);
   if(tabs.SelectedIndex==2){
    var list=events.Where(l=>(a<0||l.Actor==a)&&(string.IsNullOrEmpty(k)||k==l.Kind)&&Match(l.Who+l.Kind+l.Desc)).ToList();
    log.ItemsSource=list;filterCount.Text=q==""&&a<0?k switch{"草露与幻戏"=>DewSummary(list),"草种子"=>SeedSummary(list),_=>list.Count+" 条"}:list.Count+" 条";
   }else if(tabs.SelectedIndex==1){
-   var list=chart.Hits.Where(h=>(a<0||h.Actor==a)&&Match(h.Who+h.Skill+h.Element+h.Reaction)).ToList();
-   hits.ItemsSource=list;filterCount.Text=list.Count+" 击";
+   mainHitLens.Refresh(filterCount);
   }else if(tabs.SelectedIndex==0)PaintFrame();
  }
  void BindReport(TraceRun recorded=null){
   ForgetPreviousHit();reportRevision++;
+  decisionRevision=J.DeepEquals(plan,actual)?planRevision:-1;decisionIndex=null;
   recording=recorded;
   var d=result;changing=true;
   chart.Names=d["ids"].AsArray().Select(i=>Name(i.Str())).ToArray();chart.Colors=d["ids"].AsArray().Select(i=>ColorOf(i.Str())).ToArray();
@@ -104,7 +105,7 @@ partial class MainWin {
   legend.Text=(chart.Seeds.Length>0?"草种子   绿 生成   蓝 转化   黄 消耗    ":"")+(chart.Stars.Length>0?"星烁   蓝 辉域   绿 风旋   黄 结束":"");
   chart.Bars=d["bars"].AsArray().Select(b=>new Segment(b[0].I(),b[1].I(),b[2].I(),b[3].Str(),b[4].Str())).ToArray();
   chart.Fit();timelineSlider.Maximum=chart.Total;
-  actorFilter.ItemsSource=new[]{"全部角色"}.Concat(chart.Names).ToArray();actorFilter.SelectedIndex=0;
+  hitActorIds=d["ids"].AsArray().Select(i=>i.Str()).ToArray();mainHitLens.Rebind();
   var old=eventFilter.SelectedItem?.ToString();
   eventFilter.ItemsSource=new[]{"全部事件","草种子","草露与幻戏","星烁反应","元素附着","召唤物与领域"}.Concat(events.Select(e=>e.Kind)).Distinct().ToArray();eventFilter.SelectedItem=old;if(eventFilter.SelectedIndex<0)eventFilter.SelectedIndex=0;
   changing=false;
@@ -121,7 +122,7 @@ partial class MainWin {
     }
     return x with{Who=head??x.Who,Info=x.Info.Replace("\n","  ")};
   }).ToList();
-  RefreshPanelData();Metrics();BindDebug();Seek(recording==null?Math.Min(current,chart.Total):instruction?.Frame??recording.Start);Filter();
+  UpdateDecisionCells();RefreshPanelData();Metrics();BindDebug();Seek(recording==null?Math.Min(current,chart.Total):instruction?.Frame??recording.Start);Filter();
  }
  void Seek(int f){
   if(archivePane!=null){current=Math.Clamp(f,0,chart.Total);FollowFrame();return;}
@@ -140,7 +141,8 @@ partial class MainWin {
  static string ResourceValue(KeyValuePair<string,J> entry){
    var (name,value)=entry;
    return name is "草露进度%" or "移动速度加成%" or "受到伤害变化%" or "受到削韧降低%"?
-     $"{name[..^1]} {value.D():0.###}%":name+" "+value;
+     $"{name[..^1]} {value.D():0.###}%":value?.GetValueKind()==JsonValueKind.Number&&Math.Abs(value.D())>=.001?
+     $"{name} {value.D():0.###}":name+" "+value;
  }
  new string Resources(J u)=>string.Join("    ",u[15].Pairs().Select(ResourceValue));
  UIElement FrameResources(Border host,J data,EffectVisibility settings){
@@ -154,7 +156,7 @@ partial class MainWin {
      foreach(var entry in values){
        if(EmptyResource(entry)){zeroCount++;if(!settings.ShowZeros)continue;}
        var item=T(ResourceValue(entry),White,12);
-       item.Margin=M(5,3);item.ToolTip=item.Text;
+       item.Margin=M(5,3);item.ToolTip=entry.Key+" "+entry.Value;
        items.Children.Add(item);
      }
      if(items.Children.Count==0)return;
@@ -259,14 +261,14 @@ partial class MainWin {
     localEffects.Expanded=!showMods;DrawFrame(frameBody,standalone);SaveWorkspace();
   },emphasis:true),QuietAction("本帧 JSON",ExportFrame),T("双击队员查看完整属性",Dim,11)));
   if(showMods)foreach(var (u,i) in x[7].AsArray().Select((u,i)=>(u,i)))box.Children.Add(Para(Who(i)+"    "+Effects(u,current),chart.Colors[i]));
-  foreach(var hit in chart.Hits.Where(a=>a.Frame==current)){
-    var btn=Btn("",()=>Info("逐击分析",hit.Details));btn.Background=B("#283342");
+  foreach(var hit in FrameHits(current)){
+    var btn=Btn("",()=>InspectHit(hit));btn.Background=B("#283342");
     var line=T("",White,13);BattleColors.AddName(line.Inlines,hit.Who,true);
     BattleColors.Highlight(line.Inlines,$"   {hit.Skill}   {hit.Reaction}   ");
     line.Inlines.Add(PreferenceTheme.Ink(PreferenceTables.Damage(hit.Damage,1),Green));
     btn.Content=line;box.Children.Add(btn);
   }
-  var notes=events.Where(a=>a.Frame==current).OrderByDescending(e=>e.Kind=="草种子"||e.Kind=="星烁反应").ToArray();
+  var notes=FrameEvents(current).OrderByDescending(e=>e.Kind=="草种子"||e.Kind=="星烁反应").ToArray();
   box.Children.Add(T("本帧事件   "+notes.Length,Dim,12,true));
   if(notes.Length>0){
     var rows=Para("",White);
@@ -288,7 +290,7 @@ partial class MainWin {
  }
  void ExportFrame(){
   if(result==null)return;var x=result["frames"][current];
-  var data=new {帧=current,二维战场=SceneFor(result).Export(current),秒=current/60d,前台=Who(x[0].I()),动作=x[1],体力=x[3],切换冷却=x[4],当帧伤害=x[5],累计伤害=x[6],队伍=x[7].AsArray().Select((u,i)=>new {角色=Who(i),属性=attributes.Select((s,n)=>(s,n)).ToDictionary(z=>z.s,z=>u[z.n]),状态=Effects(u,current),资源=u[15]}),目标=FrameTargets(x),目标位移与攻击力=(x.At(11) as Arr??new Arr()).Select(t=>new {目标=t[0],X=t[1],Y=t[2],重量=t[3],攻击力系数=t[4]}),护盾=Shields(x[9]),星烁反应=Stars(x),星烁对象=x[10],事件=events.Where(e=>e.Frame==current).Select(e=>e.Details),逐击=chart.Hits.Where(h=>h.Frame==current).Select(h=>h.Details)};
+  var data=new {帧=current,二维战场=SceneFor(result).Export(current),秒=current/60d,前台=Who(x[0].I()),动作=x[1],体力=x[3],切换冷却=x[4],当帧伤害=x[5],累计伤害=x[6],队伍=x[7].AsArray().Select((u,i)=>new {角色=Who(i),属性=attributes.Select((s,n)=>(s,n)).ToDictionary(z=>z.s,z=>u[z.n]),状态=Effects(u,current),资源=u[15]}),目标=FrameTargets(x),目标位移与攻击力=(x.At(11) as Arr??new Arr()).Select(t=>new {目标=t[0],X=t[1],Y=t[2],重量=t[3],攻击力系数=t[4]}),护盾=Shields(x[9]),星烁反应=Stars(x),星烁对象=x[10],事件=FrameEvents(current).Select(e=>e.Details),逐击=FrameHits(current).Select(h=>h.Details)};
   WriteFile("单帧数据|*.json","F"+current+".json",JsonSerializer.Serialize(data,Pretty));
  }
  static string Csv(IEnumerable<IEnumerable<object>> rows)=>string.Join("\r\n",rows.Select(r=>string.Join(",",r.Select(v=>"\""+(v?.ToString()??"").Replace("\"","\"\"")+"\""))));

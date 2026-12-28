@@ -1447,6 +1447,16 @@
     ]
   },
   {
+    "id": "object.partyTrait",
+    "sources": [
+      "SharedIr.cs"
+    ],
+    "messages": [
+      "请填入单行特性名，上限 144 字节。",
+      "请填入要统计的单行特性名，上限 144 字节。"
+    ]
+  },
+  {
     "id": "object.pullBody",
     "sources": [
       "ClockIr.cs"

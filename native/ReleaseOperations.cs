@@ -110,7 +110,7 @@ partial class MainWin {
       await PreviewImport();
     }
     async Task PreviewImport(){
-      if(incoming==null&&volume!=null)incoming=await Prepare(progress=>volume.Load(volumeIndex,Home,w.db,progress));
+      if(incoming==null&&volume!=null)incoming=await Prepare(progress=>volume.Load(volumeIndex,Home,w.db,progress,rememberActors:true));
       if(incoming==null&&filename!=""&&volume==null){await LoadBundle(filename);return;}
       if(incoming==null)throw new InvalidOperationException("请先选择一份发布包或旧文件。");
       var batch=await Prepare(progress=>ReleasePreview.Import(new ModCatalog(Home,w.plan),incoming,mode,w.db,progress));
@@ -136,13 +136,24 @@ partial class MainWin {
         ShowRevision(revision);
       }));
     }
-    async Task Commit(ReleaseBatch batch){
+    internal int ImportedActorsReused{get;private set;}
+    async Task Commit(ReleaseBatch batch,WorkMod patch=null){
+      if(patch!=null){
+        WorkRequire(patch.Revision==w.planRevision&&patch.Batch==batch,"方案已改变，请再次检查引用。","revision_conflict");
+        w.CheckModSources(patch,new ModCatalog(Home,w.plan));
+      }
       var id=await Task.Run(()=>ReleaseStore.Commit(Home,batch));
       var note=id==""?"未更改本机库。":"已写入 "+batch.Edits.Count+" 项    批次 "+id[..8]+"    可在「记录与回退」中撤回。";
       string warning=null;
       try{
-        w.GearMods.Reload();w.EnemyBook.Reload();await w.actors.Read();w.RefreshActors();w.RefreshMods();
-        foreach(var pane in w.EnemyPanes())pane.Paint();
+        var checkedActors=page==1&&patch==null?incoming?.VerifiedActors:null;
+        if(checkedActors!=null)incoming.VerifiedActors=null;
+        ImportedActorsReused=0;
+        await w.RefreshPublishedObjects(checkedActors);
+        ImportedActorsReused=checkedActors?.Hits??0;
+        if(w.blueprints?.File is {} file&&!w.blueprints.Dirty&&batch.Edits.Any(x=>x.File==file)){
+          if(File.Exists(file))w.blueprints.Load(file);else w.blueprints.DetachDraft();
+        }
       }catch(Exception e){warning="批次已提交，请重新刷新模组库。"+e.Message;}
       chosen.Clear();Change(page);
       Present(batch.Title+"已完成",warning??note,batch.Notes,warning!=null);

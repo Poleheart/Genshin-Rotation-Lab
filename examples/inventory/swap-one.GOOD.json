@@ -1,0 +1,569 @@
+{
+  "format": "GOOD",
+  "version": 3,
+  "source": "Inventory_Kamera",
+  "kamera_version": "1.10.1",
+  "characters": [
+    {
+      "key": "Kaeya",
+      "level": 80,
+      "ascension": 6,
+      "constellation": 1,
+      "talent": {
+        "auto": 5,
+        "skill": 6,
+        "burst": 8
+      }
+    },
+    {
+      "key": "Bennett",
+      "level": 79,
+      "ascension": 5,
+      "constellation": 2,
+      "talent": {
+        "auto": 2,
+        "skill": 6,
+        "burst": 8
+      }
+    },
+    {
+      "key": "Lisa",
+      "level": 50,
+      "ascension": 3,
+      "constellation": 1,
+      "talent": {
+        "auto": 2,
+        "skill": 4,
+        "burst": 4
+      }
+    }
+  ],
+  "weapons": [
+    {
+      "key": "FavoniusSword",
+      "level": 80,
+      "ascension": 6,
+      "refinement": 2,
+      "location": "Kaeya",
+      "lock": false,
+      "id": 0
+    },
+    {
+      "key": "SacrificialSword",
+      "level": 60,
+      "ascension": 4,
+      "refinement": 1,
+      "location": "Bennett",
+      "lock": false,
+      "id": 1
+    },
+    {
+      "key": "MagicGuide",
+      "level": 60,
+      "ascension": 4,
+      "refinement": 5,
+      "location": "Lisa",
+      "lock": true,
+      "id": 2
+    }
+  ],
+  "artifacts": [
+    {
+      "slotKey": "flower",
+      "setKey": "EmblemOfSeveredFate",
+      "mainStatKey": "hp",
+      "rarity": 5,
+      "level": 0,
+      "lock": false,
+      "location": "Kaeya",
+      "substats": [
+        {
+          "key": "critRate_",
+          "value": 3.9
+        },
+        {
+          "key": "critDMG_",
+          "value": 7.8
+        },
+        {
+          "key": "eleMas",
+          "value": 23
+        }
+      ],
+      "id": 0,
+      "unactivatedSubstats": [
+        {
+          "key": "atk_",
+          "value": 5.8
+        }
+      ]
+    },
+    {
+      "slotKey": "plume",
+      "setKey": "EmblemOfSeveredFate",
+      "mainStatKey": "atk",
+      "rarity": 5,
+      "level": 0,
+      "lock": true,
+      "location": "Kaeya",
+      "substats": [
+        {
+          "key": "critRate_",
+          "value": 3.9
+        },
+        {
+          "key": "critDMG_",
+          "value": 7.8
+        },
+        {
+          "key": "eleMas",
+          "value": 23
+        }
+      ],
+      "id": 1
+    },
+    {
+      "slotKey": "sands",
+      "setKey": "EmblemOfSeveredFate",
+      "mainStatKey": "atk_",
+      "rarity": 5,
+      "level": 0,
+      "lock": false,
+      "location": "Kaeya",
+      "substats": [
+        {
+          "key": "critRate_",
+          "value": 3.9
+        },
+        {
+          "key": "critDMG_",
+          "value": 7.8
+        },
+        {
+          "key": "eleMas",
+          "value": 23
+        }
+      ],
+      "id": 2
+    },
+    {
+      "slotKey": "goblet",
+      "setKey": "EmblemOfSeveredFate",
+      "mainStatKey": "cryo_dmg_",
+      "rarity": 5,
+      "level": 0,
+      "lock": false,
+      "location": "Kaeya",
+      "substats": [
+        {
+          "key": "critRate_",
+          "value": 3.9
+        },
+        {
+          "key": "critDMG_",
+          "value": 7.8
+        },
+        {
+          "key": "eleMas",
+          "value": 23
+        }
+      ],
+      "id": 3
+    },
+    {
+      "slotKey": "circlet",
+      "setKey": "EmblemOfSeveredFate",
+      "mainStatKey": "critRate_",
+      "rarity": 5,
+      "level": 0,
+      "lock": false,
+      "location": "Kaeya",
+      "substats": [
+        {
+          "key": "atk_",
+          "value": 5.8
+        },
+        {
+          "key": "critDMG_",
+          "value": 7.8
+        },
+        {
+          "key": "eleMas",
+          "value": 23
+        }
+      ],
+      "id": 4
+    },
+    {
+      "slotKey": "flower",
+      "setKey": "NoblesseOblige",
+      "mainStatKey": "hp",
+      "rarity": 5,
+      "level": 0,
+      "lock": false,
+      "location": "Bennett",
+      "substats": [
+        {
+          "key": "critRate_",
+          "value": 3.9
+        },
+        {
+          "key": "critDMG_",
+          "value": 7.8
+        },
+        {
+          "key": "eleMas",
+          "value": 23
+        }
+      ],
+      "id": 5
+    },
+    {
+      "slotKey": "plume",
+      "setKey": "NoblesseOblige",
+      "mainStatKey": "atk",
+      "rarity": 5,
+      "level": 0,
+      "lock": false,
+      "location": "Bennett",
+      "substats": [
+        {
+          "key": "critRate_",
+          "value": 3.9
+        },
+        {
+          "key": "critDMG_",
+          "value": 7.8
+        },
+        {
+          "key": "eleMas",
+          "value": 23
+        }
+      ],
+      "id": 6
+    },
+    {
+      "slotKey": "sands",
+      "setKey": "NoblesseOblige",
+      "mainStatKey": "atk_",
+      "rarity": 5,
+      "level": 0,
+      "lock": false,
+      "location": "Bennett",
+      "substats": [
+        {
+          "key": "critRate_",
+          "value": 3.9
+        },
+        {
+          "key": "critDMG_",
+          "value": 7.8
+        },
+        {
+          "key": "eleMas",
+          "value": 23
+        }
+      ],
+      "id": 7
+    },
+    {
+      "slotKey": "goblet",
+      "setKey": "NoblesseOblige",
+      "mainStatKey": "pyro_dmg_",
+      "rarity": 5,
+      "level": 0,
+      "lock": false,
+      "location": "Bennett",
+      "substats": [
+        {
+          "key": "critRate_",
+          "value": 3.9
+        },
+        {
+          "key": "critDMG_",
+          "value": 7.8
+        },
+        {
+          "key": "eleMas",
+          "value": 23
+        }
+      ],
+      "id": 8
+    },
+    {
+      "slotKey": "circlet",
+      "setKey": "NoblesseOblige",
+      "mainStatKey": "critRate_",
+      "rarity": 5,
+      "level": 0,
+      "lock": false,
+      "location": "Bennett",
+      "substats": [
+        {
+          "key": "atk_",
+          "value": 5.8
+        },
+        {
+          "key": "critDMG_",
+          "value": 7.8
+        },
+        {
+          "key": "eleMas",
+          "value": 23
+        }
+      ],
+      "id": 9
+    },
+    {
+      "slotKey": "flower",
+      "setKey": "EmblemOfSeveredFate",
+      "mainStatKey": "hp",
+      "rarity": 5,
+      "level": 20,
+      "lock": false,
+      "location": "Lisa",
+      "substats": [
+        {
+          "key": "hp_",
+          "value": 11.1
+        },
+        {
+          "key": "critRate_",
+          "value": 3.9
+        },
+        {
+          "key": "critDMG_",
+          "value": 21
+        },
+        {
+          "key": "atk_",
+          "value": 9.9
+        }
+      ],
+      "id": 10
+    },
+    {
+      "slotKey": "flower",
+      "setKey": "EmblemOfSeveredFate",
+      "mainStatKey": "hp",
+      "rarity": 5,
+      "level": 20,
+      "lock": true,
+      "location": "",
+      "substats": [
+        {
+          "key": "hp_",
+          "value": 11.1
+        },
+        {
+          "key": "critRate_",
+          "value": 3.9
+        },
+        {
+          "key": "critDMG_",
+          "value": 21
+        },
+        {
+          "key": "atk_",
+          "value": 9.9
+        }
+      ],
+      "id": 11
+    },
+    {
+      "slotKey": "plume",
+      "setKey": "EmblemOfSeveredFate",
+      "mainStatKey": "atk",
+      "rarity": 5,
+      "level": 0,
+      "lock": true,
+      "location": "",
+      "substats": [
+        {
+          "key": "critRate_",
+          "value": 3.9
+        },
+        {
+          "key": "critDMG_",
+          "value": 7.8
+        },
+        {
+          "key": "eleMas",
+          "value": 23
+        }
+      ],
+      "id": 12
+    },
+    {
+      "slotKey": "sands",
+      "setKey": "EmblemOfSeveredFate",
+      "mainStatKey": "atk_",
+      "rarity": 5,
+      "level": 0,
+      "lock": false,
+      "location": "",
+      "substats": [
+        {
+          "key": "critRate_",
+          "value": 3.9
+        },
+        {
+          "key": "critDMG_",
+          "value": 7.8
+        },
+        {
+          "key": "eleMas",
+          "value": 23
+        }
+      ],
+      "id": 13
+    },
+    {
+      "slotKey": "goblet",
+      "setKey": "EmblemOfSeveredFate",
+      "mainStatKey": "cryo_dmg_",
+      "rarity": 5,
+      "level": 20,
+      "lock": true,
+      "location": "",
+      "substats": [
+        {
+          "key": "critRate_",
+          "value": 11.7
+        },
+        {
+          "key": "critDMG_",
+          "value": 15.5
+        },
+        {
+          "key": "eleMas",
+          "value": 47
+        },
+        {
+          "key": "enerRech_",
+          "value": 6.5
+        }
+      ],
+      "id": 14
+    },
+    {
+      "slotKey": "goblet",
+      "setKey": "GladiatorsFinale",
+      "mainStatKey": "electro_dmg_",
+      "rarity": 5,
+      "level": 0,
+      "lock": false,
+      "location": "",
+      "substats": [
+        {
+          "key": "critRate_",
+          "value": 3.9
+        },
+        {
+          "key": "critDMG_",
+          "value": 7.8
+        },
+        {
+          "key": "eleMas",
+          "value": 23
+        }
+      ],
+      "id": 15
+    },
+    {
+      "slotKey": "goblet",
+      "setKey": "GladiatorsFinale",
+      "mainStatKey": "atk_",
+      "rarity": 5,
+      "level": 0,
+      "lock": false,
+      "location": "",
+      "substats": [
+        {
+          "key": "critRate_",
+          "value": 3.9
+        },
+        {
+          "key": "critDMG_",
+          "value": 7.8
+        },
+        {
+          "key": "eleMas",
+          "value": 23
+        }
+      ],
+      "id": 16
+    },
+    {
+      "slotKey": "circlet",
+      "setKey": "EmblemOfSeveredFate",
+      "mainStatKey": "critRate_",
+      "rarity": 5,
+      "level": 0,
+      "lock": false,
+      "location": "",
+      "substats": [
+        {
+          "key": "atk_",
+          "value": 5.8
+        },
+        {
+          "key": "critDMG_",
+          "value": 7.8
+        },
+        {
+          "key": "eleMas",
+          "value": 23
+        }
+      ],
+      "id": 17
+    },
+    {
+      "slotKey": "circlet",
+      "setKey": "GladiatorsFinale",
+      "mainStatKey": "critDMG_",
+      "rarity": 5,
+      "level": 0,
+      "lock": false,
+      "location": "",
+      "substats": [
+        {
+          "key": "atk_",
+          "value": 5.8
+        },
+        {
+          "key": "critRate_",
+          "value": 3.9
+        },
+        {
+          "key": "eleMas",
+          "value": 23
+        }
+      ],
+      "id": 18
+    },
+    {
+      "slotKey": "goblet",
+      "setKey": "EmblemOfSeveredFate",
+      "mainStatKey": "hydro_dmg_",
+      "rarity": 5,
+      "level": 0,
+      "lock": false,
+      "substats": [
+        {
+          "key": "critRate_",
+          "value": 3.9
+        },
+        {
+          "key": "critDMG_",
+          "value": 7.8
+        },
+        {
+          "key": "eleMas",
+          "value": 23
+        }
+      ],
+      "id": 19
+    }
+  ]
+}

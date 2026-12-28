@@ -54,9 +54,18 @@ static partial class ReleaseCodec {
       ["core"]=Digest(core),["desktop"]=FileHash(typeof(ReleaseCodec).Assembly.Location),
       ["node"]=FileHash(Path.Combine(Root,"engine","js","node.exe"))};
   }
+  static void CheckLength(long length){
+    if(length>256L*1024*1024)throw new InvalidDataException("单个发布文件超过 256 MiB，请分批导出。");
+  }
   internal static J ReadFile(string path){
-    if(new FileInfo(path).Length>256L*1024*1024)throw new InvalidDataException("单个发布文件超过 256 MiB，请分批导出。");
-    return J.Parse(File.ReadAllText(path),documentOptions:new(){AllowDuplicateProperties=false})??throw new InvalidDataException("空的发布文件。");
+    CheckLength(new FileInfo(path).Length);
+    return ModJson.Tree(path,unique:true)??throw new InvalidDataException("空的发布文件。");
+  }
+  internal static JsonDocument ReadDocument(string path){
+    using var input=File.OpenRead(path);
+    CheckLength(input.Length);
+    JsonDocumentOptions options=new(){AllowDuplicateProperties=false};
+    return ModJson.Legacy(input) is string text?JsonDocument.Parse(text,options):JsonDocument.Parse(input,options);
   }
   // Derive every destination from the typed identity. Neither an export
   // filename nor a user-supplied path is a registration target.
@@ -97,7 +106,7 @@ static partial class ReleaseCodec {
     if(entry.Kind=="actor"||entry.Equipment)body["enabled"]=true;
     return body;
   }
-  internal static async Task<Released> Compile(string home,J data,J db,bool regenerate=false){
+  internal static async Task<Released> Compile(string home,J data,J db,bool regenerate=false,ReleaseActorCache actorCache=null){
     var item=Describe(home,data);
     J runtime;
     try{
@@ -105,7 +114,8 @@ static partial class ReleaseCodec {
         var gear=data.Deserialize<GearPackage>(GearDefinition.Options);
         gear.Compile(db);runtime=gear.Snapshot;
       }else if(item.Kind=="actor"){
-        runtime=(await ActorLibrary.Compile(data))["avatar"];
+        var member=actorCache!=null?await actorCache.Compile(data):await ActorLibrary.Compile(data);
+        runtime=member["avatar"];
       }else if(item.Kind=="enemy"){
         if(regenerate){
           var compiled=EnemyLibrary.Package(Blueprint.Parse(item.Source.ToJsonString()),item.Revision);

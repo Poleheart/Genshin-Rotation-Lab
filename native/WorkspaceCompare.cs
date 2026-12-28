@@ -8,7 +8,7 @@ partial class MainWin {
  }
  long planDocument,reportedDocument;
  static bool SupportsComparison(Area a)=>a.Kind is "逐帧" or "战斗时间轴" or "出伤时间轴" or "逐击伤害" or "战斗日志" or
-   "伤害构成" or "目标伤害" or "敌人阶段" or "能量与等待" or "综合分析" or "反应记录" or "数据曲线" or "二维战场";
+   "伤害构成" or "目标伤害" or "敌人阶段" or "能量与等待" or "综合分析" or "反应记录" or "数据曲线" or "二维战场" or "结果对照";
  string PinRestriction(Area a){
    if(a?.Frozen!=null)return "";
    if(a==null||!SupportsComparison(a))return "请先选择战斗数据、曲线、战场或时间轴。";
@@ -32,6 +32,9 @@ partial class MainWin {
        dc.DrawRectangle(brush,null,new Rect(element.RenderSize));
      }
      bmp.Render(visual);bmp.Freeze();
+     if(!CheckImage.HasContent(bmp,2)){
+       status.Text="当前画面为空。请展开工作区，等内容显示后再固定。";return;
+     }
      area.Frozen=new(bmp,actual["title"].Str(),reportedDocument,reportRevision,recording?.Sample??1,current);
    }
    DrawWorkspace();

@@ -51,6 +51,7 @@ foreach ($pkg in $packages) {
         if (!$license.Success) { throw "未找到同步组件许可 $file" }
         $texts+=$license.Value
     }
+    if ($base) { $texts+=[IO.File]::ReadAllText("$App/third_party/sync-binaries.txt") }
     $notices+=[ordered]@{name=$pkg.name;text=($texts -join "`n`n")}
     $upstream=if ($base) { $pkg.url } else { "https://pypi.org/project/$($pkg.name)/$($pkg.version)/" }
     $Manifest.items+=@([ordered]@{

@@ -11,6 +11,18 @@ sealed record ParameterOption(string Id,string Label,PortType Type,Func<object> 
     (Choices==null?"":"\n"+string.Join("　",Choices.Select((x,i)=>i+" "+x)));
 }
 static partial class ParameterFields {
+  // The inspector and MCP change the same declaration. Refuse to silently
+  // drop a live wire, especially a one-to-many parameter output.
+  internal static void Visibility(BlueprintDoc doc,BlueprintNode n,string id,bool output,bool visible){
+    var p=Options(n).FirstOrDefault(x=>x.Id==id);
+    if(p==null||!output&&!p.Fixed)throw new InvalidOperationException("该参数没有可切换的输入或输出。");
+    var list=(output?n.ParameterOutputs:n.ConfigurationInputs)?.ToList()??[];
+    if(list.Contains(id)==visible)return;
+    if(!visible&&doc.Links.Any(l=>output?l.From.Node==n.Id&&l.From.Port==Tap(id):l.To.Node==n.Id&&l.To.Port==id))
+     throw new InvalidOperationException("此端口仍在使用，请先断开连线。");
+    if(visible)list.Add(id);else list.Remove(id);
+    if(output)n.ParameterOutputs=list.Count>0?list:null;else n.ConfigurationInputs=list.Count>0?list:null;
+  }
   internal static string Tap(string id)=>"param."+id;
   internal static string Origin(string output)=>output?.StartsWith("param.",StringComparison.Ordinal)==true?output[6..]:null;
   internal static (PortDef[] In,PortDef[] Out) Ports(BlueprintNode n,PortDef[] ins,PortDef[] outs){
@@ -74,12 +86,7 @@ sealed partial class BlueprintPane {
     if(old?.Contains(id)==true&&s.Doc.Links.Any(l=>output?l.From.Node==n.Id&&l.From.Port==ParameterFields.Tap(id):l.To.Node==n.Id&&l.To.Port==id)){
       Tell("此端口仍在使用。可以先断开它的连线。",Gold);return;
     }
-    s.Edit(()=>{
-      var ports=old?.ToList()??[];
-      if(!ports.Remove(id))ports.Add(id);
-      if(output)n.ParameterOutputs=ports.Count>0?ports:null;
-      else n.ConfigurationInputs=ports.Count>0?ports:null;
-    });
+    s.Edit(()=>ParameterFields.Visibility(s.Doc,n,id,output,old?.Contains(id)!=true));
   }
   void ParameterOptions(BlueprintNode n){
     if(rules!=null||SocketInterfaces.IsPanel(n))return;

@@ -14,9 +14,18 @@ partial class MainWin {
   internal string TempRoot;
   internal bool CleanupFailed;
   internal BlueprintDoc TraceGraph;
+  internal FieldScene Field;
+  internal WorkProfile Profile;
+  internal string Study;
+  internal Arr StudyRows=[],Verified;
+  internal BagStudy Bag;
+  internal J Fitted;
   internal string TraceMount;
   internal int Progress;
-  internal bool UserCancelled;
+  internal bool UserCancelled,Published;
+  internal int TimeoutSeconds=45;
+  internal string WorkSession,InputDigest,PublishSkipped,GapChange;
+  internal long? PublishedAt;
   internal bool Active=>Phase is "queued" or "running" or "cancelling";
   internal void Stop(){
    if(!Active)return;
@@ -27,8 +36,9 @@ partial class MainWin {
  readonly Dictionary<string,McpJob> mcpJobs=new();
  long mcpJobCounter;
  McpJob mcpWorking;
- internal bool McpClientOwns(string id)=>openDigest?.OwnsMcp(id)==true||GrantedDraft?.Pending?.Owner==id||mcpWorking?.Owner==id&&mcpWorking.Active;
+ internal bool McpClientOwns(string id)=>workGrant?.Owner==id||openDigest?.OwnsMcp(id)==true||GrantedDraft?.Pending?.Owner==id||mcpWorking?.Owner==id&&mcpWorking.Active;
  internal void ReleaseMcpClient(string id){
+  if(workGrant?.Owner==id)SetWorkMode("read_only");
   openDigest?.ClientLeft(id);
   if(GrantedDraft?.Pending?.Owner==id)GrantedDraft.Pending=null;
   foreach(var job in mcpJobs.Values.Where(j=>j.Owner==id&&j.Active))job.Stop();
@@ -51,13 +61,13 @@ partial class MainWin {
  }
  void DropDraftJobs(){
   if(mcpCapturePane!=null&&mcpCapturePane==mcpDraft?.Pane)AllowMcpCapture(null);
-  if(mcpExport?.Source.DocumentId!=null)mcpExport=null;
-  foreach(var job in mcpJobs.Values.Where(x=>x.DocumentId!=null).ToArray()){
+  if(mcpExport?.Source.DocumentId!=null&&mcpExport.Source.WorkSession==null)mcpExport=null;
+  foreach(var job in mcpJobs.Values.Where(x=>x.DocumentId!=null&&x.WorkSession==null).ToArray()){
    job.Stop();mcpJobs.Remove(job.Id);
   }
  }
  void RequireMcpDebug(Obj args){
-  if(mcpDebugId==null||McpText(args,"debugId")!=mcpDebugId)
+  if(WorkOtherClient(args)||mcpDebugId==null||McpText(args,"debugId")!=mcpDebugId)
    throw new McpException("permission_denied","请在桌面 MCP 面板另行开启辅助调试，并使用本次 get_context 返回的 debugId");
  }
  McpJob RequireJob(Obj args,string key="jobId",bool completed=false){
@@ -68,15 +78,22 @@ partial class MainWin {
   return job;
  }
  McpJob McpRunFrom(Obj args)=>args?.ContainsKey("runId")==true?RequireJob(args,"runId",true):null;
- static Obj McpJobSummary(McpJob job){
+ Obj McpJobSummary(McpJob job){
   var value=new Obj{["jobId"]=job.Id,["kind"]=job.Kind,["status"]=job.Phase,["progress"]=job.Progress,["source"]=job.Source};
   if(job.Revision!=null){value["documentId"]=job.DocumentId;value["revision"]=job.Revision.Value;}
+  if(job.WorkSession!=null){
+   value["stale"]=job.DocumentId!=WorkDocument||(job.PublishedAt??job.Revision)!=planRevision;
+   value["published"]=job.Published;
+   value["publishSkipped"]=job.PublishSkipped;
+   value["timeoutSeconds"]=job.TimeoutSeconds;
+  }
   if(job.CleanupFailed)value["temporaryCleanupFailed"]=true;
   if(job.Failure!=null)value["error"]=new Obj{["code"]=job.FailureCode,["message"]=job.Failure};
   if(job.Phase=="completed"){
    if(job.Kind=="simulation")value["runId"]=job.Id;
    value["result"]=job.Summary.Copy();
   }
+  ReviewGapJob(job,value);
   return value;
  }
  Obj McpJobQuery(string command,Obj args){
@@ -136,7 +153,7 @@ partial class MainWin {
   }catch(Exception ex){
    if(job.Cancel.IsCancellationRequested){
     job.Phase=job.UserCancelled?"cancelled":"timed_out";
-    job.FailureCode=job.UserCancelled?"cancelled":"timeout";job.Failure=job.UserCancelled?"已取消任务":"已超过 45 秒时间预算";
+    job.FailureCode=job.UserCancelled?"cancelled":"timeout";job.Failure=job.UserCancelled?"已取消任务":$"已超过 {job.TimeoutSeconds} 秒时间预算";
    }else{
     job.Phase="failed";job.FailureCode=ex is McpException failure?failure.Code:job.Kind+"_failed";
     job.Failure=ex.Message.Length>550?ex.Message[..550]:ex.Message;
@@ -281,7 +298,7 @@ partial class MainWin {
    if(x!=null&&y!=null&&Enumerable.Range(0,8).All(col=>J.DeepEquals(x.At(col),y.At(col))))continue;
    differing++;firstHit??=new Obj{["index"]=i,["left"]=x==null?null:McpHit(x.AsArray(),i,false,left.Names),["right"]=y==null?null:McpHit(y.AsArray(),i,false,right.Names)};
   }
-  return new Obj{["leftRunId"]=left.Id,["rightRunId"]=right.Id,["sameSeed"]=left.Plan["fixedSeed"].I()==right.Plan["fixedSeed"].I(),
+  return new Obj{["leftRunId"]=left.Id,["rightRunId"]=right.Id,["sameSeed"]=left.Plan["fixedSeed"]!=null&&left.Plan["fixedSeed"].D()==right.Plan["fixedSeed"].D(),
    ["firstDifferentFrame"]=first,["firstDifferentHit"]=firstHit,["changedHitCount"]=differing,["damageDelta"]=b["total"].D()-a["total"].D(),
    ["dpsDelta"]=b["dps"].D()-a["dps"].D(),["leftProbe"]=left.Probe.Copy(),["rightProbe"]=right.Probe.Copy()};
  }

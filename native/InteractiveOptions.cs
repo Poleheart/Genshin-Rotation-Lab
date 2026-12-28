@@ -27,7 +27,7 @@ partial class MainWin {
     for(int i=0;i<5;i++){
      var x=places?.At(i);
      double radius=copy["radius"].D();
-     double pos=Math.Ceiling(i/2d)*(i%2==1?-1:1)*(2*radius+.01);
+     double pos=Math.Ceiling(i/2d)*(i%2==1?1:-1)*radius*2.01;
      coords.Add(x?.Copy()??new Obj{{"x",pos},{"y",copy["distance"].D()},{"radius",radius}});
     }
     void Place(){
@@ -44,8 +44,7 @@ partial class MainWin {
     Place();
     Add(opt,Section("目标布置"),Check("为每根木桩指定位置与半径",enable,b=>{enable=b;Place();}),rows);
     setPlacement=()=>{
-     if(enable){copy["targets"]=total;t["placement"]=new Arr(coords.Take(total).Select(n=>n.Copy()).ToArray());}
-     else t.AsObject().Remove("placement");
+     WorkWritePlacement(copy,enable?new Arr(coords.Take(total).Select(n=>n.Copy()).ToArray()):null);
     };
    }else setPlacement=null;
    J sweep=t["sweep"]??new Obj{{"mode","original"}};

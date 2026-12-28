@@ -1,0 +1,113 @@
+{
+  "format": "GOOD",
+  "version": 3,
+  "kamera_version": "1.10.1",
+  "source": "Inventory_Kamera",
+  "weapons": [
+    {
+      "key": "FavoniusSword",
+      "level": 80,
+      "ascension": 6,
+      "refinement": 2,
+      "location": "Kaeya",
+      "lock": false,
+      "id": 0
+    }
+  ],
+  "artifacts": [
+    {
+      "slotKey": "flower",
+      "setKey": "EmblemOfSeveredFate",
+      "mainStatKey": "hp",
+      "rarity": 5,
+      "level": 0,
+      "lock": false,
+      "location": "Kaeya",
+      "substats": [
+        {
+          "key": "critRate_",
+          "value": 3.9
+        },
+        {
+          "key": "critDMG_",
+          "value": 7.8
+        },
+        {
+          "key": "eleMas",
+          "value": 23
+        }
+      ],
+      "id": 0,
+      "unactivatedSubstats": [
+        {
+          "key": "atk_",
+          "value": 5.8
+        }
+      ]
+    },
+    {
+      "slotKey": "flower",
+      "setKey": "Adventurer",
+      "mainStatKey": "hp",
+      "rarity": 2,
+      "level": 0,
+      "lock": false,
+      "location": "",
+      "substats": [],
+      "unactivatedSubstats": [],
+      "id": 1
+    }
+  ],
+  "characters": [
+    {
+      "key": "Kaeya",
+      "level": 80,
+      "ascension": 6,
+      "constellation": 1,
+      "talent": {
+        "auto": 5,
+        "skill": 6,
+        "burst": 8
+      },
+      "obtained": "2021-07-01"
+    },
+    {
+      "key": "TravelerCryo",
+      "level": 20,
+      "ascension": 1,
+      "constellation": 0,
+      "talent": {
+        "auto": 1,
+        "skill": 1,
+        "burst": 1
+      }
+    },
+    {
+      "key": "Lisa",
+      "level": 20,
+      "ascension": 1,
+      "constellation": 0,
+      "talent": {
+        "auto": 1,
+        "skill": 1,
+        "burst": 1
+      }
+    },
+    {
+      "key": "Xiangling",
+      "level": 20,
+      "ascension": 1,
+      "constellation": 0,
+      "talent": {
+        "auto": 1,
+        "skill": 1,
+        "burst": 1
+      }
+    }
+  ],
+  "materials": {
+    "Mora": 70300,
+    "HerosWit": 8,
+    "MysticEnhancementOre": 4
+  }
+}

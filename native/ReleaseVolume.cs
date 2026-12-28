@@ -97,12 +97,21 @@ sealed class ReleaseVolume(string path,J manifest) {
     ReleaseCodec.VerifySeal(doc);
     return doc;
   }
-  internal async Task<ReleaseBundle> Load(int pick,string home,J db,IProgress<string> progress=null){
+  // Open has already verified the seals, compiled every definition and
+  // matched the runtime. A node taken from a row still owns its parent chain,
+  // up to all the other definitions in that volume. Keep two detached, lazily
+  // materialized trees per asset when collecting across volumes.
+  static Released Detached(Released asset){
+    static J Tree(J value)=>JsonSerializer.SerializeToNode(value,Compact);
+    return new(asset.Item with{Data=Tree(asset.Item.Data)},Tree(asset.Runtime));
+  }
+  internal async Task<ReleaseBundle> Load(int pick,string home,J db,IProgress<string> progress=null,bool rememberActors=false){
     if(pick< -1||pick>=Parts.Count)throw new InvalidDataException("不存在所选分卷。");
     using var zip=ZipFile.OpenRead(path);
     if(!J.DeepEquals(Header(zip),manifest))throw new InvalidDataException("分卷包已变化，请重新打开。");
     var assets=new Dictionary<ReleaseKey,Released>();var notes=new List<string>();
     var seen=new HashSet<ReleaseKey>();var roots=new Arr();var rows=new Arr();J example=null;
+    var actorCache=rememberActors&&pick<0?new ReleaseActorCache(ReleaseCodec.EnvironmentId()):null;
     long length=0;
     for(int i=0;i<Parts.Count;i++){
       if(pick!=-1&&pick!=i)continue;
@@ -110,7 +119,7 @@ sealed class ReleaseVolume(string path,J manifest) {
       progress?.Report("预检第 "+(i+1)+" / "+Parts.Count+" 卷");
       var doc=await Task.Run(()=>CheckPart(zip,i,Parts[i]));
       ReleaseBundle part;
-      try{part=await ReleaseCodec.Open(home,doc,db);}
+      try{part=await ReleaseCodec.Open(home,doc,db,actorCache:actorCache);}
       catch(ReleaseRepair repair){repair.Volume=i;throw;}
       if(pick>=0)return part;
       foreach(var root in doc["roots"].AsArray())if(seen.Add(ReleaseKey.Read(root)))roots.Add(root.Copy());
@@ -120,7 +129,7 @@ sealed class ReleaseVolume(string path,J manifest) {
           if(!J.DeepEquals(asset.Item.Data,other.Item.Data))throw new InvalidDataException(key+" 在不同分卷中内容不一致。");
         }else{
           if(assets.Count>=ReleaseCodec.MaxObjects)throw new InvalidDataException("单批对象过多，请选择单卷导入。");
-          assets[key]=asset;
+          assets[key]=Detached(asset);
           var meta=new Obj();
           foreach(var (field,value) in row.AsObject())if(field is not ("definition" or "runtime"))meta[field]=value.Copy();
           rows.Add(meta);
@@ -134,6 +143,6 @@ sealed class ReleaseVolume(string path,J manifest) {
     }
     ReleaseCodec.ValidateClosure(assets,roots.Select(ReleaseKey.Read));
     return new(new Obj{["roots"]=roots,["assets"]=rows,["mode"]="editable",["example"]=example,
-      ["environment"]=ReleaseCodec.EnvironmentId(),["sha256"]=manifest["sha256"].Copy()},assets,notes);
+      ["environment"]=ReleaseCodec.EnvironmentId(),["sha256"]=manifest["sha256"].Copy()},assets,notes){VerifiedActors=actorCache};
   }
 }

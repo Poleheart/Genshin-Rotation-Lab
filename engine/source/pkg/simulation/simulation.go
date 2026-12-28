@@ -11,6 +11,7 @@ import (
 )
 
 type Simulation struct {
+	actions decisionLog
 	// FrameBoundary, when present, owns the clock only between complete frames.
 	// The ordinary simulator never waits on a channel or a client.
 	FrameBoundary func(*Simulation, []any, bool) error

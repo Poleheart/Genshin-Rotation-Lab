@@ -103,7 +103,7 @@ partial class MainWin {
     bar.Child=body;DockPanel.SetDock(bar,Dock.Top);shell.Children.Insert(0,bar);
   }
   internal Window AboutDialog(bool licenses){
-    var win=Dialog(this,"关于原神排轴　·　"+AboutInfo.Badge,Math.Min(924,SystemParameters.WorkArea.Width),Math.Min(694,SystemParameters.WorkArea.Height));
+    var win=Dialog(this,"关于原神排轴　·　"+AboutInfo.Badge,Math.Min(924,DesktopBounds.Visible.Width),Math.Min(694,DesktopBounds.Visible.Height));
     var tabs=new TabControl();
     var title=Wrap(T("原神排轴",White,20,true),T(AboutInfo.Badge,Gold,13,true));
     string version=AboutInfo.VersionInfo();

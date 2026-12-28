@@ -14,6 +14,7 @@ const clientId = require('node:crypto').randomUUID();
 const activeClients = new Map();
 
 const PROTOCOL = 1;
+const COMMAND_CONTRACT = 1;
 const SERVER_NAME = 'genshin-rotation-mcp';
 const SERVER_VERSION = '0.7.2';
 const SUPPORTED_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
@@ -55,6 +56,7 @@ function pidAlive(pid) {
 }
 
 function readInstances() {
+  if (!registry) return [];
   let names;
   try { names = fs.readdirSync(registry).filter((x) => x.endsWith('.json')).sort(); }
   catch { return []; }
@@ -109,23 +111,28 @@ function pickInstance(requested) {
 // connection to that exact pipe, never a request that could have been sent.
 const NOT_LISTENING = Symbol('pipe not listening');
 async function bridgeRequest(instance, command, toolArgs) {
-  const deadline = performance.now() + 12000;
+  // Bulk packages compile and verify every referenced definition. Keep the
+  // ordinary 12 s bound for every other operation, including plain file reads.
+  const transfer = command === 'workbench_file' && ['import','bundle'].includes(toolArgs?.action);
+  const deadline = performance.now() + (transfer ? 50000 : 12000);
   for (const delay of [0, 12, 24, 48, 96, 180, 240]) {
     if (delay) await new Promise(resolve => setTimeout(resolve, delay));
     const remaining = deadline - performance.now();
     if (remaining <= 0) break;
-    try { return await bridgeOnce(instance, command, toolArgs, remaining); }
+    try { return await bridgeOnce(instance, command, toolArgs, remaining, transfer); }
     catch (error) { if (error !== NOT_LISTENING) throw error; }
   }
   throw new ToolError('instance_unavailable', '无法连接排轴实例。请确认程序仍在运行，且「MCP」面板中的连接已开启。');
 }
 
-function bridgeOnce(instance, command, toolArgs, remaining) {
+function bridgeOnce(instance, command, toolArgs, remaining, transfer) {
   return new Promise((resolve, reject) => {
     const socket = net.createConnection(`\\\\.\\pipe\\${instance.pipeName}`);
     let buffer = '';
     let settled = false, connected = false;
-    const timer = setTimeout(() => fail(new ToolError('bridge_timeout', '桌面端在 12 秒内没有响应。请确认程序未被阻塞。')), remaining);
+    const timer = setTimeout(() => fail(new ToolError('bridge_timeout', transfer
+      ? '模组包在 50 秒内未返回回执。请先核对桌面上的任务结果，避免重复导入或导出。'
+      : '桌面端在 12 秒内没有响应。请确认程序未被阻塞。')), remaining);
     function finishError(err) {
       if (settled) return;
       settled = true;
@@ -139,7 +146,7 @@ function bridgeOnce(instance, command, toolArgs, remaining) {
       if (settled) return;
       connected = true;
       try {
-        socket.write(JSON.stringify({ protocol: PROTOCOL, clientId, instanceId: instance.instanceId, token: instance.token, command, args: toolArgs || {} }) + '\n');
+        socket.write(JSON.stringify({ protocol: PROTOCOL, commandContract: COMMAND_CONTRACT, clientId, instanceId: instance.instanceId, token: instance.token, command, args: toolArgs || {} }) + '\n');
       } catch { fail(new ToolError('bridge_write_failed', '向桌面实例发送请求失败。')); }
     });
     socket.on('data', (chunk) => {
@@ -188,13 +195,13 @@ const editCommand = {
   type: 'object', required: ['op'], additionalProperties: false,
   properties: {
     op: { type: 'string', enum: ['add_node','remove_node','set_node','move_node','align_nodes','connect','disconnect',
-      'group_nodes','expand_group','set_parameter','add_track','remove_track','add_event','remove_event','set_event','move_modifier'] },
+      'group_nodes','expand_group','set_parameter','set_port','show_port','rewire','add_track','remove_track','add_event','remove_event','set_event','move_modifier'] },
     as: { ...identifier, description: '批内临时编号，如 $delta。后续命令可作为节点、轨道或连线编号引用。' },
     nodeId: identifier, nodeIds: { type: 'array', items: identifier, minItems: 1, maxItems: 128 },
     type: identifier, x: { type: 'number' }, y: { type: 'number' }, axis: { type: 'string', enum: ['x','y'] },
     fields: { type: 'object', description: 'set_node 或 add_node 的属性，如 {"value":1,"name":"霜印 +1"}，可用字段见 get_context.draft.fields。' },
     from: identifier, fromPort: identifier, to: identifier, toPort: identifier, linkId: identifier,
-    groupId: identifier, parameterId: identifier, value: { type: 'number' },
+    groupId: identifier, scopeId:identifier,portId:identifier,choice:identifier,text:{type:'string',maxLength:128},direction:{type:'string',enum:['input','output']},visible:{type:'boolean'}, parameterId: identifier, value: { type: 'number' },
     trackId: identifier, eventId: identifier, kind: identifier, name: identifier, frame: revision, duration: revision,
     interval: revision, count: revision, fromIndex: revision, toIndex: revision,
   },
@@ -236,6 +243,19 @@ const optimization = { ...runTarget,requestId:identifier,optimizationId:identifi
   metric:{type:'string',enum:['cumulativeDamage','hp','energy','atk','em','critRate','critDamage']},
   mode:{type:'string',enum:['min','max','target','ge','le']},value:{type:'number',minimum:-1e12,maximum:1e12},
 };
+const workScope = { ...editScope,baseRevision:revision };
+const workRef = { changeId:identifier,digest:identifier };
+function workTool(name,title,description,extra,optional={}) {
+  const properties={...workScope,...extra};
+  return {name,title,description,inputSchema:schema({...properties,...optional},Object.keys(properties)),annotations:LOCAL};
+}
+const gapTrial={type:'object',description:'在指定行前试排补招。动作行从 0 起，cycle、repeat 从 1 起。auto=true 只针对该行前的自动切人。',required:['index'],additionalProperties:false,properties:{
+  index:{type:'integer',minimum:0,maximum:299},cycle:{type:'integer',minimum:1,maximum:200},repeat:{type:'integer',minimum:1,maximum:50},
+  auto:{type:'boolean'},allowDelay:{type:'integer',minimum:0,maximum:180,description:'原动作在任一轮最多可推迟的帧数，默认 0。'}
+}};
+const workCommands={type:'array',minItems:1,maxItems:128,items:{type:'object',required:['op'],additionalProperties:false,properties:{
+  op:{...identifier,maxLength:80},parameters:{type:'object',description:'从 list_workbench_commands 查询此 op 允许的参数。桌面逐项验证类型、范围及关联对象。'}
+}}};
 const TOOLS = [
   {
     name: 'list_instances',
@@ -342,9 +362,11 @@ const TOOLS = [
   {
     name: 'list_hits',
     title: '查询逐击伤害',
-    description: '按帧区间、角色索引、目标、技能、元素、反应、暴击筛选单次样本的逐击记录，并可分页。',
+    description: '按帧区间、角色索引、目标、技能、元素、反应、暴击筛选单次样本的逐击记录，并可分页。where 与桌面逐击筛选共享精确匹配，可传稳定 actorId、skill、reaction（含无反应）、target、element、critical 和关键字 query。传 where（可为空对象）后额外返回命中的 actorId 和所有匹配命中的 sumDamage。',
     inputSchema: schema({
       ...runTarget, frameFrom: { type: 'integer', minimum: 0 },
+      where: {type:'object',additionalProperties:false,properties:{actorId:{type:'string',maxLength:256},skill:{type:'string',maxLength:256},reaction:{type:'string',maxLength:256},
+        target:revision,element:{type:'string',maxLength:256},critical:{type:'boolean'},query:{type:'string',maxLength:256}}},
       frameTo: { type: 'integer', minimum: 0 },
       actorIndex: { type: 'integer', minimum: 0 },
       target: { type: 'integer', minimum: 0 },
@@ -386,6 +408,59 @@ const TOOLS = [
   {name:'read_inventory_summary',title:'读取一次获批的背包摘要',
    description:'仅同一客户端可在桌面明确允许后读取相同字段一次。只用于练度建议，缺失资料保持未知。试配结果不能代表未运行的组合，不能修改库存或排轴。',
    inputSchema:schema({...advice,approvalId:{...identifier,minLength:32,maxLength:32}},['instanceId','task','approvalId']),annotations:{...READ,idempotentHint:false}},
+  {name:'list_workbench_commands',title:'工作台命令与参数',description:'查找界面与 MCP 共用的命令，返回当前文档、修订、授权及参数约束。全程使用从 0 开始的下标。',inputSchema:schema({query:{type:'string',maxLength:100},offset:revision,limit:{type:'integer',minimum:1,maximum:100}}),annotations:READ},
+  {name:'inspect_workbench',title:'查询队伍、装备、预设与敌人目录',description:'section=runtime 检查配套组件版本，plan 查询当前方案，actions 查询队员动作和可用参数。weapons 指定 slot 仅返回可装备武器，其余目录可按 query 检索。读取本客户端未应用的副本时同时提供 sessionId、documentId、changeId、digest。',inputSchema:schema({
+    section:{type:'string',enum:['runtime','plan','actions','characters','weapons','sets','parts','stats','monsters','encounters','templates']},sessionId:identifier,documentId:identifier,...workRef,slot:{type:'integer',minimum:0,maximum:3},
+    query:{type:'string',maxLength:128},offset:revision,limit:{type:'integer',minimum:1,maximum:100}
+  },['section']),annotations:READ},
+  workTool('preview_workbench','预览方案改动','从 get_context.workbench 取 sessionId、documentId 和 revision 作为 baseRevision。每次调用使用唯一 requestId。将命令按顺序应用到临时副本，返回整批差异和摘要。',{commands:workCommands}),
+  workTool('apply_workbench','应用方案改动','根据预览返回的 changeId 和 digest 提交。协作档需桌面批准。沿用预览的基准修订并换新 requestId。整批可撤销。若要一并采纳本批模拟结果，另传 runId。',workRef,{runId:identifier}),
+  workTool('discard_workbench','放弃方案提案','仅丢弃本客户端的匹配提案，当前方案不变。',workRef),
+  workTool('run_workbench','按桌面参数模拟','使用工作台 sessionId、documentId、baseRevision 和 requestId。按当前方案完整模拟，传入 changeId 和 digest 则试算待应用方案。仅当前方案可选 publish=true 将结果显示在桌面。comparison.gap 可用 {index,cycle,repeat,auto,allowDelay} 比较等待中的 6 种补招。gap 支持 1 至 8 组，默认 3。结果 options 中的 commands 供预览。gap 配 example=rotation 使用刻晴短轴练习（index=11），不返回修改命令。其他 comparison 可对照排轴预览、同一模组两修订或 manifest / rotation / icd 样例。icd 只给树下琴单独计时，attachment 返回首对样本的命中、附着与冷却详情。支持 samples=1 至 16 和 seed。模组预览用 modChangeId、modDigest，批次还需 objectKey 指定单个候选。用 get_context.debugId 和 get_job 查询，保留最近四次。',{},{...workRef,publish:{type:'boolean'},comparison:schema({gap:gapTrial,example:{type:'string',enum:['manifest','rotation','icd']},entryId:identifier,beforeEntryId:identifier,modChangeId:identifier,modDigest:identifier,objectKey:identifier,samples:{type:'integer',minimum:1,maximum:16},seed:{type:'integer',minimum:1,maximum:4294967295}},[])}),
+  {name:'read_workbench_report',title:'查询战斗日志与统计',description:'读取桌面结果，或用 debugId、runId 读试排。explanations 汇总首个问题，actions 查动作，waits 查限制帧，contacts 查逐击、附着冷却和节点。difference 以桌面对照基准或 againstRunId 比较逐击，group 可按 actor、skill、reaction 或 target 分组。stepIndex 与 hitIndex 从 0 起，target 从 1 起。events 和 bars 是单次样本，sources 和 energy 是整批均值。',inputSchema:schema({
+   ...runTarget,section:{type:'string',enum:['events','bars','sources','energy','explanations','actions','waits','contacts','difference']},againstRunId:identifier,group:{type:'string',enum:['actor','skill','reaction','target']},target:{type:'integer',minimum:1},hitIndex:revision,stepIndex:revision,slot:{type:'integer',minimum:0,maximum:3},query:{type:'string',maxLength:100},
+   offset:revision,limit:{type:'integer',minimum:1,maximum:200},fromFrame:revision,toFrame:revision
+  },['section']),annotations:READ},
+  workTool('workbench_history','撤销或重做方案改动','读取最新 get_context.workbench 的 revision、undoId 或 redoId，作为 baseRevision 和 changeId。不会跨过手动编辑。',{changeId:identifier,direction:{type:'string',enum:['undo','redo']}}),
+  {name:'read_workbench_view',title:'查看分区、标签与布局命令',description:'返回桌面分区、编辑器、报告修订与各项切换参数。每次操作后使用返回的新 layoutId。',inputSchema:schema({}),annotations:READ},
+  {name:'read_workbench_series',title:'查询数据曲线与差异',description:'不传 ids 按名称查询曲线目录。传 ids 读取逐帧值，另传 rightRunId 同步比较试排并返回右减左的差值。两组数据按相同通道和帧序号对齐，默认左侧为桌面报告。',inputSchema:schema({
+   ...runTarget,rightRunId:identifier,ids:{type:'array',minItems:1,maxItems:16,items:{type:'string',minLength:1,maxLength:1024}},
+   slot:{type:'integer',minimum:-1,maximum:3},query:{type:'string',maxLength:128},fromFrame:revision,toFrame:revision,stride:{type:'integer',minimum:1,maximum:36000},
+   offset:revision,limit:{type:'integer',minimum:1,maximum:500}
+  }),annotations:READ},
+  workTool('arrange_workbench','操作工作区与回放','仅完全同意。先读 read_workbench_view 取得 layoutId、op 与参数。支持预设、分区、逐击筛选、记录对照基准、曲线选择与试排叠加、战场图层、逐帧定位。布局撤销独立于方案。',{layoutId:identifier,op:identifier},{parameters:{type:'object'}}),
+  {name:'read_workbench_field',title:'查询二维战场对象与命中判定',description:'layout 读取模拟方案的起始木桩布置。objects 返回指定帧的场上对象、位置、朝向和领域成员。attacks 查询 frame 至 toFrame 的判定，measurement 含中心距、边缘距、夹角和去重原因。missesOnly 查未命中，叠加 includePartial 可列出部分命中的漏击目标。targetKey 是实际目标编号。',inputSchema:schema({
+   ...runTarget,section:{type:'string',enum:['layout','objects','attacks']},frame:revision,toFrame:revision,targetKey:revision,slot:{type:'integer',minimum:0,maximum:3},missesOnly:{type:'boolean'},includePartial:{type:'boolean'},
+   query:{type:'string',maxLength:128},offset:revision,limit:{type:'integer',minimum:1,maximum:100}
+  },['section']),annotations:READ},
+  {name:'read_workbench_library',title:'查询用户选中的练度与背包',description:'仅使用用户在 AI 连接中勾选的栏目，见 profile.sections。profileId 来自 get_context.workbench.profile。roster 为练度库，characters 为背包角色。equipped 按本人已装备配装匹配当前队伍，需同时分享角色、武器和圣遗物三栏，配合 library.equipped 使用。可指定 unleveledOnly 只看穿戴 +0 圣遗物的角色。equippedBy 为空字符串时只列空闲装备。gapOptions 用 fillMissing 指定缺件角色。swapOptions 用 swapEquipped 指定已穿满的角色。用 part 选一个部位，或用 allParts=true 对所有部位逐件试换。两者均需三栏授权，可加 gapFilters 查看各筛选项数量，不返回实物明细。',inputSchema:schema({
+   sessionId:identifier,documentId:identifier,profileId:identifier,section:{type:'string',enum:['roster','characters','weapons','artifacts','materials','equipped','gapOptions','swapOptions']},part:{type:'integer',minimum:0,maximum:4},
+   unleveledOnly:{type:'boolean'},allParts:{type:'boolean'},fillMissing:{type:'string',minLength:1,maxLength:96},swapEquipped:{type:'string',minLength:1,maxLength:96},gapFilters:{type:'array',minItems:1,maxItems:5,items:{type:'object',additionalProperties:false,required:['slot'],properties:{
+    slot:{type:'integer',minimum:0,maximum:4},main:{type:'string',minLength:1,maxLength:32},set:{type:'string',minLength:1,maxLength:96},
+    minLevel:{type:'integer',minimum:0,maximum:20},itemId:{type:'string',minLength:1,maxLength:96}
+   }}},
+   equippedBy:{type:'string',maxLength:96},query:{type:'string',maxLength:128},offset:revision,limit:{type:'integer',minimum:1,maximum:100}
+  },['sessionId','documentId','profileId','section']),annotations:READ},
+  {name:'list_workbench_studies',title:'查看优化、反演与背包试配参数',description:'查找 settings 各模式参数、合法副词条、固定帧和多目标、反演变量及独立验证组、背包试配与复核的字段说明。',inputSchema:schema({}),annotations:READ},
+  workTool('start_workbench_study','运行优化、参数反演或背包试配','先用 list_workbench_studies 读取所选 mode 的 settings。当前方案可选换为待审提案或保留的 runId。用 get_job 查看进度和摘要，用 read_workbench_study 分页读取候选。仅生成副本。',{mode:{type:'string',enum:['fields','bounds','optimize','inputs','measure','fit','inventory','verify']},settings:{type:'object'}},{...workRef,runId:identifier}),
+  {name:'read_workbench_study',title:'查看实验字段、样本和候选',description:'读取已完成实验。fields 中的 field 可作为目标。inventory 的候选经 verify 复算后，使用 preview_workbench 的 study.candidate 提交。按返回的 index 选行。',inputSchema:schema({
+   sessionId:identifier,documentId:identifier,jobId:identifier,query:{type:'string',maxLength:128},offset:revision,limit:{type:'integer',minimum:1,maximum:100}
+  },['sessionId','documentId','jobId']),annotations:READ},
+  {name:'read_workbench_mods',title:'查询模组、源图和依赖',description:'changes 按 changeId、digest、sourceDigest 和 baseRevision 分页，nextOffset 续读。ports 查询节点输入默认值。guide 列出建模步骤。list 默认列出发布对象与草稿，Native 为内置。calibration 列出校准项目，可传 recipe 读取预设，或传 study 复算录像数据。evidence 查阅参数来源、当前数值与待复测状态，可用 query、slot 筛选。diff 用 beforeEntryId 和 entryId 或 changeId 比较源图与引用，后续分页可携带 comparisonId。详情查询要求完全同意，按 entryId 或预览 changeId 查询，源图可按 part 分片或按角色 slot 查看。compact=true 会省略与编辑器默认值相同的节点字段，仍可直接传给 graph.definition。',inputSchema:schema({
+   section:{type:'string',enum:['guide','list','source','references','evidence','diff','calibration','changes','ports']},recipe:identifier,study:{type:'object'},sessionId:identifier,documentId:identifier,entryId:identifier,changeId:identifier,kind:identifier,
+   state:{type:'string',enum:['Published','Disabled','History','Draft','Trash','Native','NodeSources']},query:{type:'string',maxLength:128},slot:identifier,objectKey:identifier,changeKind:identifier,nodeId:identifier,groupId:identifier,baseRevision:revision,digest:identifier,sourceDigest:identifier,beforeEntryId:identifier,comparisonId:identifier,part:revision,compact:{type:'boolean'},offset:revision,limit:{type:'integer',minimum:1,maximum:100}
+  }),annotations:READ},
+  workTool('preview_workbench_mod','预览模组变更并编译','先读 read_workbench_mods 的 guide。新建用 kind 和 name，批量修订用 batch 与 objects，预览撤回用 revert 与 batchId，其他操作指定 entryId。每次预览覆盖同会话旧模组预览。不会写入注册库。',{action:{type:'string',enum:['new','copy','revise','enable','disable','migrate','recycle','restore','batch','revert']}},{batchId:identifier,objects:{type:'array',minItems:1,maxItems:12,items:schema({entryId:identifier,name:{type:'string',minLength:1,maxLength:64},steps:{type:'array',minItems:1,maxItems:64,items:{type:'object'}}},['entryId'])},kind:identifier,name:{type:'string',minLength:1,maxLength:64},entryId:identifier,template:identifier,steps:{type:'array',minItems:1,maxItems:64,items:{type:'object'}}}),
+  workTool('apply_workbench_mod','提交或放弃模组变更','提交校验通过的模组批次，覆盖原件、批量修订、撤回、迁移和移入回收站需桌面批准。decision=discard 仅放弃预览。',workRef,{decision:{type:'string',enum:['apply','discard']}}),
+  {name:'list_workbench_capabilities',title:'查询工作区、菜单和助手能力',description:'实时返回编辑器、菜单入口、对应工具和仅支持桌面操作的原因。可按关键词筛选。',inputSchema:schema({query:{type:'string',maxLength:128}}),annotations:READ},
+  {name:'read_workbench_guide',title:'搜索使用手册',description:'query 查本机手册，pageId 按页读取段落。用 arrange_workbench 的 view.guide 在桌面显示。',inputSchema:schema({query:{type:'string',maxLength:128},pageId:{type:'string',maxLength:512},offset:revision,limit:{type:'integer',minimum:1,maximum:100}}),annotations:READ},
+  {name:'read_workbench_preferences',title:'读取首选项与取值范围',description:'可查全部可调项或填 query。外观、配色、输入、快捷键和新建方案默认值。',inputSchema:schema({query:{type:'string',maxLength:128}}),annotations:READ},
+  workTool('apply_workbench_preferences','应用首选项','完全同意时可用，先读 version。values 为键值对象，使用读取返回的 id。变更整体提交，保留前值。',{version:revision,values:{type:'object'}}),
+  {name:'read_workbench_files',title:'读取当前会话所选文件与保存能力',description:'只列本人选择、助手在本次会话交付的文件与用途，返回 shelfId。不浏览其他文件。',inputSchema:schema({sessionId:identifier,documentId:identifier},['sessionId','documentId']),annotations:READ},
+  workTool('workbench_file','项目、模组、布局与报告交付','完全同意时使用 read_workbench_files 返回的 shelfId。新建和打开会结束授权。只新建文件，name 不带扩展名。对照曲线用相同 ids 的两次运行。gapReview 用空档任务 jobId，differenceReview 用基准 runId 和当前 rightRunId，保存本修订的匿名离线 HTML。导入模组须选择工作台发布包，保留已有对象。',{
+    shelfId:identifier,action:{type:'string',enum:['new','open','plan','layout','layoutImport','bundle','import','curveCsv','curvePng','report','frame','verification','gapReview','differenceReview']}
+   },{name:{type:'string',minLength:1,maxLength:80},fileId:identifier,copy:{type:'boolean'},all:{type:'boolean'},jobId:identifier,runId:identifier,rightRunId:identifier,frame:revision,first:revision,last:revision,
+   ids:{type:'array',items:{type:'string',maxLength:1024},minItems:1,maxItems:16},entryIds:{type:'array',items:identifier,minItems:1,maxItems:128}}),
 ];
 const TOOL_MAP = new Map(TOOLS.map((x) => [x.name, x]));
 
@@ -450,7 +525,7 @@ async function callTool(name, toolArgs) {
     const instance = pickInstance(toolArgs.instanceId);
     const forwarded = { ...toolArgs };
     delete forwarded.instanceId;
-    if (['run_simulation','preview_edits','start_optimization','export_package','request_inventory_summary'].includes(name)) activeClients.set(instance.instanceId, instance);
+    if (['preview_workbench','run_workbench','read_workbench_files','apply_workbench_preferences','workbench_file','preview_workbench_mod','apply_workbench_mod','read_workbench_library','start_workbench_study','arrange_workbench','run_simulation','preview_edits','start_optimization','export_package','request_inventory_summary'].includes(name)) activeClients.set(instance.instanceId, instance);
     const result = await bridgeRequest(instance, name, forwarded);
     if(name==='capture_canvas'){
       const {pngBase64,...info}=result;
@@ -593,6 +668,15 @@ function acceptLine(line, complete) {
   buffer = ''; discarding = false;
   if (input.trim()) chain = chain.then(() => processLine(input)).catch(() => process.stderr.write('MCP request failed\n'));
 }
+if (args.length === 1 && args[0] === '--lab-capabilities') {
+  // Local startup inspection only. Never read the instance registry, attach
+  // to a desktop, or grant a mode for this request.
+  const example = TOOL_MAP.get('run_workbench')?.inputSchema?.properties?.comparison?.properties?.example;
+  process.stdout.write(JSON.stringify({
+    format: 'rotationlab/commands', contract: COMMAND_CONTRACT, version: SERVER_VERSION,
+    protocol: PROTOCOL, tools: [...TOOL_MAP.keys()].sort(), examples: example?.enum || [],
+  }) + '\n');
+} else {
 process.stdin.setEncoding('utf8');
 process.stdin.on('data', (chunk) => {
   const lines = chunk.split('\n');
@@ -613,3 +697,4 @@ function disconnected() {
 }
 process.stdout.once('error', disconnected);
 process.stdin.once('error', disconnected);
+}

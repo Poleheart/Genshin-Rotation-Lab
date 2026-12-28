@@ -9,29 +9,24 @@ partial class MainWin {
    public bool Allowed=>string.IsNullOrEmpty(Problem);
  }
  static int[] SelectedSteps(DataGrid grid)=>grid.SelectedItems.Cast<StepRow>().Select(r=>r.Index-1).Order().ToArray();
- StepPlacement PlaceSteps(int[] rows,StepTarget target,bool copy){
+ StepPlacement PlaceSteps(int[] rows,StepTarget target,bool copy)=>PlaceSteps(Steps,rows,target,copy);
+ StepPlacement PlaceSteps(Arr steps,int[] rows,StepTarget target,bool copy){
    int gap=target.Gap,z=target.Zone;
-   if(rows.Length==0||rows[0]<0||rows[^1]>=Steps.Count||gap<0||gap>Steps.Count||z<0||z>=Areas.Length)
+   if(rows.Length==0||rows[0]<0||rows[^1]>=steps.Count||gap<0||gap>steps.Count||z<0||z>=Areas.Length)
      return new(-1,"移回动作表或分区标签");
-   if(copy&&rows.Length+Steps.Count>MaxActionSteps)return new(-1,$"最多 {MaxActionSteps} 步，无法复制");
-   if(gap>0&&Zone(Steps[gap-1])>z||gap<Steps.Count&&Zone(Steps[gap])<z)return new(-1,"分区或位置已变化");
+   if(copy&&rows.Length+steps.Count>MaxActionSteps)return new(-1,$"最多 {MaxActionSteps} 步，无法复制");
+   if(gap>0&&Zone(steps[gap-1])>z||gap<steps.Count&&Zone(steps[gap])<z)return new(-1,"分区或位置已变化");
    int at=copy?gap:gap-rows.Count(i=>i<gap);
-   if(!copy&&rows[0]==at&&rows[^1]-at+1==rows.Length&&rows.All(i=>Zone(Steps[i])==z))
+   if(!copy&&rows[0]==at&&rows[^1]-at+1==rows.Length&&rows.All(i=>Zone(steps[i])==z))
      return new(at,"当前位置");
    return new(at,null);
  }
  bool ApplyStepPlacement(Border host,int[] rows,StepTarget target,bool copy){
    var chosen=PlaceSteps(rows,target,copy);
    if(!chosen.Allowed)return false;
-   var items=rows.Select(i=>copy?Steps[i].Copy():Steps[i]).ToArray();
-   if(copy)foreach(var step in items)InputTape.CopyStep(plan,step);
-   if(!copy)for(int i=rows.Length-1;i>=0;i--)Steps.RemoveAt(rows[i]);
-   for(int i=0;i<items.Length;i++){
-     if(Zone(items[i])!=target.Zone)items[i]["zone"]=target.Zone;
-     Steps.Insert(chosen.At+i,items[i]);
-   }
+   ExecuteWork(plan,copy?"rotation.copy":"rotation.move",McpObj(("rows",WorkRowList(rows)),("gap",target.Gap),("zone",target.Zone)));
    zone=target.Zone;
-   CommitSteps(host,chosen.At,items.Length);
+   CommitSteps(host,chosen.At,rows.Length);
    return true;
  }
  void CommitSteps(Border host,int start,int count=1){

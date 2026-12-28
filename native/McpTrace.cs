@@ -22,6 +22,7 @@ sealed partial class BlueprintPane {
   int width=(int)(viewport.ActualWidth*scale),height=(int)(viewport.ActualHeight*scale);
   var bmp=new RenderTargetBitmap(width,height,96*scale,96*scale,PixelFormats.Pbgra32);
   bmp.Render(viewport);
+  if(!CheckImage.HasContent(bmp,2))throw new McpException("canvas_hidden","画布暂无可见内容，请展开节点画布后重试");
   var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bmp));
   using var stream=new MemoryStream();encoder.Save(stream);
   if(stream.Length>1_500_000)throw new McpException("budget_exceeded","画布 PNG 超过 1.5 MB，请缩小视图");
@@ -120,7 +121,7 @@ partial class MainWin {
   mcpTraceWindow?.Close();
   var session=new BlueprintSession(Home,Blueprint.CopyGraph(job.TraceGraph)){Embedded=true};
   var pane=new BlueprintPane(this,session){IsHitTestVisible=false,Focusable=false};
-  var win=Dialog(this,"命中追踪   /   "+session.Doc.Name,Math.Min(1400,SystemParameters.WorkArea.Width),Math.Min(875,SystemParameters.WorkArea.Height));
+  var win=Dialog(this,"命中追踪   /   "+session.Doc.Name,Math.Min(1400,DesktopBounds.Visible.Width),Math.Min(875,DesktopBounds.Visible.Height));
   win.ShowActivated=false;win.ShowInTaskbar=false;
   win.Content=Docked(pane,top:Block(Docked(Para("只读运行快照   ·   "+job.Source+"   ·   种子 "+job.Plan["fixedSeed"]+"   ·   不改变手工模拟"),right:Wrap(
    Btn("适应画布",pane.FitView),Btn("关闭",win.Close))),Bar,5));

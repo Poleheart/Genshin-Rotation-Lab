@@ -122,6 +122,37 @@ func (o *abilityOverride) strike(a CharAction) {
 	b.attackID++
 	r.id = b.attackID
 	p := &r.p
+	if o.c.Flags.LogDebug {
+		request := r.state.labRequest
+		if o.contextObject != nil && o.contextObject.impact == r.state {
+			request = o.contextObject.labRequest
+		}
+		if request == 0 && o.contextObject == nil && o.c.LabRequest > 0 && o.c.Player.Active() == o.owner.Index() {
+			request = o.c.LabRequest
+		}
+		r.ae.Lab = &info.LabDecision{Publisher: o.owner.Index() + 1, Node: a.Node, Request: request, Slot: o.ability, Cast: r.state.cast, Parent: r.parentID}
+		if x := o.contextObject; x != nil {
+			r.ae.Lab.Object = x.instance
+			r.ae.Lab.ObjectBorn = x.born
+			r.ae.Lab.ObjectName = x.label
+		}
+		if o.port != nil && o.port.msg != nil {
+			msg := o.port.msg
+			l := r.ae.Lab
+			l.Trigger = msg.name
+			l.TriggerRequest = msg.labRequest
+			l.TriggerID = msg.id
+			l.TriggerFrame = msg.frame
+			l.TriggerSource = int(msg.source.id())
+			l.TriggerTarget = int(msg.target.id())
+			if msg.attack != nil && msg.attack.Lab != nil {
+				if msg.attack.Lab.Request != 0 {
+					l.TriggerRequest = msg.attack.Lab.Request
+				}
+				l.TriggerContact = msg.attack.Lab.Contact
+			}
+		}
+	}
 	h := p.Damage
 	if !p.damaging() {
 		h.Element = p.Aura.Element
@@ -141,6 +172,10 @@ func (o *abilityOverride) strike(a CharAction) {
 		attacker = o.c.Player.ByIndex(p.attacker - 1)
 	}
 	ai := info.AttackInfo{ActorIndex: attacker.Index(), Abil: h.Label, Element: abilityElement(h.Element), Mult: mult, FlatDmg: h.Flat, IgnoreInfusion: h.IgnoreInfusion, IsDeployable: h.Deployable, PoiseDMG: h.Poise, HitlagFactor: p.Factor, HitlagHaltFrames: p.Hitlag, CanBeDefenseHalted: p.DefenseHalt}
+	if r.ae.Lab != nil {
+		r.ae.Lab.Ability = h.Label
+		r.ae.Lab.Element = ai.Element.String()
+	}
 	if p.damaging() {
 		ai.AttackTag = abilityTag(h.Tag)
 		ai.HitWeakPoint = h.WeakPoint
@@ -539,7 +574,7 @@ func (r *strikeRun) resolve() {
 }
 func (r *strikeRun) endImpact() {
 	if r.count == 0 {
-		r.o.impactLog(r.state.cast, "未命中", info.InvalidTargetKey, 0, r.parentID, 0)
+		r.o.impactLog(r.state.cast, "未命中", info.InvalidTargetKey, 0, r.parentID, 0, r.ae.Lab)
 		r.emit("missed", nil, r.cb.Missed)
 	}
 	if r.pending == 0 {
@@ -564,7 +599,33 @@ func (r *strikeRun) open(t info.Target, ae *info.AttackEvent) *strikeHit {
 		r.results = append(r.results, h)
 	}
 	ae.Report = &h.report
+	if ae.Lab != nil {
+		record := *ae.Lab
+		ae.Lab = &record
+		record.Contact = h.id
+		if spec := r.p.Aura; spec != nil && r.attemptsAura() {
+			record.AuraNode = spec.Node
+			record.CooldownNode = r.p.site("icd", "")
+			record.Intended = spec.Units
+			if r.p.ICD == "custom" {
+				record.Group = spec.Group
+				record.Period = spec.Frames
+				record.Every = spec.Every
+				record.TimerOnly = spec.TimerOnly
+				v := r.state.applications[seriesKey{spec.Group, t.Key()}]
+				if v.end <= r.o.c.F {
+					v = auraSeries{end: r.o.c.F + spec.Frames}
+				}
+				record.Opened = v.end - spec.Frames
+				record.Resets = v.end
+				record.Position = v.hits + 1
+			}
+		}
+	}
 	if r.attemptsAura() && r.p.ICD == "custom" && !r.state.apply(r.p.Aura, t.Key(), r.o.c.F) {
+		if ae.Lab != nil {
+			ae.Lab.Suppressed = "custom"
+		}
 		ae.Info.Durability = 0
 	}
 	return h
@@ -622,9 +683,12 @@ func (r *strikeRun) applyOnly(t info.Target) {
 	if units > 0 {
 		name = "单独附着"
 		ae.Snapshot = r.o.c.Player.ByIndex(ae.Info.ActorIndex).Snapshot(&ae.Info)
+		if ae.Lab != nil {
+			ae.Lab.Snapshot = ae.Snapshot.SourceFrame
+		}
 		enemy.ApplyElementOnly(&ae)
 	}
-	r.o.impactLog(r.state.cast, name, t.Key(), h.id, r.parentID, units)
+	r.o.impactLog(r.state.cast, name, t.Key(), h.id, r.parentID, units, ae.Lab)
 	r.application(h)
 }
 func (r *strikeRun) application(h *strikeHit) {

@@ -248,7 +248,7 @@ func (s *Steering) contacts(w *castWindow, initial bool) {
 		via = nil
 	}
 	if sel != nil {
-		sel.Sweep = &spatial.Sweep{Number: w.serial, Kind: w.kind, Start: w.start, X: pos.X, Y: pos.Y, From: w.angle, To: angle, Via: slices.Clone(via), Swept: swept, PrevX: w.from.X, PrevY: w.from.Y}
+		sel.Sweep = &spatial.Sweep{Until: w.expires, Number: w.serial, Kind: w.kind, Start: w.start, X: pos.X, Y: pos.Y, From: w.angle, To: angle, Via: slices.Clone(via), Swept: swept, PrevX: w.from.X, PrevY: w.from.Y}
 	}
 	inspect := func(t info.Target, slot int) {
 		if t == nil || !t.IsAlive() || ap.SkipTargets[t.Type()] {
@@ -273,6 +273,7 @@ func (s *Steering) contacts(w *castWindow, initial bool) {
 		}
 		record := func(reason string) { sel.RecordContact(c.Combat.Scene, t, reason, center.X, center.Y, at, frac) }
 		reason, label := "", ""
+		retry := 0
 		if !info.CanReach(t, &w.shot.Info, w.blocked[k] != "height") {
 			record("height")
 			w.blocked[k] = "height"
@@ -286,6 +287,7 @@ func (s *Steering) contacts(w *castWindow, initial bool) {
 				} else if h.until > c.F {
 					reason = "interval"
 					label = fmt.Sprintf("同目标受击间隔 · F%d 可再命中", h.until)
+					retry = h.until
 				}
 			}
 		} else if w.kind == "water" && !p.PerWave {
@@ -301,6 +303,7 @@ func (s *Steering) contacts(w *castWindow, initial bool) {
 				} else {
 					reason = "interval"
 					label = fmt.Sprintf("同目标受击间隔 · F%d 可再命中", until)
+					retry = until
 				}
 			}
 		} else if w.seen[k] {
@@ -310,6 +313,7 @@ func (s *Steering) contacts(w *castWindow, initial bool) {
 		if reason != "" {
 			if slot > 0 {
 				record(reason)
+				sel.ExplainLast(k, label, retry)
 				if w.blocked[k] != reason {
 					s.Mark(rotation.Marker{Kind: reason, Text: label, Slot: slot, Instance: int(k), Angle: at, Value: float64(w.serial)})
 				}

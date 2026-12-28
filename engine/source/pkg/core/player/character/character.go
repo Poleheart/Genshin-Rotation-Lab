@@ -153,7 +153,9 @@ type CharWrapper struct {
 	BurstCon  int
 	HasArkhe  bool
 	IsHexerei bool
-	Moonsign  int
+	// Blueprint-authored memberships are local to this character and simulation.
+	BlueprintTraits map[string]bool
+	Moonsign        int
 
 	Equip struct {
 		Weapon info.Weapon

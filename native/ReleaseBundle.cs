@@ -3,6 +3,7 @@ namespace Rotation;
 sealed record ReleaseEdge(ReleaseKey Key,J Definition,J Embedded,string Location,bool Mount=false);
 sealed record ReleaseBundle(J Document,Dictionary<ReleaseKey,Released> Assets,List<string> Notes) {
   internal J Original;
+  internal ReleaseActorCache VerifiedActors;
   internal readonly List<ModEntry> Drafts=[];
   internal J Plan=>Document?["example"]?["plan"];
   internal J Proof=>Document?["example"]?["proof"];
@@ -15,7 +16,7 @@ static partial class ReleaseCodec {
     if(entry.Kind=="actor")foreach(var (slot,graph) in entry.Data["sources"].Pairs())yield return (entry.Name+" / "+slot,graph);
     if(entry.Kind=="enemy")yield return (entry.Name,entry.Source);
   }
-  static IEnumerable<ReleaseEdge> Edges(ModEntry entry){
+  internal static IEnumerable<ReleaseEdge> Edges(ModEntry entry){
     foreach(var (path,graph) in Graphs(entry)){
       var gear=graph?["gear"];
       if(gear?["modifiers"] is not Arr groups)continue;

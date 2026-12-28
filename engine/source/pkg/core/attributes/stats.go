@@ -49,6 +49,10 @@ const (
 	PhysicalRes
 	MoveSpeed
 	DamageTaken
+	PyroDurationReduction
+	HydroDurationReduction
+	ElectroDurationReduction
+	CryoDurationReduction
 	// delim
 	EndStatType
 )
@@ -132,6 +136,10 @@ var StatTypeString = [...]string{
 	"physical_res",
 	"movespd%",
 	"taken%",
+	"pyro_duration_reduction",
+	"hydro_duration_reduction",
+	"electro_duration_reduction",
+	"cryo_duration_reduction",
 }
 
 func StrToStatType(s string) Stat {

@@ -313,6 +313,9 @@ func (s *Objects) check(depth int) error {
 	return nil
 }
 func (v *Source) check(depth int) error {
+	if v.Field == "partyTrait" && (v.Op == "field" || v.Set != nil && v.Op != "count") && !validPartyTrait(v.Stat) {
+		return fmt.Errorf("队伍特性名无效")
+	}
 	if (v.Field == "memberMark" || v.Field == "memberMarkLeft") && (v.Op == "field" || v.Set != nil && v.Op != "count") && !validMemberMark(v.Stat) {
 		return fmt.Errorf("缺少队员标记名或包含换行")
 	}

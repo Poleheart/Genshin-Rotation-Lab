@@ -45,7 +45,7 @@ static class ReleaseExport {
         var d=recipe.Equipment(item,db);
         text=equipment.Register(d,d.Gear,d.Name,d.Kind).Serialize();
       }
-      var file=Path.Combine(Home,item.Kind+"-"+item.Id+".json");
+      var file=Path.Combine(Home,"entry-"+entries.Count+".json");
       File.WriteAllText(file,text);
       entries.Add(ReleaseCodec.Describe(Home,ReleaseCodec.ReadFile(file)) with {File=file});
     }

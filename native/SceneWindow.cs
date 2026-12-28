@@ -57,7 +57,7 @@ partial class MainWin {
    }
    choices.AddRange(SceneGraph.Examples.Select(e=>(e.id,e.name+(existing!=null?" · 新副本":""))));
    preset=existing!=null?0:SceneGraph.Known(original)?original["monster"]["id"].I():choices[0].id;
-   Box=Dialog(owner,"遭遇设置   /   对象与交互",Math.Min(1020,SystemParameters.WorkArea.Width),Math.Min(764,SystemParameters.WorkArea.Height));
+   Box=Dialog(owner,"遭遇设置   /   对象与交互",Math.Min(1020,DesktopBounds.Visible.Width),Math.Min(764,DesktopBounds.Visible.Height));
    Box.MinWidth=Math.Min(724,Box.Width);Box.MinHeight=Math.Min(478,Box.Height);
    var chooser=Pick(choices.Select(e=>e.label),choices.FindIndex(e=>e.id==preset),i=>{
     preset=choices[i].id;SelectPreset();

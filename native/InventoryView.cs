@@ -11,7 +11,7 @@ static class InventoryView {
  public static string Source(J file){
    var name=file["source"].Str();
    return name+(file["tool"]!=null?" "+file["tool"].Str():"")+"  ·  "+(file["format"].Str() switch{
-    "good"=>name=="展柜"?"本机快照":"GOOD v"+file["version"],"mona"=>"莫娜 "+file["version"],"genmo"=>"原魔（无版本）","csv"=>"CSV v1",_=>""});
+    "good"=>name=="展柜"?"本机快照":"GOOD v"+file["version"],"mona"=>"莫娜 "+file["version"],"genmo"=>"原魔（无版本）","csv"=>"CSV v1","obtained"=>"获取日期",_=>""});
  }
  public static FrameworkElement Fit(FrameworkElement content,double width,double height){
   // 给窄分区保留可滚动的工作范围，同时给虚拟化表格明确的可用尺寸。
@@ -34,7 +34,7 @@ static class InventoryView {
  public static string State(string k)=>k switch{"reserved"=>"预留","expected"=>"预计","owned"=>"实有",_=>""};
 }
 partial class MainWin {
- string InventoryProfileText(InventoryProfile p)=>string.Join(" · ",new[]{p.Uid==""?"离线":"UID "+InventoryUid(p.Uid),p.Name,p.Id[..5]}.Where(s=>s.Length>0));
+ string InventoryProfileText(InventoryProfile p)=>string.Join(" · ",new[]{p.Uid==""?"离线":"UID "+InventoryUid(p.Uid),p.Uid==""&&p.Name=="离线"?"":p.Name,p.Id[..5]}.Where(s=>s.Length>0));
  string InventoryOwner(string id)=>id switch{""=>"空闲","traveler"=>"旅行者",_=>people.ContainsKey(id)?Name(id):"待匹配"};
  string InventStat(string k,J v){
    var name=db["stats"][k].Str().Replace(" %","");
@@ -86,7 +86,7 @@ partial class MainWin {
    Status=preview?["status"].Str()??(history?"批次":item?["missing"].Yes()==true?"未找到":
      item?["pinned"].Yes()==true?"禁借":item?["reserve"].Str().Length>0?"预留":item?["omit"].Yes()==true?"忽略":
      item?["usable"]?.Yes()==false?"仅存档":item?["lock"].Yes()==true?"已锁定":"—");
-   Search=string.Join(" ",Kind,Name,Id,Value,Who,Source,Status,Time,item?["key"].Str(),item?["reserve"].Str(),Reason,
+   Search=string.Join(" ",Kind,Name,Id,Value,Who,Source,Status,Time,item?["key"].Str(),item?["reserve"].Str(),item?["obtained"].Str(),Reason,
      item?["subs"] is Arr a?string.Join(" ",a.Select(x=>win.InventStat(x[0].Str(),x[1]))):"");
   }
  }
@@ -123,6 +123,7 @@ partial class MainWin {
    case "characters":
     Add("元素",line.Who);Add("突破上限",x["cap"].Str());
     Add("基础天赋",string.Join(" / ",x["talents"].AsArray().Select(n=>n.Str())));
+    if(x["obtained"]!=null)Add("获取日期",x["obtained"].Str());
     detail.AppendLine(x["includesBonus"].Yes()?"已扣除命座天赋加成":"按基础天赋导入");
     break;
    case "materials":

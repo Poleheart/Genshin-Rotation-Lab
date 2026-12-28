@@ -31,6 +31,7 @@ const (
 )
 
 type Handler struct {
+	LastReadyReason string // observed by the detailed action timeline
 	// An explicit input overrides automatic facing only at cast start.
 	CastHeading        func() bool
 	motion             skillMotion

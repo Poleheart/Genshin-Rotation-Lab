@@ -43,14 +43,7 @@ sealed partial class ElementEditor {
  }
  internal void SwitchPath(J r,string path){
    if(path==r["path"].Str())return;
-   UpdateReaction(r,()=>{
-     bool mounted=r["formula"]!=null;
-     r["path"]=path;
-     if(path is "reaction.strike" or "reaction.product")r["damage"]??=r["trigger"].Str();
-     else r.AsObject().Remove("damage");
-     if(path=="reaction.product")r["delay"]=30;else r.AsObject().Remove("delay");
-     if(mounted)r["formula"]=EL.Template(tools,path);
-   });
+   UpdateReaction(r,()=>EL.SwitchFormula(r,path,tools));
  }
  void ReactionForm(J r){
    string trigger=r["trigger"].Str(),aura=r["aura"].Str();

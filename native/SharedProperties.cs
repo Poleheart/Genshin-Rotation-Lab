@@ -32,6 +32,7 @@ sealed partial class BlueprintPane {
      });
    }
    void Stat(string k){
+    if(k=="partyTrait"){Field("特性名",n.Stat,v=>n.Stat=v);Note("读取「启用特性 → 自定义队伍特性」声明的名称。求和可统计符合条件的角色人数。");}
     if(k is "base" or "stat" or "nonExtra")Choice("属性",Blueprint.Stats,Blueprint.Stats.Select(StatName).ToArray(),n.Stat,x=>n.Stat=x);
     if(k=="constructKind"){Options("岩造物",SharedNodes.Constructs,n.Stat,v=>n.Stat=v);Note("对岩造物集合或创建事件的实际目标按类型判断。");}
     if(k=="constructDistance"){Options("岩造物",SharedNodes.Constructs,n.Stat,v=>n.Stat=v);Note("按对象所在位置计算，单位为米。没有对应岩造物或对象位于后台时返回 -1。");}
@@ -49,7 +50,7 @@ sealed partial class BlueprintPane {
     if(k=="region"){Options("地区",SharedNodes.Regions,n.Stat,v=>n.Stat=v);Note("可同时属于两个地区。统计集合选用求和可得到该地区人数。");}
     if(k is "aura" or "resist")Choice("元素",SkillImpact.Elements,["冰","火","水","雷","风","岩","草","物理"],n.Stat,x=>n.Stat=x);
    }
-   void ChangeRead(string v){if(v is "weaponParam" or "hasWeaponParam")n.Stat="stacks";if(v is "constructDistance" or "constructKind")n.Stat="lunar_crystallize";if(v=="characterKey")n.Stat="kaeya";if(v=="region")n.Stat="liyue";if(v=="enemyCount")n.Stat="层数";if(v is "memberMark" or "memberMarkLeft")n.Stat="标记";if(v is "gameStatus" or "gameStatusLeft")n.Stat="polestar-field";if(v is "aura" or "resist")n.Stat="cryo";if(v is "base" or "stat" or "nonExtra")n.Stat="em";}
+   void ChangeRead(string v){if(v is "weaponParam" or "hasWeaponParam")n.Stat="stacks";if(v is "constructDistance" or "constructKind")n.Stat="lunar_crystallize";if(v=="characterKey")n.Stat="kaeya";if(v=="region")n.Stat="liyue";if(v=="partyTrait")n.Stat="队伍特性";if(v=="enemyCount")n.Stat="层数";if(v is "memberMark" or "memberMarkLeft")n.Stat="标记";if(v is "gameStatus" or "gameStatusLeft")n.Stat="polestar-field";if(v is "aura" or "resist")n.Stat="cryo";if(v is "base" or "stat" or "nonExtra")n.Stat="em";}
    switch(n.Type){
     case "listen" or "publish":{
      bool listen=n.Type=="listen";

@@ -27,6 +27,9 @@ import (
 )
 
 type Core struct {
+	LabRecasts     []int
+	LabCancelled   []int // sampled graph casts explicitly interrupted on this frame
+	LabRequest     int   // executing input serial in a detailed sample, zero outside Exec
 	Steering       *Steering
 	views          *viewTape
 	freeWindows    *Steering

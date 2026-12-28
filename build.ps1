@@ -74,7 +74,7 @@ foreach ($file in 'showcase.cjs','account.py','mobile.py','verify.html','artifac
 foreach ($folder in 'core','docs','mcp','examples','third_party') {
     foreach ($file in Get-ChildItem -LiteralPath "$src/$folder" -Recurse -File) {
         $key=[IO.Path]::GetRelativePath($src,$file.FullName).Replace('\','/')
-        if ($key -match '^(core/[^/]+\.(c?js|json|txt)|mcp/(README\.md|server\.cjs|client-config\.example\.json)|docs/.+\.(md|png|csv)|examples/.+\.(md|json|csv)|third_party/[^/]+\.(txt|json))$') {
+        if ($key -match '^(core/[^/]+\.(c?js|json|txt)|mcp/(README\.md|server\.cjs|client-config\.example\.json)|docs/.+\.(md|png|csv)|examples/.+\.(md|json|csv|html)|examples/7\.4/启玄-7\.4-V2\.zip|third_party/[^/]+\.(txt|json))$') {
             Stage-File $key
         }
     }

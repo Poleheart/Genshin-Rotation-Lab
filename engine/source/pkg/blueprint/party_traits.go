@@ -46,6 +46,17 @@ func (a *customActor) declareFlags(steps []CharAction) {
 	}
 }
 
+// Named traits do not enable any built-in mechanics. Other graphs can only
+// test membership. Keep the namespace separate from game flags and statuses.
+func validPartyTrait(name string) bool {
+	return name != "" && len(name) <= 144 && strings.TrimSpace(name) == name && !strings.ContainsAny(name, "\r\n\x00")
+}
+
+func isTraitFlag(key string) bool {
+	name, found := strings.CutPrefix(key, "trait.")
+	return found && validPartyTrait(name)
+}
+
 func declareTeamFlag(w *character.CharWrapper, key string) {
 	switch key {
 	case "moonsign":
@@ -54,6 +65,13 @@ func declareTeamFlag(w *character.CharWrapper, key string) {
 		w.IsHexerei = true
 	case "arkhe":
 		w.HasArkhe = true
+	default:
+		if isTraitFlag(key) {
+			if w.BlueprintTraits == nil {
+				w.BlueprintTraits = map[string]bool{}
+			}
+			w.BlueprintTraits[strings.TrimPrefix(key, "trait.")] = true
+		}
 	}
 }
 

@@ -1,9 +1,9 @@
 'use strict'
 const {randomUUID}=require('node:crypto')
-const {read,rollEvidence,strictJson,convertRow,check,int,kinds,material}=require('./inventory-read.cjs')
+const {read,isNeutralTraveler,rollEvidence,RollEvidenceConflict,strictJson,convertRow,check,int,kinds,material}=require('./inventory-read.cjs')
 const isGear=x=>x.kind==='weapons'||x.kind==='artifacts'
 const kindKey=x=>x.kind+'|'+x.key+(x.kind==='materials'?'|'+x.state:x.kind==='artifacts'?'|'+[x.star,x.slot,x.main].join('|'):'')
-const sorted=a=>a.slice().sort(([a],[b])=>a.localeCompare(b))
+const {pairGear,sorted,samePairs}=require('./inventory-match.cjs')
 function fingerprint(x){
   if(!isGear(x))return kindKey(x)
   return kindKey(x)+'|'+x.level+'|'+(x.kind==='weapons'?x.refine+'|'+x.cap:JSON.stringify(sorted(x.subs)))
@@ -54,26 +54,107 @@ function mergeItem(old,next,token){
   if(!next.sourceTag)delete out.sourceTag
   if(old&&next.kind==='artifacts'&&fingerprint(old)===fingerprint(next)){
     if(next.totalRolls==null&&old.totalRolls!=null)out.totalRolls=old.totalRolls
-    if(!next.initialValues.length&&old.initialValues?.length)out.initialValues=old.initialValues
-    if(!next.unactivated.length&&old.unactivated?.length)out.unactivated=old.unactivated
-    if(out.initialValues!==next.initialValues||out.totalRolls!==next.totalRolls)
-      Object.assign(out,rollEvidence(out.star,out.level,out.main,out.value,out.subs,out.initialValues,out.totalRolls))
+    // Keep the displayed order and the per-row roll ranges together. Rows in
+    // an export may be sorted differently after every scan.
+    const reshuffled=JSON.stringify(old.subs)!==JSON.stringify(next.subs)
+    if(reshuffled)out.subs=old.subs
+    if(old.unactivated?.length&&(!next.unactivated.length||samePairs(old.unactivated,next.unactivated)))out.unactivated=old.unactivated
+    if(old.initialValues?.length){
+      const present=new Set(out.subs.map(([k])=>k))
+      // A confirmed correction can replace an unactivated stat with a
+      // different value of the same type. Do not attach the obsolete first roll.
+      const pending=new Map(old.unactivated||[])
+      for(const [k,v] of out.unactivated)if(pending.get(k)===v)present.add(k)
+      const combined=new Map(old.initialValues.filter(([k])=>present.has(k)))
+      for(const [k,v] of next.initialValues)combined.set(k,v)
+      out.initialValues=[...combined]
+    }
+    if(reshuffled||out.initialValues!==next.initialValues||out.totalRolls!==next.totalRolls){
+      try{
+        Object.assign(out,rollEvidence(out.star,out.level,out.main,out.value,out.subs,out.initialValues,out.totalRolls))
+      }catch(e){
+        // Both observations were validated separately. Conflicting optional
+        // roll evidence must not abort the rest of the scan.
+        if(!(e instanceof RollEvidenceConflict))throw e
+        return null
+      }
+    }
   }
   return out
 }
 function sameFields(a,b){
   if(!a)return false
+  if(isGear(a)&&(a.source!==b.source||(a.sourceTag??null)!==(b.sourceTag??null)))return false
   const skip=new Set(['source','updated','date','units','derived'])
   return Object.keys(b).filter(k=>!skip.has(k)).every(k=>JSON.stringify(a[k])===JSON.stringify(b[k]))&&(!b.date||b.date===a.date)
 }
-function review(row,reason,choices=[]){
+function review(row,reason,choices=[],more=false){
   row.status='复核'
-  row.reason=reason
+  if(more)row.moreCandidates=true
+  row.reason=reason+(more?'。先列出 32 件，可展开全部候选':'')
   row.candidates=choices
   row.apply=false
 }
+// Distinguish a missing section, an explicit empty list and an incomplete scan.
+// Counts are per incoming entry, except absent / missing, which refer to existing items.
+function sectionReport(state,docs,rows,scope,changes,coverage){
+  const result={}
+  for(const kind of kinds){
+    const provided=docs.filter(d=>d.meta.sections[kind]!=null)
+    const incoming=provided.reduce((n,d)=>n+d.meta.sections[kind],0)
+    const existing=state.items.filter(x=>x.kind===kind&&!x.missing)
+    const selected=scope.includes(kind)
+    const section=rows.filter(x=>x.kind===kind)
+    const count=(...status)=>section.filter(x=>status.includes(x.status)).length
+    const dates=list=>list.filter(Boolean).sort().at(-1)??null
+    const missing=count('标记未找到'), absent=count('未扫描到')
+    const changed=changes.filter(c=>c.item.kind===kind)
+    const previous=new Map(existing.map(x=>[x.id,x]))
+    const retained=existing.length-changed.filter(c=>previous.has(c.item.id)).length
+    result[kind]={selected,provided:provided.length,incoming,mode:!provided.length?'omitted':!incoming?'empty':'present',
+      base:existing.length,added:count('新增'),updated:count('更新'),unknown:count('无法识别'),review:count('复核'),
+      repeated:count('重复'),unchanged:count('沿用'),skipped:count('跳过'),absent,missing,retained,writes:changed.length,
+      after:retained+changed.filter(c=>!c.item.missing).length,
+      lastScan:dates(existing.map(x=>x.date)),lastImport:state.updates?.[kind]??null,
+      scan:dates(provided.map(d=>d.meta.stamp)),covered:coverage.includes(kind)}
+  }
+  return result
+}
+// Gear and the date file identify one Traveler. Talents are specific to
+// both the element and the sibling. Use this profile alone for neutral keys.
+function sibling(x){
+  if(x?.kind!=='characters'||x.missing)return ''
+  return /^(aether|lumine)(?:anemo|geo|electro|dendro|hydro|pyro|cryo)$/.exec(x.key)?.[1]??''
+}
+function travelerChoice(items,requested){
+  check(requested==null||['auto','aether','lumine'].includes(requested),'旅行者身份无效')
+  const known=new Set(items.map(sibling).filter(Boolean))
+  const manual=!!requested&&requested!=='auto'
+  const key=manual?requested:known.size===1?[...known][0]:'aether'
+  return {known,manual,key}
+}
+function checkTravelers(rows,{known,manual,key}){
+  const people=rows.filter(r=>r.file!=null&&r.status!=='跳过'&&sibling(r.item))
+  if(!people.length)return ''
+  const neutral=r=>isNeutralTraveler(r.raw?.key)
+  const incoming=new Set(people.filter(r=>!r.status).map(r=>sibling(r.item)))
+  for(const row of people){
+    if(row.status||row.decision==='accept')continue
+    if(incoming.size>1)review(row,'本次文件同时包含空与荧，请核对档案和来源，选定身份后重新预检，或跳过不属于本档案的行。')
+    else if(known.size>0&&!known.has(sibling(row.item)))review(row,'与当前档案中旅行者的身份不同。请核对档案和空、荧选项。另行确认将分别保留练度，装备仍由旅行者共用。')
+    else if(!manual&&known.size>1&&neutral(row))review(row,'档案同时有空和荧。请在上方选择本次旅行者身份并重新预检，或跳过此行。')
+  }
+  if(!people.some(neutral))return ''
+  const name=key==='lumine'?'荧':'空'
+  if(manual)return '未注明身份的旅行者已按所选的'+name+'预览。'
+  if(known.size>1)return '档案同时有空和荧，请选择本次旅行者身份。'
+  if(known.size===1)return '未注明身份的旅行者沿用本档案的'+name+'。'
+  return '文件未区分空与荧，默认按空预览。若使用荧，请在上方改选后重新预检。'
+}
 function preview(state,files,options={}){
   check(Array.isArray(state?.items),'背包快照无效')
+  const choice=travelerChoice(state.items,options.traveler)
+  options={...options,traveler:choice.key}
   const docs=read(files,options), rows=[], scope=options.scope??kinds
   check(Array.isArray(scope)&&scope.length&&scope.every(k=>kinds.includes(k)),'至少选择一个有效分区')
   const byId=new Map(state.items.map(x=>[x.id,x]))
@@ -117,6 +198,7 @@ function preview(state,files,options={}){
       for(const r of group)if(!explicit.includes(r))review(r,mixed?'多个文件可能重复，请选择要保留的行':'同一角色或材料在本批中重复，请只确认一条')
     }
   }
+  const travelerNotice=checkTravelers(rows,choice)
   // 手动关联优先锁定实例。其余只把装备者作为同指纹候选之间的排序依据。
   for(const row of pending){
     if(!row.decision.startsWith('link:')||row.status)continue
@@ -124,21 +206,20 @@ function preview(state,files,options={}){
     check(isGear(row.item)&&eligible(existing,row.item)&&!used.has(existing.id),'关联对象已改变、不可达或同一件被重复指定')
     row.target=existing.id;used.add(existing.id)
   }
-  const available=index(state.items,x=>fingerprint(x)+'|'+(x.location??''))
-  function pair(row,list){
-    if(row.status||row.target||row.decision==='new'&&isGear(row.item))return
-    let candidate
-    while(list?.length){
-      const item=list.pop()
-      if(!used.has(item.id)){candidate=item;break}
+  const unpaired=pending.filter(r=>!r.status&&!r.target)
+  const byFamily=index(unpaired.filter(r=>isGear(r.item)&&r.decision!=='new'),r=>kindKey(r.item))
+  for(const [key,group] of index(unpaired,r=>fingerprint(r.item))){
+    const old=exact.get(key)
+    if(!old)continue
+    if(isGear(group[0].item))pairGear(group,old,used,review,oldItem=>
+      byFamily.get(kindKey(oldItem))?.some(r=>r.item.location===oldItem.location&&oldItem.location!=null&&
+        r.item.source===oldItem.source&&r.item.sourceTag===oldItem.sourceTag&&
+        (r.item.level>oldItem.level||r.item.refine>oldItem.refine||r.item.cap>oldItem.cap)&&matchingReason(oldItem,r.item)),options.expandToken)
+    else for(const row of group){
+      const hit=old.find(x=>!used.has(x.id))
+      if(hit){row.target=hit.id;used.add(hit.id)}
     }
-    if(!candidate)return
-    row.target=candidate.id
-    used.add(candidate.id)
   }
-  const paired=new Map([...exact].map(([k,v])=>[k,v.slice()]))
-  for(const row of pending)pair(row,available.get(fingerprint(row.item)+'|'+(row.item.location??'')))
-  for(const row of pending)pair(row,paired.get(fingerprint(row.item)))
   for(const row of pending){
     if(row.status)continue
     const item=row.item, old=byId.get(row.target)
@@ -147,18 +228,23 @@ function preview(state,files,options={}){
     }
     if(!old&&isGear(item)&&row.decision!=='new'){
       const family=families.get(kindKey(item))||[]
-      const options=[]
+      const choices=[]
+      let more=false
       for(const prev of family){
         if(used.has(prev.id)||!matchingReason(prev,item))continue
-        options.push(prev)
-        if(options.length===32)break
+        if(choices.length===32&&row.token!==options.expandToken){more=true;break}
+        choices.push(prev)
       }
-      if(options.length){
-        review(row,matchingReason(options[0],item)+'，请确认关联旧件或作为新件。最多列出 32 件',options.map(x=>x.id))
+      if(choices.length){
+        review(row,matchingReason(choices[0],item)+'，请确认关联旧件或作为新件',choices.map(x=>x.id),more)
         continue
       }
     }
     if(item.kind==='materials'){
+      // Some Kamera exporters preserve a failed OCR result as a literal 0.
+      if(item.source==='Inventory_Kamera'&&item.count===0&&row.decision!=='accept'){
+        review(row,'扫描器可能用 0 表示未读出数量。请核对后确认零值、纠正数量或跳过。');continue
+      }
       if(options.delta){
         check(['add','subtract'].includes(options.delta),'材料流水方向不正确')
         if(item.count==null||old?.count==null||old?.missing){
@@ -175,6 +261,16 @@ function preview(state,files,options={}){
     }
     row.target=old?.id??id()
     row.next=mergeItem(old,item,row.target)
+    if(!row.next){
+      if(!row.decision.startsWith('link:')){
+        review(row,'本次初始词条或强化次数与旧件记录不兼容。关联后采用本次词条记录',[old.id])
+        continue
+      }
+      // The user explicitly linked this item. Keep local ownership flags,
+      // but never invent a mix of initial values that cannot be rolled.
+      row.next=mergeItem({...old,initialValues:[],totalRolls:null},item,row.target)
+      row.note='本次初始词条与旧件记录不兼容，已采用本次扫描的词条记录'
+    }
     row.status=!old?'新增':sameFields(old,row.next)?'沿用':'更新'
     row.apply=row.status!=='沿用'
     if(row.status==='沿用'&&row.corrected)row.apply=true
@@ -234,7 +330,12 @@ function preview(state,files,options={}){
   }
   const reviewCount=rows.filter(r=>['复核','无法识别'].includes(r.status)).length
   const coverage=scope.filter(k=>scanned.has(k)&&(active.has(k)||explicitClear.includes(k)))
-  return {rows:rows.map(({next,receipt,entryIndex,observed,...rest})=>rest),files:docs.map(doc=>doc.meta),counts,reviewCount,
+  const obtained=require('./inventory-dates.cjs').addObtained(state,docs,rows,changes,options,scope)
+  const sections=sectionReport(state,docs,rows,scope,changes,coverage)
+  if(obtained)sections.characters.dateEdits=changes.filter(c=>c.dateOnly).length
+  const storedOnly=rows.filter(r=>r.item?.kind==='artifacts'&&r.item.usable===false&&r.file!=null&&r.status!=='跳过')
+  if(storedOnly.length)sections.artifacts.storedOnly=storedOnly.length
+  return {rows:rows.map(({next,receipt,entryIndex,observed,...rest})=>rest),files:docs.map(doc=>doc.meta),counts,reviewCount,sections,...(travelerNotice?{travelerNotice}:{}),...(obtained?{obtained}:{}),
     batch:{changes,receipts,coverage,scope,delta:options.delta||null,full:!!options.markMissing,clear:explicitClear}}
 }
 function apply(state,preview,time){
@@ -242,10 +343,10 @@ function apply(state,preview,time){
   const {changes,receipts,coverage}=preview.batch
   const items=new Map(state.items.map(x=>[x.id,x]))
   const affected=new Set()
-  for(const {item} of changes){
+  for(const {item,dateOnly} of changes){
     check(!affected.has(item.id),'同一实例不能在一次提交中更新多次')
     affected.add(item.id)
-    items.set(item.id,{...item,updated:time})
+    items.set(item.id,dateOnly?{...item}:{...item,updated:time})
   }
   const occupied=new Set(), singles=new Set()
   for(const item of items.values()){

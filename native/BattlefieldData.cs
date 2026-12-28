@@ -66,7 +66,7 @@ sealed class FieldShape {
  }
 }
 
-sealed class FieldPose {
+class FieldPose {
  public int F {get;set;}
  public double X {get;set;}
  public double Y {get;set;}
@@ -112,6 +112,7 @@ sealed class FieldContact {
  internal Point Position=>new(X,Y);
 }
 sealed class FieldSweep {
+ public int Until {get;set;}
  public int Number {get;set;}
  public int Start {get;set;}
  public string Kind {get;set;}
@@ -134,6 +135,9 @@ sealed class FieldSweep {
  }
 }
 sealed class FieldTest {
+ public string Detail {get;set;}
+ public int Retry {get;set;}
+ public int Rank {get;set;}
  public FieldContact Contact {get;set;}
  public int Key {get;set;}
  public string Kind {get;set;}
@@ -169,7 +173,11 @@ sealed class FieldView {
  public bool Swept {get;set;}
  public SightPoint[] Seen {get;set;}=[];
 }
+sealed class FieldObserver:FieldPose {
+ public int PrimaryKey {get;set;}
+}
 sealed class FieldSelection {
+ public FieldObserver Observer {get;set;}
  public FieldView View {get;set;}
  public FieldSweep Sweep {get;set;}
  public int F {get;set;}
@@ -177,6 +185,7 @@ sealed class FieldSelection {
  public FieldTest[] Checks {get;set;}
 }
 sealed class FieldAttack {
+ public FieldObserver Observer {get;set;}
  public int F {get;set;}
  public int Source {get;set;}
  public int Actor {get;set;}
@@ -206,7 +215,7 @@ sealed class FieldAttack {
  }
 }
 
-sealed class FieldScene {
+sealed partial class FieldScene {
  public int Version {get;set;}
  public string Seed {get;set;}
  public int End {get;set;}
@@ -323,7 +332,7 @@ sealed class FieldScene {
      目标=a.Tests.Select((q,i)=>{
        var h=Damage(q);
        return new{编号=q.Id,名称=Caption(q.Id,f),结果=q.Label,
-         位置帧=i<a.Checks.Length?f:a.Selection?.F,q.X,q.Y,碰撞半径=q.R,
+         观测=Measure(a,q).Export(),位置帧=i<a.Checks.Length?f:a.Selection?.F,q.X,q.Y,碰撞半径=q.R,
          逐击序号=q.Hit==0?(int?)null:q.Hit,伤害=h?.Damage,暴击=h?.Crit,反应=h?.Reaction};
      })
    })

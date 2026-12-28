@@ -1,6 +1,6 @@
 # 原神排轴 · 本机 MCP 服务
 
-默认关闭，连接后默认只读。授权方式、操作示例和复现步骤见 [本机助手](../docs/使用/MCP本机助手.md) 和 。
+默认关闭，连接后默认只读。授权方式、操作示例和复现步骤见 [本机助手](../docs/使用/MCP本机助手.md)。
 
 ## 启动
 
@@ -36,6 +36,12 @@
 `list_instances`、`get_context`、`list_documents`、`read_graph`、`read_timeline`、`validate_graph`、`search_node_types`、`describe_node_type`、`read_rotation`、`read_result_summary`、`read_frame`、`list_hits`。
 
 支持的资源：`rotation://instances`、`rotation://instances/{instanceId}/context`、`.../documents`、`.../documents/{documentId}/graph`、`.../documents/{documentId}/timeline`。
+
+在试验模式下用 `run_workbench`，把 `comparison` 设为 `{"example":"rotation","gap":{"index":11},"samples":3,"seed":7741}`，可独立试算刻晴短轴的六种补招。去掉 `example` 改测当前排轴。用 `get_job` 查看等待、起手、命中差异与候选命令。详见[试排用法](../docs/使用/MCP本机助手.md#让助手试排一处等待)。
+
+## 交给助手复盘
+
+先在桌面选「完全同意」和交付文件夹。完成 `run_workbench` 后，`workbench_file` 的 `gapReview` 可保存空档试排，`differenceReview` 可保存两次模拟的逐秒对照。报告为本地 HTML，自动隐藏自定义名称。[查看参数与示例](../docs/使用/MCP本机助手.md#离线复盘报告)。
 
 ## 边界
 

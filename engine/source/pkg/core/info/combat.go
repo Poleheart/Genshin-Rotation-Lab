@@ -27,6 +27,7 @@ type IncomingHit struct {
 }
 
 type AttackEvent struct {
+	Lab                            *LabDecision          `json:"-"`
 	ElementRule                    *rules.ElementContact `json:"-"`
 	ModLaunch                      rules.Launch          `json:"-"`
 	ModPayload                     float64               `json:"-"` // Numeric data captured by the launching graph.

@@ -30,6 +30,17 @@ func (e *Enemy) HandleAttack(atk *info.AttackEvent) float64 {
 		return 0
 	}
 	atk.ContactFrame = e.Core.F
+	if e.Core.Flags.LogDebug {
+		trace := info.LabDecision{}
+		if atk.Lab != nil {
+			trace = *atk.Lab
+		}
+		atk.Lab = &trace
+		trace.Snapshot = atk.Snapshot.SourceFrame
+		if trace.Intended == 0 {
+			trace.Intended = float64(atk.Info.Durability) / 25
+		}
+	}
 	if e.Core.Elements != nil {
 		e.beginElement(atk, false)
 	}
@@ -61,6 +72,7 @@ func (e *Enemy) HandleAttack(atk *info.AttackEvent) float64 {
 	}
 	if e.Core.Flags.LogDebug {
 		logged = &damageLogValues{}
+		evt.Write("lab_detail", atk.Lab)
 		evt.Write("target", e.Key()).
 			Write("attack-tag", atk.Info.AttackTag).
 			Write("ele", atk.ElementID()).
@@ -110,6 +122,9 @@ func (e *Enemy) HandleAttack(atk *info.AttackEvent) float64 {
 		raw := dmg
 		stage, taken := s.label, s.taken
 		applies := s.dynamic && !(s.immuneUntil > 0 && e.Core.F < s.immuneUntil)
+		if atk.Lab != nil && s.immuneUntil > 0 && e.Core.F < s.immuneUntil {
+			atk.Lab.Immune = true
+		}
 		var h phaseHit
 		if probe != nil {
 			h = s.body.resolve(dmg, probe)
@@ -217,6 +232,9 @@ func (e *Enemy) HandleAttack(atk *info.AttackEvent) float64 {
 		// settlement alongside it, without emitting another event or polling stats.
 		if logged != nil {
 			evt.Write("lab_strike", atk.MeasureHit(e.Core.F, e, actualDmg, crit))
+			if row != nil && len(row.Contributions) > 0 {
+				evt.Write("lab_contributions", row.Contributions)
+			}
 		}
 		e.Core.Combat.Events.Emit(event.OnEnemyDamage, e, atk, actualDmg, crit)
 		// callbacks
@@ -452,6 +470,17 @@ func (e *Enemy) resolveApplication(atk *info.AttackEvent) {
 		incoming := atk.Info.Durability
 		atk.Info.Durability *= info.Durability(e.WillApplyEle(atk.Info.ICDTag, atk.Info.ICDGroup, atk.Info.ActorIndex))
 		checkBurningICD()
+		if lab := atk.Lab; lab != nil {
+			if lab.Intended == 0 {
+				lab.Intended = float64(incoming) / 25
+			}
+			if lab.Group == "" {
+				e.DescribeICD(lab, atk.Info.ICDTag, atk.Info.ICDGroup, atk.Info.ActorIndex)
+			}
+			if atk.Info.Durability <= 0 {
+				lab.Suppressed = "native"
+			}
+		}
 		if atk.Info.Durability <= 0 && e.Core.Elements != nil {
 			e.elementBlocked(atk, incoming)
 		}
@@ -463,6 +492,9 @@ func (e *Enemy) resolveApplication(atk *info.AttackEvent) {
 			}
 			e.React(atk)
 			if atk.ElementRule != nil && atk.ElementRule.Blocked {
+				if atk.Lab != nil {
+					atk.Lab.Suppressed = "rules"
+				}
 				if e.lab != nil {
 					e.lab.application = 0
 				}
@@ -472,6 +504,10 @@ func (e *Enemy) resolveApplication(atk *info.AttackEvent) {
 				if p := e.phase.body.probe; p != nil && p.a == atk {
 					p.applied = float64(applied) / 25
 				}
+			}
+			if atk.Lab != nil {
+				atk.Lab.Applied = float64(applied) / 25
+				atk.Lab.Reacted = atk.Reacted
 			}
 			if out := atk.Report; out != nil {
 				out.Applied = true

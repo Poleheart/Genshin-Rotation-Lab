@@ -1,0 +1,23 @@
+Optional account import runtime / Windows x64
+
+The bundled build uses the official CPython 3.14.11 Windows embeddable distribution. Source and hashes are listed in packaging/sync-lock.json. For its notices, including Microsoft Distributable Code and libffi, see sync/runtime/LICENSE.txt. The text is also included with the Python package notices in third_party/sync-notices.json.
+
+libcrypto-3.dll, libssl-3.dll
+OpenSSL 3.5.10. Copyright 1998-2026 The OpenSSL Authors. All rights reserved.
+Apache License 2.0. The license text is provided in sync/runtime/LICENSE.txt and engine/js/LICENSE.
+https://openssl-library.org/
+
+libffi-8.dll
+See the libffi notice in sync/runtime/LICENSE.txt.
+https://github.com/libffi/libffi
+
+libtommath.dll
+See the LibTom license.
+https://github.com/libtom/libtommath/blob/develop/LICENSE
+
+sqlite3.dll 3.50.4
+SQLite. https://sqlite.org/copyright.html
+
+vcruntime140.dll, vcruntime140_1.dll
+Microsoft Visual C++ Redistributable. Copyright Microsoft Corporation.
+The distribution conditions included by CPython apply to the Microsoft files. See the Microsoft Distributable Code section in sync/runtime/LICENSE.txt.

@@ -45,6 +45,8 @@ function monsterConfig(m,env={}){
 }
 function chooseMonster(p,i,difficulty){
   delete p.enemyBlueprint;
+  delete p.dummyLayout;
+  if(p.interactive)delete p.interactive.placement;
   if(i<0){delete p.monster;p.targets=1;p.res=10;p.overrides={};p.freeze=0;p.enemy=100;return}
   p.monster=defaultMonster(i,difficulty);p.targets=enemies[i].targets;p.res=10;p.enemy=i<29?(difficulty==="N5"?105:110):103;
   const r=archetypes[i][2];p.freeze=100*(r.freeze||0);p.overrides={};

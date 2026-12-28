@@ -24,7 +24,7 @@ partial class MainWin {
    });
    void Transfer()=>WithSteps(rows=>ApplyStepPlacement(host,rows,new(InsertAt(zone),zone),false));
    void Remove()=>WithSteps(rows=>{
-     for(int i=rows.Length-1;i>=0;i--)Steps.RemoveAt(rows[i]);
+     ExecuteWork(plan,"rotation.remove",McpObj(("rows",WorkRowList(rows))));
      CommitSteps(host,Math.Min(rows[0],Steps.Count-1));
    });
    void Loop(){
@@ -34,7 +34,7 @@ partial class MainWin {
    }
    void Clear(){
      if(MessageBox.Show("清空本方案的动作？可撤销。","动作",MessageBoxButton.OKCancel)!=MessageBoxResult.OK)return;
-     Steps.Clear();CommitStep(-1);
+     ExecuteWork(plan,"rotation.clear",new Obj());CommitStep(-1);
    }
    var zones=Row();var labels=new List<(Button choice,string name,string detail)>();
    for(int j=0;j<Areas.Length;j++){
@@ -95,8 +95,12 @@ partial class MainWin {
        Options(list,many?"删除选中动作":"删除这一步",Remove,true,"Delete",true);
        list.Children.Add(MenuSeparator());
      }
+     if(selected.Length<=1&&GapAt(selected.Length==1?selected[0]:-1) is J gap)
+      Options(list,"试排空档…",()=>OpenGapDesk(this,gap),true);
+     Options(list,"查看动作与逐击判定…",()=>InspectDecisions(step:selected.Length==1&&planRevision==decisionRevision?selected[0]:-1),result?["why"]!=null);
      Options(list,selected.Length>1?"按选区首尾划定循环…":"划定循环区…",Loop,Steps.Count>0);
      Options(list,"特殊手法…",Tech);
+     if(row==null&&!InLesson)Options(list,"练习 · 冷却空档能补几下？",()=>OpenTutorials("topic.gap"));
      Options(list,"清空动作…",Clear,Steps.Count>0,"",true);
      ShowWorkspacePopup(row??more,ScrollCommands(list));
    }

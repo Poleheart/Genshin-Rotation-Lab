@@ -255,6 +255,7 @@ func (o *abilityOverride) ChargeAttack(p map[string]int) (action.Info, error) {
 	// Launched hits retain their cast identity, including during a recast.
 	o.impact = &impactState{applications: o.impact.applications, cast: o.impact.cast}
 	o.impact.begin()
+	o.impact.labRequest = o.c.LabRequest
 	o.scheduleCues()
 	o.startTimeline(src)
 	o.c.Tasks.Add(func() {
@@ -575,6 +576,9 @@ func (o *abilityOverride) finish(cancel bool) {
 		o.clock.cleanup(cancel)
 	}
 	if cancel {
+		if o.active && o.impact != nil && o.impact.labRequest != 0 {
+			o.c.LabCancelled = append(o.c.LabCancelled, o.impact.labRequest)
+		}
 		if o.tl != nil && !o.tl.stopped {
 			o.fireTimelineCancel(o.src)
 		}

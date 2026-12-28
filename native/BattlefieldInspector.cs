@@ -128,6 +128,9 @@ partial class MainWin {
      if(scene.Damage(probe) is {} hit)Inspect(hit);
    }
 
+   void ShowMeasures(FieldAttack a,FieldTest first=null){
+     var d=MeasurementWindow(w,scene,a,t=>FocusTest(a,t),first);d.ShowDialog();
+   }
    void ListAttacks(){
      int f=map.Frame;
      if(scene.Version!=1){LineItem("没有空间记录","",Gold,tip:scene.Report?["spatialWarning"].Str());return;}
@@ -171,17 +174,21 @@ partial class MainWin {
        }else if(a.Selection is {View:null} sel&&a.Locked){
          LineItem(sel.Only?"集合选取":"锁定目标",$"F{sel.F} → F{a.F}",click:()=>Go(sel.F),tip:"单击定位选取时刻");
        }else if(a.Source>=0&&a.Source<a.F)LineItem("来源帧",$"F{a.Source} → F{a.F}",click:()=>Go(a.Source));
+       if(a.Tests.Length>0)LineItem("逐目标判定","距离与角度  ›",Green,Blue,click:()=>ShowMeasures(a),
+         tip:"逐个对照命中、边缘距离、转向、选取顺序和去重原因");
        foreach(var test in a.Tests){
          var hit=scene.Damage(test);
          string where=scene.Caption(test.Id,a.F);
          string state=hit==null?test.Label:F(hit.Damage,1)+(hit.Crit?" ✦":"");
-         string tip="判定位置 "+Coord(test.Center);
+         var m=scene.Measure(a,test);
+         string tip="判定位置 "+Coord(test.Center)+"\n"+m.Explain();
          if(a.Selection?.Checks?.FirstOrDefault(x=>x.Key==test.Key) is {} picked&&picked.Center!=test.Center)
            tip+="\n锁定位置 "+Coord(picked.Center);
          if(hit!=null)tip+="\n"+hit.Skill+"，点击查看逐击详情";
          string reaction=hit!=null&&hit.Reaction is not ("" or "—")?" · "+hit.Reaction:"";
          LineItem(where+reaction,state,White,hit==null?test.Landed?Green:Dim:BattleColors.Reaction(hit.Reaction)??a.Color,
            click:()=>FocusTest(a,test),tip:tip);
+         LineItem(m.DistanceText,m.Direction,Dim,Dim,click:()=>ShowMeasures(a,test),tip:tip);
        }
        if(a.Tests.Length==0)LineItem("没有可判定的目标");
      }else if(settings.Attacks){

@@ -60,10 +60,10 @@ partial class MainWin {
   ActorLibrary.Bind(pkg,"c1",BuffMigration.Template(BlueprintTemplates.Modifier));
   return pkg;
  }
- void EditActorGraph(Window parent,string slot,string caption,J source,J move,Action<BlueprintDoc> accept){
+ void EditActorGraph(Window parent,string slot,string caption,J source,J move,Action<BlueprintDoc> accept,EvidenceNote focus=null){
   var doc=source==null?(move==null?BuffMigration.Template(BlueprintTemplates.Modifier):StrikeMigration.Template(ActorStrike(slot,move))):
     Blueprint.Parse(source.ToJsonString());
-  var editor=Dialog(parent,"角色蓝图   /   "+caption,Math.Min(1420,SystemParameters.WorkArea.Width),Math.Min(880,SystemParameters.WorkArea.Height));
+  var editor=Dialog(parent,"角色蓝图   /   "+caption,Math.Min(1420,DesktopBounds.Visible.Width),Math.Min(880,DesktopBounds.Visible.Height));
   var session=new BlueprintSession(Home,doc,Path.Combine(Home,"embedded.json")){Embedded=true};
   var pane=new BlueprintPane(this,session);
   var note=Para(move==null?"确认后挂载到当前角色。关闭角色定义前请保存并注册。":"模板范围为周围 8 米。请核对伤害类型、附着冷却与命中范围。确认后由图内节点定义命中。");
@@ -77,6 +77,7 @@ partial class MainWin {
   }
   editor.Content=Docked(pane,bottom:Block(Docked(note,right:Wrap(Btn("放弃修改",editor.Close),Btn("确认挂载",Confirm,true))),Bar,5));
   editor.PreviewKeyDown+=(_,e)=>pane.HandleKey(e);
+  if(focus!=null)editor.ContentRendered+=(_,_)=>pane.RevealEvidence(focus);
   editor.ShowDialog();
  }
 }

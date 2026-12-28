@@ -28,6 +28,7 @@ __pycache__/
 /sync/runtime/
 /tests/
 *.zip
+!/examples/7.4/启玄-7.4-V2.zip
 /all-mods.csv
 *.tmp
 *.bak

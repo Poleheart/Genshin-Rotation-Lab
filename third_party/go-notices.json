@@ -1,7 +1,7 @@
 {
   "format": "genshin-rotation/go-notices",
   "version": 1,
-  "engineSha256": "92c40c5f63d64a1a240b038411c3b114cd595141fc61057bbe2a41063bd59e05",
+  "engineSha256": "dbacedd7c7e310f40b93d50cec7dfb009d029b2add0a009641fafcf6080576b8",
   "tool": "go1.27.5",
   "notices": [
     {

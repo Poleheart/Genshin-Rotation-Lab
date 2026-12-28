@@ -50,6 +50,7 @@ func (h *Handler) swapSkill(k keys.Char) (map[string]int, bool) {
 
 // ReadyCheck returns nil action is ready, else returns error representing why action is not ready
 func (h *Handler) ReadyCheck(t action.Action, k keys.Char, param map[string]int) error {
+	h.LastReadyReason = ""
 	if t != action.ActionSwap && h.Fallen(h.active) || t == action.ActionSwap && h.Fallen(h.charPos[k]) {
 		return ErrActionRejected
 	}
@@ -63,14 +64,17 @@ func (h *Handler) ReadyCheck(t action.Action, k keys.Char, param map[string]int)
 			}
 		}
 		if h.active != h.charPos[k] && h.EntryStatus(h.charPos[k]).Count > 0 {
+			h.LastReadyReason = "entry"
 			return ErrActionNotReady
 		}
 	}
 	if t != action.ActionSwap && h.ControlRemaining(h.active) > 0 {
+		h.LastReadyReason = "control"
 		return ErrPlayerNotReady
 	}
 	// check animation state
 	if h.IsAnimationLocked(t) {
+		h.LastReadyReason = "animation"
 		return ErrPlayerNotReady
 	}
 	char := h.chars[h.active]
@@ -82,6 +86,10 @@ func (h *Handler) ReadyCheck(t action.Action, k keys.Char, param map[string]int)
 		// cannot emit a rejection or acquire anything before a pending delay.
 		if reason == action.GraphBlocked {
 			return ErrActionRejected
+		}
+		h.LastReadyReason = "blocked"
+		if reason > action.NoFailure && reason <= action.ActionInterval {
+			h.LastReadyReason = reason.String()
 		}
 		h.Events.Emit(event.OnActionFailed, h.active, t, param, reason)
 		return ErrActionNotReady
@@ -99,6 +107,7 @@ func (h *Handler) ReadyCheck(t action.Action, k keys.Char, param map[string]int)
 			h.Log.NewEvent("insufficient stam: charge attack", glog.LogWarnings, -1).
 				Write("have", h.Stam).
 				Write("cost", amt)
+			h.LastReadyReason = action.InsufficientStamina.String()
 			h.Events.Emit(event.OnActionFailed, h.active, t, param, action.InsufficientStamina)
 			return ErrActionNotReady
 		}
@@ -109,6 +118,7 @@ func (h *Handler) ReadyCheck(t action.Action, k keys.Char, param map[string]int)
 			h.Log.NewEvent("insufficient stam: dash", glog.LogWarnings, -1).
 				Write("have", h.Stam).
 				Write("cost", amt)
+			h.LastReadyReason = action.InsufficientStamina.String()
 			h.Events.Emit(event.OnActionFailed, h.active, t, param, action.InsufficientStamina)
 			return ErrActionNotReady
 		}
@@ -117,6 +127,7 @@ func (h *Handler) ReadyCheck(t action.Action, k keys.Char, param map[string]int)
 		if h.DashLockout && h.DashCDExpirationFrame > *h.F {
 			h.Log.NewEvent("dash on cooldown", glog.LogWarnings, -1).
 				Write("dash_cd_expiration", h.DashCDExpirationFrame-*h.F)
+			h.LastReadyReason = action.DashCD.String()
 			h.Events.Emit(event.OnActionFailed, h.active, t, param, action.DashCD)
 			return ErrActionNotReady
 		}
@@ -126,6 +137,7 @@ func (h *Handler) ReadyCheck(t action.Action, k keys.Char, param map[string]int)
 			return nil
 		}
 		if h.SwapCD > 0 {
+			h.LastReadyReason = action.SwapCD.String()
 			h.Events.Emit(event.OnActionFailed, h.active, t, param, action.SwapCD)
 			return ErrActionNotReady
 		}

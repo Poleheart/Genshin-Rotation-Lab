@@ -9,6 +9,20 @@ function digest(value){
   return Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]]))
  })).digest('hex')
 }
+// Format 1 predates the optional display of a character's own gauge. Keep
+// ordinary runs comparable with old exports. Timed-attachment modifiers and
+// the gauges they affect are mechanics and must remain in the frame proof.
+const auraColumns=['火','水','雷','冰','草'].map(el=>['自身'+el+'元素附着量 U',el+'元素附着时间缩短%'])
+function frameResources(resource){
+ if(!resource)return resource
+ let projected=resource
+ for(const [key,reduction] of auraColumns){
+  if(!Object.hasOwn(resource,key)||Object.hasOwn(resource,reduction))continue
+  if(projected===resource)projected={...resource}
+  delete projected[key]
+ }
+ return projected!==resource&&!Object.keys(projected).length?null:projected
+}
 function proof(p,document,conf,report,sample){
  const contacts=new Map()
  for(const hit of report.hits){
@@ -31,6 +45,7 @@ function proof(p,document,conf,report,sample){
   copy[7]=copy[7].map(row=>{
    const party=row.slice()
    party[14]=mods[row[14]]
+   if(party.length>15)party[15]=frameResources(row[15])
    return party
   })
   return digest([copy,contacts.get(i)||[]])

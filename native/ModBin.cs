@@ -111,7 +111,7 @@ partial class MainWin {
     }
     internal Window RemovalDialog(ModEntry item){
       var links=item.State==ModState.Draft?new List<ModUse>():catalog.Uses(item).ToList();
-      var dlg=Dialog(w,"移入回收站   /   "+item.Name,810,Math.Min(700,SystemParameters.WorkArea.Height));
+      var dlg=Dialog(w,"移入回收站   /   "+item.Name,810,Math.Min(700,DesktopBounds.Visible.Height));
       var rows=Col();
       var note=Para("保留快照不修改引用者。替换或移除会更新对应对象，已加入队伍的版本保持不变。");
       var options=w.GearMods.Items.Where(x=>x.Graph.Kind=="modifier"&&x.Enabled&&x.Gear.Id!=item.Id)
@@ -147,16 +147,14 @@ partial class MainWin {
             throw new InvalidOperationException("蓝图尚有未保存的改动，请先保存再继续。");
           ModStorage.Recycle(Home,item,updates);
           if(updates.Any(u=>u.Entry.File==current))w.blueprints.Load(current);
-          if(item.File==current)w.blueprints.DetachDraft();
+          w.DetachRecycled(item);
           if(item.Kind=="actor"&&item.Registered){
             w.actors.Members.Remove(item.Id);w.actors.Packages.Remove(item.Id);w.RefreshActors();
           }
           if(item.Kind=="enemy"){
             w.EnemyBook.Reload();
-            if(item.State==ModState.Draft)w.EnemyBook.Detached(item.Id);
             foreach(var pane in w.EnemyPanes())pane.Paint();
           }
-          if(item.Kind=="rules"&&item.State==ModState.Draft)w.ruleBook?.Detached(item.Id);
           dlg.Close();RefreshGear();
           Tell("已移入回收站。更新 "+updates.Count+" 个引用对象。可在「回收站」中还原。");
         }catch(Exception ex){note.Text=ex.Message;note.Foreground=B(Gold);}

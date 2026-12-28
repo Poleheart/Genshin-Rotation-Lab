@@ -99,7 +99,7 @@ func (b *signalBus) native(k string) {
 				if x.Info.FromEnemy {
 					m.source = b.object(-1 - float64(x.Info.DamageSrc))
 				}
-				m.attack = &info.AttackEvent{Info: x.Info, SourceFrame: x.SourceFrame}
+				m.attack = &info.AttackEvent{Info: x.Info, SourceFrame: x.SourceFrame, Lab: x.Lab}
 				m.attack.Snapshot.SourceFrame = x.Snapshot.SourceFrame
 				m.captureImpact(x)
 				a["elementId"] = float64(x.Info.Element)
@@ -388,7 +388,7 @@ func (b *signalBus) native(k string) {
 						}
 						m.source = b.actor(x.Info.ActorIndex)
 						pending = x
-						m.attack = &info.AttackEvent{Info: x.Info, SourceFrame: x.SourceFrame}
+						m.attack = &info.AttackEvent{Info: x.Info, SourceFrame: x.SourceFrame, Lab: x.Lab}
 						m.attack.Snapshot.SourceFrame = x.Snapshot.SourceFrame
 					}
 				}

@@ -14,11 +14,12 @@ sealed partial class BlueprintPane {
     if(canvas&&p.Choices!=null&&StrikeNodes.Handles(n))
       width=Math.Max(width,Math.Min(Blueprint.NodeWidth(n)-132,42+12*p.Choices.Max(v=>v.Length)));
     void Set(double v){
-      if(!s.Doc.Nodes.Contains(n)||!double.IsFinite(v)||v<p.Min||v>p.Max||p.Integer&&v!=Math.Truncate(v)||p.Get()==v)return;
+      if(!s.Doc.Nodes.Contains(n)||!p.Accepts(v)||p.Get()==v)return;
       s.Edit(()=>p.Set(v),p.Choices!=null);
       if(canvas&&selected.Contains(n.Id)&&p.Choices==null)RefreshProps();
     }
     string tip=p.Label+" · "+(p.Choices!=null?p.Options:Blueprint.Fmt(p.Min)+" 至 "+Blueprint.Fmt(p.Max)+(p.Integer?" · 整数":""));
+    if(n.Type=="skillICD"&&AttachmentGuide.Help(p.Id) is {} note)tip+="\n"+note;
     if(p.Choices!=null){
       var box=Pick(p.Choices,(int)p.Get(),i=>{if(i>=0)Set(i);},width);
       box.ToolTip=tip;box.Tag=p.Id;
@@ -46,6 +47,7 @@ sealed partial class BlueprintPane {
     return ParamControl(n,p,true);
   }
   void ParameterRows(BlueprintNode n){
+    if(n.Type=="skillICD"&&n.Text=="custom")props.Children.Add(Para(AttachmentGuide.Rule,Dim));
     foreach(var p in ParameterFields.For(n)){
       if(n.Type=="startListener"&&p.Id=="cast"&&s.Doc.Kind!="skill")continue;
       string source=ParameterSource(n,p.Id);

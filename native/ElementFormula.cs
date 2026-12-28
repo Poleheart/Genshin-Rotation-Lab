@@ -40,7 +40,7 @@ sealed partial class RulesPane {
    J result=null;
    var model=ForElement(source,catalog);
    var pane=new RulesPane(w,model){ElementOwner=owner,ElementRecord=row,ElementInputs=row?["inputs"]?.Copy()};
-   var bounds=SystemParameters.WorkArea;
+   var bounds=DesktopBounds.Visible;
    var dialog=Dialog(parent,"公式节点    /    "+Title(source),Math.Min(bounds.Width-16,1480),Math.Min(bounds.Height-24,895));
    dialog.Content=pane;
    pane.AcceptFormula=d=>{result=d;dialog.Close();};

@@ -42,8 +42,8 @@ partial class MainWin {
      else Display(group,false);
    }
  }
- void ChangeBenchmark(double d){baseline=baseline==0?d:0;Metrics();}
- string BenchmarkText()=>baseline==0?"锁定基准":"取消基准";
+ void ChangeBenchmark()=>RecordBaseline(baselineSample!=null);
+ string BenchmarkText()=>baselineSample==null?"锁定基准":"取消基准";
  void Metrics(){
    metrics.Children.Clear();metricGroups.Clear();
    resultDetails.IsEnabled=result!=null;
@@ -69,8 +69,8 @@ partial class MainWin {
      members.Children.Add(member);
    }
    Add(members);
-   var pin=FlatTool(BenchmarkText(),()=>ChangeBenchmark(d),"sample.baseline","以本次平均每秒伤害作为比较基准");
-   pin.Foreground=B(baseline>0?Gold:Dim);
+   var pin=FlatTool(BenchmarkText(),()=>ChangeBenchmark(),"sample.baseline","同时记录平均秒伤与逐击。可在「排轴对照」中检查每项变化。");
+   pin.Foreground=B(baselineSample!=null?Gold:Dim);
    Add(Row(ToolRule(),pin));
    ReflowMetrics();
  }
@@ -91,8 +91,9 @@ partial class MainWin {
    }
    panel.Children.Add(MenuSeparator());
    if(baseline>0)Add("与基准对比",(d/baseline-1).ToString("+0.0%;-0.0%;0%"),Gold);
-   panel.Children.Add(FlatTool(BenchmarkText(),()=>{HideWorkspacePopup();ChangeBenchmark(d);},"sample.compare"));
+   panel.Children.Add(FlatTool(BenchmarkText(),()=>{HideWorkspacePopup();ChangeBenchmark();},"sample.compare"));
+   panel.Children.Add(FlatTool("打开排轴对照",()=>{HideWorkspacePopup();ActivateWorkspace("comparison");},"sample.difference"));
    if(recording!=null)panel.Children.Add(FlatTool("打开逐帧调试",()=>{HideWorkspacePopup();OpenDebug();},"sample.debug"));
-   ShowWorkspacePopup(resultDetails,ScrollCommands(panel));
+   ShowWorkspacePopup(Folded?footerSample:resultDetails,ScrollCommands(panel));
  }
 }

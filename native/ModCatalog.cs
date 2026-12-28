@@ -62,6 +62,11 @@ sealed partial class ModCatalog {
   internal ModEntry Find(string kind,string id,int revision=0)=>Items
     .Where(x=>x.Kind==kind&&x.Id==id&&(x.Registered||revision>0&&x.State==ModState.History)&&(revision==0||x.Revision==revision))
     .OrderByDescending(x=>x.Revision).ThenBy(x=>x.State).FirstOrDefault();
+  internal static IReadOnlyList<ModUse> PlanUses(J plan)=>new ModCatalog(plan).References;
+  ModCatalog(J snapshot){
+    Current=new("plan","current",0,snapshot["title"].Str(),ModState.Plan,"",snapshot);
+    IndexPlan(snapshot);
+  }
   internal ModCatalog(string home,J plan=null,J catalog=null){
     using var releaseGate=ReleaseStore.Enter();
     Folder=Path.GetFullPath(home);
@@ -92,7 +97,7 @@ sealed partial class ModCatalog {
     try{
       foreach(string path in Directory.EnumerateFiles(folder,pattern).Order(StringComparer.Ordinal)){
         if(name=="rules"&&pattern=="draft-*.json"&&path.EndsWith(".rule.json"))continue;
-        try{Items.Add(Read(name,path,J.Parse(System.IO.File.ReadAllText(path))));}
+        try{Items.Add(Read(name,path,ModJson.Tree(path)));}
         catch(Exception ex){Errors.Add(Path.GetFileName(path)+" · "+ex.Message);}
       }
     }catch(Exception ex){Errors.Add(name+" · "+ex.Message);}

@@ -2,7 +2,7 @@
 // Headless data adapter. No DOM, browser, remote JavaScript or networking.
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{spawnSync}=require('node:child_process');
 const src=['data','ids','model','avatars','extras','roster','account','monsters','enemy-data','profiles','workshop','lexicon','terms','report'].map(x=>fs.readFileSync(path.join(__dirname,x+'.js'),'utf8')).join('\n');
-const api=eval(src+'\n;({IDS,config,rotationScript,enemySlots,newAvatar,avatarMember,avatarPrograms,actorSlots,activeTrait,activateAvatars,equipmentItems,preset,member,step,buildRecord,enemies,profiles,rounds,chooseMonster,techniques,techniqueSteps,makeReport,chars,actorMeta,actorKind,rosterAliases,cnSource,cnEvent,cnHitRx,cnAggregate,cnAction,cnTalent,cnFrameAction,cnEffect,stellarSourceName,cnMods,cnData,cnEle,cnAura,cnShield,cnParameter,cnTalentFull,cnExportEvent,cnFields,cnReaction,eventNames,problems,reactions,elements,stats,types,sets,mains,parts,subKeys,maxMain,weapons,actions,validate})');
+const api=eval(src+'\n;({IDS,config,rotationScript,enemySlots,newAvatar,avatarMember,avatarPrograms,actorSlots,activeTrait,activateAvatars,equipmentItems,preset,member,step,buildRecord,enemies,profiles,rounds,chooseMonster,techniques,techniqueSteps,makeReport,chars,actorMeta,actorKind,rosterAliases,cnSource,cnEvent,cnHitRx,cnAggregate,cnAction,cnTalent,cnFrameAction,cnEffect,stellarSourceName,cnMods,cnData,cnEle,cnAura,cnShield,cnParameter,cnTalentFull,cnExportEvent,cnFields,cnReaction,eventNames,problems,reactions,elements,stats,types,sets,isCircletSet,mains,parts,subKeys,maxMain,weapons,actions,validate})');
 const {chars,cnAction,cnEffect,cnData}=api;
 const elementTools=require('./element-rules.cjs');
 function calibrationPlans(){
@@ -33,9 +33,10 @@ function catalog(){
  let people=Object.entries(chars).map(([id,c])=>({id,name:c.name,el:c.el,type:c.type,info:api.actorMeta(id),alias:api.rosterAliases[id]||'',kind:api.actorKind(id),default:api.member(id),talents:[0,1,2].map(i=>api.cnTalentFull(id,i)),cons:Array.from({length:6},(_,i)=>api.cnTalent(id,i+8)),actions:Object.fromEntries(Object.keys(actions).filter(k=>k==='wait'||k==='swap'||k==='returnpos'||c.a.includes(k)).map(k=>[k,cnAction(id,k)])),params:Object.fromEntries(Object.entries(c.p).map(([k,v])=>[k,v.map(parameterHint)])),
    argumentKeys:Object.fromEntries(Object.entries(c.p).map(([k,v])=>[k,Object.fromEntries(v.map(key=>[key,api.cnParameter(key)]))]))}));
  const monsters=api.enemies.map((e,i)=>({...e,...api.profiles[i],modes:Object.fromEntries((i<29?['N5','N6']:['W9']).map(mode=>{let p={};api.chooseMonster(p,i,mode);return [mode,p]}))}));
- return {elements,reactions:{...api.reactions,stellarswirl:'星扩散',stellarconduct:'星超导'},types,stats,sets,mains,parts,subKeys,maxMain,weapons,actions,techniques,rounds,people,monsters,presets:[0,1,2,3,4,5,6].map(i=>api.preset(i)).concat(calibrationPlans())};
+ return {elements,reactions:{...api.reactions,stellarswirl:'星扩散',stellarconduct:'星超导'},types,stats,sets,setStars:require('./rolls.cjs').setStars,mains,parts,subKeys,maxMain,weapons,actions,techniques,rounds,people,monsters,presets:[0,1,2,3,4,5,6].map(i=>api.preset(i)).concat(calibrationPlans())};
 }
 const seedRx=/^(?:dendro core |blueprint dendro core|bountiful core |nefer seeds? of deceit |hyperbloom triggered|burgeon triggered)/;
+const ownAuraElements=['火','水','雷','冰','草'].map(el=>[el,'自身'+el+'元素附着量 U']);
 function result(p,sample,out,manifest,series=false){
  const display=elementTools.view(api,p),{cnEvent,cnHitRx}=display
  const r=api.makeReport(p,out,sample),st=r.st,ids=r.team.map(c=>c.id),name=i=>chars[ids[i]]?.name||'系统';
@@ -64,13 +65,16 @@ function result(p,sample,out,manifest,series=false){
   return [h.frame,i,cnEvent(r,h),display.cnEle(a.ele,true),cnHitRx(h),a.crit,a.target,a.damage,details(cnData(h).concat(h.calc?cnData({logs:h.calc,phaseFormula:!!a.phase_role}):[],api.cnMods(ids[i],a)))]});
  // Each raw event keeps its index for replay. A core can be changed by
  // another actor in the birth frame. Link by core key, never by clock alone.
- const coreBirths=new Map()
+ const coreBirths=new Map(),pickups=[]
  const {inputLog,markerLog}=require('./input-report.cjs')
  const events=r.events.map(l=>{
   if(l.msg==='lab.input'&&l.logs?.input)return inputLog(l)
   if(l.msg==='lab.marker'&&l.logs?.marker)return markerLog(l)
   if(l.logs?.element_step)return elementTools.describe(display,l.logs.element_step,name)
   let a=l.logs||{},seed=seedRx.test(l.msg),n=cnEvent(r,l),v=api.eventNames[l.event]||'其他';
+  // Each pickup is logged once per party member. Only the active recipient
+  // represents the pickup itself. Do not count energy restored four times.
+  if(l.msg==='particle'&&a.is_active)pickups.push([l.frame,l.char_index,n.split('　')[0].split(' × ')[0],a.ele,a.count]);
   let ext=['damage','calc','snapshot','debug','icd','hitlag'].includes(l.event)?'':details(cnData(l));
   if(l.event==='damage')ext='目标 '+a.target+'　'+display.cnEle(a.ele,true)+'伤害 '+a.damage.toFixed(2)+'　'+cnHitRx(l);
   if(l.event==='enemy'&&a.phase_role){
@@ -108,10 +112,16 @@ function result(p,sample,out,manifest,series=false){
   return [l.frame,l.char_index,dew?'草露与幻戏':/polestar field |^stellar vortex /i.test(l.msg)?'星烁反应':v,n,ext];
  });
  const mods=[],last=[];
+ // Count frames, never applications. Replenishment, consumption, switching
+ // and the end of the measured window are reflected in the sampled gauge.
+ const selfAuraFrames=ids.map(()=>({}));
  const frames=r.frames.map((x,f)=>{
   const u=x.party.map((a,j)=>{
    if(f===0||a[14]!==r.frames[f-1].party[j][14]){
     last[j]=mods.length;mods.push(Object.entries(a[14]).map(([k,v])=>[a[16]?.[k]||cnEffect(ids[j],k),v]));
+   }
+   if(a[15])for(const [el,key] of ownAuraElements)if(a[15][key]>0){
+    const sum=selfAuraFrames[j];sum[el]=(sum[el]||0)+1;
    }
    return a.slice(0,14).concat(last[j],a[15]||null);
   });
@@ -125,12 +135,12 @@ function result(p,sample,out,manifest,series=false){
   key:t[0],role:t[9],name:t[10],owner:t[15],hp:t[2],maxHP:t[12],state:t[4],shield:t[3],absorbed:t[16],damage:t[17]
  })):null;
  if(instances)for(const t of enemySample||[])if(!instances[t.key])instances[t.key]={name:t.name,role:t.role,owner:t.owner};
- return {...elementTools.report(p,r.events,sample.seed),...(series?{series:require('./series.cjs').collect(r,display,ruleHits)}:{}),...(enemySample?{enemySample,enemyInstances:instances,...require(`./scenes.cjs`).summary(p,frames,r.duration)}:{}),...(p.rules&&p.rules.mode!=='native'?{ruleHits,ruleRun:{
+ return {why:require('./why.cjs').explain(p,r,hits,events,display),...elementTools.report(p,r.events,sample.seed),...(series?{series:require('./series.cjs').collect(r,display,ruleHits)}:{}),...(enemySample?{enemySample,enemyInstances:instances,...require(`./scenes.cjs`).summary(p,frames,r.duration)}:{}),...(p.rules&&p.rules.mode!=='native'?{ruleHits,ruleRun:{
     manifest,coverage,diagnostics,trace:!!p.rules.trace,
     hash:p.rules.package.hash,id:p.rules.package.source.id,revision:p.rules.package.source.revision,
     mode:p.rules.mode,steps:p.rules.steps,seed:sample.seed,batchSeed:p.fixedSeed??null,sample:p.fixedSeed?1:null,
     iterations:st.iterations,duration:p.duration,hitlag:p.hitlag,simulateDisplacement:p.simulateDisplacement!==false,targets:p.targets,engine:'gcsim '+(out.sim_version||out.simVersion||'local').slice(0,10)+(out.modified?' + 工作区':''),buildDate:out.build_date||out.buildDate
- }}:{}),ids,dps:st.dps.mean,total:st.total_damage.mean,seconds:r.duration,iterations:st.iterations,teams:st.character_dps.map(c=>c.mean),frames,mods,bars,hits,events,sources,energy,warnings:Object.keys(st.warnings||{}).filter(k=>st.warnings[k]).map(k=>api.problems[k]||'动作受限')};
+ }}:{}),ids,...(selfAuraFrames.some(v=>Object.keys(v).length)?{selfAuraFrames}:{}),dps:st.dps.mean,total:st.total_damage.mean,seconds:r.duration,iterations:st.iterations,teams:st.character_dps.map(c=>c.mean),frames,mods,bars,hits,events,sources,energy,pickups,warnings:Object.keys(st.warnings||{}).filter(k=>st.warnings[k]).map(k=>api.problems[k]||'动作受限')};
 }
 function documentFor(p,debug){
  const items=api.equipmentItems(p,debug?.items)
@@ -156,6 +166,8 @@ function ruleTools(request){
  return JSON.parse(t.stdout)
 }
 function execute(q){
+ if(q.cmd==='capabilities')return {format:'rotationlab/bridge',contract:1,version:'09H.3',runtime:process.versions.node,
+  commands:['catalog','run','debug','rules','replay','inventory','track','check','release-proof']}
  if(q.cmd==='replay')return require('./replay.cjs').handle(api,execute,q)
  if(q.cmd==='inventory')return require('./inventory.cjs').handle(q)
  if(q.cmd==='rules')return ruleTools(q.request)

@@ -39,6 +39,7 @@ partial class MainWin {
    ("元素与反应","\uE916","配置","elements"),("二维战场","\uE7C1","战斗数据","battlefield"),
    ("参数反演","\uE9D9","配置","inversion"),("交互排轴","\uE7C1","排轴","interactive"),
    ..(inventoryPane==null?Array.Empty<(string,string,string,string)>():[("练度与背包","\uE7B8","配置","inventory")]),
+   ("结果对照","\uE8FD","战斗数据","difference"),
    ..(manualPane==null?Array.Empty<(string,string,string,string)>():[("使用手册","\uE897","配置","manual")])
  ];
  static string EditorId(string title)=>editors.FirstOrDefault(e=>e.Title==title).Id;
@@ -71,6 +72,14 @@ partial class MainWin {
      new(true,.42,new("敌人蓝图"),new(false,.65,new("二维战场"),
        new(true,.48,new("敌人阶段"),new("目标伤害")))));
    if(inventoryPane!=null)yield return new("inventory","练度与背包","查看档案、装备和占用",()=>new("练度与背包"));
+   yield return new("comparison","排轴对照","记录一份基准，改动作后核对每项变化",()=>
+     new(false,.36,new("战斗时间轴"),new(true,.39,new("动作编辑器"),new("结果对照"))));
+   yield return new("inspection","逐帧排查","在战场与逐击之间定位当前帧，检查附着和命中",()=>
+     new(true,.56,new(false,.62,new("二维战场"),new("出伤时间轴")),
+       new(false,.45,new("逐帧"),new("逐击伤害"))));
+   yield return new("calibration","模组校准","从参数依据进入节点，核对战场判定和逐击",()=>
+     new(true,.21,new("模组管理器"),new(true,.59,new("蓝图编辑器"),
+       new(false,.56,new("二维战场"),new("逐击伤害")))));
  }
  Area DefaultAreas()=>new(true,Math.Clamp(240/Math.Max(ActualWidth,1000),.13,.24),new("队伍与环境"),
    new(false,.48,new("战斗时间轴"),new(true,.405,new("动作编辑器"),new("综合分析"))));

@@ -4,6 +4,8 @@ namespace Rotation;
 // declaration. Values in a connected input stay untouched in the saved node.
 sealed record ParameterField(string Id,string Label,Func<double> Get,Action<double> Set,
     double Min,double Max,bool Integer=false,string[] Choices=null,bool Flag=false,string[] Keys=null){
+  internal bool Accepts(double v)=>double.IsFinite(v)&&v>=Min&&v<=Max&&(!Integer||v==Math.Truncate(v))&&
+    (Choices==null||v==Math.Truncate(v)&&v>=0&&v<Choices.Length);
   internal PortType Type=>Flag?PortType.Boolean:PortType.Number;
   internal string Options=>Choices==null?"":string.Join("　",Choices.Select((label,i)=>i+" "+label));
   internal string Display=>Choices!=null&&Get()>=0&&Get()<Choices.Length?Choices[(int)Get()]:Blueprint.Fmt(Get());

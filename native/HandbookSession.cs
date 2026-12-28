@@ -110,7 +110,7 @@ partial class MainWin {
     if(!reuse){
       var view=new GuideReader(session,true);
       Window host=source?.IsVisible==true?source:this;
-      var screen=SystemParameters.WorkArea;
+      var screen=DesktopBounds.Visible;
       var win=Dialog(host,"使用手册  ·  排轴工作台",Math.Min(screen.Width*.69,1110),Math.Min(screen.Height*.89,865));
       win.MinWidth=Math.Min(342,screen.Width);win.MinHeight=Math.Min(310,screen.Height);
       win.WindowStartupLocation=WindowStartupLocation.Manual;

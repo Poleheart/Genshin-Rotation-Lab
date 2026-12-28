@@ -4,7 +4,7 @@ partial class MainWin {
   EnemyLibrary enemyBook;
   EnemyLibrary EnemyBook=>enemyBook??=new(Path.Combine(Home,"enemies"));
   void OpenEnemyEditor(){
-    var box=Dialog(this,"敌人蓝图   /   敌人库与阶段编辑",Math.Min(1480,SystemParameters.WorkArea.Width),Math.Min(920,SystemParameters.WorkArea.Height));
+    var box=Dialog(this,"敌人蓝图   /   敌人库与阶段编辑",Math.Min(1480,DesktopBounds.Visible.Width),Math.Min(920,DesktopBounds.Visible.Height));
     var pane=new EnemyPane(this);
     box.Content=pane;
     box.PreviewKeyDown+=(_,e)=>pane.HandleKey(e);

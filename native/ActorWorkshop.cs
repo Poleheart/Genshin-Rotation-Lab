@@ -93,7 +93,7 @@ partial class MainWin {
  }
 
  void EditActor(Window workshop,J pkg,Action refresh,string attachedSlot=null)=>ActorWindow(workshop,pkg,refresh,attachedSlot).ShowDialog();
- internal Window ActorWindow(Window workshop,J pkg,Action refresh,string attachedSlot=null){
+ internal Window ActorWindow(Window workshop,J pkg,Action refresh,string attachedSlot=null,EvidenceNote focus=null){
   var originalDraft=pkg.Copy();
   ActorLayout.Traits(pkg);
   var history=new ActorHistory(pkg);
@@ -333,6 +333,18 @@ partial class MainWin {
   if(attachedSlot!=null){
    tabs.SelectedIndex=ActorLayout.IsTrait(pkg,attachedSlot)?tabs.Items.Count-1:tabs.Items.Count-2;
    status.Text="预览挂载 · "+Label(attachedSlot)+" · "+pkg["sources"][attachedSlot]["name"].Str()+"。保存并注册后生效。";
+  }
+  if(focus!=null&&attachedSlot!=null){
+   bool opened=false;
+   d.ContentRendered+=(_,_)=>{
+    if(opened)return;opened=true;
+    try{
+     var raw=pkg["sources"][attachedSlot]??throw new InvalidDataException("草稿中没有这个挂载位。");
+     EditActorGraph(d,attachedSlot,Label(attachedSlot),raw,a["moves"]?[attachedSlot],graph=>{
+      history.Apply(()=>ActorLibrary.Attach(pkg,attachedSlot,graph));PaintMoves();status.Text="已更新源图，保存草稿或注册后写入。";
+     },focus);
+    }catch(Exception err){status.Text=err.Message;}
+   };
   }
   async void SaveActor(bool copy){
    d.IsEnabled=false;

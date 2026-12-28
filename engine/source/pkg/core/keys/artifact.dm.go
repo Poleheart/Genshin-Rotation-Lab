@@ -100,8 +100,16 @@ const (
 	WanderersTroupe                               // wandererstroupe
 	EpochalAdvent
 	EmpyreanSojourn
-	LabBlueprintSet // labblueprintset
-	InvalidSet      // invalidset
+	LabBlueprintSet        // labblueprintset
+	Adventurer             // adventurer
+	LuckyDog               // luckydog
+	TravelingDoctor        // travelingdoctor
+	TinyMiracle            // tinymiracle
+	PrayersForIllumination // prayersforillumination
+	PrayersForDestiny      // prayersfordestiny
+	PrayersForWisdom       // prayersforwisdom
+	PrayersToSpringtime    // prayerstospringtime
+	InvalidSet             // invalidset
 )
 
 var _SetNames = [...]string{
@@ -164,6 +172,14 @@ var _SetNames = [...]string{
 	"epochaladvent",
 	"empyreansojourn",
 	"labblueprintset",
+	"adventurer",
+	"luckydog",
+	"travelingdoctor",
+	"tinymiracle",
+	"prayersforillumination",
+	"prayersfordestiny",
+	"prayersforwisdom",
+	"prayerstospringtime",
 	"invalidset",
 }
 
@@ -227,5 +243,13 @@ var _SetValues = [...]Set{
 	EpochalAdvent,
 	EmpyreanSojourn,
 	LabBlueprintSet,
+	Adventurer,
+	LuckyDog,
+	TravelingDoctor,
+	TinyMiracle,
+	PrayersForIllumination,
+	PrayersForDestiny,
+	PrayersForWisdom,
+	PrayersToSpringtime,
 	InvalidSet,
 }

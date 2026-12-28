@@ -3,11 +3,13 @@ package target
 import (
 	"github.com/genshinsim/gcsim/pkg/core/attacks"
 	"github.com/genshinsim/gcsim/pkg/core/glog"
+	"github.com/genshinsim/gcsim/pkg/core/info"
 )
 
 // icdState is the ele application and damage ICD state of one (char, tag, group) on a target.
 type icdState struct {
 	tagOnTimer       bool
+	tagOpened        int
 	tagCounter       int
 	damageTagOnTimer bool
 	damageTagCounter int
@@ -35,6 +37,7 @@ func (t *Target) WillApplyEle(tag attacks.ICDTag, grp attacks.ICDGroup, char int
 	x := s.tagOnTimer
 	if !s.tagOnTimer {
 		s.tagOnTimer = true
+		s.tagOpened = t.Core.F
 		t.ResetTagCounterAfterDelay(tag, grp, char)
 	}
 
@@ -59,6 +62,20 @@ func (t *Target) WillApplyEle(tag attacks.ICDTag, grp attacks.ICDGroup, char int
 	}
 
 	return groupSeq
+}
+
+// DescribeICD only observes the result of WillApplyEle. Never allocate a state or advance it here.
+func (t *Target) DescribeICD(lab *info.LabDecision, tag attacks.ICDTag, grp attacks.ICDGroup, char int) {
+	if tag == attacks.ICDTagNone {
+		return
+	}
+	s := t.icd[NewIcdKey(char, tag, grp)]
+	if s == nil {
+		return
+	}
+	lab.Tag, lab.NativeGroup = int(tag), int(grp)
+	lab.Position, lab.Opened, lab.Period = s.tagCounter, s.tagOpened, attacks.ICDGroupResetTimer[grp]
+	lab.Resets = s.tagOpened + lab.Period - 1
 }
 
 func (t *Target) GroupTagDamageMult(tag attacks.ICDTag, grp attacks.ICDGroup, char int) float64 {

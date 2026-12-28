@@ -5,6 +5,7 @@ partial class MainWin {
  void OpenOptimizer()=>OpenModArea("圣遗物优化");
  static async Task<J> OptimizeRequest(Obj query,CancellationToken token,Action<J> progress,string tempRoot=null){
    token.ThrowIfCancellationRequested();
+   await RuntimeHealth.Require("optimize",token);
    var temp=tempRoot==null?Directory.CreateTempSubdirectory("rotation-study-"):null;
    try{
      var info=StartInfo(Path.Combine(Root,"engine/js/node.exe"),Root,"core/optimizer.cjs");
@@ -103,6 +104,14 @@ partial class MainWin {
      var panel=page switch {0=>Variables(),1=>Objectives(),_=>Results()};
      panel.Margin=M(8,6);p.Children.Add(panel);body.Child=Scroll(p);
    }
+   static ComboBox StageChoice(int[] valid,int current,int auto,Func<int,string> label,Action<int> onChange){
+     // Old settings can refer to a different set on this slot. Keep the
+     // original selection visible and flagged until the user changes it.
+     int[] choices=[auto,..valid];
+     if(!choices.Contains(current))choices=[..choices,current];
+     return Pick(choices.Select(i=>i==auto?"自动":label(i)+(valid.Contains(i)?"":" · 不符")),
+       Array.IndexOf(choices,current),i=>onChange(choices[i]),98);
+   }
    StackPanel Variables(){
      var names=Wrap();var parts=Wrap();
      foreach(int i in Enumerable.Range(0,w.Team.Count)){
@@ -119,9 +128,19 @@ partial class MainWin {
        Btn("移除此部位",()=>{Pieces.Remove(s);Changed(true);}));
      p.Children.Add(Block(head,Back,5));
      if(s!=null){
-       p.Children.Add(Wrap(Row(T("星级",Dim),Pick(["自动","1 ★","2 ★","3 ★","4 ★","5 ★"],s["star"].I(),i=>{s["star"]=i;Changed();},86)),
-         Row(T("等级",Dim),Pick(new[]{"自动"}.Concat(Enumerable.Range(0,21).Select(x=>"+"+x)),s["level"].I()+1,i=>{s["level"]=i-1;Changed();},84)),
-         Row(T("初始副词条",Dim),Pick(["自动","0 条","1 条","2 条","3 条","4 条"],s["initial"].I()+1,i=>{s["initial"]=i-1;Changed();},86))));
+       string key=item["set"].Str();
+       J mod=w.Team[actor]["equipment"]?[key];
+       int[] stars=mod!=null?Enumerable.Range(1,5).Where(n=>n>=mod["minStar"].I(1)&&n<=mod["star"].I(5)).ToArray():
+         w.db["setStars"]?[key] is Arr valid?valid.Select(n=>n.I()).ToArray():[1,2,3,4,5];
+       int selected=s["star"].I();
+       int[] possible=stars.Contains(selected)?[selected]:stars;
+       int maxLevel=possible.Max() switch{1 or 2=>4,3=>12,4=>16,_=>20};
+       int[] initial=possible.SelectMany(n=>Enumerable.Range(Math.Max(0,n-2),n==1?1:2)).Distinct().Order().ToArray();
+       p.Children.Add(Wrap(Row(T("星级",Dim),StageChoice(stars,selected,0,n=>n+" ★",i=>{s["star"]=i;Changed(true);})),
+         Row(T("等级",Dim),StageChoice(Enumerable.Range(0,maxLevel+1).ToArray(),s["level"].I(-1),-1,n=>"+"+n,i=>{s["level"]=i;Changed(true);})),
+         Row(T("初始副词条",Dim),StageChoice(initial,s["initial"].I(-1),-1,n=>n+" 条",i=>{s["initial"]=i;Changed(true);}))));
+       if(selected>0&&!stars.Contains(selected)||s["level"].I(-1)>maxLevel||s["initial"].I(-1)>=0&&!initial.Contains(s["initial"].I()))
+         p.Children.Add(Para("所选星级、等级或初始条数不适用于这件圣遗物。请改为自动或重新选择。",Gold));
        p.Children.Add(Para("自动匹配主词条数值和强化档位。初始条数有多种可能时取较少值，已知原件时可手动指定。"));
      }
      foreach(int i in Enumerable.Range(0,4)){
@@ -383,12 +402,7 @@ partial class MainWin {
      }
      return p;
    }
-   J Patched(bool baseline){
-     var copy=w.plan.Copy();
-     if(!baseline)foreach(var x in Candidate["patch"].AsArray())
-       copy["team"][x["who"].I()]["pieces"][x["slot"].I()]["subs"]=x["subs"].Copy();
-     return copy;
-   }
+   J Patched(bool baseline)=>WorkOptimized(w.plan,baseline?null:Candidate);
    internal async Task<TraceArchive.Saved> Review(int sample,bool baseline,CancellationToken token){
      if(report==null||snapshot!=w.plan.ToJsonString())throw new InvalidOperationException("原方案已更改，请重新搜索。");
      var copy=Patched(baseline);

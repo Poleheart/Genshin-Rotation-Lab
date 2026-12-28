@@ -9,7 +9,7 @@ sealed partial class ModCatalog {
         foreach(var file in Directory.EnumerateFiles(path,"*.json").Order(StringComparer.Ordinal)){
           try{
             var target=ModStorage.Original(Folder,file,section);
-            var entry=Read(Path.GetFileName(Path.GetDirectoryName(target)),target,J.Parse(System.IO.File.ReadAllText(file)));
+            var entry=Read(Path.GetFileName(Path.GetDirectoryName(target)),target,ModJson.Tree(file));
             Items.Add(entry with{State=state,File=file});
           }catch(Exception ex){Errors.Add(Path.GetFileName(file)+" · "+ex.Message);}
         }

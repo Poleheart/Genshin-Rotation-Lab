@@ -104,6 +104,7 @@ type delivery struct {
 	version int
 }
 type message struct {
+	labRequest                     int
 	incoming                       *info.IncomingHit
 	loss                           *lossContext
 	adjustingHit                   bool
@@ -377,6 +378,15 @@ func (b *signalBus) post(m *message, scope string, to []object) {
 	}
 	m.id = b.nextID()
 	m.frame = b.c.F
+	if b.c.Flags.LogDebug {
+		if m.attack != nil && m.attack.Lab != nil {
+			m.labRequest = m.attack.Lab.Request
+		} else if b.current != nil {
+			m.labRequest = b.current.labRequest
+		} else if m.source.h != nil && b.c.LabRequest != 0 && b.c.Player.Active() == m.source.h.Index() {
+			m.labRequest = b.c.LabRequest
+		}
+	}
 	if t := b.c.Combat.Player(); t != nil {
 		m.pos = t.Pos()
 	}

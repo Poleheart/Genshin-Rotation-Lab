@@ -775,6 +775,8 @@ func (p *endpoint) property(q object, k, stat string) float64 {
 		return num(p.owner != nil && h.Base.Element == p.owner.Base.Element)
 	case "moonsign":
 		return float64(h.Moonsign)
+	case "partyTrait":
+		return num(h.BlueprintTraits[stat])
 	case "hexerei":
 		return num(h.IsHexerei)
 	case "weapon":

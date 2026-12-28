@@ -82,17 +82,20 @@ sealed partial class BattleMap {
      busy.Add(new Rect(start-12,h-40,w-start+12,40));
    }
  }
- void Volume(DrawingContext dc,FieldShape a,string color,bool field=false,bool chosen=true,bool past=false){
+ void Volume(DrawingContext dc,FieldShape a,string color,bool field=false,bool chosen=true,bool past=false,bool guide=false){
    var p=Screen(a.Center);
    var r=a.R*Scale;
    bool dashed=field||past;
    var edge=Stroke(color,field?(chosen?2.1:1.4):chosen?1.9:1,field?(chosen?250:188):past?138:chosen?240:137,dashed);
-   var fill=Alpha(color,field?17:past?17:chosen?39:14);
+   if(guide){
+    edge=new Pen(Alpha(Teal,235),2){DashStyle=DashStyles.Dot,DashCap=PenLineCap.Round};edge.Freeze();
+   }
+   var fill=Alpha(guide?Teal:color,guide?9:field?17:past?17:chosen?39:14);
    switch(a.Kind){
     case "box":{
       var corners=a.Corners.Select(Screen).ToArray();
       Path(dc,corners,fill,edge);
-      dc.DrawLine(Stroke(color,3,190),corners[0],corners[3]);
+      dc.DrawLine(guide?edge:Stroke(color,3,190),corners[0],corners[3]);
       break;
     }
     case "circle":
@@ -386,7 +389,7 @@ sealed partial class BattleMap {
    }
    GridLines(dc);
    if(Options.Fields)foreach(var t in VisibleObjects)if(t.At(Frame).Area is {} z)
-     Volume(dc,z,t.Kind=="field"?Teal:Scene.Tint(t,Frame),true,t.Id==Selected);
+     Volume(dc,z,t.Kind=="field"?Teal:Scene.Tint(t,Frame),true,t.Id==Selected,guide:t.Kind=="player");
    if(Options.Fields)Relations(dc);
    foreach(var sw in Displayed)Sweep(dc,sw);
    if(!Options.Solo)foreach(var a in Batch)if(a!=Attack&&a.Selection?.View==null)Volume(dc,a.Shape,a.Color,false,false,a.F<Frame);

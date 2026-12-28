@@ -8,6 +8,8 @@ sealed class GearDefinition {
   public string Type {get;set;} = "CATALYST";
   public int Star {get;set;} = 5;
   public int MinStar {get;set;} = 4;
+  [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+  public bool CircletOnly {get;set;}
   public string[] Parts {get;set;} = ["生之花","死之羽","时之沙","空之杯","理之冠"];
   public Arr Modifiers {get;set;} = new();
   // Editable dependencies belong to the object file, never to the simulation.
@@ -78,6 +80,8 @@ sealed class GearDefinition {
     if (!ValidId(Id) || Revision<=0 || Revision>=int.MaxValue) throw new Exception("装备编号或修订号无效。");
     CheckTree(Modifiers,new HashSet<string>{Id},1);
     if (kind!="set"&&Modifiers.Any(m=>m["minPieces"]!=null))throw new InvalidDataException("请在套装的挂载上设置件数门槛。");
+    if (CircletOnly&&(kind!="set"||Modifiers.Any(m=>m["minPieces"].I()>1)))
+      throw new InvalidDataException("仅限理之冠的套装只能挂载一件即可生效的节点组。");
     if (kind=="modifier")return;
     if (Star is <1 or >5) throw new Exception("星级应为 1 至 5。");
     if (kind=="set") {
@@ -141,7 +145,7 @@ sealed class GearLibrary {
   public GearLibrary(string path,J catalog=null){folder=path;db=catalog;Reload();}
   public GearPackage Find(string id)=>Items.FirstOrDefault(x=>x.Gear.Id==id);
   public GearPackage Read(string file) {
-    var item=JsonSerializer.Deserialize<GearPackage>(File.ReadAllText(file),GearDefinition.Options)
+    var item=ModJson.Read<GearPackage>(file,GearDefinition.Options)
       ??throw new Exception("装备文件为空。");
     item.Compile(db);
     return item;
@@ -204,6 +208,10 @@ sealed class GearLibrary {
     item.Enabled=true;Write(item);return item;
   }
   public static void Select(J member,string key,Obj snapshot,int part=-1){
+    if(part>=0&&part!=4&&(EarlySets.Crown(key)||snapshot?["circletOnly"].Yes()==true))
+      throw new InvalidDataException("此套装只可装备在理之冠。");
+    if(snapshot?["circletOnly"].Yes()==true&&member["pieces"].AsArray().Take(4).Any(p=>p["set"].Str()==key))
+      throw new InvalidDataException("请先更换其他部位的同编号套装。新版仅限理之冠。");
     if(snapshot!=null){
       if(member["equipment"] is not Obj)member["equipment"]=new Obj();
       member["equipment"][key]=snapshot.Copy();

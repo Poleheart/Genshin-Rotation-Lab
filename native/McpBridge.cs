@@ -29,6 +29,11 @@ internal sealed class McpBridgeReply {
 // Off by default. A new pipe always starts in read-only mode. Additional
 // grants are scoped to the lifetime of this instance and held in memory.
 internal sealed class McpBridge {
+ // Only authenticated package transfers get the compilation budget. The initial
+ // read, ordinary tools and malformed messages retain the short request limit.
+ internal static bool IsBundleTransfer(string command,Obj args)=>
+  command=="workbench_file"&&args?["action"].Str() is "import" or "bundle";
+ internal const int BundleBudgetMs=45000;
  readonly MainWin w;
  CancellationTokenSource cts;
  readonly List<McpCallRecord> recent=new();
@@ -81,6 +86,7 @@ internal sealed class McpBridge {
  internal bool Start(){
   if(MainWin.InLesson)return false;
   if(Running)return true;
+  if(RuntimeHealth.Latest?.Problem("commands") is {} issue){LastError=issue+" 请在帮助菜单重新检查。";Changed?.Invoke();return false;}
   try{
    string suffix=Guid.NewGuid().ToString("N")[..8];
    InstanceId=Environment.ProcessId+"-"+suffix;
@@ -151,7 +157,9 @@ internal sealed class McpBridge {
   }
  }
  async Task HandleConnectionAsync(NamedPipeServerStream server,string credential,CancellationToken token){
+  long accepted=Stopwatch.GetTimestamp();
   using var linked=CancellationTokenSource.CreateLinkedTokenSource(token);linked.CancelAfter(10000);
+  bool bundle=false;
   Obj response;
   try{
    string line=await ReadRequest(server,linked.Token);
@@ -159,10 +167,12 @@ internal sealed class McpBridge {
     Obj request=null;
     try{request=J.Parse(line) as Obj;}catch{}
     if(request==null)response=McpErrorResponse("invalid_request","请求不是 JSON 对象");
-    else if(request["protocol"]?.GetValueKind()!=JsonValueKind.Number||request["protocol"].D()!=1)response=McpErrorResponse("protocol_mismatch","本机桥接协议版本必须为 1");
+    else if(request["protocol"]?.GetValueKind()!=JsonValueKind.Number||request["protocol"].D()!=RuntimeHealth.PipeProtocol)response=McpErrorResponse("protocol_mismatch","本机桥接协议版本必须为 1");
     else if(request["token"]?.GetValueKind()!=JsonValueKind.String||!FixedEquals(request["token"].Str(),credential))response=McpErrorResponse("unauthorized","会话凭据无效，请在桌面端重新开启 MCP 连接");
     else if(request["instanceId"]?.Str()!=InstanceId)response=McpErrorResponse("instance_mismatch","桌面实例编号不匹配，请重新获取上下文");
     else if(!Guid.TryParseExact(request["clientId"]?.Str(),"D",out var clientId))response=McpErrorResponse("invalid_request","需要本机客户端编号");
+    else if(request.ContainsKey("commandContract")&&(request["commandContract"]?.GetValueKind()!=JsonValueKind.Number||request["commandContract"].D()!=RuntimeHealth.Contract))
+     response=McpErrorResponse("command_mismatch","桌面与助手命令版本不一致，请更新配套文件并重新连接。");
     else if(request["args"] is not Obj)response=McpErrorResponse("invalid_argument","args 必须是对象");
     else if(!GetNamedPipeClientProcessId(server.SafePipeHandle,out uint pid)||pid==0||pid>int.MaxValue)
      response=McpErrorResponse("invalid_request","无法识别本机连接");
@@ -173,11 +183,18 @@ internal sealed class McpBridge {
      args["_client"]=owner;
      if(!Regex.IsMatch(command,@"\A[a-z_]{1,48}\z"))response=McpErrorResponse("invalid_request","命令名称无效");
      else{
+      bundle=IsBundleTransfer(command,args);
+      if(bundle){
+       linked.Token.ThrowIfCancellationRequested();
+       linked.CancelAfter(Math.Max(0,BundleBudgetMs-(int)Stopwatch.GetElapsedTime(accepted).TotalMilliseconds));
+      }
       var reply=await ExecuteAsync(command,args,owner,(int)pid,linked.Token);
       response=reply.Ok?new Obj{["ok"]=true,["result"]=reply.Result??new Obj()}:
        McpErrorResponse(reply.Code??"error",reply.Message??"请求失败",reply.Details);
      }
     }
+  }catch(OperationCanceledException)when(bundle&&!token.IsCancellationRequested){
+   response=McpErrorResponse("package_timeout","模组包处理超时。请先检查模组管理器或交付文件夹，避免重复导入或导出。");
   }catch(OperationCanceledException){return;}
   catch(McpException error){response=McpErrorResponse(error.Code,error.Message);}
   catch(Exception){response=McpErrorResponse("bridge_error","本机请求处理失败");}
@@ -187,7 +204,13 @@ internal sealed class McpBridge {
    if(response["result"]?["mimeType"]?.Str()!="image/png")MainWin.McpStripPrivate(response);
    var bytes=Encoding.UTF8.GetBytes(response.ToJsonString()+"\n");
    if(bytes.Length>4_000_000)bytes=Encoding.UTF8.GetBytes(McpErrorResponse("response_too_large","结果超过 4 MB，请缩小查询范围或分页").ToJsonString()+"\n");
-   await server.WriteAsync(bytes,linked.Token);
+   if(bundle){
+    // A commit that already finished still needs a receipt. Never keep an
+    // expired desktop session open merely to send it.
+    using var send=CancellationTokenSource.CreateLinkedTokenSource(token);
+    send.CancelAfter(2000);
+    await server.WriteAsync(bytes,send.Token);
+   }else await server.WriteAsync(bytes,linked.Token);
   }catch{}
  }
 
@@ -198,10 +221,11 @@ internal sealed class McpBridge {
 
  async Task<McpBridgeReply> ExecuteAsync(string command,Obj args,string owner,int pid,CancellationToken lifetime){
   var watch=Stopwatch.StartNew();
-  return await w.Dispatcher.InvokeAsync(()=>{
+  return await w.Dispatcher.InvokeAsync(async ()=>{
    lifetime.ThrowIfCancellationRequested();
    McpBridgeReply reply;
-   try{reply=new McpBridgeReply{Ok=true,Result=w.McpDispatch(command,args,InstanceId)};}
+   try{reply=new McpBridgeReply{Ok=true,Result=await w.McpDispatchAsync(command,args,InstanceId,lifetime)};}
+   catch(OperationCanceledException)when(lifetime.IsCancellationRequested){throw;}
    catch(McpException e){reply=new McpBridgeReply{Ok=false,Code=e.Code,Message=e.Message,Details=e.Details};}
    catch(Exception){reply=new McpBridgeReply{Ok=false,Code="internal_error",Message="桌面命令处理失败，请检查当前文档或参数"};}
    if(reply.Ok&&w.McpClientOwns(owner)&&!watchers.ContainsKey(owner))_=WatchClient(owner,pid);
@@ -211,7 +235,7 @@ internal sealed class McpBridge {
    if(reply.Ok&&command is "close_client" or "preview_edits" or "apply_edits" or "discard_edits" or "redo_edit" or "undo_edit" or
       "focus_item" or "capture_canvas" or "run_simulation" or "start_optimization" or "export_package" or "cancel_job")Notify();
    return reply;
-  },DispatcherPriority.Normal,lifetime);
+  },DispatcherPriority.Normal,lifetime).Task.Unwrap();
  }
  void Record(string tool,bool ok,string summary,long elapsed){
   recent.Insert(0,new McpCallRecord{Time=DateTime.Now.ToString("HH:mm:ss"),Tool=tool,Ok=ok,Summary=summary,DurationMs=elapsed});
@@ -234,6 +258,7 @@ partial class MainWin {
  }
  void OpenMcp()=>OpenMcpPanel();
  string McpStatusText()=>mcp?.Running!=true?"MCP · 关闭":
+   workGrant!=null?"MCP · "+WorkModeName+(workGrant.Pending!=null?" · 有提案":""):
    GrantedDraft!=null?(mcpDebugId==null?"MCP · 草稿":"MCP · 草稿与调试"):
    mcpDebugId!=null?"MCP · 调试":"MCP · 只读";
 
@@ -258,18 +283,21 @@ partial class MainWin {
   readonly Button toggle;
   readonly WrapPanel draftActions=new();
   readonly WrapPanel debugActions=new();
+  readonly StackPanel workActions=new(),liveActions=new();
+  readonly Expander extras=new(){Header="资源与单项授权",Foreground=B(Blue),Margin=M(0,5)};
   readonly TextBlock jobProgress=T("",Dim,11);
   readonly CheckBox continuous=new(){Content="该副本连续授权（免逐批批准）",Foreground=B(Gold),VerticalAlignment=VerticalAlignment.Center,Margin=M(6,4)};
   readonly TextBlock scope=Para("",Blue);
   internal McpPanel(MainWin owner){
-   w=owner;Title="AI 连接 · MCP";Width=840;Height=Math.Min(820,SystemParameters.WorkArea.Height);MinWidth=680;MinHeight=580;WindowStartupLocation=WindowStartupLocation.CenterOwner;ShowInTaskbar=false;Background=B("#11161D");Foreground=B(White);FontFamily=owner.FontFamily;FontSize=13;
+   w=owner;Title="AI 连接 · MCP";Width=840;Height=Math.Min(820,DesktopBounds.Visible.Height);MinWidth=680;MinHeight=580;WindowStartupLocation=WindowStartupLocation.CenterOwner;ShowInTaskbar=false;Background=B("#11161D");Foreground=B(White);FontFamily=owner.FontFamily;FontSize=13;
    toggle=Btn("开启只读连接",()=>{if(w.Mcp.Running)w.Mcp.Stop();else w.Mcp.Start();Refresh();},true);
    var head=Docked(Col(T("AI 连接 · 本机 MCP","#F1F6FC",19,true),T("外部 AI 客户端通过本机标准输入输出连接这里；关闭服务后手工排轴不受影响。","#8CA2BB",12)),right:toggle);
    head.Margin=new Thickness(0,0,0,8);
    state.Margin=new Thickness(0,4,0,0);instanceInfo.Margin=new Thickness(0,0,0,6);
-    var permText=T("默认只读当前排轴、结果和可见蓝图。客户端可能将这些内容继续交给模型。仅下方单独授权的内存副本可编辑、撤销和重做。不会自动保存、发布或覆盖原图。","#9EB2C9",11.5);
+    var permText=T("默认只读当前排轴、结果和可见蓝图。客户端可能将内容交给模型。工作台授权仅对当前方案生效，蓝图副本及下方专项授权单独管理。","#9EB2C9",11.5);
     permText.TextWrapping=TextWrapping.Wrap;permText.TextTrimming=TextTrimming.None;permText.LineHeight=19;
-    var perm=Block(Col(T("本次会话权限","#9DCBFF",12,true),permText,scope,draftActions,debugActions),"#172535",10);
+    extras.Content=Col(scope,draftActions,debugActions,permText);
+    var perm=Block(Col(T("本次连接权限","#9DCBFF",12,true),workActions,liveActions,extras),"#172535",10);
    perm.CornerRadius=new CornerRadius(8);perm.Margin=new Thickness(0,0,0,8);
    docs.Margin=new Thickness(0,0,0,4);
     var docsBox=new Border{Background=B("#151C24"),BorderBrush=B("#263445"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(7),Padding=M(10,7),Child=new ScrollViewer{Content=docs,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,MaxHeight=126}};
@@ -289,32 +317,41 @@ partial class MainWin {
   void Refresh(){
    var b=w.Mcp;bool on=b.Running;
    var draft=w.GrantedDraft;
-   state.Text=on?"● 已开启 · "+(draft==null?(w.mcpDebugId==null?"只读":"辅助调试"):"草稿编辑"+(w.mcpDebugId==null?"":" + 辅助调试")):"○ 未开启（默认关闭）";state.Foreground=B(on?Green:Gold);
+   w.RenderWorkAccess(workActions,on);
+   bool preset=w.workGrant!=null;
+   extras.Visibility=on?Visibility.Visible:Visibility.Collapsed;
+   extras.Header=preset?"选择练度、蓝图、画布或交付位置":"选择资源或单独授权";
+   liveActions.Children.Clear();
+   if(w.mcpJobs.Count>0)liveActions.Children.Add(jobProgress);
+   if(w.mcpWorking is {} running)liveActions.Children.Add(Btn("取消任务",()=>{running.Stop();Refresh();}));
+   if(draft?.Pending!=null&&!draft.Continuous)liveActions.Children.Add(Btn("审阅蓝图改动",()=>w.ReviewMcpChange(draft),true));
+   state.Text=on?"● 已连接 · "+w.WorkModeName:"○ 未开启（默认关闭）";state.Foreground=B(on?Green:Gold);
    debugActions.Children.Clear();
    if(on){
+    if(w.workGrant?.Mode=="full")debugActions.Children.Add(Btn("项目与文件夹 ▾",w.ChooseWorkFiles,false,"选择允许打开的文件、交付目录或撤回授权"));
+    if(preset)debugActions.Children.Add(Btn(w.workGrant.Profile==null?"选择练度与背包":"更换或停止共享练度",w.ChooseWorkProfile));
     if(w.mcpDebugId==null)debugActions.Children.Add(Btn("开启辅助调试（临时试排）",w.EnableMcpDebug,false,"允许固定种子试排与比较，最多 60 秒、4 次，单次限时 45 秒。不会替换当前结果。"));
     else{
-     debugActions.Children.Add(Btn("关闭辅助调试",w.StopMcpDebug));
-     debugActions.Children.Add(Btn(w.mcpViewId==null?"允许定位与移动播放头":"停止视图授权",w.ToggleMcpView,false,"允许选择节点、打开只读追踪图、移动桌面或技能时间轴播放头。截图仍需单独授权。"));
+     if(!preset)debugActions.Children.Add(Btn("关闭辅助调试",w.StopMcpDebug));
+     if(!preset)debugActions.Children.Add(Btn(w.mcpViewId==null?"允许定位与移动播放头":"停止视图授权",w.ToggleMcpView,false,"允许选择节点、打开只读追踪图、移动桌面或技能时间轴播放头。截图仍需单独授权。"));
      if(w.mcpViewId!=null)debugActions.Children.Add(Btn(w.mcpCaptureId==null?"授权一次画布截图":"撤回截图授权",()=>{
       if(w.mcpCaptureId==null)w.ChooseMcpCapture();else w.AllowMcpCapture(null);
      }));
-     debugActions.Children.Add(Btn(w.mcpOptimizeId==null?"允许副词条优化":"停止优化授权",w.ToggleMcpOptimizer,false,"固定帧目标，仅返回合法候选。最多两个部位、16 个候选，不替换配装。"));
+     if(!preset)debugActions.Children.Add(Btn(w.mcpOptimizeId==null?"允许副词条优化":"停止优化授权",w.ToggleMcpOptimizer,false,"固定帧目标，仅返回合法候选。最多两个部位、16 个候选，不替换配装。"));
      debugActions.Children.Add(Btn(w.mcpExport==null?"核准规则包副本导出":"撤回导出授权",w.ChooseMcpExport));
-     if(w.mcpWorking is {} active)debugActions.Children.Add(Btn("取消临时任务",()=>{active.Stop();Refresh();}));
-     debugActions.Children.Add(jobProgress);
+
     }
    }
    draftActions.Children.Clear();
-   if(!on)continuous.IsChecked=false;
-   scope.Text=!on?"开启连接后可创建单独的临时副本。":draft==null?"未授权任何蓝图写入。":
+   if(!on||preset)continuous.IsChecked=w.workGrant?.Mode=="full";
+   scope.Text=!on?"开启连接后可创建单独的临时副本。":draft==null?"需要改蓝图时，选择一份副本。原图保留。":
     $"{draft.Session.Doc.Name}   ·   修订 {draft.Session.Revision}   ·   {(draft.Continuous?"连续授权":"逐批审阅")}   ·   "+(draft.Pending==null?"没有待应用差异":draft.Pending.Approved?"已批准，待客户端应用":"有待应用差异");
    if(on&&draft==null){
     if(w.mcpDraft==null){
-     draftActions.Children.Add(Btn("复制当前蓝图并授权",()=>{
+     draftActions.Children.Add(Btn("复制当前蓝图",()=>{
       try{w.OpenDraft(w.McpResolveDocument(new()).Session.Doc,continuous.IsChecked==true);}catch(Exception ex){Warn(ex.Message);}
      }));
-     draftActions.Children.Add(Btn("霜印战技副本并授权",async()=>{
+     draftActions.Children.Add(Btn("霜印战技示例",async()=>{
       string id=b.InstanceId;bool allow=continuous.IsChecked==true;
       try{
        var actor=await ActorExample();
@@ -326,12 +363,12 @@ partial class MainWin {
       try{w.ChooseActorDraft(continuous.IsChecked==true);}catch(Exception ex){Warn(ex.Message);}
      }));
     }else draftActions.Children.Add(Btn("重新授权现有副本",()=>w.AuthorizeDraft(w.mcpDraft,continuous.IsChecked==true)));
-    draftActions.Children.Add(continuous);
+    if(!preset)draftActions.Children.Add(continuous);
    }else if(draft!=null){
     continuous.IsChecked=false;
     draftActions.Children.Add(Btn("查看草稿",()=>draft.Window.Activate()));
-    if(draft.Pending!=null)draftActions.Children.Add(Btn("审阅差异",()=>w.ReviewMcpChange(draft),true));
-    draftActions.Children.Add(Btn("停止草稿授权",w.RevokeDraft));
+
+    draftActions.Children.Add(Btn("停止编辑副本",w.RevokeDraft));
    }
    toggle.Content=on?"停止连接":"开启只读连接";toggle.Background=B(on?"#5A3438":"#2F68A6");
    instanceInfo.Text=on?$"实例 {b.InstanceId}  ·  PID {Environment.ProcessId}  ·  仅当前用户可连接":

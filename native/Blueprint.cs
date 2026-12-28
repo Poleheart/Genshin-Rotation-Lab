@@ -249,6 +249,8 @@ sealed class BlueprintLink {
 
 sealed class BlueprintDoc {
   [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+  public List<EvidenceNote> Evidence {get;set;}
+  [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
   public EnemyLayout Enemy {get;set;}
   [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
   public SocketPanels Panels {get;set;}
@@ -348,7 +350,8 @@ static class Blueprint {
   public static readonly string[] BuffKinds = ["stat", "react", "attack"];
   public static readonly string[] Stats = ["em", "cd", "cr", "atk%", "atk", "hp%", "hp", "def%", "def", "er", "heal", "dmg%",
     "pyro%","hydro%","cryo%","electro%","anemo%","geo%","dendro%","phys%","atkspd%","base_atk","base_hp","base_def",
-    "pyro_res","hydro_res","electro_res","cryo_res","dendro_res","geo_res","anemo_res","physical_res","movespd%","taken%"];
+    "pyro_res","hydro_res","electro_res","cryo_res","dendro_res","geo_res","anemo_res","physical_res","movespd%","taken%",
+    "pyro_duration_reduction","hydro_duration_reduction","electro_duration_reduction","cryo_duration_reduction"];
   public static readonly string[] AttackTags = ["normal", "charge", "skill", "burst", "bloom", "hyperbloom", "burgeon", "lunarbloom", "lunarbploom", "stellarconduct"];
 
   // World layout. Links are drawn from these fixed offsets, so nodes keep a
@@ -526,6 +529,7 @@ static class Blueprint {
     try { doc = JsonSerializer.Deserialize<BlueprintDoc>(json, Options); }
     catch (JsonException e) { throw new Exception("蓝图文件不是有效的 JSON：" + e.Message); }
     if (doc == null) throw new Exception("蓝图文件为空。");
+    EvidenceBook.Validate(doc.Evidence);
     if (doc.Format != Format) throw new Exception("不是原神排轴的蓝图文件（format 不符）。");
     if (doc.Version < 1 || doc.Version > Version)
       throw new Exception($"蓝图格式版本 {doc.Version} 不受支持，当前版本为 {Version}。");
@@ -1064,7 +1068,7 @@ sealed class BlueprintSession {
     var doc = Blueprint.Parse(System.IO.File.ReadAllText(path));
     StackBindings.ImportLegacy(doc);
     if(path.EndsWith(".bak",StringComparison.OrdinalIgnoreCase)){
-      doc.Id=Blueprint.NewObjectId();doc.Name+=" · 恢复副本";
+      EvidenceBook.Retain(doc);doc.Id=Blueprint.NewObjectId();doc.Name+=" · 恢复副本";
       path=Path.Combine(Folder,doc.Id+Blueprint.Ext);
     }
     Doc = doc; File = path; Dirty = false;
@@ -1072,7 +1076,7 @@ sealed class BlueprintSession {
     Refresh(); Changed?.Invoke(true);
   }
   internal void DetachDraft(){
-    Doc=Blueprint.CopyGraph(Doc);Doc.Id=Blueprint.NewObjectId();
+    Doc=Blueprint.CopyGraph(Doc);EvidenceBook.Retain(Doc);Doc.Id=Blueprint.NewObjectId();
     File=Path.Combine(Folder,Doc.Id+Blueprint.Ext);Dirty=false;
     undo.Clear();redo.Clear();Refresh();Changed?.Invoke(true);
   }
@@ -1119,7 +1123,8 @@ static class BlueprintOps {
     frag.Links.RemoveAll(l=>!selected.Contains(l.To.Node) ||
       (!selected.Contains(l.From.Node)&&!StackBindings.IsReference(l)&&!ObjectNodes.IsReference(l)));
     size=frag.Nodes.Count;
-    clip=Blueprint.Serialize(new BlueprintDoc{Id="bp_clipboard",Nodes=frag.Nodes,Links=frag.Links});
+    var notes=EvidenceBook.Notes(doc).Where(x=>x.Group==""&&selected.Contains(x.Node)).ToList();
+    clip=Blueprint.Serialize(new BlueprintDoc{Id="bp_clipboard",Nodes=frag.Nodes,Links=frag.Links,Evidence=notes.Count>0?notes:null});
   }
 
   public static List<string> Duplicate(BlueprintDoc doc,IEnumerable<string> ids,double dx,double dy){
@@ -1135,6 +1140,11 @@ static class BlueprintOps {
     var frag=Blueprint.Parse(clip);
     if(frag.Nodes.Any(n=>BuffClosure.Boundary(n.Type)||n.Type=="capture"&&doc.Kind!="closure"||doc.Kind=="closure"&&!BuffClosure.Pure(n.Type)))return new();
     var map=frag.Nodes.ToDictionary(n=>n.Id,n=>Blueprint.NewNodeId());
+    if(frag.Evidence is {Count:>0}){
+      var notes=EvidenceBook.Notes(doc).Concat(frag.Evidence.Where(e=>map.ContainsKey(e.Node)).Select(e=>e with{Node=map[e.Node]})).ToList();
+      if(notes.Count>4096)return new();
+      doc.Evidence=notes;
+    }
     var keys=doc.Nodes.Where(n=>n.Type=="buff").Select(n=>n.Key).ToHashSet();
     var effects=new Dictionary<string,string>();
     foreach(var n in frag.Nodes.Where(x=>x.Type=="createBuff"&&!string.IsNullOrWhiteSpace(x.Exclusive)))

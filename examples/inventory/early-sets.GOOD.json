@@ -1,0 +1,167 @@
+{
+  "format": "GOOD",
+  "version": 3,
+  "source": "Inventory_Kamera",
+  "kamera_version": "1.10.1",
+  "characters": [
+    {
+      "key": "Beidou",
+      "level": 80,
+      "ascension": 6,
+      "constellation": 1,
+      "talent": {
+        "auto": 5,
+        "skill": 6,
+        "burst": 8
+      }
+    }
+  ],
+  "weapons": [
+    {
+      "key": "FavoniusGreatsword",
+      "level": 80,
+      "ascension": 6,
+      "refinement": 2,
+      "location": "Beidou",
+      "lock": false,
+      "id": 0
+    }
+  ],
+  "artifacts": [
+    {
+      "slotKey": "flower",
+      "setKey": "Adventurer",
+      "mainStatKey": "hp",
+      "rarity": 1,
+      "level": 0,
+      "lock": false,
+      "location": "Beidou",
+      "substats": [],
+      "id": 0
+    },
+    {
+      "slotKey": "plume",
+      "setKey": "Adventurer",
+      "mainStatKey": "atk",
+      "rarity": 1,
+      "level": 0,
+      "lock": false,
+      "location": "Beidou",
+      "substats": [],
+      "id": 1
+    },
+    {
+      "slotKey": "sands",
+      "setKey": "LuckyDog",
+      "mainStatKey": "enerRech_",
+      "rarity": 1,
+      "level": 0,
+      "lock": false,
+      "location": "Beidou",
+      "substats": [],
+      "id": 2
+    },
+    {
+      "slotKey": "goblet",
+      "setKey": "LuckyDog",
+      "mainStatKey": "atk_",
+      "rarity": 1,
+      "level": 0,
+      "lock": false,
+      "location": "Beidou",
+      "substats": [],
+      "id": 3
+    },
+    {
+      "slotKey": "circlet",
+      "setKey": "PrayersForWisdom",
+      "mainStatKey": "critRate_",
+      "rarity": 3,
+      "level": 0,
+      "lock": false,
+      "location": "Beidou",
+      "substats": [
+        {
+          "key": "hp",
+          "value": 100
+        }
+      ],
+      "id": 4
+    },
+    {
+      "slotKey": "flower",
+      "setKey": "TravelingDoctor",
+      "mainStatKey": "hp",
+      "rarity": 1,
+      "level": 0,
+      "lock": false,
+      "location": "",
+      "substats": [],
+      "id": 5
+    },
+    {
+      "slotKey": "plume",
+      "setKey": "TinyMiracle",
+      "mainStatKey": "atk",
+      "rarity": 3,
+      "level": 0,
+      "lock": false,
+      "location": "",
+      "substats": [
+        {
+          "key": "hp",
+          "value": 100
+        }
+      ],
+      "id": 6
+    },
+    {
+      "slotKey": "circlet",
+      "setKey": "PrayersForIllumination",
+      "mainStatKey": "critRate_",
+      "rarity": 3,
+      "level": 0,
+      "lock": false,
+      "location": "",
+      "substats": [
+        {
+          "key": "hp",
+          "value": 100
+        }
+      ],
+      "id": 7
+    },
+    {
+      "slotKey": "circlet",
+      "setKey": "PrayersForDestiny",
+      "mainStatKey": "critRate_",
+      "rarity": 3,
+      "level": 0,
+      "lock": false,
+      "location": "",
+      "substats": [
+        {
+          "key": "hp",
+          "value": 100
+        }
+      ],
+      "id": 8
+    },
+    {
+      "slotKey": "circlet",
+      "setKey": "PrayersToSpringtime",
+      "mainStatKey": "critRate_",
+      "rarity": 3,
+      "level": 0,
+      "lock": false,
+      "location": "",
+      "substats": [
+        {
+          "key": "hp",
+          "value": 100
+        }
+      ],
+      "id": 9
+    }
+  ]
+}
