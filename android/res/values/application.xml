@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">原神排轴</string>
+    <string name="large_icon_name">神子大图标</string>
+    <string name="large_icon_desc">拖动边框调整大小，点按打开原神排轴</string>
+    <style name="RotationTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#00685D</item>
+        <item name="android:colorControlActivated">#00685D</item>
+        <item name="android:colorControlHighlight">#2000685D</item>
+        <item name="android:windowBackground">#F2F5F6</item>
+        <item name="android:statusBarColor">#F2F5F6</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+</resources>

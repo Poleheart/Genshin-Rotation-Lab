@@ -1,0 +1,1277 @@
+{
+  "version": 1,
+  "title": "倒下后换人接招",
+  "duration": 8,
+  "iterations": 1,
+  "delay": 12,
+  "cycles": 1,
+  "ignore": false,
+  "hitlag": true,
+  "simulateDisplacement": true,
+  "particles": 0,
+  "hurt": 0,
+  "hurtEvery": 3,
+  "hurtPoise": 0,
+  "hurtElement": "physical",
+  "hurtEnemy": 0,
+  "pullWeight": 0,
+  "enemy": 100,
+  "res": 10,
+  "overrides": {},
+  "targets": 1,
+  "radius": 2,
+  "distance": 2.4,
+  "freeze": 0,
+  "script": "",
+  "custom": false,
+  "team": [
+    {
+      "id": "raidenshogun",
+      "weapon": "engulfinglightning",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 0,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "emblemofseveredfate",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "er",
+          "value": 51.8,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "electro%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": ""
+    },
+    {
+      "id": "xingqiu",
+      "weapon": "sacrificialsword",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 5,
+      "cons": 6,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "emblemofseveredfate",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "hydro%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": ""
+    },
+    {
+      "id": "bennett",
+      "weapon": "sapwoodblade",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 5,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "noblesseoblige",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "noblesseoblige",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "noblesseoblige",
+          "main": "er",
+          "value": 51.8,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "noblesseoblige",
+          "main": "hp%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "heal",
+          "value": 35.9,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": ""
+    },
+    {
+      "id": "xiangling",
+      "weapon": "thecatch",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 5,
+      "cons": 6,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "emblemofseveredfate",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "em",
+          "value": 187,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "pyro%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": ""
+    }
+  ],
+  "steps": [
+    {
+      "who": 0,
+      "key": "skill",
+      "at": 120,
+      "times": 1,
+      "params": ""
+    },
+    {
+      "who": 1,
+      "key": "swap",
+      "at": 150,
+      "times": 1,
+      "params": ""
+    },
+    {
+      "who": 0,
+      "key": "skill",
+      "at": 199,
+      "times": 1,
+      "params": ""
+    },
+    {
+      "who": 1,
+      "key": "skill",
+      "at": 240,
+      "times": 1,
+      "params": ""
+    }
+  ],
+  "fixedSeed": 74581,
+  "enemyBehavior": {
+    "mode": "fixed",
+    "damage": 1000
+  },
+  "interactive": {
+    "version": 1,
+    "initial": 0,
+    "moves": []
+  },
+  "enemyBlueprint": {
+    "format": "genshin-rotation/enemy",
+    "version": 1,
+    "revision": 1,
+    "source": {
+      "enemy": {
+        "tags": "行为演练  估算参数",
+        "environment": null,
+        "mounts": [
+          {
+            "id": "group_behavior1",
+            "name": "演练对手 · 行动",
+            "origin": null,
+            "revision": 0,
+            "enabled": true,
+            "members": [
+              "behavior1",
+              "behavior2",
+              "behavior4",
+              "behavior6",
+              "behavior7",
+              "behavior8",
+              "behavior9"
+            ]
+          }
+        ]
+      },
+      "format": "genshin-rotation/blueprint",
+      "version": 2,
+      "id": "bp_911eb0012370480f",
+      "name": "演练对手 · 致命打击",
+      "kind": "enemy",
+      "gear": null,
+      "ability": null,
+      "created": "",
+      "updated": "",
+      "zoom": 1,
+      "panX": 0,
+      "panY": 0,
+      "nodes": [
+        {
+          "id": "profile",
+          "type": "enemyProfile",
+          "name": "生命值上限",
+          "x": 24,
+          "y": 24,
+          "unit": "number",
+          "value": 10000000,
+          "exposed": true,
+          "formula": null,
+          "overrides": {},
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "width": 260,
+          "id": "behavior1",
+          "type": "enemyActor",
+          "name": "演练对手",
+          "x": 369,
+          "y": 296,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {
+            "slot": 0,
+            "delay": 24,
+            "stopOnBreak": 1
+          },
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "width": 260,
+          "id": "behavior2",
+          "type": "enemyPatrol",
+          "name": "移动与警戒",
+          "x": 24,
+          "y": 280,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {
+            "speed": 3.2,
+            "turn": 360,
+            "near": 0,
+            "far": 2.25,
+            "sight": 34,
+            "leash": 28,
+            "tauntRange": 5
+          },
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "width": 276,
+          "id": "behavior4",
+          "type": "enemyMoveDef",
+          "name": "横扫",
+          "x": 1724,
+          "y": 310,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {},
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "width": 260,
+          "id": "behavior6",
+          "type": "enemySchedule",
+          "name": "距离与冷却",
+          "x": 724,
+          "y": 180,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {
+            "max": 3.15,
+            "cooldown": 800,
+            "first": 10,
+            "every": 0
+          },
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "width": 260,
+          "id": "behavior7",
+          "type": "enemyTempo",
+          "name": "前摇与收招",
+          "x": 724,
+          "y": 482,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {
+            "windup": 60,
+            "lock": 15,
+            "active": 3,
+            "hits": 1,
+            "gap": 45,
+            "recovery": 52,
+            "confirmFirst": 1
+          },
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "width": 260,
+          "id": "behavior8",
+          "type": "enemyGeometry",
+          "name": "判定范围",
+          "x": 1058,
+          "y": 551,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {
+            "shape": 2,
+            "reach": 1.4,
+            "angle": 115
+          },
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "width": 260,
+          "id": "behavior9",
+          "type": "enemyImpact",
+          "name": "本段伤害",
+          "x": 1390,
+          "y": 581,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {
+            "element": 0,
+            "power": 100,
+            "poise": 0,
+            "debtPct": 16,
+            "bleedFrames": 60,
+            "debtMulti": 2.5
+          },
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        }
+      ],
+      "links": [
+        {
+          "id": "behavior3",
+          "from": {
+            "node": "behavior2",
+            "port": "patrol"
+          },
+          "to": {
+            "node": "behavior1",
+            "port": "patrol"
+          }
+        },
+        {
+          "id": "behavior5",
+          "from": {
+            "node": "behavior1",
+            "port": "actor"
+          },
+          "to": {
+            "node": "behavior4",
+            "port": "actor"
+          }
+        },
+        {
+          "id": "behavior10",
+          "from": {
+            "node": "behavior6",
+            "port": "schedule"
+          },
+          "to": {
+            "node": "behavior4",
+            "port": "schedule"
+          }
+        },
+        {
+          "id": "behavior11",
+          "from": {
+            "node": "behavior7",
+            "port": "tempo"
+          },
+          "to": {
+            "node": "behavior4",
+            "port": "tempo"
+          }
+        },
+        {
+          "id": "behavior12",
+          "from": {
+            "node": "behavior8",
+            "port": "geometry"
+          },
+          "to": {
+            "node": "behavior4",
+            "port": "geometry"
+          }
+        },
+        {
+          "id": "behavior13",
+          "from": {
+            "node": "behavior9",
+            "port": "impact"
+          },
+          "to": {
+            "node": "behavior4",
+            "port": "impact"
+          }
+        }
+      ],
+      "groups": [],
+      "tracks": []
+    },
+    "program": {
+      "version": 1,
+      "id": "bp_911eb0012370480f",
+      "name": "演练对手 · 致命打击",
+      "hp": 10000000,
+      "events": [],
+      "behaviors": [
+        {
+          "node": "behavior1",
+          "name": "演练对手",
+          "slot": 0,
+          "delay": 24,
+          "stopOnBreak": true,
+          "restStage": 0,
+          "interrupt": 0,
+          "speed": 3.2,
+          "turn": 360,
+          "near": 0,
+          "far": 2.25,
+          "sight": 34,
+          "leash": 28,
+          "tauntRange": 5,
+          "moves": [
+            {
+              "node": "behavior4",
+              "name": "横扫",
+              "min": 0,
+              "max": 3.15,
+              "priority": 0,
+              "cooldown": 800,
+              "stage": 0,
+              "hpBelow": 0,
+              "gate": "any",
+              "home": false,
+              "first": 10,
+              "every": 0,
+              "windup": 60,
+              "lock": 15,
+              "active": 3,
+              "hits": 1,
+              "gap": 45,
+              "reaim": false,
+              "recovery": 52,
+              "confirmFirst": true,
+              "shape": "site",
+              "reach": 1.4,
+              "width": 2,
+              "angle": 115,
+              "offset": 0,
+              "ram": false,
+              "element": "physical",
+              "power": 100,
+              "poise": 0,
+              "aura": 0,
+              "undodgeable": false,
+              "debtPct": 16,
+              "bleedFrames": 60,
+              "debtMulti": 2.5
+            }
+          ]
+        }
+      ]
+    },
+    "previousSettings": {
+      "targets": 1,
+      "enemy": 100,
+      "res": 10,
+      "overrides": {},
+      "freeze": 0,
+      "radius": 2,
+      "distance": 2.4,
+      "enemyBehavior": {
+        "mode": "fixed",
+        "damage": 1000
+      }
+    }
+  }
+}

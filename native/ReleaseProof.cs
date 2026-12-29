@@ -17,8 +17,10 @@ static partial class ReleaseCodec {
   internal static async Task<Obj> Example(J original,bool replay){
     var plan=StandalonePlan(original);
     if(replay&&plan["enemyBlueprint"] is Obj enemy)enemy.Remove("source");
+    if(replay&&EnemyLibrary.OverlayOf(plan) is Obj overlay)overlay.Remove("source");
     plan["fixedSeed"]??=90317;
     if(plan["enemyBlueprint"]?["source"]!=null)EnemyLibrary.Unpack(plan["enemyBlueprint"]);
+    if(EnemyLibrary.OverlayOf(plan)?["source"]!=null)EnemyLibrary.Unpack(EnemyLibrary.OverlayOf(plan));
     var proof=await Proof(plan);
     return new(){["plan"]=plan,["sha256"]=Digest(plan),["proof"]=proof};
   }
@@ -50,8 +52,9 @@ static partial class ReleaseCodec {
        proof["seed"].Str()!=p["fixedSeed"].Str()||proof["iterations"].I()!=1||proof["effects"] is not Arr {Count:>0}||proof["frames"] is not Arr {Count:>0 and <=MaxPlanFrames+1} frames||
        frames.Any(x=>!Regex.IsMatch(x.Str(),"^[a-f0-9]{64}$")))
       throw new InvalidDataException("示例方案、种子或逐帧摘要无效。");
-    if(replay&&p["enemyBlueprint"]?["source"]!=null)throw new InvalidDataException("仅回放包中含有敌人源图。");
-    if(p["enemyBlueprint"]?["source"]==null&&p["enemyBlueprint"]!=null){
+    var graphs=new[]{p["enemyBlueprint"],EnemyLibrary.OverlayOf(p)}.Where(g=>g!=null);
+    if(replay&&graphs.Any(g=>g["source"]!=null))throw new InvalidDataException("仅回放包中含有敌人源图。");
+    if(graphs.Any(g=>g["source"]==null)){
       // Standalone read-only enemy snapshots carry their checked program.
       if(!replay)throw new InvalidDataException("编辑用方案缺少敌人源图，请用仅回放模式。");
       await Bridge("manifest",p);

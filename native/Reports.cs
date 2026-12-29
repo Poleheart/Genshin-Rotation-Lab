@@ -113,10 +113,14 @@ partial class MainWin {
     SourceDps=s[2].D(),SourceShare=100*s[2].D()/Math.Max(1,d["dps"].D())}).ToList();
   string[] blocked=["能量不足","战技冷却","爆发冷却","切人冷却","冲刺冷却","体力不足","动作间隔"];
   energy.ItemsSource=d["energy"].AsArray().Select(row=>new Item(0,Who(row[0].I()),"",string.Join("  ",blocked.Take(Math.Max(0,row.AsArray().Count-3)).Select((n,i)=>row[3+i].D()>.004?n+" "+F(row[3+i].D(),2):"").Where(s=>s!="")),"",F(row[1].D(),2),F(row[2].D(),1))).ToList();
-  enemy.ItemsSource=events.Where(x=>x.Kind=="怪物阶段").Select(x=>{
+  enemy.ItemsSource=events.Where(x=>x.Kind is "怪物阶段" or "敌人行动").Select(x=>{
     var lines=x.Info.Split('\n');
     var head=lines.FirstOrDefault(s=>s.StartsWith("目标 "));
     var fields=head?.Split(" · ",3);
+    if(x.Kind=="敌人行动"&&fields?.Length==3){
+      string prefix="#"+fields[0][3..].Trim()+" "+fields[1]+" · ";
+      return x with{Who=prefix[..^3],Desc=x.Desc.StartsWith(prefix)?x.Desc[prefix.Length..]:x.Desc,Info=fields[2]+"　"+string.Join("　",lines.Skip(1))};
+    }
     if(fields?.Length==3&&(fields[1] is "首领" or "增援"||result?["encounter"]!=null)){
       return x with{Who=fields[1]+head[2..].Split('·')[0].TrimEnd(),Info=fields[2]+"　"+string.Join("　",lines.Skip(1))};
     }
@@ -218,6 +222,20 @@ partial class MainWin {
  string Targets(J a)=>string.Join("\n",a.AsArray().Select(t=>t.At(9)!=null?PhaseTarget(t):"目标 "+t[0]+"   "+(t[1].Str()==""?"无附着":t[1].Str())+(t.At(2)!=null&&t[2].Str()!=""?$"   生命 {F(t[2].D())}  {t.At(4)}   阶段计量 {t.At(3)}  剩余 {t.At(5)} 帧":"")+(t.At(6).Str().Length>0?"   免疫"+t[6]:"")));
  string FrameTargets(J x){
    var readout=Targets(x[8]);
+  foreach(var t in x[8].AsArray())if(t.At(19) is Arr {Count:>=24} m){
+   var state=m[3].I()>0?"瞄准":m[4].I()>0?"已锁定":m[5].I()>0?"判定中":m[6].I()>0?"收招":"";
+   var cue=state switch{
+    "瞄准"=>$"　{m[8]} 帧后锁定",
+    "已锁定"=>$"　{m[9]} 帧后判定",
+    "判定中"=>$"　含本帧剩余 {m[10]} 帧",
+    _=>""
+   };
+   readout+=$"\n目标 {t[0]}　距前台 {m[2].D():0.##} 米";
+   if(state!="")readout+=$"　{state} · 第 {m[7]} 段"+cue;
+   if(m[19].I()>0)readout+="　留场区域 "+m[19];
+   if(m[21].D()>0)readout+="　本帧我方护盾吸收 "+F(m[21].D(),1);
+   if(m[20].D()>0)readout+="　本帧我方扣血 "+F(m[20].D(),1);
+  }
    if(x.At(11) is not Arr rows)return readout;
    foreach(var row in rows){
      var weight=row[3].I()>0?"重量 "+row[3]:"固定";
@@ -303,6 +321,7 @@ partial class MainWin {
    summary.AppendLine("原神排轴　·　"+actual["title"].Str());
    summary.AppendLine($"时长 {result["seconds"]} 秒　　模拟 {result["iterations"]} 次");
    summary.AppendLine((result["iterations"].I()>1?"平均":"")+$"总伤害 {result["total"]}　　平均每秒伤害 {result["dps"]}");
+   if(result["enemySummary"]!=null)summary.AppendLine("敌人行动　"+EnemySummary(result));
    for(int i=0;i<chart.Names.Length;i++)summary.AppendLine($"{chart.Names[i]}　　每秒伤害 {result["teams"][i]}");
    if(result["inputBatch"] is J batch)summary.AppendLine(InputTitle(batch)).AppendLine(InputText(batch));
    if(Preferences.Saved.Flag("save.notice"))summary.AppendLine().AppendLine("项目声明").AppendLine(AboutInfo.Disclaimer);

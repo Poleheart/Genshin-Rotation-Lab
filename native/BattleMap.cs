@@ -85,7 +85,7 @@ sealed partial class BattleMap:FrameworkElement {
    var rect=Rect.Empty;
    foreach(var t in VisibleObjects){
      var p=t.At(Frame);rect.Union(p.Bounds);
-     if(Options.Fields&&p.Area!=null)rect.Union(p.Area.Bounds);
+     if(p.ShowArea(Options))rect.Union(p.Area.Bounds);
    }
    foreach(var a in Displayed){
      if(a.Selection?.View is {} view){
@@ -103,9 +103,9 @@ sealed partial class BattleMap:FrameworkElement {
    Changed?.Invoke();
  }
  internal string[] AreasAt(Point screen){
-   if(!Options.Fields)return [];
+   if(!Options.Fields&&!Options.Threats)return [];
    Point p=World(screen);
-   return VisibleObjects.Where(t=>t.At(Frame).Area?.Contains(p)==true)
+   return VisibleObjects.Where(t=>t.At(Frame).ShowArea(Options)&&t.At(Frame).Area.Contains(p))
      .OrderBy(t=>t.At(Frame).Area.Bounds.Width).Select(t=>t.Id).ToArray();
  }
  void MoveCenter(Point p,bool save=true){

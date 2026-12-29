@@ -76,7 +76,7 @@ partial class MainWin {
   });
  }
  static Obj WorkLayers(BattlefieldSettings b)=>McpObj(("grid",b.Grid),("names",b.Names),("aura",b.Aura),("facing",b.Facing),
-  ("bodies",b.Bodies),("objects",b.Objects),("fields",b.Fields),("attacks",b.Attacks),("damage",b.Damage),
+  ("bodies",b.Bodies),("objects",b.Objects),("fields",b.Fields),("threats",b.Threats),("attacks",b.Attacks),("damage",b.Damage),
   ("solo",b.Solo),("trails",b.Trails),("follow",b.Follow),("hold",b.Hold),("speed",b.Speed));
  IEnumerable<ViewOp> WorkViewOps(){
   var index=WorkInt("area","分区序号",0,255,true);
@@ -188,7 +188,7 @@ partial class MainWin {
     var b=pane.settings;
     bool On(string name,bool old)=>p.ContainsKey(name)?p[name].Yes():old;
     b.Grid=On("grid",b.Grid);b.Names=On("names",b.Names);b.Aura=On("aura",b.Aura);b.Facing=On("facing",b.Facing);
-    b.Bodies=On("bodies",b.Bodies);b.Objects=On("objects",b.Objects);b.Fields=On("fields",b.Fields);b.Attacks=On("attacks",b.Attacks);
+    b.Bodies=On("bodies",b.Bodies);b.Objects=On("objects",b.Objects);b.Fields=On("fields",b.Fields);b.Threats=On("threats",b.Threats);b.Attacks=On("attacks",b.Attacks);
     b.Damage=On("damage",b.Damage);b.Solo=On("solo",b.Solo);b.Trails=On("trails",b.Trails);b.Follow=On("follow",b.Follow);
     b.Hold=p["hold"].I(b.Hold);b.Speed=p["speed"].D(b.Speed);pane.ChangeLayers();
     if(p["play"]!=null&&p["play"].Yes()!=pane.Playing)pane.TogglePlay();

@@ -11,6 +11,7 @@ sealed class SceneCompiler {
  readonly Dictionary<string,string> actions=new();
  BlueprintNode root;
  bool Context;
+ internal bool HasSubject=>Context;
  public SceneCompiler(BlueprintDoc d,IrResult result){
   doc=d;output=result;
   nodes=doc.Nodes.ToDictionary(n=>n.Id);
@@ -108,7 +109,8 @@ sealed class SceneCompiler {
     Context=false;
     var seq=new Arr();
     var ev=new Obj{["node"]=entry.Id,["on"]=EnemyGraph.Parts[entry.Type].Op,["actions"]=seq};
-    if(entry.Type!="sceneStart"&&Ref(entry,"ref",entry.Type=="sceneUse") is string target){
+    EnemyActions.ConfigureEvent(doc,entry,ev,param);
+    if(entry.Type!="sceneStart"&&entry.Type!=EnemyActions.Watch&&Ref(entry,"ref",entry.Type=="sceneUse") is string target){
      ev["ref"]=target;
      if(entry.Type=="sceneUse"&&string.IsNullOrEmpty(actions.GetValueOrDefault(target)))Error(entry,"请在关系声明里选择一种交互方式。");
     }
@@ -116,7 +118,7 @@ sealed class SceneCompiler {
      if(!Valid(entry.Key))Error(entry,"需要有效的计时编号。");
      ev["tag"]=entry.Key;
     }
-    Context=entry.Type is "sceneHit" or "sceneBreak" or "sceneDown" or "sceneArrive"||entry.Type=="sceneClock"&&ev["ref"]!=null;
+    Context=entry.Type is EnemyActions.Watch or "sceneHit" or "sceneBreak" or "sceneDown" or "sceneArrive"||entry.Type=="sceneClock"&&ev["ref"]!=null;
     foreach(var n in chain){
      current=n;
      var a=new Obj{["node"]=n.Id,["op"]=EnemyGraph.Parts[n.Type].Op};

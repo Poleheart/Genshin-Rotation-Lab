@@ -72,6 +72,14 @@ func (b *encounter) note(e *Enemy, msg string) {
 	}
 }
 func (b *encounter) hurt(e *Enemy, mult float64, el a.Element) {
+	if ai := e.behavior; ai != nil {
+		// Periodic legacy damage is replaced by the authored patterns. A reflected
+		// contact is a separate mechanic, not a second scheduled swing.
+		if b.Rule == "turtle" && b.active && b.stage == 1 {
+			ai.reaction(e, "雷棘反击", a.Electro, 5, mult, true)
+		}
+		return
+	}
 	if b.Hurt <= 0 || mult <= 0 || e.Petrified() {
 		return
 	}
@@ -127,7 +135,9 @@ func (b *encounter) start(e *Enemy) {
 	case "anchor":
 		b.g = b.Gate * .5
 	case "hunt":
-		b.hp = max(1, b.hp-b.HP*.05)
+		if !e.behavior.usesHunt() {
+			b.hp = max(1, b.hp-b.HP*.05)
+		}
 	}
 	b.note(e, "进入 · "+b.Phase)
 }
@@ -174,6 +184,9 @@ func (b *encounter) end(e *Enemy, success bool) {
 			}
 			b.note(e, "适应元素 · "+b.immune.String())
 		case "hunt", "pot", "ghost", "aid", "tulpa":
+			if b.Rule == "hunt" && e.behavior != nil {
+				break
+			}
 			b.hp = min(b.HP, b.hp+.10*b.HP)
 			b.note(e, "目标恢复生命")
 		case "tree":
@@ -199,7 +212,11 @@ func (b *encounter) end(e *Enemy, success bool) {
 		}
 		b.bank = 0
 		b.note(e, "阶段结束 · "+b.Phase)
-		b.hurt(e, 1, a.Physical)
+		if e.behavior != nil {
+			e.behavior.failed(e, b.Rule)
+		} else {
+			b.hurt(e, 1, a.Physical)
+		}
 	}
 }
 func (b *encounter) tick(e *Enemy) {
@@ -235,6 +252,9 @@ func (b *encounter) tick(e *Enemy) {
 				if ex, ok := other.(*Enemy); ok && ex.lab != nil && !ex.lab.dead {
 					b.dead = false
 					b.hp = .5 * b.HP
+					if e.behavior != nil {
+						e.behavior = e.behavior.fresh()
+					}
 					b.note(e, "双生目标未同时击破 · 复苏")
 					break
 				}
@@ -286,7 +306,13 @@ func (b *encounter) tick(e *Enemy) {
 				b.hurt(e, 1+float64(b.stage)*.15, a.Geo)
 			}
 		case "bubble":
-			e.Core.Player.ActiveChar().ConsumeEnergyPartial(0, 3)
+			if e.behavior == nil || e.Pos().Distance(e.Core.Combat.Player().Pos()) <= 5 {
+				if e.behavior != nil && e.Core.Player.ActiveChar().Energy <= 0 {
+					e.behavior.reaction(e, "水罩汲取", a.Hydro, 5, .35, true)
+				} else {
+					e.Core.Player.ActiveChar().ConsumeEnergyPartial(0, 3)
+				}
+			}
 		case "pulse":
 			if f%180 == 0 {
 				b.hurt(e, 1, a.Physical)
@@ -697,7 +723,7 @@ func (b *encounter) hit(e *Enemy, at *info.AttackEvent, d float64, evt glog.Even
 			}
 		case "reflect":
 			i := e.Core.Player.Active()
-			if e.Core.Player.Shields.CharacterIsShielded(i, i) && f-b.last >= 30 {
+			if e.behavior == nil && e.Core.Player.Shields.CharacterIsShielded(i, i) && f-b.last >= 30 {
 				progress = 1
 				b.last = f
 			}
@@ -777,7 +803,7 @@ func (b *encounter) hit(e *Enemy, at *info.AttackEvent, d float64, evt glog.Even
 }
 
 // LabFrame returns current enemy state, including frames with no hits.
-func (e *Enemy) LabFrame() []any {
+func (e *Enemy) targetFrame() []any {
 	row := []any{e.Key(), e.ActiveAuraString()}
 	if e.phase != nil {
 		return e.phase.frame(e, row)

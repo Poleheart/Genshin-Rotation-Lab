@@ -14,11 +14,13 @@ sealed record RuntimeReport(RuntimePart Engine,RuntimePart Adapter,RuntimePart C
  internal bool Healthy=>Parts.All(p=>p.Status=="ready");
  internal Obj Describe()=>new(){["contract"]=RuntimeHealth.Contract,["canSimulate"]=CanLoad,
   ["parts"]=new Arr(Parts.Select(x=>(J)x.Describe()).ToArray())};
- internal string Problem(string operation,bool track=false){
+ internal string Problem(string operation,bool track=false,bool behavior=false){
   if(!Adapter.Ready)return Adapter.Name+" · "+Adapter.Message;
   if(operation=="commands")return Commands.Ready?null:Commands.Message;
-  if(operation is "catalog" or "config" or "inventory" or "newAvatar" or "avatarMember" or "scene" or "mobile-character" or "tech" or "import" or "track")return null;
+  if((behavior||operation=="enemy-behavior")&&!Adapter.Has("enemy-behavior"))return "桌面数据接口缺少敌人行动支持。请同步 core 文件夹。";
+  if(operation is "catalog" or "enemy-behavior" or "config" or "inventory" or "newAvatar" or "avatarMember" or "scene" or "mobile-character" or "tech" or "import" or "track")return null;
   if(!Engine.Ready)return Engine.Name+" · "+Engine.Message;
+  if(behavior&&!RuntimeHealth.EnemyFeatures.All(Engine.Has))return "当前引擎不支持完整的敌人行动、受击反应、招式衔接、诱敌、猎杀、分段倍率与队员倒下。请更新 engine/gcsim.exe 或将敌人设为「沿用原模型」。";
   string flag=operation switch{"debug"=>"lab-trace","live"=>"lab-live","optimize"=>"lab-eval",_=>null};
   if(flag!=null&&!Engine.Has(flag))return "当前引擎不支持"+RuntimeHealth.Label(flag)+"（缺少 -"+flag+"）。";
   if(track&&operation is not ("check" or "manifest" or "rules")&&!Engine.Has("lab-track"))return "当前引擎缺少交互轨道回放（-lab-track）。";
@@ -30,6 +32,7 @@ sealed class RuntimeMismatch(string detail):Exception(detail+"\n打开「帮助 
 
 static class RuntimeHealth {
  internal const int Contract=1,PipeProtocol=1;
+ internal static readonly string[] EnemyFeatures=["enemy-behavior","enemy-incoming","enemy-chain","enemy-lure","enemy-hunt","enemy-part-power","enemy-defeat"];
  internal const string Engine="engine/gcsim.exe",Node="engine/js/node.exe",Adapter="core/bridge.cjs",Server="mcp/server.cjs";
  internal sealed record Output(int Exit,string Text,string Error);
  internal static string Label(string flag)=>flag switch{
@@ -48,7 +51,10 @@ static class RuntimeHealth {
   var extra=Advanced.Except(flags).ToArray();
   string note=extra.Length==0?(legacy?"可使用已有参数，旧版无法核对数据格式。":"模拟、二维战场、逐帧调试、交互与优化均可用。"):
    "缺少 "+string.Join("、",extra.Select(f=>Label(f)+"（-"+f+"）"))+"。普通排轴仍可用。";
-  return new("engine",Title("engine"),legacy||extra.Length>0?"partial":"ready",version,note,flags);
+  bool old=!EnemyFeatures.All(flags.Contains);
+  if(old)note+=" 缺少完整的敌人行动或受击结算支持。";
+  else note+=" 支持敌人行动、受击反应、招式衔接、诱敌、猎杀、分段倍率与队员倒下。";
+  return new("engine",Title("engine"),legacy||old||extra.Length>0?"partial":"ready",version,note,flags);
  }
  internal static RuntimePart Parse(string key,Output value){
   if(value.Exit!=0){
@@ -67,7 +73,7 @@ static class RuntimeHealth {
     return Error(key,$"接口版本不符，桌面需要第 {Contract} 版。",version);
    string[] Read(string id)=>j[id] is Arr a&&a.Count<=512&&a.All(x=>x?.GetValueKind()==JsonValueKind.String)?
     a.Select(x=>x.Str()).Distinct().ToArray():[];
-   if(key=="engine")return EnginePart(Read("flags"),version,false);
+   if(key=="engine")return EnginePart(Read("flags").Concat(Read("features").Where(EnemyFeatures.Contains)).ToArray(),version,false);
    if(key=="commands"){
     var tools=Read("tools");
     if(j["protocol"]?.GetValueKind()!=JsonValueKind.Number||j["protocol"].D()!=PipeProtocol)return Error(key,"本机通信协议不匹配。",version);
@@ -165,9 +171,9 @@ static class RuntimeHealth {
    cached=new(stamp,review);return review;
   }finally{Gate.Release();}
  }
- internal static async Task Require(string op,CancellationToken token=default,bool track=false){
+ internal static async Task Require(string op,CancellationToken token=default,bool track=false,J plan=null){
   var report=await Get(token:token).ConfigureAwait(false);
-  if(report.Problem(op,track) is {} why)throw new RuntimeMismatch(why);
+  if(report.Problem(op,track,plan?["enemyBehavior"]?["mode"].Str() is "auto" or "fixed") is {} why)throw new RuntimeMismatch(why);
   string file=op switch{"live"=>"core/live.cjs","optimize"=>"core/optimizer.cjs",_=>null};
   if(file!=null&&!File.Exists(Path.Combine(Root,file)))throw new RuntimeMismatch("缺少 "+file+"。");
  }

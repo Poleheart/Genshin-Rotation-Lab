@@ -55,6 +55,10 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 		c.SetTag(wreatharrows, 3)
 	}, 13)
 
+	if c.Core.Combat.Lures.Enabled {
+		c.Core.Combat.Lures.Register(c.Index(), "识蕴领域", area.Shape.Pos(), c.Core.F, skillRelease+travel, 8*60)
+		c.Core.Combat.Scene.Field(c.Index(), "识蕴领域", area, skillRelease+travel, skillRelease+travel+8*60-1)
+	}
 	// Every mine keeps its original landing point even if the primary target moves.
 	c.Core.Tasks.Add(func() { c.mineField(area.Shape.Pos()) }, skillRelease+travel)
 

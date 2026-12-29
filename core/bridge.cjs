@@ -5,6 +5,7 @@ const src=['data','ids','model','avatars','extras','roster','account','monsters'
 const api=eval(src+'\n;({IDS,config,rotationScript,enemySlots,newAvatar,avatarMember,avatarPrograms,actorSlots,activeTrait,activateAvatars,equipmentItems,preset,member,step,buildRecord,enemies,profiles,rounds,chooseMonster,techniques,techniqueSteps,makeReport,chars,actorMeta,actorKind,rosterAliases,cnSource,cnEvent,cnHitRx,cnAggregate,cnAction,cnTalent,cnFrameAction,cnEffect,stellarSourceName,cnMods,cnData,cnEle,cnAura,cnShield,cnParameter,cnTalentFull,cnExportEvent,cnFields,cnReaction,eventNames,problems,reactions,elements,stats,types,sets,isCircletSet,mains,parts,subKeys,maxMain,weapons,actions,validate})');
 const {chars,cnAction,cnEffect,cnData}=api;
 const elementTools=require('./element-rules.cjs');
+const behaviorTools=require('./behavior.cjs')
 function calibrationPlans(){
  // Keep the original preset indices stable. A minimal installation without
  // the example folder must still open, even with a partially edited plan.
@@ -32,7 +33,8 @@ function catalog(){
  let {elements,types,stats,sets,mains,parts,subKeys,maxMain,weapons,actions,techniques,rounds}=api;
  let people=Object.entries(chars).map(([id,c])=>({id,name:c.name,el:c.el,type:c.type,info:api.actorMeta(id),alias:api.rosterAliases[id]||'',kind:api.actorKind(id),default:api.member(id),talents:[0,1,2].map(i=>api.cnTalentFull(id,i)),cons:Array.from({length:6},(_,i)=>api.cnTalent(id,i+8)),actions:Object.fromEntries(Object.keys(actions).filter(k=>k==='wait'||k==='swap'||k==='returnpos'||c.a.includes(k)).map(k=>[k,cnAction(id,k)])),params:Object.fromEntries(Object.entries(c.p).map(([k,v])=>[k,v.map(parameterHint)])),
    argumentKeys:Object.fromEntries(Object.entries(c.p).map(([k,v])=>[k,Object.fromEntries(v.map(key=>[key,api.cnParameter(key)]))]))}));
- const monsters=api.enemies.map((e,i)=>({...e,...api.profiles[i],modes:Object.fromEntries((i<29?['N5','N6']:['W9']).map(mode=>{let p={};api.chooseMonster(p,i,mode);return [mode,p]}))}));
+ const book=require('./enemy-actions.cjs')
+ const monsters=api.enemies.map((e,i)=>({...e,...api.profiles[i],actors:book.forEncounter(i,e.name),modes:Object.fromEntries((i<29?['N5','N6']:['W9']).map(mode=>{let p={};api.chooseMonster(p,i,mode);return [mode,p]}))}));
  return {elements,reactions:{...api.reactions,stellarswirl:'星扩散',stellarconduct:'星超导'},types,stats,sets,setStars:require('./rolls.cjs').setStars,mains,parts,subKeys,maxMain,weapons,actions,techniques,rounds,people,monsters,presets:[0,1,2,3,4,5,6].map(i=>api.preset(i)).concat(calibrationPlans())};
 }
 const seedRx=/^(?:dendro core |blueprint dendro core|bountiful core |nefer seeds? of deceit |hyperbloom triggered|burgeon triggered)/;
@@ -67,9 +69,17 @@ function result(p,sample,out,manifest,series=false){
  // another actor in the birth frame. Link by core key, never by clock alone.
  const coreBirths=new Map(),pickups=[]
  const {inputLog,markerLog}=require('./input-report.cjs')
+ const defeats=new Map()
  const events=r.events.map(l=>{
+   if(l.logs?.actor_fallen){
+     const i=l.char_index
+     if(!defeats.has(i))defeats.set(i,'F'+l.frame+' '+name(i)+'倒下，复苏前将跳过该队员的动作。')
+     return [l.frame,i,'角色',name(i)+' · 无法战斗','生命值归零。常规治疗无法复苏。']
+   }
+   if(l.logs?.revived_by!=null)return [l.frame,l.char_index,'角色',name(l.char_index)+' · 复苏','来源 '+name(l.logs.revived_by)+'　生命值 '+(+l.logs.hp).toFixed(2)]
   if(l.msg==='lab.input'&&l.logs?.input)return inputLog(l)
   if(l.msg==='lab.marker'&&l.logs?.marker)return markerLog(l)
+  if(l.logs?.enemyAction)return behaviorTools.event(l,name,api.elements)
   if(l.logs?.element_step)return elementTools.describe(display,l.logs.element_step,name)
   let a=l.logs||{},seed=seedRx.test(l.msg),n=cnEvent(r,l),v=api.eventNames[l.event]||'其他';
   // Each pickup is logged once per party member. Only the active recipient
@@ -114,6 +124,8 @@ function result(p,sample,out,manifest,series=false){
  const mods=[],last=[];
  // Count frames, never applications. Replenishment, consumption, switching
  // and the end of the measured window are reflected in the sampled gauge.
+ const behavior=behaviorTools.report(p,r.events)
+ const collision=behavior.enemyActions?.some(a=>a.state==='成员碰撞')
  const selfAuraFrames=ids.map(()=>({}));
  const frames=r.frames.map((x,f)=>{
   const u=x.party.map((a,j)=>{
@@ -135,23 +147,24 @@ function result(p,sample,out,manifest,series=false){
   key:t[0],role:t[9],name:t[10],owner:t[15],hp:t[2],maxHP:t[12],state:t[4],shield:t[3],absorbed:t[16],damage:t[17]
  })):null;
  if(instances)for(const t of enemySample||[])if(!instances[t.key])instances[t.key]={name:t.name,role:t.role,owner:t.owner};
- return {why:require('./why.cjs').explain(p,r,hits,events,display),...elementTools.report(p,r.events,sample.seed),...(series?{series:require('./series.cjs').collect(r,display,ruleHits)}:{}),...(enemySample?{enemySample,enemyInstances:instances,...require(`./scenes.cjs`).summary(p,frames,r.duration)}:{}),...(p.rules&&p.rules.mode!=='native'?{ruleHits,ruleRun:{
+ return {...behavior,why:require('./why.cjs').explain(p,r,hits,events,display),...elementTools.report(p,r.events,sample.seed),...(series?{series:require('./series.cjs').collect(r,display,ruleHits)}:{}),...(enemySample?{enemySample,enemyInstances:instances,...require(`./scenes.cjs`).summary(p,frames,r.duration)}:{}),...(p.rules&&p.rules.mode!=='native'?{ruleHits,ruleRun:{
     manifest,coverage,diagnostics,trace:!!p.rules.trace,
     hash:p.rules.package.hash,id:p.rules.package.source.id,revision:p.rules.package.source.revision,
     mode:p.rules.mode,steps:p.rules.steps,seed:sample.seed,batchSeed:p.fixedSeed??null,sample:p.fixedSeed?1:null,
     iterations:st.iterations,duration:p.duration,hitlag:p.hitlag,simulateDisplacement:p.simulateDisplacement!==false,targets:p.targets,engine:'gcsim '+(out.sim_version||out.simVersion||'local').slice(0,10)+(out.modified?' + 工作区':''),buildDate:out.build_date||out.buildDate
- }}:{}),ids,...(selfAuraFrames.some(v=>Object.keys(v).length)?{selfAuraFrames}:{}),dps:st.dps.mean,total:st.total_damage.mean,seconds:r.duration,iterations:st.iterations,teams:st.character_dps.map(c=>c.mean),frames,mods,bars,hits,events,sources,energy,pickups,warnings:Object.keys(st.warnings||{}).filter(k=>st.warnings[k]).map(k=>api.problems[k]||'动作受限')};
+ }}:{}),ids,...(selfAuraFrames.some(v=>Object.keys(v).length)?{selfAuraFrames}:{}),dps:st.dps.mean,total:st.total_damage.mean,seconds:r.duration,iterations:st.iterations,teams:st.character_dps.map(c=>c.mean),frames,mods,bars,hits,events,sources,energy,pickups,warnings:[...defeats.values(),...Object.keys(st.warnings||{}).filter(k=>st.warnings[k]).map(k=>k==='target_overlap'&&collision?'敌人判定体曾重叠，本次样本包含成员碰撞。可在「敌人阶段」中搜索“成员碰撞”。':api.problems[k]||'动作受限')]};
 }
 function documentFor(p,debug){
  const items=api.equipmentItems(p,debug?.items)
  const avatars=api.avatarPrograms(p.team)
  const rules=p.rules&&p.rules.mode!=='native'?p.rules:null
  const enemy=require('./scenes.cjs').program(p)
+ const behavior=behaviorTools.program(api,p)
  const elementRules=elementTools.isActive(p)?p.elementRules:null
- return {format:'genshin-rotation/blueprint-ir',version:1,items,...(avatars.length?{avatars}:{}),...(rules?{rules}:{}),...(elementRules?{elementRules}:{}),...(enemy?{enemy}:{})}
+ return {format:'genshin-rotation/blueprint-ir',version:1,items,...(avatars.length?{avatars}:{}),...(rules?{rules}:{}),...(elementRules?{elementRules}:{}),...(enemy?{enemy}:{}),...(behavior?{behavior}:{})}
 }
 function blueprintArgs(p,dir,doc=documentFor(p)){
- if(!doc.items.length&&!doc.avatars&&!doc.rules&&!doc.elementRules&&!doc.enemy)return []
+ if(!doc.items.length&&!doc.avatars&&!doc.rules&&!doc.elementRules&&!doc.enemy&&!doc.behavior)return []
  const raw=JSON.stringify(doc)
  if(raw.includes('"inputId":')||raw.includes('"settingId":'))
    throw Error('蓝图的公开输入缺少绑定。请从角色工坊或模组管理器重新选用完整版本。')
@@ -166,14 +179,15 @@ function ruleTools(request){
  return JSON.parse(t.stdout)
 }
 function execute(q){
- if(q.cmd==='capabilities')return {format:'rotationlab/bridge',contract:1,version:'09H.3',runtime:process.versions.node,
-  commands:['catalog','run','debug','rules','replay','inventory','track','check','release-proof']}
+ if(q.cmd==='capabilities')return {format:'rotationlab/bridge',contract:1,version:'10O.1',runtime:process.versions.node,
+  commands:['catalog','run','debug','rules','replay','inventory','track','check','release-proof','enemy-behavior']}
  if(q.cmd==='replay')return require('./replay.cjs').handle(api,execute,q)
  if(q.cmd==='inventory')return require('./inventory.cjs').handle(q)
  if(q.cmd==='rules')return ruleTools(q.request)
  if(q.cmd==='element-compare')return elementTools.compare(execute,q.plan)
  const debug=q.cmd==='debug'?require('./trace.cjs').setup(q.debug,q.plan):null
  const p=debug?.plan||q.plan;
+ if(q.cmd==='enemy-behavior')return behaviorTools.preview(api,p??{})
  if(q.cmd==='scene')return require('./scenes.cjs').request(api,q);
  if(q.cmd==='track')return require('./interactive.cjs').compile(p);
  if(q.cmd==='newAvatar')return api.newAvatar(q.id,q.base);
@@ -205,7 +219,7 @@ function execute(q){
   if(p.interactive)require('./interactive.cjs').compile(p)
   const document=documentFor(p)
   if(q.cmd==='manifest')return ruleTools({op:'manifest',document})
-  if(document.rules||document.elementRules||document.items.length||document.avatars||document.enemy)ruleTools({op:'manifest',document})
+  if(document.rules||document.elementRules||document.items.length||document.avatars||document.enemy||document.behavior)ruleTools({op:'manifest',document})
   return true
  }
  if(q.cmd==='release-proof'&&(!Number.isSafeInteger(p.fixedSeed)||p.iterations!==1))throw Error('发布对照需要固定种子和一次样本')
@@ -271,7 +285,7 @@ function execute(q){
      if(!hit||hit[0]!==a.f||hit[6]!==test.key)throw Error('二维战场的逐击编号与伤害记录不一致 · F'+a.f)
      first??=hit
     }
-    a.name=first?.[2]||api.cnSource(report.ids[a.actor],a.name)
+    if(!a.hostile)a.name=first?.[2]||api.cnSource(report.ids[a.actor],a.name)
     a.element=first?.[3]||display.cnEle(a.element,true)
    }
    report.spatial=scene

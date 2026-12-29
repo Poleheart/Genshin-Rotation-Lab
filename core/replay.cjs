@@ -23,7 +23,7 @@ function fields(src,numbers='',flags='',words={}){
 }
 const elements=tokens('物理 物理伤害 火元素 水元素 冰元素 雷元素 风元素 岩元素 草元素 火 水 冰 雷 风 岩 草')
 const reactions=tokens('— 蒸发 融化 扩散 超载 超导 感电 冻结 碎冰 结晶 激化 蔓激化 超激化 原激化 燃烧 绽放 超绽放 烈绽放 月绽放 月结晶 月感电 星烁 星超导 星扩散')
-const kinds=tokens('player enemy core field orbit summon construct pickup gadget object')
+const kinds=tokens('player enemy core field orbit summon construct pickup gadget object danger')
 const outcomes=tokens('picked hit aura outside interval duplicate blocked limit excluded dead locked ignored filtered height invulnerable inactive untargetable unselectable miss')
 const shapes=tokens('circle box arc fan single set target all point none sector')
 function movie(r){
@@ -37,12 +37,24 @@ function movie(r){
  const name=k=>'攻击 '+index(attacks,k)
  const shape=b=>{
   if(!b)return
-  const safe=fields(b,'x y dx dy r width length angle key')
-  check(Object.values(safe).every(n=>Math.abs(n)<=1e6)&&['r','width','length'].every(k=>safe[k]==null||safe[k]>=0),'回放中的几何范围无效')
+  const safe=fields(b,'x y dx dy r width length angle key inner')
+  check((safe.inner??0)>=0&&(safe.inner??0)<=(safe.r??0)&&Object.values(safe).every(n=>Math.abs(n)<=1e6)&&['r','width','length'].every(k=>safe[k]==null||safe[k]>=0),'回放中的几何范围无效')
   return {kind:word(b.kind,shapes,'none'),...safe}
  }
  const coords=t=>{let v=fields(t,'x y dx dy r');check((v.r??0)>=0&&Object.values(v).every(x=>Math.abs(x)<=100000));return v}
- const sample=p=>({f:int(p.f,0,end),...coords(p),primary:!!p.primary,area:shape(p.area),members:p.members&&list(p.members,1024).map(token)})
+ // Strip user-defined action names and graph ids. Stable numeric labels
+ // retain the visual relationship between a warning and its resolution.
+ const intentions=tokens('已击破 石化 冻结 瘫痪 停止行动 无目标 返回出生点 警戒 准备 回到场中 等待固定行动 转身 接近 拉开距离 观察 瞄准 收招 已锁定 判定中 已判定 落空 规避 命中 仅判定 护盾吸收 持续区域')
+ // A portable film exposes only that a lure attracted the attack.
+ const distracted=i=>i?.focus?{focus:'诱敌物'}:{}
+ const moves=new Map()
+ const intent=i=>{
+  if(!i)return
+  const t=fields(i,'start lock strike end part x y inner')
+  check(Object.values(t).every(n=>Math.abs(n)<=1e6))
+  return {...t,...distracted(i),state:word(i.state,intentions,'观察'),...(i.move?{move:'敌方招式 '+index(moves,i.move)}:{})}
+ }
+ const sample=p=>({f:int(p.f,0,end),intent:intent(p.intent),...coords(p),primary:!!p.primary,area:shape(p.area),members:p.members&&list(p.members,1024).map(token)})
  let indexed=0
  const spatial={version:1,end,cut,tracks:list(s.tracks).map(t=>{
   const first=int(t.start,0,end)
@@ -79,7 +91,23 @@ function movie(r){
  }
  const tasks=tokens('普通攻击 重击 元素战技 元素爆发 下落攻击 瞄准射击 走路 行走 跳跃 闪避 冲刺 切换角色 待机 等待 回位 受击')
  const frames=list(r.frames,36001).map(f=>[int(f[0],0,3),word(String(f[1]).split('·')[0],tasks,'动作'),null,null,null,null,null,null,list(f[8]||[],256).map(target)])
- return {spatial,hits,frames}
+ // Combat text can include custom blueprints or other private labels. Keep
+ // only typed results and ordinal names shared with the map. Re-applying the
+ // same pass when opening a file rejects added fields, free text or bad slots.
+ const film={spatial,hits,frames}
+ if(r.enemyActions?.length){
+  const states=tokens('起手 锁定 收招完成 中断 仅判定 落空 规避 护盾吸收 命中 区域生成 区域结束 成员碰撞 反应伤害 生命流失')
+  const type=tokens('pyro hydro electro dendro cryo anemo geo physical none')
+  const rx=tokens('蒸发 融化 冻结 感电 超载 超导')
+  film.enemyActions=list(r.enemyActions,150000).map(a=>{
+   const item={...distracted(a),frame:int(a.frame,0,end),actor:int(a.actor,-1,3),slot:int(a.slot,1,256),
+     state:word(a.state,states,'判定'),name:'敌方招式 '+index(moves,a.name),
+     ...fields(a,'part damage absorbed lost debtBefore debtAfter debtMultiplier hitPower','field',{element:type})}
+   if(a.contact)item.contact=fields(a.contact,'units cooldown before after applied amplify frozen extra extraLost extraShield','',{prior:type,name:rx})
+   return item
+  })
+ }
+ return film
 }
 
 
@@ -124,6 +152,22 @@ function restoreScene(api,rec){
  }))}
  return {data,run}
 }
+// A known encounter can be rebuilt from the shipped library. Never send
+// the player's graph, and reject any change in an active numeric parameter.
+function standardActions(api,id,program){
+ const standard=require('./enemy-actions.cjs').forEncounter(id,api.enemies[id].name,program.scene)
+ function norm(x){
+  if(Array.isArray(x))return x.map(norm)
+  if(!x||typeof x!=='object')return x
+  const y={...x}
+  delete y.node
+  if(y.gate==='any')delete y.gate
+  if(y.shape&&!['fan','sweep'].includes(y.shape))delete y.angle
+  if(y.shape&&!['box','shot','charge','sweep','ring'].includes(y.shape))delete y.width
+  return Object.fromEntries(Object.entries(y).filter(([,v])=>v!==false&&v!==0).map(([k,v])=>[k,norm(v)]))
+ }
+ return same(norm(program.behaviors),norm(standard))
+}
 function sceneReference(api,pkg){
  const a=pkg.program
  if(a?.scene)for(const id of scenes.ids){
@@ -132,7 +176,9 @@ function sceneReference(api,pkg){
    const positions=a.scene.units.map(u=>fields(u,'x y radius height hp'))
    const rec={id,first,table,positions,manual:!!pkg.rehearsal?.manual,inputs:[]}
    const {data}=restoreScene(api,rec)
-   if(!equalScene(a,data.program))continue
+   const {behaviors,...stage}=a
+   if(!equalScene(stage,data.program))continue
+   if(behaviors!=null&&!standardActions(api,id,a))continue
    const {run}=restoreScene(api,{...rec,inputs:pkg.rehearsal?.inputs??[]})
    rec.inputs=run.inputs
    return rec
@@ -156,6 +202,10 @@ function clean(api,src){
  const out={...fields(src,'version duration delay cycles particles hurt hurtEvery hurtPoise hurtEnemy pullWeight enemy res targets radius distance freeze fixedSeed polestarPulseFrames polestarFrames',
   'ignore hitlag simulateDisplacement petrifyImmune',{hurtElement:Object.keys(api.elements)}),
   title:'交互排轴 · 可重演副本',iterations:1,custom:false,script:'',overrides:fields(src.overrides,Object.keys(api.elements).join(' '))}
+ if(src.enemyBehavior!=null){
+  check(!src.enemyBehavior.graph,'独立行动方案含自定义节点。请导出仅回看，或用发布包保留完整行动。')
+  out.enemyBehavior=fields(src.enemyBehavior,'damage dashStart dashFrames burstFrames','',{mode:['legacy','fixed','auto']})
+ }
  if(src.monster){
   const m=src.monster
   check(typeof m.manual==='string'&&m.manual.length<391&&/^[\s,，.\d]*$/.test(m.manual)&&!/\d{9}/.test(m.manual),'敌人交互帧含未知格式')
@@ -221,8 +271,21 @@ function restore(api,input){
 }
 // Digest all combat rows including energy, actions, auras and enemy stages.
 // Source ids and labels do not participate in the anonymous film's identity.
-function proof(result,film){
- return digest([film,result.frames,result.hits.map(h=>h.slice(0,8))])
+function proof(result,film,canonicalId){
+ // Only an exact catalog match may pass a canonical id. An editable copy
+ // has a random local graph id in the target metadata on every frame.
+ const frames=canonicalId?result.frames.map(f=>{
+  if(!f[8]?.some(t=>t[18]?.scene&&t[18].scene!==canonicalId))return f
+  const row=f.slice()
+  row[8]=f[8].map(t=>{
+   if(!t[18]?.scene)return t
+   const unit=t.slice()
+   unit[18]={...t[18],scene:canonicalId}
+   return unit
+  })
+  return row
+ }):result.frames
+ return digest([film,frames,result.hits.map(h=>h.slice(0,8))])
 }
 function handle(api,execute,q){
  const simulate=p=>execute({cmd:'run',plan:{...p,iterations:1},spatial:true})
@@ -240,8 +303,9 @@ function handle(api,execute,q){
   const frame=Math.min(int(q.frame??0,0,36000),clip.spatial.end)
   const output={format,frame,clip}
   if(input){
-   const wanted=proof(result,clip)
-   const other=simulate(restore(api,input).plan)
+   const resolved=restore(api,input).plan
+   const wanted=proof(result,clip,resolved.enemyBlueprint?.program.id)
+   const other=simulate(resolved)
    check(wanted===proof(other,movie(other)),'脱敏副本复算与原来的逐帧结果不一致，已停止导出')
    Object.assign(output,{input,proof:wanted})
   }

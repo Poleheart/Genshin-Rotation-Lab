@@ -1,7 +1,7 @@
 'use strict'
 // Time series are built only for a desktop result that requested them. All
 // times below are integer frames of the sample already on the timeline.
-const {derived,hitTags,motionLabel,stellarLabels,stellarRow}=require('./measure.cjs')
+const {actionMetrics,derived,hitTags,motionLabel,stellarLabels,stellarRow}=require('./measure.cjs')
 const elementTools=require('./element-rules.cjs')
 const {labels:sceneLabels}=require('./scenes.cjs')
 const ruleMetrics=require('./rule-observations.cjs')
@@ -171,6 +171,11 @@ function frames(c,r,api,strikes){
       const target=scene?sceneLabels(scene,j,[]).group:(r.plan.enemyBlueprint?(j<r.plan.targets?'首领 ':'增援 '):'敌人 ')+(j+1)
       const label=k=>r.plan.enemyBlueprint&&k===3?'护盾剩余吸收量':r.plan.enemyBlueprint&&k===5?'无敌剩余帧':enemyCols[k]
       leaves(row,[],(path,v)=>{
+        if(path[0]===19&&actionMetrics[path[1]]){
+          const [title,unit]=actionMetrics[path[1]]
+          step(c.frame([7,j,...path],'enemy',target+' · 行动',title,unit,-1,'step','敌人 '+(j+1)+' · 生命损失与护盾吸收以我方为准，包含留场区域'),f,v)
+          return
+        }
         const name=scene?sceneLabels(scene,j,path).label:path.length===1?label(path[0])||'状态 '+path[0]:path.slice(1).map(n=>extras[n]||n).join(' · ')
         const [family,seat]=path.slice(1)
         const actor=family==='controls'||family==='permits'

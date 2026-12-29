@@ -7,7 +7,6 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core"
 	"github.com/genshinsim/gcsim/pkg/core/attributes"
 	"github.com/genshinsim/gcsim/pkg/core/event"
-	"github.com/genshinsim/gcsim/pkg/core/player/shield"
 	"github.com/genshinsim/gcsim/pkg/stats"
 )
 
@@ -35,126 +34,83 @@ type buffer struct {
 	shields map[string][]stats.ShieldInterval
 }
 
-func NewStat(core *core.Core) (stats.Collector, error) {
-	out := buffer{
-		shields: make(map[string][]stats.ShieldInterval),
-	}
-
-	core.Events.Subscribe(event.OnShielded, func(args ...any) {
-		shield := args[0].(shield.Shield)
-		name := shield.Desc()
-		bonus := core.Player.Shields.ShieldBonus()
-
-		interval := stats.ShieldInterval{
-			Start: core.F,
-			End:   shield.Expiry(),
-			HP:    make(map[string]float64),
-		}
-
-		var normalizedHP float64
-		for _, e := range elements {
-			hp := shield.ShieldStrength(e, bonus)
-			interval.HP[e.String()] = hp
-			normalizedHP += hp
-		}
-		interval.HP[normalized] = normalizedHP / float64(len(elements))
-
-		// first instance of this shield type
-		if _, ok := out.shields[name]; !ok {
-			out.shields[name] = make([]stats.ShieldInterval, 0)
-			out.shields[name] = append(out.shields[name], interval)
+// Re-read the handler after it has compacted its slice. A hit may remove a
+// shield, update a stacking bonus, or issue a replacement from a listener.
+// Only the last observation on a frame has a positive duration.
+func NewStat(c *core.Core) (stats.Collector, error) {
+	out := buffer{shields: make(map[string][]stats.ShieldInterval)}
+	open := make(map[string]bool)
+	track := func(_ ...any) {
+		live := c.Player.Shields.List()
+		if len(live) == 0 && len(open) == 0 {
 			return
 		}
-
-		prevIndex := len(out.shields[name]) - 1
-		prevInterval := out.shields[name][prevIndex]
-
-		// shield refreshed before previous expired
-		if prevInterval.End >= interval.Start {
-			// same hp stats, merge intervals
-			if same(prevInterval.HP, interval.HP) {
-				// TODO: max not necessary here?
-				prevInterval.End = max(prevInterval.End, interval.End)
-				out.shields[name][prevIndex] = prevInterval
-				return
+		var bonus float64
+		if len(live) > 0 {
+			bonus = c.Player.Shields.ShieldBonus()
+		}
+		// Several recipients can have independent shields with the same label.
+		// Keep one time series per label, taking the strongest for each element.
+		now := make(map[string]stats.ShieldInterval, len(live))
+		for _, sh := range live {
+			name := sh.Desc()
+			v := now[name]
+			if v.HP == nil {
+				v = stats.ShieldInterval{Start: c.F, End: sh.Expiry(), HP: make(map[string]float64, len(elements)+1)}
 			}
-
-			// diff, end prev interval early
-			prevInterval.End = interval.Start
-			out.shields[name][prevIndex] = prevInterval
-		}
-
-		out.shields[name] = append(out.shields[name], interval)
-	}, "stats-shield-log")
-
-	core.Events.Subscribe(event.OnShieldBreak, func(args ...any) {
-		shd := args[0].(shield.Shield)
-		name := shd.Desc()
-		if _, ok := out.shields[name]; !ok || len(out.shields[name]) == 0 {
-			return
-		}
-
-		prevIndex := len(out.shields[name]) - 1
-		prevInterval := out.shields[name][prevIndex]
-		if prevInterval.End > core.F {
-			prevInterval.End = core.F
-			out.shields[name][prevIndex] = prevInterval
-		}
-	}, "stats-shield-break-log")
-
-	track := func() {
-		// TODO: update when shieldbonus changes
-		bonus := core.Player.Shields.ShieldBonus()
-		for _, shield := range core.Player.Shields.List() {
-			name := shield.Desc()
-			interval := stats.ShieldInterval{
-				Start: core.F,
-				End:   shield.Expiry(),
-				HP:    make(map[string]float64),
-			}
-
-			var normalizedHP float64
+			v.End = max(v.End, sh.Expiry())
 			for _, e := range elements {
-				hp := shield.ShieldStrength(e, bonus)
-				interval.HP[e.String()] = hp
-				normalizedHP += hp
+				key := e.String()
+				v.HP[key] = max(v.HP[key], sh.ShieldStrength(e, bonus))
 			}
-			interval.HP[normalized] = normalizedHP / float64(len(elements))
-
-			if _, ok := out.shields[name]; !ok {
-				out.shields[name] = make([]stats.ShieldInterval, 0)
-				out.shields[name] = append(out.shields[name], interval)
+			now[name] = v
+		}
+		for name := range open {
+			if _, ok := now[name]; ok {
 				continue
 			}
-
-			prevIndex := len(out.shields[name]) - 1
-			prevInterval := out.shields[name][prevIndex]
-			if !same(prevInterval.HP, interval.HP) {
-				if prevInterval.Start == interval.Start {
-					out.shields[name][prevIndex] = interval
-				} else {
-					prevInterval.End = interval.Start
-					out.shields[name][prevIndex] = prevInterval
-					out.shields[name] = append(out.shields[name], interval)
-				}
+			history := out.shields[name]
+			history[len(history)-1].End = c.F
+			delete(open, name)
+		}
+		for name, v := range now {
+			var sum float64
+			for _, e := range elements {
+				sum += v.HP[e.String()]
 			}
+			v.HP[normalized] = sum / float64(len(elements))
+			history := out.shields[name]
+			if open[name] {
+				prev := &history[len(history)-1]
+				if prev.Start == c.F {
+					*prev = v
+					continue
+				}
+				if same(prev.HP, v.HP) {
+					prev.End = v.End
+					continue
+				}
+				prev.End = c.F
+			}
+			out.shields[name] = append(history, v)
+			open[name] = true
 		}
 	}
-
-	core.Events.Subscribe(event.OnPlayerHit, func(args ...any) {
-		core.Tasks.Add(track, 0) // queue this to check at the end of the frame, after the shield has been updated
-	}, "stats-shield-hit-log")
-
-	core.Events.Subscribe(event.OnCharacterSwap, func(args ...any) {
-		track()
-	}, "stats-shield-swap-log")
-
+	// OnShieldHit is post-absorption and also covers direct phase costs. A
+	// zero-delay task can run a frame late for damage from an end-of-frame area.
+	for _, ev := range []event.Event{event.OnShielded, event.OnShieldBreak, event.OnShieldHit, event.OnShieldAdjusted, event.OnCharacterSwap} {
+		c.Events.Subscribe(ev, track, "stats-shield-log")
+	}
 	return &out, nil
 }
 
 func (b buffer) Flush(core *core.Core, result *stats.Result) {
 	shields := make([]stats.ShieldStats, 0, len(b.shields))
 	for _, name := range slices.Sorted(maps.Keys(b.shields)) {
+		b.shields[name] = slices.DeleteFunc(b.shields[name], func(v stats.ShieldInterval) bool { return v.End <= v.Start })
+		if len(b.shields[name]) == 0 {
+			continue
+		}
 		shield := stats.ShieldStats{
 			Name:      name,
 			Intervals: b.shields[name],

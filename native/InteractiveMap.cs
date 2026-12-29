@@ -12,7 +12,7 @@ partial class MainWin {
    Pen pen=new(Tint(color,opacity),width);if(dash)pen.DashStyle=DashStyles.Dash;pen.Freeze();return pen;
   }
   readonly Typeface regular=new(PreferenceTheme.FontStack);
-  readonly Typeface heavy=new(new FontFamily(PreferenceTheme.FontStack),FontStyles.Normal,FontWeights.SemiBold,FontStretches.Normal);
+  protected readonly Typeface heavy=new(new FontFamily(PreferenceTheme.FontStack),FontStyles.Normal,FontWeights.SemiBold,FontStretches.Normal);
   protected void Ink(DrawingContext dc,string text,double x,double y,string color=Dim,double size=11,bool bold=false,bool center=false,double max=0){
    if(string.IsNullOrEmpty(text))return;
    FormattedText ft=new(text,CultureInfo.InvariantCulture,FlowDirection.LeftToRight,bold?heavy:regular,
@@ -156,7 +156,7 @@ partial class MainWin {
     }
     return;
    }
-   var shape=r?["shape"];if(shape==null)return;
+   var shape=r?["shape"]??r?["area"];if(shape==null)return;
    var p=Screen(Pos(shape));var dir=Facing(shape);
    var edges=PenFor(color,1.4,212,predicted);
    var fill=Tint(color,predicted?21:40);
@@ -175,7 +175,28 @@ partial class MainWin {
     case "fan":
      var angle=shape["angle"].D();Fan(dc,p,shape["r"].D()*Scale,Angle(dir)-angle*.5,angle,color,35,predicted);break;
     case "circle":
-     var radius=shape["r"].D()*Scale;dc.DrawEllipse(fill,edges,p,radius,radius);break;
+     var radius=shape["r"].D()*Scale;double inner=shape["inner"].D()*Scale;
+     if(inner>0&&inner<radius)dc.DrawGeometry(fill,edges,FieldIntent.Band(p,radius,inner));
+     else dc.DrawEllipse(fill,edges,p,radius,radius);
+     break;
+   }
+  }
+  readonly List<Rect> reserved=[];
+  readonly List<(Point p,double offset,string text,string tint)> warnings=[];
+  void DrawWarnings(DrawingContext dc,double w,double h){
+   if(warnings.Count==0||w<100||h<90)return;
+   var bounds=new Rect(5,Desk.Preview!=null?46:22,w-10,h-(Desk.Preview!=null?80:56));
+   foreach(var (p,offset,text,tint) in warnings.Take(32)){
+    var ft=new FormattedText(text,CultureInfo.InvariantCulture,FlowDirection.LeftToRight,heavy,
+     PreferenceTheme.TypeSize(11),B(tint),VisualTreeHelper.GetDpi(this).PixelsPerDip){
+     MaxTextWidth=Math.Min(228,w-32),MaxLineCount=1,Trimming=TextTrimming.CharacterEllipsis};
+    if(!MapCaptions.Place(p,offset,new(ft.Width+14,Math.Ceiling(ft.Height)+6),bounds,reserved,out var box,out var line))continue;
+    if(line is Point end){
+     var dir=end-p;dir.Normalize();
+     dc.DrawLine(PenFor(tint,1,135),p+dir*11,end);
+    }
+    dc.DrawRoundedRectangle(Tint(Floor,236),PenFor(tint,1,127),box,4,4);
+    dc.DrawText(ft,new(box.X+7,box.Y+3));
    }
   }
   protected override void OnRender(DrawingContext dc){
@@ -193,6 +214,8 @@ partial class MainWin {
    PathLine(dc,path,PenFor(Actor,2,143));
    var front=bodies.FirstOrDefault(n=>n["kind"].Str()=="player");
    var hero=Screen(Player);
+   warnings.Clear();reserved.Clear();
+   reserved.Add(new Rect(hero.X-38,hero.Y-38,76,76));
    var selected=pane.ShownTarget;
    var currentSight=CurrentSight();
    if(front!=null&&currentSight is {} guide){
@@ -215,15 +238,31 @@ partial class MainWin {
    }
    foreach(var b in bodies){
     var s=Body(b);var screen=Screen(Pos(s));string kind=b["kind"].Str();
-    if(kind is "player" or "enemy")continue;
+    if(FieldIntent.Read(s) is {Timed:true} intent){
+     if(s["area"]!=null)Shape(dc,s,intent.Tint,f<intent.Strike);
+     if(kind=="danger"){
+      warnings.Add((screen,Math.Min(Scale*(s["area"]?["r"].D()??0)+6,Math.Min(w,h)*.3),intent.Label(f),intent.Tint));continue;
+     }
+     if(intent.State is "瞄准" or "已锁定"){
+      var aim=Screen(new(intent.X,intent.Y));var aPen=PenFor(intent.Tint,1.2,210);
+      dc.DrawLine(PenFor(intent.Tint,1.15,172,true),screen,aim);
+      dc.DrawLine(aPen,aim-new Vector(6,0),aim+new Vector(6,0));
+      dc.DrawLine(aPen,aim-new Vector(0,6),aim+new Vector(0,6));
+      dc.DrawEllipse(null,aPen,aim,8,8);
+     }
+    }
+    if(kind is "player" or "enemy" or "danger")continue;
     double range=s["area"]?["r"].D()??s["r"].D();
     string color=kind is "field" or "orbit"?Gold:Green;
     if(range>0)dc.DrawEllipse(Tint(color,15),PenFor(color,1,136,true),screen,range*Scale,range*Scale);
     dc.DrawRectangle(B(color),null,new Rect(screen.X-3.5,screen.Y-3.5,7,7));
-    if(b["name"].Str()!="")Ink(dc,b["name"].Str(),screen.X+8,screen.Y,color,10,max:108);
+    if(b["name"].Str()!=""){
+     Ink(dc,b["name"].Str(),screen.X+8,screen.Y,color,10,max:108);
+     reserved.Add(new Rect(screen.X-5,screen.Y-10,123,20));
+    }
    }
    var active=source.Shots.TakeLast(40).Where(a=>a["f"].I()==f).ToArray();
-   foreach(var a in active)Shape(dc,a,Green,false);
+   foreach(var a in active)Shape(dc,a,a["hostile"].Yes()?"#FF756D":Green,false);
    if(Desk.Preview!=null)Shape(dc,Desk.Preview,Blue,true);
    if(pane.EnemyAt(1).At(18)?["links"] is Obj links){
     foreach(var (_,link) in links){
@@ -242,13 +281,23 @@ partial class MainWin {
     if(chosen)dc.DrawLine(PenFor(Aim,1,138,true),hero,p);
     dc.DrawEllipse(B("#27323F"),null,p,10,10);
     Ink(dc,slot.ToString(),p.X,p.Y,color,12,true,true);
+    reserved.Add(new Rect(p.X-13,p.Y-13,26,26));
     if(pane.EnemyAt(slot).At(18)!=null){
      string unit=t["name"].Str();
-     if(unit!="")Ink(dc,unit,p.X,p.Y+Math.Max(r+14,23),color,11,true,true,137);
+     if(unit!=""){
+      Ink(dc,unit,p.X,p.Y+Math.Max(r+14,23),color,11,true,true,137);
+      reserved.Add(new Rect(p.X-70,p.Y+Math.Max(r+14,23)-10,140,20));
+     }
     }
+    if(FieldIntent.Read(s) is {Timed:true} intent)
+     warnings.Add((p,Math.Min(r+8,Math.Min(w,h)*.3),intent.Label(f),intent.Tint));
     string tag=contact?"命中":pane.TargetState(slot);
-    if(tag!="")Ink(dc,tag,p.X,p.Y-Math.Max(r+15,22),contact?Green:White,11,true,true,150);
+    if(tag!=""){
+     Ink(dc,tag,p.X,p.Y-Math.Max(r+15,22),contact?Green:White,11,true,true,150);
+     reserved.Add(new Rect(p.X-77,p.Y-Math.Max(r+15,22)-10,154,20));
+    }
    }
+   DrawWarnings(dc,w,h);
    foreach(var m in source.Markers.TakeLast(30).Where(m=>m["kind"].Str()=="contact"&&f-m["frame"].I()<=9))
     dc.DrawEllipse(null,PenFor(Green,1,190),Screen(Pos(m)),16,16);
    if(front!=null){

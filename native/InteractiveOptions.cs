@@ -18,6 +18,7 @@ partial class MainWin {
     Labelled("长按门槛帧",NumberOf(threshold,1,240,n=>threshold=(int)n)),
     Labelled("行走米 / 秒",NumberOf(speed,.1,30,n=>speed=n,false)),
     Words("长按门槛、缓冲和行走速度用于新输入。确认前暂停不会累计按住时间。"));
+   Add(opt,T("敌人行动",Blue,14,true),w.BehaviorControls(copy));
    if(copy["monster"]==null&&copy["enemyBlueprint"]==null){
     var rows=Col();
     var places=t["placement"] as Arr;

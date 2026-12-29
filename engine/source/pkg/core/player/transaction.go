@@ -58,7 +58,7 @@ func (h *Handler) resolveLoss(di *info.DrainInfo) float64 {
 	if x.Follow != nil {
 		x.Follow()
 	}
-	if h.Events.Observed(event.OnActorFallen) && x.HP > 0 && target.CurrentHP() <= 0 {
+	if (h.CombatDefeat || h.Events.Observed(event.OnActorFallen)) && x.HP > 0 && target.CurrentHP() <= 0 {
 		h.markFallen(x.Target, "无法战斗")
 	}
 	return x.Actual

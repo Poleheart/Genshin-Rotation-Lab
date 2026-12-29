@@ -35,6 +35,7 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 	// hit as an estimated landing, without shifting the stored pattern.
 	const bloom, shatter = 13, 13 + 6*60
 	c.QueueRetreat(p, bloom)
+	c.Core.Combat.Lures.Register(c.Index(), "冰莲", ap.Shape.Pos(), c.Core.F, bloom, shatter-bloom)
 	c.Core.Combat.Scene.TimedSummon(c.Index(), "冰莲", ap, bloom, shatter-1)
 	c.Core.QueueAttackWithSnap(ai, snap, ap, bloom, c.makeParticleCB())
 	c.Core.QueueAttackWithSnap(ai, snap, ap, shatter, c.makeParticleCB())

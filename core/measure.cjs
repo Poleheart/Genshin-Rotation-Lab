@@ -42,4 +42,13 @@ function stellarRow(row){
   const n=row[3]
   return row.concat(null,null,6,null,null,n?n>=3?3:2:0,n?n>=3?8:6:0)
 }
-module.exports={derived,frameValue,hitTags,motionLabel,stellarLabels,stellarRow}
+// Mirrors enemy/behavior_observe.go column 19. Time windows use exclusive
+// end frames. The cumulative totals also include detached danger zones.
+const actionMetrics=[
+ ['本体横坐标','米'],['本体纵坐标','米'],['距前台角色','米'],
+ ['正在瞄准','开关'],['已锁定待出手','开关'],['处于判定窗','开关'],['正在收招','开关'],['当前段数','段'],
+ ['距锁定','帧'],['距判定开始','帧'],['判定窗剩余时长','帧'],['瞄准点横坐标','米'],['瞄准点纵坐标','米'],
+ ['起手次数','次'],['接触次数','次'],['落空次数','次'],['规避次数','次'],['被中断次数','次'],['成员碰撞次数','次'],['留场危险区域数','个'],
+ ['当帧生命损失','生命值'],['当帧护盾吸收','护盾'],['累计生命损失','生命值'],['累计护盾吸收','护盾']
+]
+module.exports={actionMetrics,derived,frameValue,hitTags,motionLabel,stellarLabels,stellarRow}

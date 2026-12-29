@@ -245,6 +245,7 @@ function validate(p){
   check(Array.isArray(p.team)&&Array.isArray(p.steps)&&p.overrides&&Object.getPrototypeOf(p.overrides)===Object.prototype,'队伍、动作或抗性数据缺失');
   activateAvatars(p.team);
   validateMonster(p.monster);
+  if(p.enemyBehavior!=null)require('./behavior.cjs').options(p);
   if(p.petrifyImmune!=null&&typeof p.petrifyImmune!=='boolean')throw Error('石化免疫设置无效');
   enemySlots(p);
   if(p.dummyLayout!=null){

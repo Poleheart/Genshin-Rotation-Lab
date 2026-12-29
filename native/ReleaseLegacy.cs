@@ -41,6 +41,7 @@ static partial class ReleaseCodec {
     var data=original.Copy();
     if(data?["team"] is Arr&&data["version"].Str()=="1"){
       if(data["enemyBlueprint"]?["source"]!=null)EnemyLibrary.Unpack(data["enemyBlueprint"]);
+      if(EnemyLibrary.OverlayOf(data) is {} act)EnemyLibrary.Unpack(act);
       var example=await Example(data,true);
       notes.Add("旧方案按计算快照只读回放。对照值是本次试算生成的。");
       return new(BundleDocument(new(),[],example,notes,true),new(),notes){Original=original.Copy()};

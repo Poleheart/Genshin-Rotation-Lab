@@ -29,6 +29,9 @@ func (e *Enemy) HandleAttack(atk *info.AttackEvent) float64 {
 	if e.phase != nil && !e.IsAlive() {
 		return 0
 	}
+	if e.behavior != nil && e.behavior.current != nil {
+		defer e.behavior.check(e)
+	}
 	atk.ContactFrame = e.Core.F
 	if e.Core.Flags.LogDebug {
 		trace := info.LabDecision{}

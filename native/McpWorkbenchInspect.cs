@@ -26,7 +26,7 @@ partial class MainWin {
    "stats"=>db["stats"].Pairs().Select(k=>McpObj(("id",k.Key),("name",k.Value.Str()),("maximumMain",db["maxMain"][k.Key].Copy()))),
    "monsters"=>db["monsters"].AsArray().Select((m,i)=>McpObj(("id",i),("name",m["name"].Str()),("category",m["family"].Str()),("phase",m["phase"].Str()),
      ("difficulties",McpStrings(m["modes"].Pairs().Select(x=>x.Key))),("targets",m["targets"].Copy()))),
-   "encounters"=>EnemyBook.Options.Select(x=>McpObj(("id",x["program"]["id"].Str()),("name",x["program"]["name"].Str()),("revision",x["revision"].I()),("scene",x["program"]["scene"]!=null))),
+   "encounters"=>EnemyBook.Options.Select(x=>McpObj(("id",x["program"]["id"].Str()),("name",x["program"]["name"].Str()),("revision",x["revision"].I()),("scene",x["program"]["scene"]!=null),("overlay",x["program"]["overlay"].Yes()),("hasActions",x["program"]["behaviors"]!=null))),
    "templates"=>db["presets"].AsArray().Select((t,i)=>McpObj(("id",i),("name",t["title"].Str()),("team",McpStrings(t["team"].AsArray().Select(m=>m["id"].Str()))),
      ("duration",t["duration"].D()),("steps",t["steps"].AsArray().Count))),
    _=>throw new McpException("invalid_argument","不支持的查询分类")

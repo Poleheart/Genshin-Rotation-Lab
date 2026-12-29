@@ -8,6 +8,7 @@ static class MenuCatalog {
   internal const string Shape="skillRange/shape", Weapon="object/weapon", Motion="object/animation", ChanceMode="action/chance", SlideDirection="action/slideDirection";
   internal static bool IsNode(string type)=>type is "menuValue" or "menuSelect";
   internal static string Domain(string type,string field,bool expanded=false)=>ParameterFields.Canonical(field) switch{
+    "shape" when type==EnemyActions.Geometry=>"enemyGeometry/shape",
     "shape"=>Shape,
     "who" when type=="bindMod"=>"skillStat/who",
     "tag" when type=="bindMod"=>"skillAttackMod/tag",
@@ -27,7 +28,7 @@ static class MenuCatalog {
   internal static MenuDefinition Find(string id)=>id==null?null:All.GetValueOrDefault(id);
   static Dictionary<string,MenuDefinition> Build(){
     Dictionary<string,MenuDefinition> table=new();
-    foreach(string type in Blueprint.Types.Concat(SceneGraph.Parts.Keys).OrderBy(t=>t=="skillRange"?0:1))
+    foreach(string type in Blueprint.Types.Concat(EnemyGraph.Parts.Keys).OrderBy(t=>t=="skillRange"?0:1))
     foreach(bool modern in type=="skillDamage"?new[]{false,true}:new[]{type=="skillProbe"}){
       if(IsNode(type)||type is "skillGroup" or "formulaGroup"||StrikeNodes.ChannelType(type,out _))continue;
       var n=new BlueprintNode{Type=type,Area=new(),Timing=new(),Launch=new(),Offer=new(),Binding=new()};

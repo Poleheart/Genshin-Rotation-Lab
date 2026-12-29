@@ -218,8 +218,11 @@ func (s *Simulation) blockedInput(why string) {
 // action events and can change combat. Only the actual queue may do that.
 func (s *Simulation) InputStatus(k action.Action, who int) string {
 	p := s.C.Player
-	if who < 0 || who >= len(p.Chars()) || p.Fallen(who) {
+	if who < 0 || who >= len(p.Chars()) {
 		return "队员已退场"
+	}
+	if p.Fallen(who) {
+		return "队员已倒下，无法战斗"
 	}
 	if p.Swapping() {
 		return "正在切换角色"

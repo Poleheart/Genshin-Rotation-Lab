@@ -208,6 +208,7 @@ sealed partial class BlueprintPane : Border {
     if(s.Doc.Kind=="enemy"){
       foreach(var btn in toolbar.Children.OfType<Button>().Where(b=>b.Content as string is "节点" or "时间轴" or "并排" or "计算").ToArray())
         toolbar.Children.Remove(btn);
+      toolbar.Children.Insert(0,EnemyFinder());
       PreferenceTheme.BindNodeKeys(hint,TextBlock.TextProperty,"{search} 添加节点    ·    {mute} 禁用    ·    Ctrl + G 公式组    ·    Ctrl + 右键划断");
     }
     if (s.Fragment) {

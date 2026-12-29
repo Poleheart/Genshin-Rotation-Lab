@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Square intrinsic bounds let the host scale the whole icon, including its corners. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <size android:width="144dp" android:height="144dp"/>
+            <gradient android:angle="270" android:startColor="#FFFAEE" android:endColor="#FFE0EA" />
+            <corners android:radius="32dp"/>
+        </shape>
+    </item>
+    <item android:left="10dp" android:right="10dp" android:top="10dp" android:bottom="10dp"
+        android:drawable="@drawable/launcher" android:gravity="fill"/>
+</layer-list>

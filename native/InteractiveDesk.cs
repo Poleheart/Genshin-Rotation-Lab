@@ -196,7 +196,7 @@ partial class MainWin {
    var pause=(Engine.Head["markers"] as Arr)?.LastOrDefault(m=>m["kind"].Str()=="pause");
    if(pause!=null||stop is "target" or "rejected" or "expired" or "end")Owner?.Pause();
    Note=pause?["text"].Str()??(stop switch {
-    "ready"=>"已开放接招","hit"=>"发生命中","cast"=>"已施放","end"=>"达到模拟时长","event"=>"发生战斗事件",
+    "ready"=>"已开放接招","hit"=>"发生命中","cast"=>"已施放","end"=>"达到模拟时长","event"=>"发生战斗事件","enemy"=>"敌方行动发生变化",
     "expired" or "rejected"=>last?["reason"].Str()??"输入未能执行",_=>""});
   }
   int AddAt(Obj delta){
@@ -226,7 +226,7 @@ partial class MainWin {
    int launched=test.Frame;
    if(!test.End&&test.Status=="cast")await test.Advance(Math.Max(1,Math.Min(300,MaxFrame-launched)));
    if(token!=serial)return;
-   var shot=test.Shots.FirstOrDefault(v=>v["actor"].I()==who&&v["source"].I()>=launched&&v["f"].I()>start);
+   var shot=test.Shots.FirstOrDefault(v=>!v["hostile"].Yes()&&v["actor"].I()==who&&v["source"].I()>=launched&&v["f"].I()>start);
    Preview=shot?.Copy();
    Note=shot==null?"预览中尚无可显示判定 · 可能在冷却或等待发射":$"副本试算  F{shot["f"]}  {shot["name"]}   ·   未写入";
   });

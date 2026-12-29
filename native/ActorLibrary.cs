@@ -1,6 +1,7 @@
 namespace Rotation;
 
-// Files contain editable source graphs. Plans carry compiled snapshots, never file paths.
+// Registry entries contain editable sources. Exported packages additionally
+// carry an execution snapshot for read-only clients, never private file paths.
 sealed class ActorLibrary {
   internal const string Format="genshin-rotation/actor";
   internal static string NewId()=>"labactor"+Guid.NewGuid().ToString("N");
@@ -40,6 +41,7 @@ sealed class ActorLibrary {
   }
   internal static J Duplicate(J pkg){
     var copy=pkg.Copy();
+    copy.AsObject().Remove("compiledActor");
     copy["actor"]["id"]=NewId();
     copy["actor"]["revision"]=1;
     copy["actor"]["name"]=copy["actor"]["name"].Str()+" · 副本";
@@ -92,6 +94,15 @@ sealed class ActorLibrary {
     if(doc==null)sources.Remove(slot);
     else sources[slot]=J.Parse(Blueprint.Serialize(ForSlot(pkg,slot,doc)));
     pkg["bindings"]=new Arr(sources.Select(kv=>(J)kv.Key).ToArray());
+  }
+  internal static async Task<J> Portable(J package,CancellationToken cancellation=default){
+    // Always rebuild from this copy, including when re-exporting an older
+    // package that may have been edited since its snapshot was attached.
+    var copy=package.Copy();
+    copy.AsObject().Remove("compiledActor");
+    var member=await Compile(copy,cancellation);
+    copy["compiledActor"]=member["avatar"].Copy();
+    return copy;
   }
   internal static Task<J> Compile(J pkg)=>Compile(pkg,default);
   internal static async Task<J> Compile(J pkg,CancellationToken cancellation){
@@ -229,6 +240,7 @@ sealed class ActorLibrary {
   }
   public async Task<J> Save(J original,bool importing=false){
     var pkg=original.Copy();
+    pkg.AsObject().Remove("compiledActor");
     var id=Id(pkg);
     if(importing){
       await Compile(pkg);

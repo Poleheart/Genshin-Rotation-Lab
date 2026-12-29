@@ -19,7 +19,7 @@ func (h *Handler) Heal(hi info.HealInfo) {
 
 func (h *Handler) Drain(di info.DrainInfo) float64 {
 	h.Events.Emit(event.OnPlayerPreHPDrain, &di)
-	if di.Amount > 0 && (h.Events.Observed(event.OnLossCheck) || h.Events.Observed(event.OnLossSettled) || h.Events.Observed(event.OnActorFallen)) {
+	if di.Amount > 0 && (h.CombatDefeat || h.Events.Observed(event.OnLossCheck) || h.Events.Observed(event.OnLossSettled) || h.Events.Observed(event.OnActorFallen)) {
 		return h.resolveLoss(&di)
 	}
 	// Report the same actual loss even when no protection or loss listener

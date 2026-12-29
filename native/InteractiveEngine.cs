@@ -13,7 +13,7 @@ internal sealed class InteractiveEngine : IDisposable {
  internal bool End=>Head?["end"].Yes()==true;
  internal string Status=>Head?["stop"].Str()??"";
  internal readonly List<Point> Trail=new();
- internal readonly List<J> Hits=new(),Markers=new(),Shots=new(),Answers=new();
+ internal readonly List<J> Hits=new(),Markers=new(),Shots=new(),Answers=new(),EnemyActions=new();
  internal readonly Dictionary<string,int> Executed=new();
  internal bool Closed {get;private set;}
  public InteractiveEngine(){
@@ -58,7 +58,7 @@ internal sealed class InteractiveEngine : IDisposable {
    if(reply["markers"] is Arr changes)foreach(var m in changes){
     if(m["kind"].Str() is "aim" or "lost" or "pause")LockedSlot=m["slot"].I();
    }
-   Add("markers",Markers);Add("hits",Hits);Add("attacks",Shots);
+   Add("markers",Markers);Add("hits",Hits);Add("attacks",Shots);Add("enemyActions",EnemyActions);
    void Add(string key,List<J> rows){if(reply[key] is Arr a)foreach(var row in a)rows.Add(row.Copy());}
   }catch(OperationCanceledException)when(!Closed){
    Dispose();
@@ -73,7 +73,7 @@ internal sealed class InteractiveEngine : IDisposable {
   }
  }
  internal static async Task<InteractiveEngine> Create(J plan,int frame=0){
-  await RuntimeHealth.Require("live");
+  await RuntimeHealth.Require("live",plan:plan);
   var engine=new InteractiveEngine();
   try{await engine.Open(plan);await engine.SeekTo(frame);return engine;}
   catch{engine.Dispose();throw;}

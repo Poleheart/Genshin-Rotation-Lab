@@ -19,7 +19,7 @@ partial class MainWin {
  static readonly HashSet<string> McpPlanFields=new(StringComparer.Ordinal){
   "version","title","duration","iterations","fixedSeed","delay","cycles","ignore","hitlag","particles","hurt","hurtEvery","hurtPoise",
   "hurtElement","hurtEnemy","pullWeight","enemy","res","overrides","targets","radius","distance","freeze","script","custom","team","steps",
-  "blueprints","interactive","simulateDisplacement","monster","enemyBlueprint","dummyAuras","petrifyImmune","polestarFrames","polestarPulseFrames","rules","elementRules"
+  "blueprints","interactive","simulateDisplacement","monster","enemyBlueprint","enemyBehavior","dummyAuras","petrifyImmune","polestarFrames","polestarPulseFrames","rules","elementRules"
  };
  static Arr McpArr(IEnumerable<J> items){var a=new Arr();foreach(var item in items)a.Add(item);return a;}
  static Obj McpObj(params (string Key,J Value)[] pairs){var o=new Obj();foreach(var (key,value) in pairs)if(value!=null)o[key]=value;return o;}

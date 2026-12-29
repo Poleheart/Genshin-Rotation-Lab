@@ -162,6 +162,20 @@ static partial class Handbook {
     var pages=Essentials().Concat(NodeCards()).Concat(CatalogCards(catalog)).Concat(Diagnostics()).Concat(commands??[]).Concat(Notes()).ToList();
     return new(pages);
   }
+  // Each pair links the same exercise on desktop and on touch. Keys are the
+  // stable section numbers, not positions in the current Markdown file.
+  static readonly (int Desktop,int Mobile)[] PairedGuides=[
+    (0,0),(1,7),(2,7),(3,8),(4,18),(5,16),(7,14),(8,9),(9,10),(10,11),(11,12),(12,13)
+  ];
+  static IEnumerable<string> OtherDevice(string topic,int page){
+    foreach(var (desktop,mobile) in PairedGuides){
+      if(topic=="敌人行动"&&desktop==page)yield return "doc/安卓触控版/"+mobile;
+      if(topic=="安卓触控版"&&mobile==page)yield return "doc/敌人行动/"+desktop;
+    }
+    if(topic=="练度库与背包"&&page==0)yield return "doc/安卓触控版/21";
+    if(topic=="安卓触控版"&&page==21)yield return "doc/练度库与背包/0";
+    if(topic=="安卓触控版"&&page!=0)yield return "doc/安卓触控版/0";
+  }
   // Markdown is compiled into this assembly. We only render neutral text,
   // omitting link destinations and image references from the search strings.
   internal static IEnumerable<GuidePage> Notes(){
@@ -182,12 +196,16 @@ static partial class Handbook {
         var body=section.ToString().Trim();
         string shortLine=body.Split('\n').FirstOrDefault(x=>x.Trim().Length>5)??topic;
         if(shortLine.Length>105)shortLine=shortLine[..104]+"…";
-        var page=new GuidePage(id,header,"操作指南",shortLine,topic,"使用文档  /  "+topic);
+        var title=topic=="安卓触控版"&&position!=0?"安卓 · "+header:header;
+        var page=new GuidePage(id,title,"操作指南",shortLine,topic,"使用文档  /  "+topic){
+          Related=OtherDevice(topic,position).ToArray()
+        };
         foreach(string p in body.Split("\n\n",StringSplitOptions.RemoveEmptyEntries))page.Add("",p.Trim());
         section.Clear();return page;
       }
       foreach(var raw in lines){
         if(raw.StartsWith("# ")||raw.StartsWith("[文档目录]")||raw.StartsWith("[项目首页]")||raw.Trim().StartsWith("!["))continue;
+        if(raw.Trim() is "<p>" or "</p>"||raw.TrimStart().StartsWith("<img ",StringComparison.OrdinalIgnoreCase))continue;
         if(raw.StartsWith("## ")){
           if(section.ToString().Trim().Length>3)yield return Finish();
           header=raw[3..].Trim();section.Clear();continue;

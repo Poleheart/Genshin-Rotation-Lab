@@ -3,7 +3,7 @@ namespace Rotation;
 // Enemy graphs share the node canvas, typed wires, parameter overrides,
 // mute routing, formula groups and source map with other blueprint editors.
 static partial class EnemyGraph {
-  static EnemyGraph(){foreach(var (key,value) in SceneGraph.Parts)Parts.Add(key,value);}
+  static EnemyGraph(){foreach(var (key,value) in SceneGraph.Parts.Concat(EnemyActions.Parts))Parts.Add(key,value);}
   internal sealed record Part(string Title,string Op,string Help);
   internal static readonly Dictionary<string,Part> Parts=new(){
     ["enemyClock"]=new("形态周期","clock","以本次进入形态的帧为起点。间隔为 0 时只执行一次。离开形态后旧周期立即作废。"),
@@ -24,8 +24,8 @@ static partial class EnemyGraph {
     ["enemyTaken"]=new("设置受到伤害提高","taken","在护盾和生命扣除前应用，0.5 表示提高 50%。如需累加，请读取原值再相加。"),
     ["enemyPermit"]=new("授予临时爆发许可","permit","从场上角色起选择可行动队员。许可替代一次能量或专属资源，保留冷却与境界检查。仅成功时按生命上限付费，优先抵扣护盾。"),
     ["enemyUnmark"]=new("收回爆发许可","unmark","只收回本首领的许可，不收费。"),
-    ["enemyStrike"]=new("攻击队员","strike","优先场上角色。每名目标分别承受设定值，先结算护盾，再结算实际损失与致命保护。"),
-    ["enemySplit"]=new("全队分摊攻击","split","按当前可参与的队员数量平分总量。每人独立结算护盾及生命损失。"),
+    ["enemyStrike"]=new("直接受击 · 队员","strike","按阶段事件直接结算，不检查空间和闪避。需要走位躲避时请用候选招式。优先场上角色。每名目标分别承受设定值，先结算护盾，再结算实际损失与致命保护。"),
+    ["enemySplit"]=new("直接受击 · 全队分摊","split","不检查走位和闪避。按当前可参与的队员数量平分总量。每人独立结算护盾及生命损失。"),
     ["enemyControl"]=new("施加行动限制","control","从当前角色开始限制一段时间。可抵抗。首领退场时只清除自己的限制。"),
     ["enemyProfile"]=new("敌人定义","","每张图保留一个定义。可在目标与挂载指定等级、抗性、位置和数量。没有指定时沿用战斗环境。"),
     ["enemyStart"]=new("敌人登场","start","每个首领在战斗开始时执行一次。增援拥有独立生命值，不会复制首领的阶段图。"),
@@ -55,15 +55,16 @@ static partial class EnemyGraph {
   internal static bool FormEntry(string t)=>t is "enemyClock" or "enemyUnitClock" or "enemyEnter" or "enemyDepart" or "enemyChange" or "enemyArrival" or "enemyDefeat" or "enemyFall" or "enemyMemoryBorn" or "enemyMemoryEnd";
   internal static bool Counter(string t)=>t is "enemyCounter" or "enemySet" or "enemyAdd";
   internal static bool Tag(string t)=>t is "enemyUnitClock" or "enemyDefeat" or "enemyArrival" or "enemySpawn";
-  internal static bool Entry(string t)=>SceneGraph.Entry(t)||FormEntry(t)||t is "enemyStart" or "enemyFrame" or "enemyCross" or "enemyBreak" or "enemyArkhe";
+  internal static bool Entry(string t)=>t==EnemyActions.Watch||SceneGraph.Entry(t)||FormEntry(t)||t is "enemyStart" or "enemyFrame" or "enemyCross" or "enemyBreak" or "enemyArkhe";
   internal static bool Allows(string t)=>Parts.ContainsKey(t)||MathTypes.Contains(t);
-  internal static string Category(string t)=>SceneGraph.Parts.ContainsKey(t)?SceneGraph.Category(t):Entry(t)?"事件":t switch{
+  internal static string Category(string t)=>EnemyActions.Has(t)?"敌人行动":SceneGraph.Parts.ContainsKey(t)?SceneGraph.Category(t):Entry(t)?"事件":t switch{
     "enemyProfile" or "enemyRead"=>"输入与输出","enemyReinforce" or "enemyWithdraw" or "enemyLeave" or "enemyMove"=>"对象与集合",
     "enemyRequire"=>"逻辑与比较",_=>"敌人阶段"};
-  internal static string Accent(string t)=>SceneGraph.Parts.ContainsKey(t)?SceneGraph.Accent(t):Entry(t)?"#E5B75D":t switch {
+  internal static string Accent(string t)=>EnemyActions.Has(t)?EnemyActions.Color(t):SceneGraph.Parts.ContainsKey(t)?SceneGraph.Accent(t):Entry(t)?"#E5B75D":t switch {
     "enemyRead" or "enemyProfile"=>"#74B5E9","enemyReinforce" or "enemyWithdraw" or "enemyMove"=>"#6DCEB4",
     "enemyStage"=>"#B7A2EF","enemyHeal"=>"#86C98B",_=>"#E99775"};
   internal static (PortDef[],PortDef[]) Ports(string t){
+    if(EnemyActions.Has(t))return EnemyActions.Ports(t);
     if(SceneGraph.Parts.ContainsKey(t))return SceneGraph.Ports(t);
     var then=new PortDef("then",Entry(t)?"触发":"继续",PortType.Exec);
     if(t=="enemyCounter")return ([],[new("value","数值",PortType.Number)]);
@@ -94,6 +95,7 @@ static partial class EnemyGraph {
     if(n.Type=="enemyReinforce")n.Name="增援";
   }
   internal static List<ParameterField> Parameters(BlueprintNode n){
+    if(EnemyActions.Has(n.Type))return EnemyActions.Fields(n);
     if(SceneGraph.Parts.ContainsKey(n.Type))return SceneGraph.Fields(n);
     var fields=new List<ParameterField>();
     void Number(string label,double min=0,double max=999999999,bool whole=false)

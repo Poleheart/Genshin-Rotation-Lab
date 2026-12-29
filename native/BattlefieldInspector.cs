@@ -57,6 +57,7 @@ partial class MainWin {
        LineItem("朝向",$"{FieldScene.Bearing(pos.DX,pos.DY):0.##}°",tip:"正 Y 为 0°，顺时针方向增加");
      if(t.Kind=="player"){
        var row=scene.Row(f);var who=row[0].I();var c=row[7][who];
+       if(c.At(15)?["无法战斗"].I()==1)LineItem("当前状态","无法战斗",ink:Gold);
        LineItem("当前动作",row[1].Str(),ink:ink);
        LineItem("生命值",F(c[0].D())+" / "+F(c[1].D()));
        LineItem("元素能量",F(c[2].D(),1)+" / "+F(c[3].D()));
@@ -94,9 +95,25 @@ partial class MainWin {
          }
        }
        if(t.Owner>=0)LineItem("归属",scene.Who(t.Owner),ink:scene.ActorColor(t.Owner));
-       if(pos.Area is {} area){
-         var title=t.Kind switch{"field"=>"领域范围","orbit"=>"命中范围",_=>"作用范围"};
-         LineItem(title+" · "+area.Title,area.SizeText,ink:Green,click:map.FitArea,tip:"单击适配当前范围");
+       if(pos.Intent is {} action){
+       LineItem("当前行动",action.State,ink:action.Tint);
+       if(!string.IsNullOrEmpty(action.Reason))LineItem(action.Timed?"选招依据":"行动原因",action.Reason,tip:action.Reason);
+       if(!string.IsNullOrEmpty(action.Focus))LineItem(action.Zone?"原瞄准对象":"瞄准对象",action.Focus,Gold);
+       if(action.Timed){
+         LineItem(action.Zone?"危险区域":"当前招式",action.Move,ink:action.Tint,tip:action.Move+(action.Node==null?"":" · "+action.Node));
+         if(!action.Zone){
+           LineItem("起手 / 第 "+action.Part+" 段","F"+action.Start,click:()=>Go(action.Start));
+           LineItem("锁定","F"+action.Lock,click:()=>Go(action.Lock));
+           LineItem("瞄准点",Coord(new(action.X,action.Y)));
+         }
+         LineItem(action.Zone?"区域跳数 "+action.Part:"判定窗口",action.Zone?"F"+action.Strike:$"F{action.Strike} – F{action.End-1}",
+           ink:action.Tint,click:()=>Go(action.Strike),tip:"单击定位判定起始帧，超过本次模拟时长时停在最后一帧。");
+         if(action.Strike>f)LineItem("距判定",(action.Strike-f)+" 帧",ink:Gold);
+       }
+     }
+     if(pos.Area is {} area){
+         var title=t.Kind switch{"danger"=>"危险区","enemy"=>"敌方判定","field"=>"领域范围","orbit"=>"命中范围",_=>"作用范围"};
+         LineItem(title+" · "+area.Title,area.SizeText,ink:pos.Intent?.Tint??Green,click:map.FitArea,tip:"单击适配当前范围");
          if(t.Kind=="orbit"&&scene.Track("t0",f)?.At(f) is {} center){
            var delta=pos.Center-center.Center;
            LineItem("环绕中心",scene.Who(scene.Active(f)),ink:scene.ActorColor(scene.Active(f)));
@@ -203,6 +220,23 @@ partial class MainWin {
        }
      }
    }
+   void ListThreats(){
+     if(!settings.Threats)return;
+     var incoming=scene.ThreatsAt(map.Frame);
+     if(incoming.Length==0)return;
+     LineItem("敌人行动","F"+map.Frame,"#FFA177",section:true);
+     foreach(var a in incoming.Take(40)){
+       string state=a["state"].Str(),rx=EnemyActions.ContactLabel(a);
+       LineItem($"#{a["slot"]} · {a["name"]}",state,White,FieldIntent.Color(state));
+       if(a["focus"].Str()!="")LineItem("瞄准对象",a["focus"].Str(),Gold);
+       if(state=="生命流失")LineItem("流失者",scene.Who(a["actor"].I()));
+       if(a["why"].Str()!="")LineItem(a["why"].Str(),"",Dim,tip:a["why"].Str());
+       if(rx!="")LineItem(rx,"",Gold);
+       if(a["absorbed"].D()>0||a["lost"].D()>0)
+        LineItem($"护盾吸收 {a["absorbed"].D():N0}",$"生命损失 {a["lost"].D():N0}",Dim,White);
+     }
+     if(incoming.Length>40)LineItem("同帧其余行动",(incoming.Length-40)+" 条");
+   }
    void UpdateInspector(){
      used=0;
      Light(tests,!listMode);Light(objects,listMode);
@@ -212,7 +246,7 @@ partial class MainWin {
      if(sel!=null&&(listMode||map.Selected!=null||map.Attack==null))Overview(sel);
      if(listMode)ListObjects();
      else{
-       ListAttacks();
+       ListThreats();ListAttacks();
        if(sel!=null&&map.Selected==null&&map.Attack!=null)Overview(sel);
      }
      for(int i=used;i<pool.Count;i++)pool[i].Visibility=Visibility.Collapsed;

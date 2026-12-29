@@ -30,7 +30,9 @@ sealed partial class BlueprintPane {
       case Key.T:hideTools=!hideTools;toolPanel.Visibility=hideTools?Visibility.Collapsed:Visibility.Visible;return true;
       case Key.N:inspector.Visibility=inspector.IsVisible?Visibility.Collapsed:Visibility.Visible;return true;
       case Key.Home:if(rules!=null)rules.Fit();else Fit();return true;
-      case Key.Decimal:if(single!=null)CenterOn(single.Id);else Fit();return true;
+      case Key.Decimal:
+        if(single==null)Fit();else if(s.Doc.Kind=="enemy")SeeEnemy(single.Id);else CenterOn(single.Id);
+        return true;
       case Key.Tab:
         if(rules!=null){rules.Enter(single);return true;}
         if(single?.Type is "formulaGroup" or "skillGroup" or "createBuff")EditInside(single);

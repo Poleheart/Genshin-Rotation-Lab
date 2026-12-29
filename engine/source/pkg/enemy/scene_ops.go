@@ -94,6 +94,11 @@ func (b *sceneState) eval(v *PhaseValue, f sceneFact) float64 {
 		return float64(b.c.F - b.entered)
 	case "wave":
 		return float64(b.wave)
+	case "distance", "taunted", "focusDistance", "homeDistance", "facingError", "moveAge", "movePart", "moveLost", "moveAbsorbed", "moveConnected", "moveDodged", "moveMissed", "moveAura", "moveReacted", "moveAmplify", "moveExtra", "moveFreeze", "moveICD", "enemyX", "enemyY", "targetX", "targetY", "targetHP", "targetMaxHP", "targetSlot":
+		if f.body == nil {
+			return math.NaN()
+		}
+		return f.body.s.eval(v, phaseHit{}, b.c.F)
 	case "applied":
 		return f.applied
 	case "before":
@@ -181,7 +186,7 @@ func (b *sceneState) fire(on, tag string, f sceneFact) {
 	b.depth++
 	defer func() { b.depth-- }()
 	for _, ev := range b.d.routes[on] {
-		if ev.Tag != tag {
+		if ev.Tag != tag || ev.Move != "" && ev.Move != f.move {
 			continue
 		}
 		switch on {

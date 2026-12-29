@@ -51,8 +51,9 @@ static class Store {
  }
  public static async Task<J> Bridge(string cmd,J plan=null,Obj extra=null,CancellationToken token=default,string tempRoot=null,int maxBytes=32_000_000){
    token.ThrowIfCancellationRequested();
-   await RuntimeHealth.Require(cmd,token,plan?["interactive"] is Obj ix&&ix["enabled"]?.Yes()!=false);
+   await RuntimeHealth.Require(cmd,token,plan?["interactive"] is Obj ix&&ix["enabled"]?.Yes()!=false,plan);
    if(cmd=="check"&&plan?["enemyBlueprint"] is J enemy)EnemyLibrary.Unpack(enemy);
+   if(cmd=="check"&&EnemyLibrary.OverlayOf(plan) is J overlay)EnemyLibrary.Unpack(overlay);
    Obj q=extra??new();q["cmd"]=cmd;q["plan"]=plan.Copy();
    var info=StartInfo(Path.Combine(Root,"engine/js/node.exe"),Root,"--max-old-space-size=3072","core/bridge.cjs");
    if(tempRoot!=null)info.Environment["TEMP"]=info.Environment["TMP"]=tempRoot;

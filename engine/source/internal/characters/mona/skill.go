@@ -63,6 +63,7 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 		c.QueueRetreat(p, skillFrames[hold][action.ActionBurst])
 	}
 	const explodeDelay = 243
+	c.Core.Combat.Lures.Register(c.Index(), "虚影", ap.Shape.Pos(), c.Core.F, skillHitmarks[hold], explodeDelay)
 	c.Core.Combat.Scene.TimedSummon(c.Index(), "水中幻愿 · 虚影", ap, skillHitmarks[hold], skillHitmarks[hold]+explodeDelay-1)
 	// tick every 1s
 	for i := skillHitmarks[hold]; i < 300; i += 59 {

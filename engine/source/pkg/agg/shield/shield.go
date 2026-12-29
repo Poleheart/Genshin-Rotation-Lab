@@ -51,6 +51,9 @@ func NewAgg(cfg *info.ActionList) (agg.Aggregator, error) {
 }
 
 func (b *buffer) Add(result *agg.Summary) {
+	if result.Duration <= 0 {
+		return
+	}
 	for _, shield := range result.ShieldResults.Shields {
 		// create empty state if new shield
 		if _, ok := b.shieldHP[shield.Name]; !ok {
@@ -63,7 +66,10 @@ func (b *buffer) Add(result *agg.Summary) {
 
 		var shieldUptime float64
 		for _, interval := range shield.Intervals {
-			weight := clamp(interval.End, result.Duration) - interval.Start
+			weight := clamp(interval.End, result.Duration) - max(0, interval.Start)
+			if weight <= 0 {
+				continue
+			}
 			shieldUptime += float64(weight)
 			for k, hp := range interval.HP {
 				b.shieldHP[shield.Name][k].Add(hp, weight)
@@ -75,7 +81,10 @@ func (b *buffer) Add(result *agg.Summary) {
 	var effectiveUptime float64
 	for k, intervals := range result.ShieldResults.EffectiveShield {
 		for _, interval := range intervals {
-			weight := clamp(interval.End, result.Duration) - interval.Start
+			weight := clamp(interval.End, result.Duration) - max(0, interval.Start)
+			if weight <= 0 {
+				continue
+			}
 			b.shieldHP["effective"][k].Add(interval.HP, weight)
 			if k == normalized {
 				effectiveUptime += float64(weight)

@@ -113,6 +113,12 @@ func (s *Simulation) labFrame() {
 			resource["剩余韧性"] = labRound(p.PoiseLeft(i))
 			resource["受到削韧降低%"] = labRound((1 - p.PoiseFactor(i)) * 100)
 		}
+		if p.Fallen(i) {
+			if resource == nil {
+				resource = map[string]float64{}
+			}
+			resource["无法战斗"] = 1
+		}
 		if resource != nil {
 			if len(row) == 14 {
 				row = append(row, nil)

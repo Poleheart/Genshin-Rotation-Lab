@@ -176,12 +176,17 @@ partial class MainWin {
    var unit=row[6].At(Member);
    var ready=e.Head["ready"]?[KeyName=="swap"?"swap"+Member:KeyName];
    cost.Text=$"能量 {unit?.At(2).D():0.#} / {unit?.At(3).D():0.#}  ·  战技 {unit?.At(4).I()}f  爆发 {unit?.At(5).I()}f";
-   if(ready!=null)cost.Text+="\n"+(ready["block"].Str()==""?"可接招":ready["block"]+"  "+ready["frames"]+"f");
+   if(unit.At(15)?["无法战斗"].I()==1)cost.Text+="\n已倒下，复苏前将跳过该队员的动作";
+   else if(ready!=null)cost.Text+="\n"+(ready["block"].Str()==""?"可接招":ready["block"]+"  "+ready["frames"]+"f");
    prompt.Text=desk.Obsolete?"主方案已变更，请另存草稿后打开副本":
     desk.HistoryView?$"回看中，可返回 F{desk.High} 续录或局部重录":e.End?"已到末帧，可在「设置」延长时长":
     desk.CutUntil>0&&Next>=desk.CutUntil?"已到重录终点":$"当前  {e.Head["state"]}\n下一次输入  F{Next}";
    if(ActualWidth<2)return;
    var info=Col(Section("当前帧"),Words($"F{e.Frame}    {e.Frame/60d:0.0000} 秒\n累计伤害  {row[5].D():N1}",White));
+   if(row[6] is Arr party){
+     var down=Enumerable.Range(0,party.Count).Where(i=>party[i].At(15)?["无法战斗"].I()==1).ToList();
+     if(down.Count>0)Add(info,Words(string.Join("、",down.Select(i=>Card(i)))+" · 无法战斗"+(down.Count==party.Count?"，无人可上场":down.Contains(row[0].I())?"，请切换队员":""),Gold));
+   }
    if(desk.Plan["interactive"]?["sweep"]?["mode"].Str() is "sample" or "swept")Add(info,Words("实验扫动 · 取样参数待实测",Gold));
    if(desk.Plan["interactive"]?["sight"] is J sight)SightReadout(info,sight);
    if(row.At(7).At(0).At(18) is Obj scene&&scene["scene"]!=null){
@@ -193,7 +198,7 @@ partial class MainWin {
    Add(info,Section("目标  ·  点选锁定"));
    foreach(var (slot,b) in Targets()){
     var position=TapeCanvas.Pos(TapeCanvas.Body(b));int number=slot;
-    var pick=Tool($"{TargetName(slot,b)}   {(position-map.Player).Length:0.0} m",()=>SelectTarget(number),$"实例 {Instance(b)}  ·  X {position.X:0.##}   Y {position.Y:0.##}");
+    var pick=Tool($"{TargetName(slot,b)}   距前台 {(position-map.Player).Length:0.0} m",()=>SelectTarget(number),$"实例 {Instance(b)}  ·  X {position.X:0.##}   Y {position.Y:0.##}");
     pick.IsEnabled=Editable;pick.HorizontalContentAlignment=HorizontalAlignment.Left;
     Current(pick,ShownTarget==slot||ShownTarget==0&&TapeCanvas.Body(b)["primary"].Yes());
     Add(info,pick);
@@ -202,12 +207,29 @@ partial class MainWin {
      pick.ToolTip=pick.ToolTip+$"\n第 {meta["generation"]} 次登场{ceiling}\n生命值 {EnemyAt(slot)[2].D():N1} / {EnemyAt(slot)[12].D():N1}";
      if(ShownTarget==slot)Add(info,Words($"实例 #{Instance(b)}   第 {meta["generation"]} 次{ceiling}"));
     }
+    if(FieldIntent.Read(TapeCanvas.Body(b)) is {} intent){
+     Add(info,Words(intent.Label(e.Frame),intent.Tint));
+     if(intent.Reason!="")Add(info,Words(intent.Reason));
+    }
     string status=TargetState(slot);
     if(status!="")Add(info,Words(status,Green));
    }
+   if(desk.Plan["enemyBehavior"]?["mode"].Str() is "fixed" or "auto"||e.EnemyActions.Count>0){
+    var next=Tool("下次敌方行动",()=>Run(()=>desk.Play(Math.Max(Remaining,1),"enemy")),"前进至敌人起手、锁定、判定或收招的帧");
+    next.IsEnabled=IsOwner&&!e.End&&!desk.Recording&&Remaining>0;
+    Add(info,Section("敌人行动"),next);
+    foreach(var a in e.EnemyActions.TakeLast(3).Reverse()){
+     Add(info,Link(a["frame"].I(),$"#{a["slot"]}  {a["name"]} · {a["state"]}"+(a["focus"].Str()!=""?" · 瞄准 "+a["focus"]:""),FieldIntent.Color(a["state"].Str())));
+     if(a["state"].Str()=="生命流失")Add(info,Words("流失者　"+Card(a["actor"].I())));
+     string rxText=EnemyActions.ContactLabel(a);
+     if(rxText!="")Add(info,Words(rxText,Gold));
+     if(a["absorbed"].D()>0||a["lost"].D()>0)Add(info,Words($"护盾吸收 {a["absorbed"].D():N0}   生命损失 {a["lost"].D():N0}"));
+    }
+   }
    Add(info,Section("最近判定"));
    foreach(var a in e.Shots.TakeLast(2).Reverse()){
-    Add(info,Link(a["f"].I(),a["name"].Str(),Blue));
+    bool hostile=a["hostile"].Yes();
+    Add(info,Link(a["f"].I(),(hostile?"敌方 · ":"")+a["name"].Str(),hostile?"#FF9966":Blue));
     string checks=string.Join("   ",(a["selection"]?["checks"] as Arr??a["checks"] as Arr??new Arr()).Where(n=>n["kind"].Str()=="enemy").Select(n=>$"#{n["key"]} {TapeCanvas.Why(n["state"].Str())}"));
     if(checks!="")Add(info,Words(checks));
    }

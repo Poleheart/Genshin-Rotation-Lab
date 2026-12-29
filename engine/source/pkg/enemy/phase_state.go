@@ -26,6 +26,7 @@ type phaseState struct {
 // A hit snapshot stays fixed for all thresholds crossed by the same attack.
 // Live reads (such as hp and shield) can see changes by earlier actions.
 type phaseHit struct {
+	move                   string
 	arkhe                  info.Arkhe
 	before, lost, absorbed float64
 	unit                   *phaseState
@@ -33,6 +34,107 @@ type phaseHit struct {
 
 func (s *phaseState) eval(v *PhaseValue, h phaseHit, f int) float64 {
 	switch v.Op {
+	case "distance", "taunted", "focusDistance", "homeDistance", "facingError", "moveAge", "movePart", "moveLost", "moveAbsorbed", "moveConnected", "moveDodged", "moveMissed", "moveAura", "moveReacted", "moveAmplify", "moveExtra", "moveFreeze", "moveICD", "enemyX", "enemyY", "targetX", "targetY", "targetHP", "targetMaxHP", "targetSlot":
+		e := s.boss
+		if s.body != nil {
+			e = s.body.e
+		}
+		if e == nil {
+			return 0
+		}
+		t := e.Core.Combat.Player().Pos()
+		switch v.Op {
+		case "distance":
+			return t.Distance(e.Pos())
+		case "enemyX":
+			return e.Pos().X
+		case "enemyY":
+			return e.Pos().Y
+		case "targetX":
+			return t.X
+		case "targetY":
+			return t.Y
+		case "targetSlot":
+			return float64(e.Core.Player.Active() + 1)
+		case "targetHP", "targetMaxHP":
+			if e.Core.Player.Active() < 0 {
+				return 0
+			}
+			if v.Op == "targetHP" {
+				return e.Core.Player.ActiveChar().CurrentHP()
+			}
+			return e.Core.Player.ActiveChar().MaxHP()
+		}
+		b := e.behavior
+		if b == nil {
+			return 0
+		}
+		x := b.current
+		if b.callback != nil {
+			x = b.callback
+		}
+		switch v.Op {
+		case "taunted", "focusDistance":
+			subject := b.focus
+			if x != nil {
+				subject = x.focus
+			}
+			if v.Op == "taunted" {
+				if subject.name != "" {
+					return 1
+				}
+				return 0
+			}
+			return subject.point(t).Distance(e.Pos())
+		case "homeDistance":
+			return b.home.Distance(e.Pos())
+		case "facingError":
+			if t == e.Pos() {
+				return 0
+			}
+			return math.Acos(min(1., max(-1., b.dir.Dot(info.CalcDirection(e.Pos(), t))))) * 180 / math.Pi
+		case "moveAge":
+			if x != nil {
+				return float64(f - x.start)
+			}
+		case "movePart":
+			if x != nil {
+				return float64(x.part)
+			}
+		case "moveLost":
+			return b.lastLost
+		case "moveAbsorbed":
+			return b.lastBlocked
+		case "moveConnected":
+			if b.lastResult == "moveHit" {
+				return 1
+			}
+		case "moveDodged":
+			if b.lastResult == "moveEvade" {
+				return 1
+			}
+		case "moveAura":
+			return b.lastElement.Units
+		case "moveReacted":
+			if b.lastElement.Name != "" {
+				return 1
+			}
+		case "moveAmplify":
+			if b.lastElement.Name != "" {
+				return max(1., b.lastElement.Amplify)
+			}
+		case "moveExtra":
+			return b.lastElement.Extra
+		case "moveFreeze":
+			return float64(b.lastElement.Frozen)
+		case "moveICD":
+			return float64(b.lastElement.Cooldown)
+		case "moveMissed":
+			if b.lastResult == "moveMiss" {
+				return 1
+			}
+		}
+		return 0
 	case "literal":
 		return v.Value
 	case "counter":

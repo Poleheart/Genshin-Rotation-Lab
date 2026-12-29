@@ -28,7 +28,26 @@ type Track struct {
 	Steps      []Pose  `json:"steps"`
 }
 
+// Intent is a snapshot of the enemy decision, not another attack. The
+// renderer reads the actual target and geometry, it does not retarget.
+type Intent struct {
+	Focus  string  `json:"focus,omitempty"`
+	Reason string  `json:"reason,omitempty"`
+	State  string  `json:"state"`
+	Node   string  `json:"node,omitempty"`
+	Move   string  `json:"move,omitempty"`
+	Start  int     `json:"start,omitempty"`
+	Lock   int     `json:"lock,omitempty"`
+	Strike int     `json:"strike,omitempty"`
+	End    int     `json:"end,omitempty"`
+	Part   int     `json:"part,omitempty"`
+	X      float64 `json:"x,omitempty"`
+	Y      float64 `json:"y,omitempty"`
+	Inner  float64 `json:"inner,omitempty"`
+}
+
 type Pose struct {
+	Intent  *Intent  `json:"intent,omitempty"`
 	Frame   int      `json:"f"`
 	X       float64  `json:"x"`
 	Y       float64  `json:"y"`
@@ -48,6 +67,7 @@ type Shape struct {
 	DY     float64        `json:"dy,omitempty"`
 	Radius float64        `json:"r,omitempty"`
 	Angle  float64        `json:"angle,omitempty"`
+	Inner  float64        `json:"inner,omitempty"`
 	Width  float64        `json:"width,omitempty"`
 	Length float64        `json:"length,omitempty"`
 	Key    info.TargetKey `json:"key,omitempty"`
@@ -74,7 +94,7 @@ func Geometry(s info.Shape) Shape {
 }
 
 func (a Shape) valid() bool {
-	return finite(a.X, a.Y, a.Radius, a.Angle, a.Width, a.Length, a.DX, a.DY)
+	return finite(a.X, a.Y, a.Radius, a.Angle, a.Width, a.Length, a.DX, a.DY, a.Inner) && a.Inner >= 0 && a.Inner <= a.Radius
 }
 func finite(values ...float64) bool {
 	for _, v := range values {
@@ -85,7 +105,7 @@ func finite(values ...float64) bool {
 	return true
 }
 func (p Pose) same(q Pose) bool {
-	return p.X == q.X && p.Y == q.Y && p.DX == q.DX && p.DY == q.DY && p.Radius == q.Radius &&
+	return (p.Intent == q.Intent || p.Intent != nil && q.Intent != nil && *p.Intent == *q.Intent) && p.X == q.X && p.Y == q.Y && p.DX == q.DX && p.DY == q.DY && p.Radius == q.Radius &&
 		p.Primary == q.Primary && (p.Area == q.Area || p.Area != nil && q.Area != nil && *p.Area == *q.Area) &&
 		slices.Equal(p.Members, q.Members)
 }
@@ -200,6 +220,9 @@ func (t *Tape) Finish() {
 
 func (t *Tape) AddEnemy(v info.Target, p Pose) {
 	id := TargetID(v.Key())
+	if b, ok := v.(interface{ EnemyIntent() (*Intent, *Shape) }); ok {
+		p.Intent, p.Area = b.EnemyIntent()
+	}
 	t.Add(id, "enemy", "", -1, p)
 	if a := t.last[id]; a != nil && a.Slot == 0 {
 		if x, ok := v.(interface {

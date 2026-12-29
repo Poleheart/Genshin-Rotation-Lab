@@ -118,7 +118,7 @@ partial class MainWin {
       "动作" or "动作等待" or "冷却" or "元素能量"=>"faq/loop",
       "受击" or "伤害" or "动作与命中停顿"=>"faq/hit","伤害计算"=>"rule/port",
       "状态" or "属性记录" or "武器" or "圣遗物"=>"faq/mod","创造物" or "召唤物与领域"=>"faq/field",
-      "怪物阶段" when actual?["monster"]?["id"].I(-1) is int n&&n>=0&&db["monsters"] is Arr rows&&n<rows.Count=>Handbook.EnemyKey(rows[n]),
+      "怪物阶段" or "敌人行动" when actual?["monster"]?["id"].I(-1) is int n&&n>=0&&db["monsters"] is Arr rows&&n<rows.Count=>Handbook.EnemyKey(rows[n]),
       _=>"doc/排轴与逐帧/0"
     };
     return new(reference,Title:"战斗日志  /  记录类别");

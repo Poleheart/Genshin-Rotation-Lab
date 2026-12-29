@@ -221,6 +221,7 @@ partial class MainWin {
      popup.Items.Add(new Separator());
      Option("召唤物、草原核与岩造物",settings.Objects,x=>settings.Objects=x);
      Option("领域与索敌范围",settings.Fields,x=>settings.Fields=x);
+     Option("敌人行动、预警与危险区域",settings.Threats,x=>settings.Threats=x);
      Option("攻击判定",settings.Attacks,x=>settings.Attacks=x);
      Option("只看选中的判定    S",settings.Solo,x=>settings.Solo=x);
      Option("命中数值与反应",settings.Damage,x=>settings.Damage=x);

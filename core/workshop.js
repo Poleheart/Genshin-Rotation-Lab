@@ -45,6 +45,7 @@ function monsterConfig(m,env={}){
 }
 function chooseMonster(p,i,difficulty){
   delete p.enemyBlueprint;
+  if(p.enemyBehavior?.graph)delete p.enemyBehavior.graph;
   delete p.dummyLayout;
   if(p.interactive)delete p.interactive.placement;
   if(i<0){delete p.monster;p.targets=1;p.res=10;p.overrides={};p.freeze=0;p.enemy=100;return}

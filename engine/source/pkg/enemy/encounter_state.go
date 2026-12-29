@@ -168,6 +168,9 @@ func (s *phaseState) advance(e *Enemy) {
 	}
 }
 func (s *phaseState) matches(e *Enemy, v PhaseEvent, h phaseHit) bool {
+	if v.Move != "" && v.Move != h.move {
+		return false
+	}
 	if v.Form > 0 && s.stage != v.Form {
 		return false
 	}

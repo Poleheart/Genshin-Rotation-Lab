@@ -108,6 +108,16 @@ static class InventoryStore {
   Directory.CreateDirectory(DirectoryOf(id));Atomic(Header(id),m.ToJsonString());
   return Read(m);
  }
+ public static InventoryProfile Bind(InventoryProfile original,string uid){
+  uid=uid?.Trim()??"";
+  if(original.Uid!=""||!Regex.IsMatch(uid,@"\A[0-9]{9,10}\z"))throw new InvalidDataException("仅支持将离线档案绑定到 9 或 10 位 UID。");
+  using var gate=Lock();
+  var header=Current(original);
+  if(List().Any(p=>p.Uid==uid))throw new InvalidOperationException("此 UID 已有背包，不能覆盖。请直接选用已有档案。");
+  header["uid"]=uid;header["revision"]=NewId();header["updated"]=Time();
+  Atomic(Header(original.Id),header.ToJsonString());
+  return Profile(header);
+ }
  static string Time()=>DateTimeOffset.Now.ToString("yyyy-MM-ddTHH:mm:sszzz",CultureInfo.InvariantCulture);
  public static async Task<J> Preview(InventorySnapshot source,Arr files,Obj options,CancellationToken token){
    var opts=options.Copy().AsObject();opts["uid"]=source.Profile.Uid;

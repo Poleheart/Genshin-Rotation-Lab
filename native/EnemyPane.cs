@@ -40,6 +40,11 @@ partial class MainWin {
         return button;
       }
       var create=Menu("新建",menu=>{
+        Entry(menu,"从当前敌人复制行动",()=>CopyActions());
+        Entry(menu,"试招守卫 · 命中、规避与落空追击",()=>library.Open(EnemyActions.ChainTemplate()));
+        Entry(menu,"独立行动方案 · 近战与落雷",()=>library.Open(EnemyActions.Template(true)));
+        Entry(menu,"演练守卫 · 距离选招与命中计数",()=>library.Open(EnemyActions.Template()));
+        menu.Items.Add(new Separator());
         Entry(menu,"来古士 · 改编节点　·　3,000,000 生命值",()=>library.Open(EnemyGraph.LogicTrial()));
         menu.Items.Add(new Separator());
         Entry(menu,"空白遭遇 · 可添加独立对象",()=>library.Open(SceneGraph.Empty()));
@@ -77,13 +82,27 @@ partial class MainWin {
       };
       Unloaded+=(_,_)=>{library.Opened-=Opened;session.Changed-=Changed;};
     }
+    internal async void CopyActions(){
+      if(running||!Editor.ApplyChildren())return;
+      try{
+        if((EnemyLibrary.OverlayOf(w.plan)??w.plan["enemyBlueprint"]) is {} current&&current["program"]?["behaviors"]!=null){
+          ShowSnapshot(current);Tell("当前招式已有源图。已载入排轴快照，不修改原注册版本。",Green);return;
+        }
+        string before=Blueprint.Serialize(doc),saved=w.plan.ToJsonString();
+        var data=await Bridge("enemy-behavior",w.plan);
+        if(!IsLoaded||before!=Blueprint.Serialize(doc)||saved!=w.plan.ToJsonString())return;
+        string title=data["profiles"][0]["name"].Str();
+        library.Open(EnemyActions.FromProfiles(data["profiles"],title+" · 行动"));
+        Tell("已复制到独立行动方案。保留目标与阶段。招式帧数、速度和范围为可调估值。",Green);
+      }catch(Exception e){Tell(e.Message,Gold);}
+    }
     async void OpenScene(int number,int first=0){
       if(running)return;
       string before=Blueprint.Serialize(doc);
       try{
         var data=await SceneGraph.Template(number,null,first);
         if(!IsLoaded||before!=Blueprint.Serialize(doc))return;
-        var copy=SceneGraph.FromTemplate(data);
+        var copy=SceneGraph.FromTemplate(data,actions:true);
         library.Open(copy);
         Tell("已打开独立副本。"+string.Join(" ",data["notes"].AsArray().Select(v=>v.Str())),Gold);
       }catch(Exception ex){Tell(ex.Message,Gold);}
@@ -99,12 +118,15 @@ partial class MainWin {
     }
     void FillMenu(ContextMenu menu){
       void Head(string text)=>menu.Items.Add(new MenuItem{Header=text,IsEnabled=false});
+      if(EnemyLibrary.OverlayOf(w.plan) is {} overlay)
+        Entry(menu,"当前行动方案　·　"+overlay["program"]["name"],()=>ShowSnapshot(overlay));
       if(w.plan["enemyBlueprint"] is {} pkg)
         Entry(menu,"读取排轴中的版本　·　"+pkg["program"]["name"],()=>ShowSnapshot(pkg));
       Head("已注册　"+library.Options.Count());
       foreach(var item in library.Options.OrderBy(x=>x["program"]["name"].Str())){
         var g=item["program"];
-        Entry(menu,$"{g["name"]}　·　v{item["revision"]}　·　{F(g["hp"].D())}　·　{g["id"]}",()=>ShowSnapshot(item));
+        var label=g["overlay"].Yes()?"独立行动方案":F(g["hp"].D())+" 生命";
+        Entry(menu,$"{g["name"]}　·　v{item["revision"]}　·　{label}　·　{g["id"]}",()=>ShowSnapshot(item));
       }
       Head("本机草稿　"+library.Drafts.Count);
       foreach(var draft in library.Drafts.Values.OrderBy(x=>x.Name))
@@ -127,7 +149,9 @@ partial class MainWin {
       else Tell("草稿已保存　·　应用后才会改变排轴。");
     }
     internal void Paint(){
-      var bound=w.plan["enemyBlueprint"]?["program"];
+      var active=EnemyLibrary.OverlayOf(w.plan);
+      var bound=(active??w.plan["enemyBlueprint"])?["program"];
+      restore.Content=active!=null?"移除行动方案":"切回原敌人";
       restore.IsEnabled=bound!=null&&!running;
       var label=bound!=null?"使用中　"+bound["name"]:w.plan["monster"]==null?"无限生命木桩":"原生敌人";
       var registered=library.Registered.GetValueOrDefault(doc.Id);
@@ -190,6 +214,12 @@ partial class MainWin {
   }
 
   static string EnemySummary(J output){
+   var text=PhaseSummary(output);
+   if(output?["enemySummary"] is not {} a)return text;
+   return (text==""?"单次样本　":text+"\n")+
+    $"敌方出招 {a["attacks"]}　接触 {a["contacts"]}　落空 {a["misses"]}　规避 {a["evaded"]}　中断 {a["cancelled"]}　我方护盾吸收 {F(a["absorbed"].D(),1)}　我方扣血 {F(a["lost"].D(),1)}";
+  }
+  static string PhaseSummary(J output){
     if(output?["encounter"] is {} s)
       return $"单次样本   主目标扣血 {F(s["main"].D(),1)}    其他对象 {F(s["extra"].D(),1)}    机制返伤 {F(s["feedback"].D(),1)}    削盾 {F(s["shaved"].D(),2)}    吸收 {F(s["absorbed"].D(),1)}";
     if(output?["enemySample"] is not Arr targets)return "";

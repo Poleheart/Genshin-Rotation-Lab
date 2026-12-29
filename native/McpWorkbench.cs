@@ -102,6 +102,25 @@ partial class MainWin {
    await RuntimeHealth.Get(token:token);
    token.ThrowIfCancellationRequested();
   }
+  if(command=="inspect_workbench"&&McpText(args,"section")=="enemyMoves"){
+   var p=InspectWorkPlan(args);
+   var isCopy=p!=plan;var rev=planRevision;var doc=WorkDocument;
+   string query=McpText(args,"query").Trim();
+   int offset=McpBounded(args,"offset",0,0,int.MaxValue),limit=McpBounded(args,"limit",25,1,100);
+   var data=await Bridge("enemy-behavior",p.Copy(),token:token);
+   var settings=data["options"].Copy().AsObject();settings.Remove("graph");
+   var moves=new List<Obj>();
+   foreach(var agent in data["profiles"].AsArray()){
+    var actor=agent.Copy().AsObject();actor.Remove("moves");
+    foreach(var move in agent["moves"].AsArray()){
+     if(query.Length>0&&!(agent["name"].Str()+" "+move["name"]+" "+move["node"]+" "+move["shape"]).Contains(query,StringComparison.OrdinalIgnoreCase))continue;
+     moves.Add(McpObj(("actor",actor.Copy()),("move",move.Copy())));
+    }
+   }
+   var page=moves.Skip(offset).Take(limit).ToList();
+   return McpObj(("section","enemyMoves"),("revision",rev),("documentId",doc),("preview",isCopy),("source",data["source"].Copy()),
+    ("options",settings),("total",moves.Count),("items",McpArr(page)),("nextOffset",McpNextOffset(offset,page.Count,moves.Count)));
+  }
   if(command=="read_workbench_guide")return await WorkGuide(args,token);
   if(command=="workbench_file")return await WorkFileOperation(args,token);
   if(command is "preview_workbench_mod" or "apply_workbench_mod")return await DispatchWorkMods(command,args,token);

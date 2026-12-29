@@ -178,11 +178,16 @@ func (o *abilityOverride) editLiveShields(name string, change func(shield.Shield
 		return
 	}
 	key := o.statusKey("shield." + name)
+	changed := false
 	for _, s := range o.c.Player.Shields.List() {
 		if s.ShieldOwner() != o.owner.Index() || o.port.bus.shieldKeys[s.Type()] != key || s.CurrentHP() <= 0 || s.Expiry() <= o.c.F {
 			continue
 		}
 		change(s)
+		changed = true
+	}
+	if changed {
+		o.c.Events.Emit(event.OnShieldAdjusted)
 	}
 }
 

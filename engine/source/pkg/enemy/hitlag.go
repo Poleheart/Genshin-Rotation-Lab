@@ -76,6 +76,9 @@ func (e *Enemy) Tick() {
 	if e.lab != nil {
 		e.lab.tick(e)
 	}
+	if e.behavior != nil {
+		e.behavior.tick(e)
+	}
 	if e.frozenFrames > 0 {
 		// frozen for this frame
 		e.frozenFrames--

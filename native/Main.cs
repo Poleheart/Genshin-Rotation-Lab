@@ -162,13 +162,16 @@ partial class MainWin:Window {
   }
   col.Children.Add(TeamHeading("敌人与环境",QuietAction("环境设置",EnvironmentEditor,"等级、抗性、目标位置和元素附着",true)));
   col.Children.Add(TeamChoice(mon,Blue,info,"Lv."+p["enemy"],Enemies,mon+"　·　"+info+"　·　选择敌人"));
+  var behavior=QuietAction("敌人行动　·　"+BehaviorTitle(p),OpenEnemyBehavior,"行动方式、受击强度与招式一览",BehaviorMode(p)!="legacy");
+  behavior.Tag="behavior.open";behavior.HorizontalAlignment=HorizontalAlignment.Stretch;behavior.Margin=M(7,3);
+  col.Children.Add(behavior);
   var enemyActions=Wrap();
   enemyActions.Margin=M(5,1);
   bool encounter=p["enemyBlueprint"]?["program"]?["scene"]!=null;
   if(m==null&&!encounter)enemyActions.Children.Add(QuietAction("木桩附着",EnvironmentEditor,"木桩元素附着"));
   enemyActions.Children.Add(QuietAction(SceneGraph.Known(p)?"预览多目标版本":"遭遇设置",OpenEncounter,"对象、护盾、关系交互和升级试算",encounter||SceneGraph.Known(p)));
-  enemyActions.Children.Add(QuietAction("敌人蓝图",OpenEnemyEditor,"新建、注册、导入和选择敌人蓝图",p["enemyBlueprint"]!=null));
-  if(p["enemyBlueprint"]!=null)enemyActions.Children.Add(QuietAction("切回原敌人",()=>{EnemyLibrary.Restore(plan);EnemyChanged();}));
+  enemyActions.Children.Add(QuietAction("敌人蓝图",OpenEnemyEditor,"新建、注册、导入和选择敌人蓝图",p["enemyBlueprint"]!=null||EnemyLibrary.OverlayOf(p)!=null));
+  if(p["enemyBlueprint"]!=null||EnemyLibrary.OverlayOf(p)!=null)enemyActions.Children.Add(QuietAction(EnemyLibrary.OverlayOf(p)==null?"切回原敌人":"移除行动方案",()=>{EnemyLibrary.Restore(plan);EnemyChanged();}));
   col.Children.Add(enemyActions);
   if(p["polestarFrames"] is {} timer&&timer.I()!=360)
     col.Children.Add(Para($"极星辉域  ·  持续 {timer.I()} 帧（{timer.I()/60.0:0.##} 秒）",Blue));

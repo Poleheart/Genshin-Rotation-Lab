@@ -29,6 +29,12 @@ function proof(p,document,conf,report,sample){
   if(!contacts.has(hit[0]))contacts.set(hit[0],[])
   contacts.get(hit[0]).push(hit.slice(1,8))
  }
+ const hostile=new Map()
+ for(const action of report.enemyActions??[]){
+  const {node,name,enemy,frame,...combat}=action
+  if(!hostile.has(frame))hostile.set(frame,[])
+  hostile.get(frame).push(combat)
+ }
  // Modifier list indices are local to the report. Expand them before
  // comparing two builds so a different allocation order cannot move F0.
  const names=report.mods.map(m=>digest(m.slice().sort((a,b)=>{
@@ -48,7 +54,9 @@ function proof(p,document,conf,report,sample){
    if(party.length>15)party[15]=frameResources(row[15])
    return party
   })
-  return digest([copy,contacts.get(i)||[]])
+  const data=[copy,contacts.get(i)||[]]
+  if(hostile.has(i))data.push(hostile.get(i))
+  return digest(data)
  })
  return {version:1,seed:p.fixedSeed,sample:1,sampleSeed:String(sample.seed),runtime:digest([conf,document]),
   rules:p.rules?.package?.hash||'',elements:p.elementRules?.package?.hash||'',

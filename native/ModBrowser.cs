@@ -226,10 +226,14 @@ partial class MainWin {
         w.RefreshMods();Refresh();Select(catalog.Items.FirstOrDefault(x=>x.File==item.File));Tell("已更新对象的启用状态。已保存方案保留原版本。");
       }catch(Exception ex){Tell(ex.Message,true);}
     }
-    void Export(ModEntry item){
+    async void Export(ModEntry item){
       var d=new Microsoft.Win32.SaveFileDialog{Filter="模组与蓝图|*.json",FileName=Path.GetFileName(item.File)};
       if(d.ShowDialog(w)!=true)return;
-      try{var data=item.Registered&&(item.Kind is "enemy" or "rules"||ElementLibrary.Accepts(item.Kind))?RuleBook.Portable(item.Data):item.Data;Atomic(d.FileName,data.ToJsonString(Pretty));Tell("已导出 "+item.Name);}
+      try{
+        var data=item.Registered&&(item.Kind is "enemy" or "rules"||ElementLibrary.Accepts(item.Kind))?RuleBook.Portable(item.Data):item.Data;
+        if(item.Registered&&data?["format"].Str()==ActorLibrary.Format)data=await ActorLibrary.Portable(data);
+        Atomic(d.FileName,data.ToJsonString(Pretty));Tell("已导出 "+item.Name);
+      }
       catch(Exception e){Tell(e.Message,true);}
     }
     async void Import(){

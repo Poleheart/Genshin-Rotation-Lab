@@ -26,7 +26,38 @@ type IncomingHit struct {
 	Change float64
 }
 
+// HostileElement belongs to one successful enemy contact. Keep the source
+// off outgoing reaction events and report the affected party slot separately.
+type HostileElement struct {
+	Units       float64 `json:"units,omitempty"`
+	Cooldown    int     `json:"cooldown,omitempty"`
+	Prior       string  `json:"prior,omitempty"`
+	Before      float64 `json:"before,omitempty"`
+	After       float64 `json:"after,omitempty"`
+	Applied     float64 `json:"applied,omitempty"`
+	Name        string  `json:"name,omitempty"`
+	Amplify     float64 `json:"amplify,omitempty"`
+	Frozen      int     `json:"frozen,omitempty"`
+	Extra       float64 `json:"extra,omitempty"`
+	ExtraLost   float64 `json:"extraLost,omitempty"`
+	ExtraShield float64 `json:"extraShield,omitempty"`
+}
+
+// HostileReceipt is shared by the pre-contact attacker and the copy delivered
+// to the player. Nested effects have their own receipt and cannot change it.
+type HostileReceipt struct {
+	DebtBefore, DebtAfter, DebtMultiplier float64
+	Actor                                 int
+	Reactive                              bool
+	Element                               *HostileElement
+	// Contact was already tested against the hollow centre by the source.
+	// Pass the same radius to the recorded volume.
+	InnerRadius            float64
+	Amount, Absorbed, Lost float64
+}
+
 type AttackEvent struct {
+	Hostile                        *HostileReceipt       `json:"-"`
 	Lab                            *LabDecision          `json:"-"`
 	ElementRule                    *rules.ElementContact `json:"-"`
 	ModLaunch                      rules.Launch          `json:"-"`

@@ -50,6 +50,7 @@ type sceneTimer struct {
 	at      int
 }
 type sceneFact struct {
+	move                                    string
 	body                                    *sceneBody
 	before, lost, absorbed, applied, shaved float64
 	frozen, reacted, manual                 bool
@@ -129,6 +130,9 @@ func (b *sceneState) appear(old *sceneBody, node string, pct float64) {
 	i := old.s.index
 	e := New(b.c, old.e.prof)
 	u := b.initBody(i, e, old)
+	if ai := old.e.behavior; ai != nil {
+		e.behavior = ai.fresh()
+	}
 	u.s.hp = u.s.maxHP * pct / 100
 	if !b.c.Combat.ReplaceEnemy(i, old.e, e) {
 		b.fail(node, "不能复用在场对象")
@@ -293,6 +297,16 @@ func (b *sceneState) use(m SceneInput) {
 	l.open = false
 	l.uses++
 	u.note(m.ID, "人工指定 · "+l.Name, float64(l.uses))
+	if l.Action == "use" {
+		for _, id := range l.Members {
+			member := b.units[b.slots[id]].e
+			if ai := member.behavior; ai != nil && ai.profile.Interrupt > 0 {
+				ai.staggerEnd = b.c.F + ai.profile.Interrupt
+				ai.staggerReason = "局部打断"
+				ai.cancel(member, ai.staggerReason)
+			}
+		}
+	}
 	b.fire("use", "", sceneFact{link: l.ID, manual: true})
 }
 func (b *sceneState) fail(node, reason string) {

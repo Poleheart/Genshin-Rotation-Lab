@@ -87,6 +87,7 @@ static partial class EnemyGraph {
    var rate=N("raise","add","同区相加",2,170);
    Wire(N("state","enemyRead","当前修正",0,180),rate,"taken","a");
    Wire(N("mult","input","每次提高",1,365,.50),rate,"value","b");Wire(rate,taken,"sum","value");
+   EnemyArrangement.Generate(d.Nodes);
    return d;
  }
 }

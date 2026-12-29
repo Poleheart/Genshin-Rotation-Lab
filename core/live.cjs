@@ -66,7 +66,7 @@ function translate(p,b){
   b.auras=(b.row[7]||[]).map(a=>(a[1]||[]).map(api.cnAura).join('、'))
  }
  for(const shot of b.attacks||[]){
-  shot.name=api.cnSource(p.team[shot.actor]?.id,shot.name)
+  if(!shot.hostile)shot.name=api.cnSource(p.team[shot.actor]?.id,shot.name)
   shot.element=api.cnEle(shot.element,true)
  }
  for(const h of b.hits||[]){

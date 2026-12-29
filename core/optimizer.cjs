@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {spawnSync}=require('node:child_process');
 const {api,blueprintArgs}=require('./bridge.cjs');
 const elementTools=require('./element-rules.cjs');
-const {derived,frameValue,hitTags,motionLabel,stellarLabels,stellarRow}=require('./measure.cjs');
+const {actionMetrics,derived,frameValue,hitTags,motionLabel,stellarLabels,stellarRow}=require('./measure.cjs');
 const {space,levels}=require('./rolls.cjs');
 const ruleMetrics=require('./rule-observations.cjs');
 const assert=(ok,m)=>{if(!ok)throw Error(m)};
@@ -131,6 +131,7 @@ function metricNames(plan,stats,frames){
    return [display.chars[plan.team[+k]?.id]?.name,row.group,row.name,row.unit].filter(Boolean).join(' · ');
   }
   if(i===6&&k===14)return api.cnEffect(plan.team[j].id,name);
+  if(i===7&&k===19&&actionMetrics[name])return '敌人 '+(j+1)+' · 行动 · '+actionMetrics[name].join(' · ');
   if(i===7&&plan.enemyBlueprint?.program?.scene){
    const entry=require('./scenes.cjs').labels(plan.enemyBlueprint.program.scene,j,[k,name,...rest])
    return entry.group+' · '+entry.label

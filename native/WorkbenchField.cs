@@ -2,7 +2,7 @@ namespace Rotation;
 
 partial class MainWin {
  static Obj WorkShape(FieldShape s)=>s==null?null:McpObj(("kind",s.Kind),("name",s.Title),("x",s.X),("y",s.Y),("dx",s.DX),("dy",s.DY),
-  ("radius",s.R),("angle",s.Angle),("width",s.Width),("length",s.Length),("key",s.Key));
+  ("radius",s.R),("inner",s.Inner),("angle",s.Angle),("width",s.Width),("length",s.Length),("key",s.Key));
  Obj ReadWorkField(Obj args){
   var job=McpRunFrom(args);var data=job?.Data??result;
   if(McpText(args,"section")=="layout"){
@@ -29,7 +29,7 @@ partial class MainWin {
     var pos=t.At(f);
     return McpObj(("id",t.Id),("kind",t.Kind),("name",scene.Caption(t,f)),("owner",t.Owner),("slot",t.Slot),("start",t.Start),("end",t.End),
      ("generation",t.Generation),("x",pos.X),("y",pos.Y),("radius",pos.R),("dx",pos.DX),("dy",pos.DY),
-     ("bearing",FieldScene.Bearing(pos.DX,pos.DY)),("primary",pos.Primary),("area",WorkShape(pos.Area)),("members",McpStrings(pos.Members??[])));
+     ("bearing",FieldScene.Bearing(pos.DX,pos.DY)),("primary",pos.Primary),("area",WorkShape(pos.Area)),("intent",pos.Intent is {} act?McpObj(("state",act.State),("node",act.Node),("move",act.Move),("start",act.Start),("lock",act.Lock),("strike",act.Strike),("end",act.End),("part",act.Part),("aimX",act.X),("aimY",act.Y)):null),("members",McpStrings(pos.Members??[])));
    }).ToArray();
    output["items"]=McpArr(rows);output["total"]=list.Length;output["nextOffset"]=McpNextOffset(offset,rows.Length,list.Length);
    return output;

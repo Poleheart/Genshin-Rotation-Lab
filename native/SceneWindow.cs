@@ -100,7 +100,7 @@ partial class MainWin {
      var data=await SceneGraph.Template(preset,original,leader,table);
      if(token!=version)return;
      info=data;
-     var doc=SceneGraph.FromTemplate(data);
+     var doc=SceneGraph.FromTemplate(data,actions:original["enemyBehavior"]?["mode"].Str() is "auto" or "fixed");
      book=EnemyLibrary.Package(doc);
      ParseLegacy(data["seconds"].Str());
     }

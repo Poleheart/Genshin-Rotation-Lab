@@ -15,7 +15,7 @@ static partial class Handbook {
       string family=row["family"].Str();
       var card=new GuidePage(EnemyKey(row),row["name"].Str(),"敌人与反应",row["mechanic"].Str(),
         row["rule"].Str()+" "+family+(local?" 地方传奇 W9":" 幽境危战 N5 N6"),
-        "敌人预设  /  "+family+"  /  近似模型"){Reference=row["source"].Str()};
+        "敌人预设  /  "+family+"  /  近似模型"){Reference=row["source"].Str(),Related=["doc/敌人行动/0","node/enemyProfile"]};
       card.Add("阶段",row["phase"].Str());
       foreach(var (difficulty,config) in row["modes"].Pairs()){
         var profile=config["monster"];
@@ -27,9 +27,27 @@ static partial class Handbook {
           "\n阶段阈值 "+profile["gate"]+"　持续 "+profile["period"]+" 秒　窗口 "+profile["window"]+" 秒",
           difficulty,"预设参数");
       }
+      foreach(var a in row["actors"] as Arr??new Arr()){
+        string unit=a["name"].Str();
+        card.Add(unit+" · 警戒与移动",$"警戒 {a["sight"]} 米　移速 {a["speed"].D():0.##} 米/秒　接战 {a["near"].D():0.##} 到 {a["far"].D():0.##} 米。"+(a["tauntRange"].D()>0?$"自主行为的诱敌距离 {a["tauntRange"]} 米。":""),a["node"].Str(),"行动估算");
+        foreach(var m in a["moves"].AsArray()){
+          var extra=m["field"] is {} zone?$"\n{zone["name"]}　半径 {zone["radius"]} 米　每 {zone["interval"]} 帧，共 {zone["count"]} 次。":"";
+          string clock=m["every"].I()>0?"间隔 "+m["every"]+" 帧":"只排一次";
+          card.Add(unit+" · "+m["name"],EnemyActions.ShapeName(m["shape"].Str())+$" {m["reach"]} 米　{m["hits"]} 段　锁定 +{m["lock"]} 帧　判定 +{m["windup"]} 帧"+
+            $"\n固定轴首招 F{m["first"]}，{clock}。自主模式冷却 {m["cooldown"]} 帧。"+EnemyActions.AuraLabel(m)+extra,
+            m["node"].Str(),"招式估算");
+        }
+        if(a["defeat"] is {} end)card.Add("击破后 · "+end["name"],$"每 {end["interval"]} 帧，共 {end["count"]} 次。","residual/"+a["node"],"行动估算");
+      }
+      if(row["rule"].Str()=="liam"||row["name"].Str()=="利亚姆"){
+       card.Files.Add("examples/交互排轴/13 利亚姆走位与闪避.json");
+       card.Files.Add("examples/交互排轴/14 同场开盾对照.json");
+       card.Files.Add("examples/交互排轴/18 冰莲诱敌与范围判定.json");
+      }
+      if(row["name"].Str()=="战羊与铁爪")card.Files.Add("examples/交互排轴/15 战羊与铁爪引导冲撞.json");
       card.Add("阶段抗性资料",row["resNote"].Str());
       if(row["estimate"].Yes())card.Add("生命值估算","同类水下敌人的生命值按等级曲线估算。");
-      card.Add("核对行为","在「队伍与环境」选择同档目标。运行后在「敌人阶段」和「战斗日志」核对窗口与易伤时间。阶段、抗性变化和交互采用模拟器的近似处理。");
+      card.Add("核对行为","在「队伍与环境」选择同档目标。运行后在「敌人阶段」和「战斗日志」核对窗口与易伤时间。在「敌人行动」启用固定轴或自主行为。单体预设与多人遭遇的成员数量可能不同。阶段、抗性和招式参数按近似值演练。");
       yield return card;
     }
   }

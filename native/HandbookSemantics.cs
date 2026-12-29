@@ -3,7 +3,7 @@ namespace Rotation;
 // The catalog supplies ports, menus and defaults. These notes describe timing,
 // ownership, units and the step that makes a value actually affect combat.
 static partial class Handbook {
-  internal static string Meaning(string t)=>SceneGraph.Parts.GetValueOrDefault(t)?.Help??Operation(t)??t switch{
+  internal static string Meaning(string t)=>EnemyActions.Parts.GetValueOrDefault(t)?.Help??SceneGraph.Parts.GetValueOrDefault(t)?.Help??Operation(t)??t switch{
     "input"=>"给当前图提供可调值。公开后可在外层实例调整，组内用固定编号保持连线。",
     "constant"=>"在图内提供固定值。直接编辑节点上的数值，需由外层控制的值可改成组输入。",
     "output"=>"把接入的结果暴露给调用方。多项输出按各自接口编号寻址，改名只改变显示。",

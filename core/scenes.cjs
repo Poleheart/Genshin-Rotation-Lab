@@ -83,7 +83,7 @@ function make(api,id,options={},legacy){
   event('down','all',[add('败退数量'),set('间隔帧',calc('subtract',read('frame'),value('上一击破帧'))),set('上一击破帧',read('frame')),set('最后击破',read('sourceSlot'))])
   event('down','thunder',[cancel('复甲','ice'),cancel('复甲','fire'),...arm(0),...arm(2)])
   event('down','fire',[op('attackUp','others',200)])
-  notes.push('火、冰、水分别针对冰、雷、火装甲。雷锤倒下刷新其余护甲，火铳倒下提升其余攻击力。装甲仍能承伤。','复甲时间与消耗系数近似。冰雾、爆炸等主动攻击未录入。')
+  notes.push('火、冰、水分别针对冰、雷、火装甲。雷锤倒下刷新其余护甲，火铳倒下提升其余攻击力。装甲仍能承伤。','复甲与消耗系数近似。启用敌人行为可演练冰雾、雷场和主动攻击。')
   break
  }
  case 37:{
@@ -122,7 +122,7 @@ function make(api,id,options={},legacy){
    cancel('突击'),set('连续碰撞',0),stage('双双瘫痪',3),op('harmPct','ram',options.loss??20),clock('起身',options.weak??360)])
   due('起身',when(read('live','ram'),'eq',2),stage('常态',1),clock('突击',options.rest??900))
   event('down','all',[cancel('突击'),cancel('错过'),cancel('起身'),op('close','ram'),stage('突击结束',4)])
-  notes.push('人工引导三次有效碰撞才扣血。相邻两次有冷却，错过本轮会清零。','碰撞间隔、冷却与瘫痪时长为演练参数。')
+  notes.push('三次有效碰撞才扣血。可手动指定，也可启用敌人行为后引导突进。相邻两次有冷却，错过本轮会清零。','碰撞间隔、冷却与瘫痪时长为演练参数。')
   break
  }
  case 83:{
@@ -177,7 +177,11 @@ function bind(api,p,id,options={},rehearsal={}){
 }
 function request(api,q){
  if(q.id==null)return ids.map(id=>({id,name:api.enemies[id].name}))
- return make(api,q.id,q.options??{},q.plan?.monster)
+ const result=make(api,q.id,q.options??{},q.plan?.monster)
+ // Keep the legacy phase program byte-compatible. The editor imports
+ // these as ordinary nodes when a new editable encounter is requested.
+ result.profiles=require('./enemy-actions.cjs').forEncounter(q.id,api.enemies[q.id].name,result.program.scene)
+ return result
 }
 function summary(p,frames,seconds){
  if(!p.enemyBlueprint?.program?.scene)return {}

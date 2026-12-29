@@ -64,12 +64,14 @@ type Handler struct {
 	airborne AirborneSource
 
 	// swap
-	enteredAt    int
-	viaSwap      bool
-	lineup       lineup
-	transaction  int
-	recovery     map[int]*recoveryWindow
-	fallen       map[int]func()
+	enteredAt   int
+	viaSwap     bool
+	lineup      lineup
+	transaction int
+	recovery    map[int]*recoveryWindow
+	fallen      map[int]func()
+	// Hostile rehearsals enable defeat even without a blueprint listener.
+	CombatDefeat bool
 	resist       map[*resistance]bool
 	control      map[int]int
 	permits      map[permissionKey]*burstPermission

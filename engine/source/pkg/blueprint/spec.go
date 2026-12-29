@@ -29,8 +29,9 @@ const (
 // Document is the file handed to gcsim by -blueprint. A run is a single
 // process, so one load per run is also what keeps event hooks from doubling.
 type Document struct {
-	Enemy          *enemy.PhaseProgram `json:"enemy,omitempty"`
-	RuleBinding    *rules.Binding      `json:"rules,omitempty"`
+	Behavior       *enemy.BehaviorOptions `json:"behavior,omitempty"`
+	Enemy          *enemy.PhaseProgram    `json:"enemy,omitempty"`
+	RuleBinding    *rules.Binding         `json:"rules,omitempty"`
 	setup          *rules.Setup
 	ElementBinding *rules.ElementBinding `json:"elementRules,omitempty"`
 	elementSetup   *rules.ElementSetup
@@ -357,6 +358,9 @@ func Parse(data []byte) (*Document, error) {
 		return nil, fmt.Errorf("blueprint: version %d is not supported (want %d)", doc.Version, Version)
 	}
 	if err := enemy.ValidatePhase(doc.Enemy); err != nil {
+		return nil, err
+	}
+	if err := enemy.ValidateBehavior(doc.Behavior, doc.Enemy); err != nil {
 		return nil, err
 	}
 	setup, err := rules.Resolve(doc.RuleBinding)
@@ -1163,6 +1167,7 @@ func Load(path string) error {
 		byKind[kind] = &item.Spec
 	}
 	enemy.InstallPhase(doc.Enemy)
+	enemy.InstallBehavior(doc.Behavior, doc.Enemy)
 	rules.Install(doc.setup)
 	rules.InstallElements(doc.elementSetup)
 	loaded = doc

@@ -37,6 +37,7 @@ static partial class EnemyGraph {
       Node("move","enemyMove",956,778,"移动").OffsetX=2;
       Line("arrive","guard");Line("break","dismiss");Line("last","stage3");Line("stage3","immune");Line("immune","move");
     }
+    EnemyArrangement.Generate(d.Nodes);
     return d;
   }
 }
@@ -169,7 +170,17 @@ sealed class EnemyLibrary {
   }
   // Keep a bound native preset's geometry, resistance overrides and number
   // of targets together, even across successive blueprint changes.
-  static readonly string[] NativeSettings=["targets","enemy","res","overrides","freeze","radius","distance","dummyAuras","dummyLayout"];
+  static readonly string[] NativeSettings=["targets","enemy","res","overrides","freeze","radius","distance","dummyAuras","dummyLayout","enemyBehavior"];
+  internal static J OverlayOf(J p)=>p?["enemyBehavior"]?["graph"];
+  internal static void RemoveOverlay(J p){
+    if(OverlayOf(p) is not {} active)return;
+    if(active["previousSettings"] is Obj before)p["enemyBehavior"]=before.Copy();
+    else p.AsObject().Remove("enemyBehavior");
+  }
+  static void EnableActions(J p){
+    p["enemyBehavior"]??=new Obj();
+    if(p["enemyBehavior"]["mode"].Str()!="fixed")p["enemyBehavior"]["mode"]="auto";
+  }
   internal static void Bind(J p,J pkg){
     var environment=Unpack(pkg).Enemy?.Environment;
     var units=pkg["program"]?["scene"]?["units"] as Arr;
@@ -178,10 +189,20 @@ sealed class EnemyLibrary {
     target.AsObject().Remove("enabled");
     target.AsObject().Remove("previousMonster");
     target.AsObject().Remove("previousSettings");
+    if(pkg["program"]["overlay"].Yes()){
+      if(active?["program"]?["behaviors"]!=null)throw new InvalidDataException("当前敌人已有内嵌行动。请从敌人库读取排轴中的版本，直接编辑其行动节点。");
+      if(pkg["program"]["behaviors"].AsArray().Any(a=>a["slot"].I()>p["targets"].I()))throw new InvalidDataException("行动主体编号超出当前目标数。请先切到相应敌人或修改成员编号。");
+      var old=OverlayOf(p);
+      var before=old!=null?old["previousSettings"]:p["enemyBehavior"];
+      if(before!=null)target["previousSettings"]=before.Copy();
+      EnableActions(p);p["enemyBehavior"]["graph"]=target;
+      return;
+    }
+    RemoveOverlay(p);
     if(p["monster"] is {} native)target["previousMonster"]=native.Copy();
     else if(active?["previousMonster"] is {} previous)target["previousMonster"]=previous.Copy();
     if(active?["previousSettings"] is {} saved)target["previousSettings"]=saved.Copy();
-    else if(p["monster"]!=null||environment!=null||units!=null||p["dummyLayout"]!=null){
+    else if(p["monster"]!=null||environment!=null||units!=null||p["dummyLayout"]!=null||pkg["program"]["behaviors"]!=null){
       var settings=new Obj();
       foreach(var key in NativeSettings)if(p[key]!=null)settings[key]=p[key].Copy();
       target["previousSettings"]=settings;
@@ -207,12 +228,14 @@ sealed class EnemyLibrary {
     }
     p.AsObject().Remove("monster");
     p["enemyBlueprint"]=target;
+    if(pkg["program"]["behaviors"]!=null)EnableActions(p);
   }
   static void PreviousSpace(J p,J bound){
     if(bound?["previousPlacement"] is {} original&&p["interactive"] is Obj t)t["placement"]=original.Copy();
     if(bound?["previousHurtEnemy"] is {} hurt)p["hurtEnemy"]=hurt.I()<=p["targets"].I()?hurt.I():0;
   }
   internal static void Restore(J p){
+    if(OverlayOf(p)!=null){RemoveOverlay(p);return;}
     var bound=p["enemyBlueprint"];
     if(bound?["previousMonster"] is {} original)p["monster"]=original.Copy();
     if(bound?["previousSettings"] is Obj settings)foreach(var key in NativeSettings){

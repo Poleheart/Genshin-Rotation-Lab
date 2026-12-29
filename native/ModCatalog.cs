@@ -206,6 +206,10 @@ sealed partial class ModCatalog {
       EnemyOrigins(Current,enemy["source"]);
     }else if(plan["monster"] is {} selected)
       References.Add(new(Current,"enemy","native.enemy."+selected["id"].I(),0,"原生敌人 / "+selected["difficulty"],selected));
+    if(EnemyLibrary.OverlayOf(plan) is {} overlay){
+      Add(Current,"enemy",overlay["source"],"敌人 / 行动方案",revision:overlay["revision"].I());
+      EnemyOrigins(Current,overlay["source"]);
+    }
     Add(Current,"rules",plan["rules"]?["package"]?["source"],"当前战斗规则");
     if(ElementLibrary.SetOfPlan(plan) is {} set){Add(Current,ElementLibrary.Set,set,"元素与反应");ElementUses(Current,set);}
   }

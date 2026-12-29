@@ -19,7 +19,7 @@ partial class MainWin {
     }
     d.Content=Docked(pane,bottom:Block(Docked(note,right:Wrap(Btn("取消",d.Close),Btn("应用源图",Save,true))),Bar,6));
     d.PreviewKeyDown+=(_,e)=>pane.HandleKey(e);
-    d.Loaded+=(_,_)=>{pane.FitView();if(focus!=""&&s.Doc.Nodes.Any(n=>n.Id==focus))pane.SelectNode(focus);};
+    d.Loaded+=(_,_)=>{pane.FitView();if(focus!=""&&s.Doc.Nodes.Any(n=>n.Id==focus)){pane.SelectNode(focus);pane.SeeEnemy(focus);}};
     return d;
   }
   internal Window EnemyWindow(Window parent,BlueprintDoc input,Action<BlueprintDoc> accept=null){
@@ -48,7 +48,12 @@ partial class MainWin {
       basic.Children.Add(Labelled("显示名称",name,106));
       basic.Children.Add(Labelled("检索标签",tags,106));
       basic.Children.Add(Labelled("目标编号",T(doc.Id,Dim,12),106));
-      var profile=doc.Nodes.FirstOrDefault(n=>n.Type is "enemyProfile" or "sceneMain");
+      var profile=doc.Nodes.FirstOrDefault(n=>n.Type is "enemyProfile" or "sceneMain" or EnemyActions.Overlay);
+      if(profile?.Type==EnemyActions.Overlay){
+        basic.Children.Add(Para("独立行动方案只覆盖出招，沿用当前敌人的生命值、抗性、位置及阶段。移除后恢复此前的行动设置。",Green));
+        basic.Children.Add(Wrap(Btn("管理节点组",()=>tabs.SelectedIndex=1,true),Btn("编辑源图",()=>Nodes())));
+        return;
+      }
       if(profile==null)basic.Children.Add(Para("缺少「敌人定义」。请到源图添加。",Gold));
       else if(doc.Links.Any(l=>l.To.Node==profile.Id&&l.To.Port=="value"))basic.Children.Add(Wrap(T("生命值上限由连线传入",Gold),Btn("查看定义",()=>Nodes(profile.Id))));
       else basic.Children.Add(Labelled("生命值上限",Number("目标生命",profile.Value,1,999999999,false,x=>profile.Value=x),106));
@@ -88,15 +93,23 @@ partial class MainWin {
     void Groups(){
       parts.Children.Clear();var groups=doc.Enemy.Mounts;
       var options=new List<(string label,Action attach)>();
-      foreach(var item in EnemyLayout.Presets)
+      bool overlay=doc.Nodes.Any(n=>n.Type==EnemyActions.Overlay);
+      bool scene=doc.Nodes.Any(n=>n.Type=="sceneMain");
+      options.Add(("行动 · 近战横扫与远距落雷",()=>{
+        var moves=EnemyActions.Template(true);
+        EnemyLayout.Attach(doc,moves,"近战与落雷",moves.Enemy.Mounts.Single().Members);
+      }));
+      if(!overlay&&!scene)foreach(var item in EnemyLayout.Presets)
         options.Add((item.Name,()=>EnemyLayout.Preset(doc,item.Key)));
       foreach(var pkg in EnemyBook.Options.OrderBy(x=>x["program"]["name"].Str())){
         if(pkg["source"]["id"].Str()==doc.Id)continue;
+        if((overlay||scene)&&!pkg["program"]["overlay"].Yes())continue;
         var src=EnemyLibrary.Unpack(pkg);
-        var candidates=EnemyLayout.Effective(src).Nodes.Where(n=>n.Type is not ("enemyProfile" or "sceneMain")).Select(n=>n.Id).ToList();
+        if(src.Nodes.Any(n=>n.Type=="sceneMain"))continue;
+        var candidates=EnemyLayout.Effective(src).Nodes.Where(n=>n.Type is not ("enemyProfile" or "sceneMain" or EnemyActions.Overlay)).Select(n=>n.Id).ToList();
         if(!candidates.Any())continue;
         int version=pkg["revision"].I();
-        options.Add((src.Name+" v"+version+" · 全部生效阶段",()=>EnemyLayout.Attach(doc,src,src.Name,candidates,src.Id,version)));
+        options.Add((src.Name+" v"+version+" · 全部启用节点",()=>EnemyLayout.Attach(doc,src,src.Name,candidates,src.Id,version)));
         foreach(var part in src.Enemy?.Mounts??[])
           options.Add((src.Name+" v"+version+" / "+part.Name,()=>EnemyLayout.Attach(doc,src,part.Name,part.Members,src.Id,version)));
       }
@@ -104,8 +117,8 @@ partial class MainWin {
       parts.Children.Add(Wrap(T("敌人事件组   "+groups.Count,Blue,15,true),select,Btn("添加节点组",()=>Run(()=>{
         options[select.SelectedIndex].attach();Draw();
       }),true),Btn("编辑全部节点",()=>Nodes())));
-      parts.Children.Add(Para("事件按主图、各组从上至下编译。同一组可挂载多次，分别修改。增援、阶段和护盾作用于同一首领。"));
-      var rest=doc.Nodes.Where(n=>n.Type is not ("enemyProfile" or "sceneMain")&&!groups.Any(g=>g.Members.Contains(n.Id))).ToList();
+      parts.Children.Add(Para(overlay||scene?"每个成员使用一个行动主体，可接多个候选招式。为其他成员添加节点组后，请设置成员编号或连接成员。":"事件按主图、各组从上至下编译。同一组可挂载多次，分别修改。增援、阶段和护盾作用于同一首领。"));
+      var rest=doc.Nodes.Where(n=>n.Type is not ("enemyProfile" or "sceneMain" or EnemyActions.Overlay)&&!groups.Any(g=>g.Members.Contains(n.Id))).ToList();
       if(rest.Count>0)parts.Children.Add(Wrap(T("主图中未分组   "+rest.Count,Dim),
         Btn("主图事件成组",()=>Run(()=>{
           var free=new EnemyMount{Name="自定义事件组",Members=rest.Select(n=>n.Id).ToList()};
@@ -158,7 +171,7 @@ partial class MainWin {
       Settings();Groups();graph.Children.Clear();
       graph.Children.Add(T("编译来源   /   "+doc.Nodes.Count+" 个节点   "+doc.Links.Count+" 条连线",Blue,15,true));
       graph.Children.Add(Wrap(Btn("编辑全部节点",()=>Nodes(),true),Btn("校验源图",()=>Run(()=>{Draw();Validate();}))));
-      foreach(var node in doc.Nodes.Where(n=>EnemyGraph.Entry(n.Type)||n.Type is "enemyProfile" or "sceneMain")){
+      foreach(var node in doc.Nodes.Where(n=>EnemyGraph.Entry(n.Type)||n.Type is "enemyProfile" or "sceneMain" or EnemyActions.Overlay or EnemyActions.Actor or EnemyActions.Move)){
         var group=doc.Enemy.Mounts.FirstOrDefault(p=>p.Members.Contains(node.Id));
         graph.Children.Add(Wrap(Btn("定位",()=>Nodes(node.Id)),T(group?.Name??"主图",Dim),T(node.Name,group?.Enabled==false?Dim:White),T(Blueprint.Title(node.Type),Blue)));
       }
@@ -168,7 +181,9 @@ partial class MainWin {
     }
     void Validate(){
       var pkg=EnemyLibrary.Package(doc);
-      notice.Foreground=B(Green);notice.Text="校验通过   ·   生命值 "+F(pkg["program"]["hp"].D())+"   ·   事件 "+pkg["program"]["events"].AsArray().Count+" 项";
+      var spec=pkg["program"];int moves=(spec["behaviors"] as Arr??[]).Sum(a=>a["moves"].AsArray().Count);
+      string main=spec["overlay"].Yes()?"独立行动方案":"生命值 "+F(spec["hp"].D())+"　·　事件 "+spec["events"].AsArray().Count+" 项";
+      notice.Foreground=B(Green);notice.Text="校验通过　·　"+main+"　·　"+moves+" 招";
     }
     void Commit(bool register,bool copy=false){
       var local=copy?EnemyLibrary.Copy(doc):doc;

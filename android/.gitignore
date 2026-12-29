@@ -1,0 +1,12 @@
+# Local artifacts, transient Android tools, app snapshots and test signing material.
+/out/
+*.apk
+*.aab
+*.idsig
+*.jks
+*.keystore
+*.p12
+*.pass
+*.pem
+*.key
+/local.properties

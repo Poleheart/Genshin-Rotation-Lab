@@ -19,7 +19,7 @@ static partial class SceneGraph {
 
  // Recreate ordinary nodes, typed references and arithmetic. The generated
  // document can be registered, detached, edited and compiled without scenes.cjs.
- internal static BlueprintDoc FromTemplate(J data,bool unique=true){
+ internal static BlueprintDoc FromTemplate(J data,bool unique=true,bool actions=false){
   var g=data["program"];var world=g["scene"];
   var d=new BlueprintDoc{Id=unique?Blueprint.NewObjectId():g["id"].Str(),Kind="enemy",Name=g["name"].Str(),
    Enemy=new(){Tags="多目标  遭遇  近似参数",Environment=EnemyLayout.Settings(data["environment"])},Zoom=.76};
@@ -137,6 +137,9 @@ static partial class SceneGraph {
    d.Enemy.Mounts.Add(new(){Name=title,Id="part_"+entry.Id,Members=d.Nodes.Skip(from).Select(n=>n.Id).ToList()});
    yy=bottom+110;
   }
+  EnemyArrangement.Generate(d.Nodes);
+  if(actions&&data["profiles"] is Arr profiles)
+   EnemyActions.Append(d,profiles,30,d.Nodes.Max(n=>n.Y+Blueprint.NodeHeight(n))+148);
   return d;
  }
 }

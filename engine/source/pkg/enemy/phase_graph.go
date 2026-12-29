@@ -14,14 +14,16 @@ import (
 )
 
 type PhaseProgram struct {
-	Scene   *SceneProgram `json:"scene,omitempty"`
-	Version int           `json:"version"`
-	ID      string        `json:"id"`
-	Name    string        `json:"name"`
-	HP      float64       `json:"hp"`
-	Events  []PhaseEvent  `json:"events"`
+	Behaviors []BehaviorProfile `json:"behaviors,omitempty"`
+	Scene     *SceneProgram     `json:"scene,omitempty"`
+	Version   int               `json:"version"`
+	ID        string            `json:"id"`
+	Name      string            `json:"name"`
+	HP        float64           `json:"hp"`
+	Events    []PhaseEvent      `json:"events"`
 }
 type PhaseEvent struct {
+	Move    string        `json:"move,omitempty"`
 	Ref     string        `json:"ref,omitempty"`
 	Node    string        `json:"node"`
 	On      string        `json:"on"`
@@ -74,7 +76,7 @@ func (v *PhaseValue) check(depth int, budget *int) bool {
 	switch v.Op {
 	case "literal":
 		return v.A == nil && v.B == nil && phaseBound(v.Value, -phaseLimit, phaseLimit)
-	case "hp", "maxHP", "shield", "before", "lost", "absorbed", "arkhe", "frame", "stage", "index", "stageAge", "live", "taken", "transitions", "unitAge", "party":
+	case "distance", "taunted", "focusDistance", "homeDistance", "facingError", "moveAge", "movePart", "moveLost", "moveAbsorbed", "moveConnected", "moveDodged", "moveMissed", "moveAura", "moveReacted", "moveAmplify", "moveExtra", "moveFreeze", "moveICD", "enemyX", "enemyY", "targetX", "targetY", "targetHP", "targetMaxHP", "targetSlot", "hp", "maxHP", "shield", "before", "lost", "absorbed", "arkhe", "frame", "stage", "index", "stageAge", "live", "taken", "transitions", "unitAge", "party":
 		return v.A == nil && v.B == nil && v.Value == 0
 	case "add", "multiply", "subtract", "divide", "min", "max", "gt", "gte", "lt", "lte", "eq", "neq":
 		return v.Value == 0 && v.A.check(depth+1, budget) && v.B.check(depth+1, budget)
@@ -92,7 +94,36 @@ func ValidatePhase(p *PhaseProgram) error {
 	if p.Version != 1 || !validPhaseName(p.ID) || !validPhaseName(p.Name) || !phaseBound(p.HP, 1, phaseLimit) || len(p.Events) > 64 {
 		return fmt.Errorf("敌人蓝图版本、名称、生命值上限或入口数量无效")
 	}
+	if err := validateProfiles(p.Behaviors); err != nil {
+		return err
+	}
+	for _, ev := range p.Events {
+		if ev.Move == "" {
+			continue
+		}
+		switch ev.On {
+		case "moveStart", "moveLock", "moveEvade", "moveMiss", "moveCancel", "moveEnd", "moveHit":
+		default:
+			return fmt.Errorf("敌人事件 %s 不能筛选招式", ev.Node)
+		}
+		found := false
+		for _, actor := range p.Behaviors {
+			for _, m := range actor.Moves {
+				if m.Node == ev.Move {
+					found = true
+				}
+			}
+		}
+		if !found {
+			return fmt.Errorf("敌人事件 %s 引用了不存在的招式 %s", ev.Node, ev.Move)
+		}
+	}
 	if p.Scene != nil {
+		for _, actor := range p.Behaviors {
+			if actor.Slot > len(p.Scene.Units) {
+				return fmt.Errorf("敌人行为 %s 超出遭遇成员槽位", actor.Node)
+			}
+		}
 		return p.validateScene()
 	}
 	budget, count, reinforcements := 4096, 0, 0
@@ -114,7 +145,7 @@ func ValidatePhase(p *PhaseProgram) error {
 			return err
 		}
 		switch ev.On {
-		case "clock", "unitClock", "enter", "depart", "change", "arrival", "defeat", "fall", "memoryBorn", "memoryEnd":
+		case "moveStart", "moveLock", "moveEvade", "moveMiss", "moveCancel", "moveEnd", "moveHit", "clock", "unitClock", "enter", "depart", "change", "arrival", "defeat", "fall", "memoryBorn", "memoryEnd":
 			valid = true
 		case "start", "break", "arkhe":
 			valid = ev.At == 0
@@ -246,7 +277,10 @@ func InstallPhase(p *PhaseProgram) { activePhases = compilePhase(p) }
 // the initial target. Reserved IDs also exist in the stats arrays. They are
 // never recycled and cannot capture an old projectile after despawning.
 func BindPhases(c *core.Core) error {
-	return activePhases.bind(c)
+	if err := activePhases.bind(c); err != nil {
+		return err
+	}
+	return bindBehavior(c, installedBehavior)
 }
 func (d *phaseDefinition) bind(c *core.Core) error {
 	if d == nil {

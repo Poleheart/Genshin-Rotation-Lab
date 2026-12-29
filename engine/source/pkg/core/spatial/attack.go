@@ -187,6 +187,9 @@ func (t *Tape) Begin(a *info.AttackEvent, selection *Selection, aura bool) *Atta
 		return nil
 	}
 	s := Geometry(a.Pattern.Shape)
+	if a.Hostile != nil && s.Kind == "circle" {
+		s.Inner = a.Hostile.InnerRadius
+	}
 	if selection != nil && selection.Only || selection == nil && a.Pattern.SelectionOnly {
 		s = Shape{Kind: "set"}
 	}

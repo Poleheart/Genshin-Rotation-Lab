@@ -318,7 +318,7 @@ partial class MainWin {
    var table=Table(source.Columns.Cast<DataGridTextColumn>().Select(c=>(c.Header.ToString(),((Binding)c.Binding).Path.Path,c.Width.IsStar?0d:PreferenceTables.OriginalWidth(source,c).Value)).ToArray());
    bool reactions=kind=="反应记录",logged=source==log;
    var search=Box("",130);search.ToolTip="查找角色、技能或事件";
-   var types=Pick(reactions?["全部反应记录","草种子","草露与幻戏","星烁反应","反应触发","反应伤害"]:["全部事件"],0,null,128);
+   var types=Pick(reactions?["全部反应记录","草种子","草露与幻戏","星烁反应","反应触发","反应伤害"]:source==enemy?["全部记录","怪物阶段","敌人行动"]:["全部事件"],0,null,128);
    var count=T("",Dim,11);
    Item[] projected=null;
    HitLens lens=null;
@@ -361,9 +361,9 @@ partial class MainWin {
      LinkDebugTable(table);lens=new(this,table,search,Refresh);
      return RegisterTable(Docked(table,lens.Standalone(count)),table,search,null,lens);
    }
-   var tools=Wrap();if(logged)tools.Children.Add(types);
+   var tools=Wrap();if(logged||source==enemy)tools.Children.Add(types);
    if(logged)LinkDebugTable(table);
    tools.Children.Add(T("查找",Dim,12));tools.Children.Add(search);tools.Children.Add(count);
-   return RegisterTable(Docked(table,batch==null?tools:Col(tools,batch)),table,search,logged?types:null);
+   return RegisterTable(Docked(table,batch==null?tools:Col(tools,batch)),table,search,logged||source==enemy?types:null);
  }
 }

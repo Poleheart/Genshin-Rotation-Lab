@@ -111,6 +111,7 @@ partial class MainWin {
     dummyRows.Children.Add(Para("开局施加 0.1 – 4 U，按引擎规则初始保留 80%，之后自然衰减。勾选持续附着会在消耗后补回，不额外造成伤害。"));
   }
   RefreshDummies();col.Children.Add(dummyRows);
+  col.Children.Add(T("敌人行动",Blue,14,true));col.Children.Add(BehaviorControls(p));
   col.Children.Add(T("星超导 · 极星辉域",Blue,14,true));
   void SetField(int frames){
     WorkEnvironmentField(p,"polestarFrames",frames);
@@ -152,6 +153,8 @@ partial class MainWin {
   foreach(var kv in db["elements"].Pairs()){
    var a=p["overrides"];var k=kv.Key;col.Children.Add(Labelled(kv.Value+"抗性 %",new NumericField(a[k].Str(),-200,500,false,v=>{WorkResistance(p,k,v==""?null:(J)double.Parse(v));},allowEmpty:true){DefaultValue=()=>p["res"].D()},210));
   }
+  col.Children.Add(T("环境微粒与周期受击",Blue,14,true));
+  col.Children.Add(Para("周期受击按时间单独结算，即使敌人招式落空，环境伤害依然有效。只看主动出招时将周期受击伤害设为 0。"));
   Fields(p,("particles","无色微粒间隔 / 秒，0 关闭"),("hurt","周期受击伤害，0 关闭"),("hurtEvery","受击间隔 / 秒"),("hurtPoise","削韧值，0 沿用原打断判定"));
   col.Children.Add(Labelled("周期受击来源",hurtSources,118));
   var hurtTypes=Wrap();

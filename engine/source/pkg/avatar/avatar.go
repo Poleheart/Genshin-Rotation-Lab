@@ -16,7 +16,8 @@ import (
 type Player struct {
 	*target.Target
 	info.Reactable
-	memberAuras []info.Reactable
+	memberAuras       []info.Reactable
+	superconductUntil [4]int
 }
 
 func New(core *core.Core, pos info.Point, r float64) *Player {
@@ -37,14 +38,21 @@ func (p *Player) HandleAttack(atk *info.AttackEvent) float64 {
 	var cata string
 	var dmg float64
 	var crit bool
-	evt := p.Core.Combat.Log.NewEvent(atk.Info.Abil, glog.LogDamageEvent, atk.Info.ActorIndex)
+	channel := glog.LogDamageEvent
+	if atk.Hostile != nil {
+		channel = glog.LogHurtEvent
+	}
+	evt := p.Core.Combat.Log.NewEvent(atk.Info.Abil, channel, atk.Info.ActorIndex)
 
-	// TODO: Implement reactions on player
+	if h := atk.Hostile; h != nil && h.Element != nil && h.Element.Units > 0 && h.Reactive {
+		p.hostileContact(atk, activeChar)
+		amp = h.Element.Name
+	}
 
 	dmg, crit = p.calc(atk, incoming.Change)
 
 	dmgLeft := p.Core.Player.Shields.OnDamage(activeChar, activeChar, dmg, atk.Info.Element)
-	watch := p.Core.Events.Observed(event.OnPlayerStruck)
+	watch := p.Core.Events.Observed(event.OnPlayerStruck) || atk.Hostile != nil
 	absorbed, hp := 0.0, 0.0
 	if watch {
 		absorbed = max(0, dmg-dmgLeft)
@@ -60,6 +68,9 @@ func (p *Player) HandleAttack(atk *info.AttackEvent) float64 {
 		})
 	}
 	if watch {
+		if x := atk.Hostile; x != nil {
+			x.Amount, x.Absorbed, x.Lost = dmg, absorbed, max(0, min(hp, dmgLeft))
+		}
 		// Do not count overkill, post-loss healing or nested reactions as part of this hit.
 		p.Core.Events.Emit(event.OnPlayerStruck, activeChar, atk, dmg, absorbed, max(0, min(hp, dmgLeft)))
 	}
@@ -143,6 +154,9 @@ func (p *Player) calc(atk *info.AttackEvent, change float64) (float64, bool) {
 		res = char.Stat(key)
 	}
 
+	if atk.Hostile != nil && atk.Info.Element == attributes.Physical && p.superconductUntil[p.Core.Player.Active()] > p.Core.F {
+		res -= .4
+	}
 	def := char.TotalDef(false)
 	defIgn := min(atk.Info.IgnoreDefPercent, 1.0)
 	def *= (1 - defIgn)
@@ -165,7 +179,8 @@ func (p *Player) calc(atk *info.AttackEvent, change float64) (float64, bool) {
 	precritdmg := damage
 
 	// check if crit
-	if atk.Info.HitWeakPoint || p.Core.Rand.Float64() <= atk.Snapshot.Stats[attributes.CR] {
+	// Authored enemy actions cannot crit. Keep their trials off the player RNG stream.
+	if atk.Hostile == nil && (atk.Info.HitWeakPoint || p.Core.Rand.Float64() <= atk.Snapshot.Stats[attributes.CR]) {
 		damage *= (1 + atk.Snapshot.Stats[attributes.CD])
 		isCrit = true
 	}
@@ -178,7 +193,9 @@ func (p *Player) calc(atk *info.AttackEvent, change float64) (float64, bool) {
 	var reactBonus float64
 	// check melt/vape
 	if atk.Info.Amped {
-		reactBonus = p.Core.Player.ByIndex(atk.Info.ActorIndex).ReactBonus(atk.Info)
+		if atk.Hostile == nil {
+			reactBonus = p.Core.Player.ByIndex(atk.Info.ActorIndex).ReactBonus(atk.Info)
+		}
 		// t.Core.Log.Debugw("debug", "frame", t.Core.F, core.LogPreDamageMod, "char", t.Index, "char_react", char.CharIndex(), "reactbonus", char.ReactBonus(atk.Info), "damage_pre", damage)
 		damage *= (atk.Info.AmpMult * (1 + emBonus + reactBonus))
 	}

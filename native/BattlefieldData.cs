@@ -10,6 +10,7 @@ sealed class BattlefieldSettings {
  public bool Bodies {get;set;}=true;
  public bool Objects {get;set;}=true;
  public bool Fields {get;set;}=true;
+ public bool Threats {get;set;}=true;
  public bool Attacks {get;set;}=true;
  public bool Damage {get;set;}=true;
  public bool Solo {get;set;}
@@ -31,6 +32,7 @@ sealed class FieldShape {
  public double DX {get;set;}
  public double DY {get;set;}
  public double R {get;set;}
+ public double Inner {get;set;}
  public double Width {get;set;}
  public double Length {get;set;}
  public double Angle {get;set;}
@@ -39,9 +41,9 @@ sealed class FieldShape {
  // +Y is forward. A box extends from its near edge, not its centre.
  internal Point PointAt(double localX,double localY)=>new(X+DY*localX+DX*localY,Y-DX*localX+DY*localY);
  internal Point[] Corners=>[PointAt(-Width/2,0),PointAt(-Width/2,Length),PointAt(Width/2,Length),PointAt(Width/2,0)];
- internal string Title=>Kind switch{"box"=>"矩形","circle"=>"圆形","fan"=>"扇形","target"=>"指定目标","set"=>"目标集合",_=>"无空间范围"};
+ internal string Title=>Kind switch{"box"=>"矩形","circle"=>Inner>0?"环形":"圆形","fan"=>"扇形","target"=>"指定目标","set"=>"目标集合",_=>"无空间范围"};
  internal string SizeText=>Kind switch{
-   "circle"=>$"半径 {R:0.###} m","box"=>$"宽 {Width:0.###} × 长 {Length:0.###} m",
+   "circle"=>Inner>0?$"内 {Inner:0.###} m · 外 {R:0.###} m":$"半径 {R:0.###} m","box"=>$"宽 {Width:0.###} × 长 {Length:0.###} m",
    "fan"=>$"半径 {R:0.###} m · {Angle:0.#}°","target"=>Key==0?"前台角色":"目标 #"+Key,
    "set"=>"按已选集合判定",_=>""};
  internal double Bearing=>FieldScene.Bearing(DX,DY);
@@ -51,7 +53,7 @@ sealed class FieldShape {
    Vector v=p-Center;
    double u=v.X*DX+v.Y*DY;
    return Kind switch{
-    "circle"=>v.Length<=R,
+    "circle"=>v.Length>=Inner&&v.Length<=R,
     "fan"=>v.Length<=R&&u>=v.Length*Math.Cos(Angle*Math.PI/360),
     "box"=>Math.Abs(v.X*DY-v.Y*DX)<=Width/2&&u>=0&&u<=Length,
     _=>false
@@ -75,6 +77,8 @@ class FieldPose {
  public double R {get;set;}
  public bool Primary {get;set;}
  public FieldShape Area {get;set;}
+ public FieldIntent Intent {get;set;}
+ internal bool ShowArea(BattlefieldSettings layers)=>Area!=null&&(Intent==null?layers.Fields:layers.Threats);
  public string[] Members {get;set;}
  internal Point Center=>new(X,Y);
  internal Rect Bounds=>new(X-R,Y-R,R*2,R*2);
@@ -94,9 +98,9 @@ sealed class FieldTrack {
  internal int Occurrence;
  internal int Key=>Id[0]=='t'?int.Parse(Id.AsSpan(1)):-1;
  internal string TypeText=>Kind switch{
-  "player"=>"前台","enemy"=>"敌人","core"=>"草原核","field"=>"领域","orbit"=>"环绕攻击","summon"=>"召唤物","construct"=>"岩造物","pickup"=>"拾取物",_=>"场上物件"};
+  "player"=>"前台","enemy"=>"敌人","danger"=>"危险区域","core"=>"草原核","field"=>"领域","orbit"=>"环绕攻击","summon"=>"召唤物","construct"=>"岩造物","pickup"=>"拾取物",_=>"场上物件"};
  internal bool Visible(BattlefieldSettings o)=>Kind switch{
-   "player" or "enemy"=>true,"field"=>o.Fields,_=>o.Objects};
+   "player" or "enemy"=>true,"danger"=>o.Threats,"field"=>o.Fields,_=>o.Objects};
  internal int Step(int f){
    int left=0,right=Steps.Length;
    while(left<right){int mid=(left+right)/2;if(Steps[mid].F<=f)left=mid+1;else right=mid;}
@@ -231,6 +235,8 @@ sealed partial class FieldScene {
  internal int Sample;
  internal int Last=>Cut.HasValue?Math.Min(End,Cut.Value-1):End;
  readonly Dictionary<int,FieldAttack[]> groups=new();
+ readonly Dictionary<int,J[]> incoming=new();
+ internal J[] ThreatsAt(int f)=>incoming.GetValueOrDefault(f)??[];
  readonly Dictionary<string,FieldTrack> byID=new();
  List<FieldTrack>[] seconds;
  string defaultEnemy;
@@ -249,6 +255,8 @@ sealed partial class FieldScene {
      }
    }
    foreach(var g in s.Attacks.Where(a=>a.F<=s.Last).GroupBy(a=>a.F))s.groups[g.Key]=g.ToArray();
+   if(data?["enemyActions"] is Arr actions)
+    foreach(var g in actions.Where(a=>a["frame"].I()<=s.Last).GroupBy(a=>a["frame"].I()))s.incoming[g.Key]=g.ToArray();
    s.Ticks=s.groups.Keys.Order().ToArray();
    s.seconds=Enumerable.Range(0,s.End/60+1).Select(_=>new List<FieldTrack>()).ToArray();
    var bounds=Rect.Empty;
@@ -314,7 +322,7 @@ sealed partial class FieldScene {
  internal string Tint(FieldTrack t,int f)=>t.Kind switch{
    "player"=>Preferences.Current.Changed("battle.ally")?"@battle.ally":ActorColor(Active(f)),"enemy"=>"@battle.enemy","construct"=>"#F6CA77",
    "pickup"=>"#8ECCFF","core"=>BattleColors.Reaction(t.Name)??"#B7E87F",
-   "field"=>"#55D9C3","summon" or "orbit"=>t.Owner>=0?ActorColor(t.Owner):"#B4A1FF",
+   "danger"=>"#FF8765","field"=>"#55D9C3","summon" or "orbit"=>t.Owner>=0?ActorColor(t.Owner):"#B4A1FF",
    _=>BattleColors.Reaction(t.Name)??"#EEC482"};
  internal Hit Damage(FieldTest t)=>t.Hit>0&&t.Hit<=Hits.Length?Hits[t.Hit-1]:null;
  internal string Publisher(FieldAttack a)=>a.Hostile?"敌方":Who(a.Actor);
@@ -324,8 +332,9 @@ sealed partial class FieldScene {
      var p=t.At(f);
      return new{编号=t.Id,名称=Caption(t,f),种类=t.TypeText,归属=t.Owner<0?null:Who(t.Owner),
        首帧=t.Start,末帧=t.End,槽位=t.Slot,登场代次=t.Generation,最低触达高度=t.Height,上次变化帧=p.F,p.X,p.Y,p.DX,p.DY,碰撞半径=p.R,主目标=p.Primary,
-       作用范围=p.Area,成员=p.Members?.Select(id=>new{编号=id,名称=Caption(id,f)})};
+       作用范围=p.Area,敌人行动=p.Intent,成员=p.Members?.Select(id=>new{编号=id,名称=Caption(id,f)})};
    }),
+   敌方行动与受击=ThreatsAt(f),
    当帧判定=At(f).Select(a=>new{
      编号=a.Number,来源帧=a.Source,施加者=Publisher(a),名称=a.Name,元素=a.Element,范围=a.Shape,
      仅附着=a.Aura,锁定目标=a.Locked,选取=a.Selection,

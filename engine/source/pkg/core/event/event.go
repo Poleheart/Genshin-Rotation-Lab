@@ -104,6 +104,7 @@ const (
 	OnAbilityTargetAdded      // new targetable gadget, after registration and key assignment
 	OnVerdantDew              // ordinary Verdant Dew gained, new team count
 	OnRuleReaction            // target, attack, experimental aura ID
+	OnShieldAdjusted          // existing shield duration or HP edited in place
 	EndEventTypes             // elim
 )
 

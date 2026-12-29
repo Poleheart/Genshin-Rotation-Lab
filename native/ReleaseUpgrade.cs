@@ -181,12 +181,30 @@ sealed class ReleaseUpgrade(ModCatalog catalog,J db,bool resetBreaking=false) {
       int part=0;
       foreach(var piece in RuleBook.List(member,"pieces"))await Groups(piece["modifiers"] as Arr,at+" / 圣遗物 "+(++part));
     }
+    var priorActions=EnemyLibrary.OverlayOf(next)?.Copy();
+    var priorSettings=next["enemyBehavior"]?.Copy();
     if(next["enemyBlueprint"] is {} enemy){
       if(enemy["source"]==null)Notes.Add("怪物只有程序，保留原快照");
       else{
         var key=new Obj{["id"]=RuleBook.Id(enemy["source"]),["revision"]=enemy["revision"].Copy()};
         if(await Latest("enemy",key,"怪物") is {} newer){
           EnemyLibrary.Bind(next,newer.Item.Data);Note("怪物",key["revision"].I(),newer);
+        }
+      }
+    }
+    if(priorActions!=null){
+      // Rebinding the stage may reset movement settings. Preserve an active
+      // overlay, including a temporarily disabled mode, across the upgrade.
+      next["enemyBehavior"]=priorSettings;
+      if(priorActions["source"]==null)Notes.Add("行动方案只有程序，保留原快照");
+      else{
+        var key=new Obj{["id"]=RuleBook.Id(priorActions["source"]),["revision"]=priorActions["revision"].Copy()};
+        if(await Latest("enemy",key,"行动方案") is {} newer){
+          if(!newer.Item.Data["program"]["overlay"].Yes())throw new InvalidDataException("新修订已改成完整敌人，无法作为独立行动方案升级。");
+          var mode=priorSettings["mode"]?.Copy();
+          EnemyLibrary.Bind(next,newer.Item.Data);
+          if(mode!=null)next["enemyBehavior"]["mode"]=mode;
+          Note("行动方案",key["revision"].I(),newer);
         }
       }
     }

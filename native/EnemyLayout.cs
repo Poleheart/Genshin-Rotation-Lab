@@ -64,11 +64,12 @@ sealed class EnemyLayout {
     var snap=Blueprint.CopyGraph(source);
     var nodes=snap.Nodes.Where(n=>ids.Contains(n.Id)).ToList();
     var links=snap.Links.Where(l=>ids.Contains(l.From.Node)&&ids.Contains(l.To.Node)).ToList();
-    if(nodes.Count==0||nodes.Any(n=>n.Type is "enemyProfile" or "sceneMain")||!nodes.Any(n=>EnemyGraph.Entry(n.Type)))
-      throw Problem("请从敌人事件入口开始选取节点。组内不能含有敌人定义。");
+    if(nodes.Count==0||nodes.Any(n=>n.Type is "enemyProfile" or "sceneMain" or EnemyActions.Overlay)||!nodes.Any(n=>EnemyGraph.Entry(n.Type)||n.Type==EnemyActions.Move))
+      throw Problem("请选取完整的候选招式或敌人事件入口。组内不能含有敌人定义。");
     if(doc.Nodes.Count+nodes.Count>512||doc.Links.Count+links.Count>1024)throw Problem("添加后超过 512 个节点或 1,024 条连线。");
     var map=nodes.ToDictionary(n=>n.Id,_=>Blueprint.NewNodeId());
-    double dx=42-nodes.Min(n=>n.X),dy=doc.Nodes.Select(n=>n.Y).DefaultIfEmpty(0).Max()+440-nodes.Min(n=>n.Y);
+    EnemyArrangement.Generate(nodes);
+    double dx=42-nodes.Min(n=>n.X),dy=EnemyArrangement.Floor(doc.Nodes)+110-nodes.Min(n=>n.Y);
     foreach(var n in nodes){n.Id=map[n.Id];n.X+=dx;n.Y+=dy;}
     var wires=links.Select(l=>new BlueprintLink{Id=Blueprint.NewLinkId(),From=new(map[l.From.Node],l.From.Port),To=new(map[l.To.Node],l.To.Port)}).ToList();
     var group=new EnemyMount{Name=name,Origin=origin,Revision=revision,Members=nodes.Select(n=>n.Id).ToList()};
@@ -104,7 +105,7 @@ sealed class EnemyLayout {
         if(string.IsNullOrEmpty(id)||!index.TryAdd(id,i))throw Problem("同一节点不能同时属于多个敌人节点组。");
       if(!part.Enabled)hidden.UnionWith(part.Members);
     }
-    if(doc.Nodes.Any(n=>(n.Type is "enemyProfile" or "sceneMain")&&index.ContainsKey(n.Id)))throw Problem("敌人定义不能属于阶段节点组。");
+    if(doc.Nodes.Any(n=>(n.Type is "enemyProfile" or "sceneMain" or EnemyActions.Overlay)&&index.ContainsKey(n.Id)))throw Problem("敌人定义不能属于阶段节点组。");
     Boundary(doc,hidden);
     var copy=Blueprint.CopyGraph(doc);
     copy.Nodes=copy.Nodes.Where(n=>!hidden.Contains(n.Id)).OrderBy(n=>index.GetValueOrDefault(n.Id,-1)).ToList();

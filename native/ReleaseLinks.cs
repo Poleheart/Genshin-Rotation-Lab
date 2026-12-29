@@ -112,7 +112,7 @@ static class ReleaseLinks {
       }
       p[name]["package"]=target.Runtime.Copy();
     }
-    if(p["enemyBlueprint"] is {} enemy){
+    foreach(var enemy in new[]{p["enemyBlueprint"],EnemyLibrary.OverlayOf(p)}.Where(g=>g?["source"]!=null)){
       var key=new ReleaseKey("enemy",RuleBook.Id(enemy["source"]),enemy["revision"].I());
       if(map.TryGetValue(key,out var next)&&next.Key!=key){
         if(!J.DeepEquals(originals[key].Item.Source,enemy["source"])||

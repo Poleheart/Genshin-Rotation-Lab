@@ -13,22 +13,31 @@ static partial class EnemyGraph {
     if(source.Nodes.Count>512||source.Links.Count>1024||source.Tracks.Count!=0||source.Groups.Count!=0)
       Fail("敌人图最多 512 个节点、1,024 条连线。执行链从敌人事件开始，复用计算请使用公式组。");
     if(Bad())return r;
+    bool authored=source.Nodes.Any(n=>n.Type==EnemyActions.Move);
     if(source.Enemy!=null){
       try{source=EnemyLayout.Effective(source);}
       catch(InvalidDataException ex){Fail(ex.Message);return r;}
     }
     var d=ParameterGraph.Resolve(NodeMute.Effective(source),issues);
+    var enabled=d.Nodes.Select(n=>n.Id).ToHashSet();
+    foreach(var edge in source.Links.Where(l=>l.To.Port=="after"&&!enabled.Contains(l.To.Node))){
+      if(source.Nodes.Any(n=>n.Id==edge.To.Node&&n.Type==EnemyActions.Move&&!n.Muted))
+       issues.Add(new("enemy.muted",IssueLevel.Warning,"前置招式或依赖已禁用，此连段不会改为独立起手。",edge.To.Node,"after"));
+    }
     var raw=Blueprint.CheckRaw(d);
     issues.AddRange(raw.Where(i=>i.Code!="input.missing"));
     if(Bad())return r;
-    var definitions=d.Nodes.Where(n=>n.Type is "enemyProfile" or "sceneMain").ToList();
+    var definitions=d.Nodes.Where(n=>n.Type is "enemyProfile" or "sceneMain" or EnemyActions.Overlay).ToList();
     bool scene=d.Nodes.Any(n=>n.Type=="sceneMain");
-    if(definitions.Count!=1)Fail("需要一个「敌人定义」或「遭遇主目标」，两者不能混用。",definitions.LastOrDefault()?.Id);
+    bool overlay=d.Nodes.Any(n=>n.Type==EnemyActions.Overlay);
+    if(definitions.Count!=1)Fail("请选择一个定义入口。「敌人定义」「遭遇主目标」「独立行动方案」只能保留一个。",definitions.LastOrDefault()?.Id);
     foreach(var n in d.Nodes){
       if(!scene&&SceneGraph.Parts.ContainsKey(n.Type))Fail("此节点需要「遭遇主目标」。单体阶段不能混用遭遇的对象声明和时钟。",n.Id);
-      if(scene&&Parts.ContainsKey(n.Type)&&!SceneGraph.Parts.ContainsKey(n.Type)&&n.Type is not ("enemyRequire" or "enemyCounter" or "enemySet" or "enemyAdd"))
+      if(overlay&&Parts.ContainsKey(n.Type)&&(!EnemyActions.Has(n.Type)&&n.Type is not ("enemyRead" or "enemyCounter")||n.Type==EnemyActions.Watch))
+        Fail("独立行动方案只覆盖出招。需要改变阶段、响应事件或使用遭遇成员时，请改用敌人定义或遭遇主目标。",n.Id);
+      if(scene&&Parts.ContainsKey(n.Type)&&!EnemyActions.Has(n.Type)&&!SceneGraph.Parts.ContainsKey(n.Type)&&n.Type is not ("enemyRequire" or "enemyCounter" or "enemySet" or "enemyAdd"))
         Fail("该操作属于单体阶段。请选择支持对象引用的遭遇节点。",n.Id);
-      if((!Allows(n.Type)&&!(scene&&MenuCatalog.IsNode(n.Type)))||n.Unit=="text"||!scene&&n.MenuId!=null)Fail("敌人阶段不支持此节点或数据类型。",n.Id);
+      if((!Allows(n.Type)&&!MenuCatalog.IsNode(n.Type))||n.Unit=="text")Fail("敌人阶段不支持此节点或数据类型。",n.Id);
       if(!Valid(n.Id)||n.Overrides==null)Fail("节点编号或参数无效。",n.Id);
       if(n.Type=="formulaGroup"&&FormulaOps.Problem(n.Formula) is {} problem)Fail(problem,n.Id);
     }
@@ -65,6 +74,7 @@ static partial class EnemyGraph {
     if(waves&&spawns>0)Fail("同一首领不能混用一次性增援和循环增援。");
     foreach(var n in d.Nodes.Where(x=>used.Contains(x.Id)&&(Counter(x.Type)||x.Type=="enemySpawn")))
       if(!Valid(n.Key))Fail("请设置有效的计数器编号或增援标签。",n.Id);
+    foreach(var n in d.Nodes.Where(n=>n.Type==EnemyActions.Move&&incoming.Contains((n.Id,"actor"))))used.Add(n.Id);
     var pending=new Queue<string>(used);
     var deps=d.Links.ToLookup(l=>l.To.Node,l=>l.From.Node);
     while(pending.TryDequeue(out var id))
@@ -88,6 +98,15 @@ static partial class EnemyGraph {
     }
     var encounter=scene?new SceneCompiler(d,r):null;
     int depth=0;
+    bool actionInput=false;
+    Obj Sensor(string port){
+      var obj=new Obj{["op"]=port};
+      if(scene&&!actionInput&&port is not ("frame" or "stage")){
+        if(!encounter.HasSubject)throw new InvalidDataException("读取交战状态需要指定对象的事件，或接在候选招式的选招条件中。");
+        if(port is "hp" or "maxHP" or "shield")obj["ref"]="self";
+      }
+      return obj;
+    }
     Obj Input(BlueprintNode n,string port,double fallback){
       void Step(){
         if(--budget<0)throw new InvalidDataException("展开后的敌人数值表达式超过 4,096 项。");
@@ -101,8 +120,10 @@ static partial class EnemyGraph {
         Obj Number(BlueprintNode p,double x)=>Literal(p.Unit=="percent"?x/100:x);
         Obj value=v.Type switch{
           "input" or "constant"=>Number(v,v.Value),
-          "menuValue" when scene=>Literal(MenuCatalog.Selected(v)??throw new InvalidDataException("无效的菜单值。")),
-          "menuSelect" when scene=>Literal(MenuCatalog.Calculate(v,k=>Fixed(Input(v,k,0)),k=>incoming.Contains((v.Id,k)))??throw new InvalidDataException("菜单选择必须在编译时确定。")),
+          "menuValue"=>Literal(MenuCatalog.Selected(v)??throw new InvalidDataException("无效的菜单值。")),
+          "menuSelect"=>Literal(MenuCatalog.Calculate(v,k=>Fixed(Input(v,k,0)),k=>incoming.Contains((v.Id,k)))??throw new InvalidDataException("菜单选择必须在编译时确定。")),
+          EnemyActions.Sense=>Sensor(link.Port),
+          _ when actionInput&&SceneGraph.IsReader(v.Type)=>throw new InvalidDataException("选招时请使用「读取交战状态」或「读取计数器」。"),
           _ when scene&&SceneGraph.IsReader(v.Type)=>encounter.Read(v,link.Port,Param),
           "enemyRead"=>new Obj{["op"]=link.Port},
           "enemyCounter" when Valid(v.Key)=>new Obj{["op"]="counter",["key"]=v.Key},
@@ -129,8 +150,23 @@ static partial class EnemyGraph {
       Fail("生命值上限、触发血线和战斗帧需要在编译时确定。请连接常量或纯数值公式。",n.Id,"value");
       return 0;
     }
+    actionInput=true;
+    var behaviors=EnemyActions.Compile(d,r,used,Param,Input);
+    actionInput=false;
+    if(Bad())return r;
+    if(overlay&&behaviors.Count==0&&!authored){Fail("请至少接入一招，或使用「从当前敌人复制行动」。",profile.Id);return r;}
+    bool disabled=behaviors.Count==0&&authored&&!d.Nodes.Any(n=>n.Type==EnemyActions.Move);
+    if(behaviors.Count==0&&overlay&&!disabled){Fail("行动方案没有接入主体的候选招式。",profile.Id);return r;}
+    if(disabled)issues.Add(new("enemy.muted",IssueLevel.Warning,"全部招式已禁用，本次不会自动出招。",profile.Id));
+    void Attach(){
+      if(r.Spec!=null&&(behaviors.Count>0||disabled))r.Spec["behaviors"]=behaviors;
+    }
+    if(overlay){
+      r.Spec=r.Mark(new Obj{["version"]=1,["id"]=d.Id,["name"]=d.Name,["overlay"]=true,["behaviors"]=behaviors},profile.Id);
+      return r;
+    }
     if(scene){
-      encounter.Compile(profile,chains,Param,Input);return r;
+      encounter.Compile(profile,chains,Param,Input);Attach();return r;
     }
     var current=profile;
     try{
@@ -139,6 +175,7 @@ static partial class EnemyGraph {
         current=root;
         var flow=new Arr();
         var ev=new Obj{["node"]=root.Id,["on"]=Parts[root.Type].Op,["actions"]=flow};
+        EnemyActions.ConfigureEvent(d,root,ev,Param);
         if(FormEntry(root.Type)){
           foreach(var f in Parameters(root)){
             var input=Param(root,f);
@@ -171,6 +208,7 @@ static partial class EnemyGraph {
         events.Add(r.Mark(ev,root.Id,"then"));
       }
       if(!Bad())r.Spec=r.Mark(new Obj{["version"]=1,["id"]=d.Id,["name"]=d.Name,["hp"]=hp,["events"]=events},profile.Id);
+      Attach();
     }catch(InvalidDataException e){Fail(e.Message,current.Id);}
     return r;
   }

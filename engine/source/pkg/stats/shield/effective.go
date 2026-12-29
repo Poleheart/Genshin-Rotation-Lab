@@ -2,11 +2,9 @@ package shield
 
 import (
 	"maps"
-	"math"
 	"slices"
 	"sort"
 
-	"github.com/genshinsim/gcsim/pkg/core/attributes"
 	"github.com/genshinsim/gcsim/pkg/stats"
 )
 
@@ -24,143 +22,69 @@ func (p byPosition) Less(i, j int) bool {
 	return p[i].pos < p[j].pos || (p[i].pos == p[j].pos && p[i].end && !p[j].end)
 }
 
+// Sweep positive half-open intervals. Grouping transitions at the same
+// frame avoids phantom shields and overlapping normalized intervals when
+// different elements pick different shields.
 func computeEffective(shields map[string][]stats.ShieldInterval) map[string][]stats.ShieldSingleInterval {
-	var n int
-	for _, v := range shields {
-		n += len(v)
-	}
-
-	// populate and sort endpoints. Names are sorted and the sort is stable so that endpoints on
-	// the same frame keep an order that doesn't depend on map iteration
-	endpoints := make([]endpoint, 0, n*2)
+	var endpoints []endpoint
 	for _, name := range slices.Sorted(maps.Keys(shields)) {
 		for i := range shields[name] {
-			start := endpoint{pos: shields[name][i].Start, end: false, interval: &shields[name][i]}
-			end := endpoint{pos: shields[name][i].End, end: true, interval: &shields[name][i]}
-			endpoints = append(endpoints, start, end)
+			v := &shields[name][i]
+			if v.End <= v.Start {
+				continue
+			}
+			endpoints = append(endpoints, endpoint{v.Start, false, v}, endpoint{v.End, true, v})
 		}
 	}
 	sort.Stable(byPosition(endpoints))
-
-	out := make(map[string][]stats.ShieldSingleInterval)
+	out := make(map[string][]stats.ShieldSingleInterval, len(elements)+1)
 	for _, e := range elements {
-		out[e.String()] = make([]stats.ShieldSingleInterval, 0, n)
+		out[e.String()] = []stats.ShieldSingleInterval{}
 	}
-	out[normalized] = make([]stats.ShieldSingleInterval, 0, n)
-
-	current := make(map[attributes.Element]*stats.ShieldInterval)
-	// active intervals in the order they started
+	out[normalized] = []stats.ShieldSingleInterval{}
 	var active []*stats.ShieldInterval
-	handleEnd := func(endpoint endpoint) {
-		// if other shields are active, need to elect greatest as new effective
-		var normalizedHP float64
-		normalizedEnd := math.MaxInt
-		for _, e := range elements {
-			if current[e] == endpoint.interval {
-				// a shield that ends on this frame can't take over; on a tie, the one that started
-				// first wins
-				var best *stats.ShieldInterval
-				for _, k := range active {
-					if k.End > endpoint.pos && (best == nil || k.HP[e.String()] > best.HP[e.String()]) {
-						best = k
-					}
-				}
-				if best != nil {
-					current[e] = best
-					out[e.String()] = append(out[e.String()], stats.ShieldSingleInterval{
-						Start: endpoint.pos,
-						End:   best.End,
-						HP:    best.HP[e.String()],
-					})
-					normalizedEnd = min(normalizedEnd, best.End)
-				}
-			}
-			normalizedHP += out[e.String()][len(out[e.String()])-1].HP
+	var prev [len(elements)]*stats.ShieldInterval
+	add := func(key string, start, end int, hp float64, changed bool) {
+		series := out[key]
+		if !changed && len(series) > 0 && series[len(series)-1].End == start {
+			series[len(series)-1].End = end
+		} else {
+			out[key] = append(series, stats.ShieldSingleInterval{Start: start, End: end, HP: hp})
 		}
-		// at least one of the effective elementals got a new interval, so recompute normalized
-		if normalizedEnd >= math.MaxInt {
-			return
-		}
-		out[normalized] = append(out[normalized], stats.ShieldSingleInterval{
-			Start: endpoint.pos,
-			End:   normalizedEnd,
-			HP:    normalizedHP / float64(len(elements)),
-		})
 	}
-
-	for _, endpoint := range endpoints {
-		if endpoint.end {
-			if i := slices.Index(active, endpoint.interval); i >= 0 {
-				active = slices.Delete(active, i, i+1)
-			}
-			if len(active) == 0 {
-				continue
-			}
-			handleEnd(endpoint)
-			continue
-		}
-
-		// start endpoint, add this interval to active set
-		active = append(active, endpoint.interval)
-
-		// only 1 active shield == effective shield
-		if len(active) == 1 {
-			for _, e := range elements {
-				out[e.String()] = append(out[e.String()], stats.ShieldSingleInterval{
-					Start: endpoint.pos,
-					End:   endpoint.interval.End,
-					HP:    endpoint.interval.HP[e.String()],
-				})
-				current[e] = endpoint.interval
-			}
-
-			out[normalized] = append(out[normalized], stats.ShieldSingleInterval{
-				Start: endpoint.pos,
-				End:   endpoint.interval.End,
-				HP:    endpoint.interval.HP[normalized],
-			})
-			continue
-		}
-
-		// for each element if new interval > current, end current early and add new to effective
-		var normalizedHP float64
-		modified := false
-		for _, e := range elements {
-			currentIdx := len(out[e.String()]) - 1
-			if endpoint.interval.HP[e.String()] > out[e.String()][currentIdx].HP {
-				newShieldInterval := stats.ShieldSingleInterval{
-					Start: endpoint.pos,
-					End:   endpoint.interval.End,
-					HP:    endpoint.interval.HP[e.String()],
+	for i := 0; i < len(endpoints); {
+		start := endpoints[i].pos
+		for i < len(endpoints) && endpoints[i].pos == start {
+			p := endpoints[i]
+			if p.end {
+				if j := slices.Index(active, p.interval); j >= 0 {
+					active = slices.Delete(active, j, j+1)
 				}
-				current[e] = endpoint.interval
-				modified = true
-
-				if out[e.String()][currentIdx].Start == endpoint.pos {
-					// this shield is a replacement rather than append
-					out[e.String()][currentIdx] = newShieldInterval
-				} else {
-					out[e.String()][currentIdx].End = endpoint.pos
-					out[e.String()] = append(out[e.String()], newShieldInterval)
-				}
-			}
-			normalizedHP += out[e.String()][len(out[e.String()])-1].HP
-		}
-
-		if modified {
-			newShieldInterval := stats.ShieldSingleInterval{
-				Start: endpoint.pos,
-				End:   endpoint.interval.End,
-				HP:    normalizedHP / float64(len(elements)),
-			}
-			prevIndex := len(out[normalized]) - 1
-			if out[normalized][prevIndex].Start == endpoint.pos {
-				out[normalized][prevIndex] = newShieldInterval
 			} else {
-				out[normalized][prevIndex].End = endpoint.pos
-				out[normalized] = append(out[normalized], newShieldInterval)
+				active = append(active, p.interval)
 			}
+			i++
 		}
+		if i == len(endpoints) || len(active) == 0 {
+			continue
+		}
+		end := endpoints[i].pos
+		var sum float64
+		changed := false
+		for j, e := range elements {
+			key := e.String()
+			best := active[0]
+			for _, v := range active[1:] {
+				if v.HP[key] > best.HP[key] {
+					best = v
+				}
+			}
+			add(key, start, end, best.HP[key], prev[j] != best)
+			changed = changed || prev[j] != best
+			prev[j] = best
+			sum += best.HP[key]
+		}
+		add(normalized, start, end, sum/float64(len(elements)), changed)
 	}
 	return out
 }

@@ -109,7 +109,7 @@ sealed partial class FrostTrials {
       "撤回本次导入后两份排轴逐帧重放均一致。独立挂载把脉冲倍率从 100% 改为 120% 不影响原版。\n\n"+
       "## 排错与回归\n\n"+cause.Trim()+"\n\n"+(evidence==""?"":"### D7 实测对照\n\n"+evidence+"\n\n")+
       "## 源图\n\n"+string.Join("\n",FrostGraphs.Slots.Select(k=>"- "+ActorLayout.Label(registered,k)+"　"+registered["sources"][k]["name"].Str()))+"\n";
-    Delivery=new(registered,release.Document,variant.Document,note);
+    Delivery=new(await ActorLibrary.Portable(registered,ct),release.Document,variant.Document,note);
     Proof.Message="已用空白练习库导入、编辑并撤回。两条排轴在撤回后仍能按原修订逐帧重放。可另存毕业包。";
   }
 }

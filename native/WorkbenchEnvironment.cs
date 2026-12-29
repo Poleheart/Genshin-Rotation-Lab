@@ -21,6 +21,7 @@ partial class MainWin {
   return positions;
  }
  static void WorkWriteMonster(J p,J profile){
+  EnemyLibrary.RemoveOverlay(p);
   p.AsObject().Remove("enemyBlueprint");
   if(profile==null){
    p.AsObject().Remove("monster");p["overrides"]=new Obj();p["res"]=10;p["freeze"]=0;
@@ -58,14 +59,24 @@ partial class MainWin {
     var profile=db["monsters"][a["id"].I()]["modes"][a["difficulty"].Str()];
     WorkRequire(profile!=null,"幽境危战选择 N5 或 N6，地方传奇选择 W9");WorkWriteMonster(p,profile);
    }));
-  add(new("enemy.bind","应用已注册的敌人或遭遇","敌人",[WorkString("id","敌人蓝图编号",64,true)],(p,a)=>{
+  add(new("enemy.bind","应用已注册的敌人、遭遇或独立行动方案","敌人",[WorkString("id","敌人蓝图编号",64,true)],(p,a)=>{
    if(!EnemyBook.Registered.TryGetValue(a["id"].Str(),out var pkg)||!EnemyLibrary.Active(pkg))
     throw new McpException("missing_enemy","敌人或遭遇不存在或已停用");
    EnemyLibrary.Bind(p,pkg);
   }));
   add(new("enemy.restore","恢复绑定前的目标","敌人",[],(p,_)=>{
-   WorkRequire(p["enemyBlueprint"]!=null,"没有已绑定的敌人蓝图");EnemyLibrary.Restore(p);
+   WorkRequire(p["enemyBlueprint"]!=null||EnemyLibrary.OverlayOf(p)!=null,"没有已绑定的敌人蓝图或行动方案");EnemyLibrary.Restore(p);
   }));
+  add(new("enemy.behavior","敌人行动与规避判定","敌人",[
+   WorkString("mode","行动方式",12,choices:["legacy","fixed","auto"]),
+   new("damage","敌方攻击基数，0 仅判定","number",false,0,999999),
+   WorkInt("dashStart","闪避起效帧",0,60),WorkInt("dashFrames","闪避持续帧",0,120),
+   WorkInt("burstFrames","元素爆发无敌帧，−1 自动",-1,600)],
+   (p,a)=>{
+    WorkRequire(a.Count>0,"请指定行动模式或受击参数");
+    p["enemyBehavior"]??=new Obj();
+    foreach(var (key,value) in a)p["enemyBehavior"][key]=value.Copy();
+   },"legacy 沿用原模型，fixed 按固定轴出招，auto 自主走位和选招。伤害基数默认为 2200，0 仍可触发命中事件。独立于环境中的周期受击。"));
   add(new("enemy.configure","调整战斗环境","敌人",[
    WorkNumber("enemy","敌人等级"),WorkNumber("targets","目标数"),WorkNumber("radius","目标半径",false,unit:"米"),
    WorkNumber("distance","距离",false,unit:"米"),WorkNumber("res","基础抗性",false,unit:"%"),WorkNumber("freeze","冻结抗性",unit:"%"),

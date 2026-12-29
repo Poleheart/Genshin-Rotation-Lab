@@ -153,7 +153,7 @@ func (h *AnimationHandler) CurrentStateStart() int {
 }
 
 func (h *AnimationHandler) Tick() {
-	if h.aniEvt != nil && h.aniEvt.Tick() {
+	if a := h.aniEvt; a != nil && a.Tick() && h.aniEvt == a {
 		h.logEnded()
 		h.events.Emit(event.OnStateChange, h.state, action.Idle, false)
 		h.state = action.Idle
@@ -177,8 +177,23 @@ func (h *AnimationHandler) BreakCharge(actor int) bool {
 	if h.aniEvt != a {
 		return true
 	}
-	if a.OnRemoved != nil {
-		a.OnRemoved(action.Idle)
+	return h.removeCurrentAction(a)
+}
+
+// StopOnDefeat drops only animation-bound future callbacks. Projectiles,
+// delayed attacks and independent fields use their own separate lifetime.
+func (h *AnimationHandler) StopOnDefeat(actor int) bool {
+	a := h.aniEvt
+	if a == nil || h.char != actor || h.state == action.SwapState {
+		return false
+	}
+	return h.removeCurrentAction(a)
+}
+
+func (h *AnimationHandler) removeCurrentAction(a *action.Info) bool {
+	if f := a.OnRemoved; f != nil {
+		a.OnRemoved = nil
+		f(action.Idle)
 	}
 	if h.aniEvt != a {
 		return true

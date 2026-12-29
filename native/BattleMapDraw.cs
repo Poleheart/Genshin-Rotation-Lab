@@ -99,7 +99,8 @@ sealed partial class BattleMap {
       break;
     }
     case "circle":
-      if(r<30000)dc.DrawEllipse(fill,edge,p,r,r);
+      if(a.Inner>0)dc.DrawGeometry(fill,edge,FieldIntent.Band(p,r,a.Inner*Scale));
+      else if(r<30000)dc.DrawEllipse(fill,edge,p,r,r);
       else if((p-Half).Length+Half.X+Half.Y<r)dc.DrawRectangle(fill,null,new Rect(RenderSize));
       break;
     case "fan":{
@@ -213,11 +214,13 @@ sealed partial class BattleMap {
    if(Options.Names||selected||hovered){
      string name=Scene.Caption(t,Frame);
      if(t.Kind=="enemy"&&q.Primary)name="主目标  "+name;
-     if(Options.Fields&&q.Area is {Kind:"circle"} z)
+     if(q.Intent==null&&Options.Fields&&q.Area is {Kind:"circle"} z)
        name+=t.Kind=="field"?$"  ·  {z.R:0.##} m":$"  ·  范围 {z.R:0.##} m";
      if(Options.Fields&&t.Kind=="player"&&q.Area is {Kind:"fan"} sight)
        name+=$"  ·  瞄准 {sight.R:0.##} 米  {sight.Angle:0.#}°";
-     tags.Add((p,name,color,t.Id,selected||t.Kind=="player",size+8));
+     if(t.Kind!="danger"||q.Intent==null)tags.Add((p,name,color,t.Id,selected||t.Kind=="player",size+8));
+     if(Options.Threats&&q.Intent is {} move&&(move.Timed||t.Kind=="enemy"))
+       tags.Add((p,move.Label(Frame),move.Tint,t.Id,move.Timed||selected,size+(t.Kind=="danger"?8:30)));
    }
    if(t.Kind=="enemy"&&Options.Aura){
      var enemy=Scene.Target(t.Key,Frame);var aura=enemy.At(1).Str();
@@ -319,30 +322,15 @@ sealed partial class BattleMap {
      if(!extents.Contains(p))continue;
      var ft=Label(tag.text,tag.tint,tag.bold?12:11,tag.bold,Math.Min(195,ActualWidth-30));
      var w=ft.Width+14;const double h=22;
-     int step=(int)Math.Max(tag.offset,20);
-     bool placed=false;
-     foreach(int level in new[]{0,1,2,3,4,5}){
-       double dy=step+level*25;
-       Point[] candidates=[
-        new(p.X-w/2,p.Y-dy-h), new(p.X-w/2,p.Y+dy),
-        new(p.X+step,p.Y-h/2+level*25), new(p.X-step-w,p.Y-h/2+level*25),
-        new(p.X+step,p.Y-h/2-level*25), new(p.X-step-w,p.Y-h/2-level*25)];
-       foreach(var pt in candidates){
-         Rect box=new(pt,new Size(w,h));
-         if(!extents.Contains(box)||busy.Any(r=>r.IntersectsWith(box)))continue;
-         if(level>0||Math.Abs(pt.X+w/2-p.X)>8){
-           var end=new Point(Math.Clamp(p.X,box.Left,box.Right),Math.Clamp(p.Y,box.Top,box.Bottom));
-           var dir=end-p;dir.Normalize();
-           dc.DrawLine(Stroke(tag.tint,1,135),p+dir*11,end);
-         }
-         bool selected=tag.id==Selected||tag.id==Hover;
-         dc.DrawRoundedRectangle(Alpha("#111821",234),Stroke(tag.tint,1,selected?210:90),box,4,4);
-         dc.DrawText(ft,new(box.X+7,box.Y+(h-ft.Height)/2));
-         labels.Add((box,tag.id));box.Inflate(2,2);busy.Add(box);
-         placed=true;break;
-       }
-       if(placed)break;
+     if(!MapCaptions.Place(p,tag.offset,new(w,h),extents,busy,out var box,out var line))continue;
+     if(line is Point end){
+       var dir=end-p;dir.Normalize();
+       dc.DrawLine(Stroke(tag.tint,1,135),p+dir*11,end);
      }
+     bool selected=tag.id==Selected||tag.id==Hover;
+     dc.DrawRoundedRectangle(Alpha("#111821",234),Stroke(tag.tint,1,selected?210:90),box,4,4);
+     dc.DrawText(ft,new(box.X+7,box.Y+(h-ft.Height)/2));
+     labels.Add((box,tag.id));
    }
  }
  // Offset short measurements away from the two icons. Long ones use the
@@ -388,8 +376,18 @@ sealed partial class BattleMap {
      return;
    }
    GridLines(dc);
-   if(Options.Fields)foreach(var t in VisibleObjects)if(t.At(Frame).Area is {} z)
-     Volume(dc,z,t.Kind=="field"?Teal:Scene.Tint(t,Frame),true,t.Id==Selected,guide:t.Kind=="player");
+   foreach(var t in VisibleObjects){
+     var pos=t.At(Frame);if(!pos.ShowArea(Options))continue;
+     if(pos.Intent is {} cast){
+       bool preview=Frame<cast.Strike;
+       Volume(dc,pos.Area,cast.Tint,preview,t.Id==Selected||cast.State is "判定中" or "命中" or "仅判定");
+       if(cast.Timed&&!cast.Zone&&preview){
+         var at=Screen(new(cast.X,cast.Y));var src=Screen(pos.Center);
+         dc.DrawLine(Stroke(cast.Tint,1.1,164,true),src,at);
+         dc.DrawEllipse(null,Stroke(cast.Tint,1.5,224),at,7,7);
+       }
+     }else Volume(dc,pos.Area,t.Kind=="field"?Teal:Scene.Tint(t,Frame),true,t.Id==Selected,guide:t.Kind=="player");
+   }
    if(Options.Fields)Relations(dc);
    foreach(var sw in Displayed)Sweep(dc,sw);
    if(!Options.Solo)foreach(var a in Batch)if(a!=Attack&&a.Selection?.View==null)Volume(dc,a.Shape,a.Color,false,false,a.F<Frame);

@@ -288,6 +288,19 @@ func actionReadyCheckPhase(s *Simulation) (stateFn, error) {
 			return s.dropInput("expired", s.inputs.lastReason)
 		}
 		q := s.queue[0]
+		// Reject the whole intent (including an implicit swap) exactly once.
+		// Otherwise an unreachable member can be queued for the same rejected
+		// swap every frame, starving the next playable step until the run ends.
+		if actor, ok := s.C.Player.ByKey(q.Char); ok && s.C.Player.Fallen(actor.Index()) {
+			s.labDecision("rejected", "character_deceased")
+			if s.inputs != nil {
+				s.receipt("rejected", "队员已倒下，无法战斗")
+				s.inputs.pending = nil
+			}
+			s.queue = s.queue[:0]
+			s.preActionDelay = 0
+			return s.advanceFrames(1, queuePhase)
+		}
 		if q.Action != action.ActionSwap && s.C.Player.Swapping() {
 			s.labDecision("waiting", "swap")
 			if s.inputs != nil {

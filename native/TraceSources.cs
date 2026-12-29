@@ -90,7 +90,8 @@ sealed class TraceSources {
        Assets.Add(key,entry);continue;
      }
      if(info["kind"].Str()=="enemy"){
-       var pkg=plan["enemyBlueprint"];
+       var act=EnemyLibrary.OverlayOf(plan);
+       var pkg=act?["program"]?["id"].Str()==info["id"].Str()?act:plan["enemyBlueprint"];
        var target=Assets[key]=new(key,info,pkg?["program"]);
        try{if(pkg?["source"] is J source)target.Match(Blueprint.Parse(source.ToJsonString()));}
        catch(Exception){target.Reason="敌人图不兼容，显示本次执行路径";}

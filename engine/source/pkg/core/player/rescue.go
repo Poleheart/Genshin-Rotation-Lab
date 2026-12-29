@@ -75,11 +75,20 @@ func (h *Handler) markFallen(who int, reason string) {
 	}
 	h.fallen[who] = h.RestrictEntry(who, "无法战斗", []int{who}, func() int { return 1 << 30 })
 	h.chars[who].SetHPByAmount(0)
+	if h.CombatDefeat && who == h.active {
+		// Leave a switch to a living actor intact. An interrupted charge or
+		// midair action must not trap the rest of the party in its action lock.
+		h.airborne = Grounded
+		h.ClearControl(who)
+		if !h.Swapping() && h.AnimationHandler != nil {
+			h.AnimationHandler.StopOnDefeat(who)
+		}
+	}
 	if w := h.recovery[who]; w != nil {
 		delete(h.recovery, who)
 		w.report("failed")
 	}
-	h.Log.NewEvent(reason, glog.LogCharacterEvent, who)
+	h.Log.NewEvent(reason, glog.LogCharacterEvent, who).Write("actor_fallen", true)
 	h.Events.Emit(event.OnActorFallen, who)
 }
 

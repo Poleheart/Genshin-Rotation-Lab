@@ -54,10 +54,10 @@ partial class MainWin {
      Refresh();status.Text=input["actor"]["id"].Str()==pkg["actor"]["id"].Str()?"已导入 "+pkg["actor"]["name"]:"编号已存在，已另存为独立副本。";
     }catch(Exception e){status.Text=e.Message;}
   }
-  void Export(J pkg){
+  async Task Export(J pkg){
    try{
     var save=new Microsoft.Win32.SaveFileDialog{Filter="角色包|*.json",FileName="角色-"+pkg["actor"]["id"].Str()[^8..]+".json"};
-    if(save.ShowDialog(d)==true){Atomic(save.FileName,pkg.ToJsonString(Pretty));status.Text="已导出角色和所挂载的蓝图源文件。";}
+    if(save.ShowDialog(d)==true){var portable=await ActorLibrary.Portable(pkg);Atomic(save.FileName,portable.ToJsonString(Pretty));status.Text="已导出角色、蓝图源文件与安卓可用的技能快照。";}
    }catch(Exception e){status.Text=e.Message;}
   }
   void Refresh(){
@@ -67,7 +67,7 @@ partial class MainWin {
     var meta=a["stars"]+"★   "+db["elements"][a["el"].Str()]+"元素    "+db["types"][a["type"].Str()]+"    "+(parent==""?"独立角色":"原型 · "+Name(parent));
     var current=Team.FirstOrDefault(c=>c["id"].Str()==id);
     var buttons=Wrap(Btn("编辑",()=>EditActor(d,actors.Draft(pkg)??pkg.Copy(),Refresh)),Btn("复制",()=>EditActor(d,ActorLibrary.Duplicate(pkg),Refresh)),
-      Btn("导出",()=>Export(pkg)),Btn(enabled?"停用":"启用",()=>Toggle(pkg)));
+      Btn("导出",async()=>await Export(pkg)),Btn(enabled?"停用":"启用",()=>Toggle(pkg)));
     if(enabled)buttons.Children.Add(Btn("单人试排",()=>{
       if(busy){status.Text="请等当前模拟结束后再试排。";return;}
       d.Close();Use(SingleActorPlan(ReleaseInputs.NewMember(actors.Members[id].Copy())));

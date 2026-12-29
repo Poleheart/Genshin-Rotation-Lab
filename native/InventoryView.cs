@@ -44,6 +44,8 @@ partial class MainWin {
  sealed class InventoryLine {
   public J Item{get;}
   public J Preview{get;}
+  public J Sync{get;}
+  public bool SyncedOnly{get;}
   public string Type{get;}
   public string Kind=>InventoryView.Label(Type);
   public string Name{get;}
@@ -53,13 +55,14 @@ partial class MainWin {
   public string Who{get;}
   public string Status{get;}
   public string Source{get;}
-  public string SourceLabel=>Source switch{"Inventory_Kamera"=>"Kamera","Genshin Optimizer"=>"GO",_=>Source};
+  public string SourceLabel=>Sync!=null&&!SyncedOnly?"背包 / 同步":Source switch{"Inventory_Kamera"=>"Kamera","Genshin Optimizer"=>"GO",_=>Source};
   public string Time{get;}
   public string Search{get;}
   public string Reason=>Preview?["reason"].Str()??"";
   public string Token=>Preview?["token"].Str()??"";
   static string ShortStat(string text)=>text.Replace("元素伤害加成","伤").Replace("物理伤害加成","物伤").Replace("元素充能效率","充能").Replace("元素精通","精通").Replace("暴击伤害","暴伤");
-  public InventoryLine(MainWin win,J item,J preview=null,bool history=false){
+  public InventoryLine(MainWin win,J item,J preview=null,bool history=false,J sync=null,bool syncedOnly=false){
+   Sync=sync;SyncedOnly=syncedOnly;
    Item=item;Preview=preview;
    Type=history?"history":item?["kind"].Str()??preview?["kind"].Str()??"";
    Id=item?["id"].Str()??preview?["target"].Str()??"";
@@ -88,6 +91,11 @@ partial class MainWin {
      item?["usable"]?.Yes()==false?"仅存档":item?["lock"].Yes()==true?"已锁定":"—");
    Search=string.Join(" ",Kind,Name,Id,Value,Who,Source,Status,Time,item?["key"].Str(),item?["reserve"].Str(),item?["obtained"].Str(),Reason,
      item?["subs"] is Arr a?string.Join(" ",a.Select(x=>win.InventStat(x[0].Str(),x[1]))):"");
+   if(Type=="characters"&&item!=null&&win.people.TryGetValue(item["key"].Str(),out var model)){
+    var weapon=sync?["c"]?["weapon"].Str();
+    Search+=string.Join(" ","",model["alias"],model["info"]?.At(1),win.db["types"][model["type"].Str()],
+       weapon!=null?win.db["weapons"][weapon]?["name"]:null,sync?["source"],SourceLabel);
+   }
   }
  }
  string InventoryDetail(J x){

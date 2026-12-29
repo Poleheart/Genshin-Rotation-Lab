@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keep the supplied desktop PNG intact and preserve its pixel edges at any density. -->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/desktop_pixel" android:gravity="fill"
+    android:filter="false" android:antialias="false" android:dither="false" />

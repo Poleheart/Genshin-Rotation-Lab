@@ -92,7 +92,7 @@ partial class MainWin {
    }else if(jump&&at!=null)pane.Go(at.Value);
   }
   int latest=-1;
-  readonly TapeIndex[] views=[new(),new(),new(),new()];
+  readonly TapeIndex[] views=[new(),new(),new(),new(),new()];
   IEnumerable<TapeIndex.Entry> Entries(Arr rows,int lane,InteractiveEngine engine){
    if(lane!=0)return views[lane].Visible(rows,TapeIndex.Kind.Gesture,offset,offset+range,engine.Executed,Desk.TapeRevision);
    // Steps can be inserted before existing rows. Their displayed extents
@@ -181,6 +181,9 @@ partial class MainWin {
        double px=X(f);if(f<offset||f>offset+range||!used.Add((int)px))return;
        dc.DrawLine(PenFor(c,2,192),new(px,y+8),new(px,y+h-6));
        bounds.Add((new Rect(px-3,y+2,7,h-4),new(3,-1,f),"F"+f+"   "+hint));
+      }
+      foreach(var (i,f,_) in views[4].Visible(engine.EnemyActions,TapeIndex.Kind.Marker,offset,offset+range)){
+       var a=engine.EnemyActions[i];Tick(f,$"敌人 #{a["slot"]}  {a["name"]} · {a["state"]}",FieldIntent.Color(a["state"].Str()));
       }
       foreach(var (i,f,_) in views[0].Visible(engine.Markers,TapeIndex.Kind.Marker,offset,offset+range)){
        var m=engine.Markers[i];Tick(f,m["text"].Str(),m["kind"].Str() is "blocked" or "interrupted" or "pause"?"#FF907A":Gold);

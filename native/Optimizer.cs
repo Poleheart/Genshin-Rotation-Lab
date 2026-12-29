@@ -5,7 +5,7 @@ partial class MainWin {
  void OpenOptimizer()=>OpenModArea("圣遗物优化");
  static async Task<J> OptimizeRequest(Obj query,CancellationToken token,Action<J> progress,string tempRoot=null){
    token.ThrowIfCancellationRequested();
-   await RuntimeHealth.Require("optimize",token);
+   await RuntimeHealth.Require("optimize",token,plan:query["plan"]);
    var temp=tempRoot==null?Directory.CreateTempSubdirectory("rotation-study-"):null;
    try{
      var info=StartInfo(Path.Combine(Root,"engine/js/node.exe"),Root,"core/optimizer.cjs");

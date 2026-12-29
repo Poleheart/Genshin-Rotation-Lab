@@ -126,7 +126,7 @@ partial class MainWin {
  }
  static LocalView LocalState(Area a){
    a.Views??=[];
-   if(!a.Views.TryGetValue(a.Editor,out var view)||view==null)a.Views[a.Editor]=view=new(){Display=a.Kind=="出伤时间轴"?2:0,Tab=a.Kind=="练度与背包"?1:0};
+   if(!a.Views.TryGetValue(a.Editor,out var view)||view==null)a.Views[a.Editor]=view=new(){Display=a.Kind=="出伤时间轴"?2:0,Tab=0};
    return view;
  }
  // Controls are available even when startup or a blank plan skipped simulation.

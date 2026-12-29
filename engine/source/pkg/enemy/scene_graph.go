@@ -126,7 +126,7 @@ func (p *PhaseProgram) validateScene() error {
 			if refs[v.Ref] != "link" || actions[v.Ref] == "" || v.Tag != "" {
 				return fmt.Errorf("关系入口 %s 需要可交互的关系", v.Node)
 			}
-		case "impact", "wardBreak", "down", "arrivalScene":
+		case "moveStart", "moveLock", "moveEvade", "moveMiss", "moveCancel", "moveEnd", "moveHit", "impact", "wardBreak", "down", "arrivalScene":
 			if v.Tag != "" || v.Ref != "" && refs[v.Ref] != "unit" && refs[v.Ref] != "link" && v.Ref != "all" {
 				return fmt.Errorf("对象事件 %q 引用无效", v.Node)
 			}
@@ -253,7 +253,7 @@ func checkSceneValue(v *PhaseValue, refs map[string]string, context bool, budget
 		return v.Ref == "" && validPhaseName(v.Key)
 	case "frame", "stage", "stageAge", "wave":
 		return v.Ref == "" && v.Key == ""
-	case "applied", "shaved", "before", "lost", "absorbed", "wasFrozen", "reacted", "sourceSlot", "manual":
+	case "distance", "taunted", "focusDistance", "homeDistance", "facingError", "moveAge", "movePart", "moveLost", "moveAbsorbed", "moveConnected", "moveDodged", "moveMissed", "moveAura", "moveReacted", "moveAmplify", "moveExtra", "moveFreeze", "moveICD", "enemyX", "enemyY", "targetX", "targetY", "targetHP", "targetMaxHP", "targetSlot", "applied", "shaved", "before", "lost", "absorbed", "wasFrozen", "reacted", "sourceSlot", "manual":
 		return context && v.Ref == "" && v.Key == ""
 	case "live", "broken", "cleared", "count":
 		return kind != "" && v.Key == ""

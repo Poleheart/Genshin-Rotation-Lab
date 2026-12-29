@@ -4,7 +4,7 @@ namespace Rotation;
 // renderer uses the very same routing decision as analysis, preview and IR.
 static class NodeMute {
   internal static bool Can(BlueprintNode n)=>n!=null&&!SocketInterfaces.IsPanel(n)
-    &&n.Type is not ("buffContext" or "buffEnd" or "skillVar" or "capture" or "output" or "enemyProfile" or "sceneMain");
+    &&n.Type is not ("buffContext" or "buffEnd" or "skillVar" or "capture" or "output" or "enemyProfile" or "enemyOverlay" or "sceneMain");
   internal static bool HasMutedEntry(BlueprintDoc d)=>d.Nodes.Any(n=>n?.Muted==true&&
     n.Type is "event" or "listen" or "skillEntry" or "buff" or "exposeBuff" or "skillReadout" or "skillRealm");
 

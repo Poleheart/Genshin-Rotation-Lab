@@ -30,6 +30,10 @@ static partial class Handbook {
     _=>null
   };
   static string[] SeeNode(string t)=>t switch{
+    EnemyActions.Patrol or EnemyActions.Tempo or EnemyActions.Sense=>["doc/敌人行动/9","doc/敌人行动/4","doc/敌人行动/1"],
+    EnemyActions.HitPower or EnemyActions.Impact=>["doc/敌人行动/11","doc/敌人行动/10","doc/敌人行动/4"],
+    EnemyActions.Follow=>["doc/敌人行动/8","doc/敌人行动/4","doc/敌人行动/1"],
+    _ when EnemyActions.Parts.ContainsKey(t)=>["doc/敌人行动/4","doc/敌人行动/3","doc/敌人行动/1"],
     "sharedRead" or "sharedWrite" or "exposeBuff" or "createBuff" or "bindMod" or "readMod" or "constructMod"=>["faq/slot","faq/mod"],
     "skillCycle" or "skillRetime" or "skillStopCycle" or "skillCycleRead" or "skillHost" or "skillZone" or "summonGroup" or "fieldGroup"=>["faq/time","faq/field"],
     "listen" or "publish" or "eventData" or "objects" or "filterSet" or "sampleObject"=>["faq/source","faq/field"],
@@ -74,6 +78,23 @@ static partial class Handbook {
         "。列出本实例的端口，显示的面板值可能被外部接线覆盖。");
       if(!string.IsNullOrWhiteSpace(n.ParameterHint))
         p.Add("当前图作者填写的参数提示",n.ParameterHint.Length>3000?n.ParameterHint[..3000]+"…":n.ParameterHint);
+    }
+    if(EnemyActions.Parts.ContainsKey(type)){
+      if(type==EnemyActions.Overlay)p.Add("如何应用","放在敌人蓝图顶层，保留一个方案入口。在「敌人库」挂载到当前对手，再启用固定轴或自主行为。点「移除行动方案」恢复该敌人的原有招式。");
+      p.Add("远近选招练习","打开练习 16，先看 F89 的远距落雷，再看 F199 的近身横扫。到敌人库读取方案源图，修改感知距离、招式条件或前摇后重新演练。");
+      p.Files.Add("examples/交互排轴/16 蓝图远近选招.json");
+      if(type is EnemyActions.Patrol or EnemyActions.Tempo or EnemyActions.Sense){
+       p.Files.Add("examples/交互排轴/18 冰莲诱敌与范围判定.json");
+       p.Add("诱敌练习","练习 18 中利亚姆瞄准冰莲。F79 仍会波及甘雨，横移后 F200 落空。把诱敌距离设为 0 再跑，观察 F179 的瞄准点。");
+      }
+      if(type is EnemyActions.HitPower or EnemyActions.Impact or EnemyActions.Tempo){
+        p.Files.Add("examples/交互排轴/19 以索忒 · 猎杀与生命之契.json");
+        p.Add("分段与生命之契","练习 19 的突刺在 F92、F178 和 F240 命中。用「从当前敌人复制行动」取出源图，将第二段倍率改为 0.8，原地等待复测。改动不影响第三段。关闭首段命中才追击时，规避第一段仍有后续判定。");
+      }
+      if(type is EnemyActions.Follow or EnemyActions.Move or EnemyActions.Schedule){
+       p.Files.Add("examples/交互排轴/17 闪避后追雷.json");
+       p.Add("衔接练习","练习 17 在 F65 冲刺。F70 规避，F125 接追雷。把冲刺换成等待，再看 F125 的选招。前置招式与衔接招式必须属于同一主体。");
+      }
     }
     if(legacy!=null&&legacy!=summary)p.Add("兼容节点",legacy);
     if(type=="buffEnd")p.Add("接线示例","从「创建入口」取出存储值，按变化进度计算后接到此处对应槽位。若未列出效果入口，请先在外层创建 Buff 连接修正定义。");

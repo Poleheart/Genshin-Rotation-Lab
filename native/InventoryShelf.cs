@@ -2,7 +2,7 @@ using static Rotation.InventoryView;
 namespace Rotation;
 
 partial class MainWin {
- sealed class InventoryShelf:ContentControl {
+ sealed partial class InventoryShelf:ContentControl {
   readonly MainWin win;
   internal readonly ComboBox Profiles=Pick([],-1,null,224);
   internal readonly DataGrid TableView=Table(("物品 / 角色","Name",0),("练度 / 数量","Value",160),("持有 / 性质","Who",88),("标记","Status",68),("来源","SourceLabel",81),("上次变化","Time",132));
@@ -23,18 +23,42 @@ partial class MainWin {
   int ticket;
   internal InventorySnapshot Snapshot{get;private set;}
   Window Owner=>Window.GetWindow(this)??win;
-  internal InventoryShelf(MainWin main,bool importing=false){
+  internal InventoryShelf(MainWin main,bool importing=false,int slot=-1,Action close=null,bool showcase=false,string prefer=null){
    win=main;importOnSelect=importing;
    HorizontalContentAlignment=HorizontalAlignment.Stretch;VerticalContentAlignment=VerticalAlignment.Stretch;
    Button Requires(string caption,Action action,bool primary=false,string tip=null){
     var b=Btn(caption,action,primary,tip);needProfile.Add(b);b.IsEnabled=false;return b;
    }
-   var title=T("本机档案",White,13,true);
-   var notice=T("展柜与背包分别保存",Dim,12);
-   var refresh=Btn("刷新",()=>RefreshList(Snapshot?.Profile.Id));
+   this.close=close;targetSlot=slot;initialUid=prefer;
+   var title=T("账号",White,13,true);
+   System.Windows.Automation.AutomationProperties.SetName(Profiles,"UID 与离线档案");
+   var refresh=Btn("刷新",()=>RefreshList(Selected?.Key,keepView:true));
    var delete=Requires("删除背包",Delete);
-   Button[] extra=[Requires("读取本机展柜",Showcase),Requires("补录材料",Manual),Requires("导出材料",Export),
-     Requires("脱敏摘要",Summary),Requires("回退最近批次",Undo)];
+   bind=Btn("绑定 UID",BindOffline,false,"只给当前离线档案指定一个尚无背包的 UID。");
+   element=Pick(new[]{"全部元素"}.Concat(win.db["elements"].Pairs().Select(v=>v.Value.Str()).Where(v=>v!="物理")),0,null,108);
+   element.SelectionChanged+=(_,_)=>Filter();order.SelectionChanged+=(_,_)=>Filter();
+   toggleSync=Btn("同步角色 ▾",()=>ShowSync(!SyncOpen));
+   var scan=Btn("米游社扫码",()=>Scan(false),true,"在米游社 App 中确认登录，选择国服角色，预览后再保存。");
+   if(!MiyousheImport.Available){
+    scan.IsEnabled=false;scan.Focusable=false;scan.ToolTip=MiyousheImport.SetupHint;
+   }
+   ToolTipService.SetShowOnDisabled(scan,true);
+   var phonePage=Btn("手机详情页",()=>Scan(true));
+   if(!MiyousheImport.PhoneAvailable){
+    phonePage.IsEnabled=false;phonePage.Focusable=false;phonePage.ToolTip=MiyousheImport.SetupHint;
+    ToolTipService.SetShowOnDisabled(phonePage,true);
+   }
+   uidBox.ToolTip="输入 9 或 10 位游戏 UID 查看公开展柜";
+   uidBox.MaxLength=10;uidBox.KeyDown+=async(_,e)=>{if(e.Key==Key.Enter){e.Handled=true;await SyncShowcase();}};
+   cancelSync=Btn("取消同步",CancelSync);cancelSync.IsEnabled=false;
+   forget=Btn("删除同步记录",Forget);
+   applyTeam=Btn("更新全队同名角色",async()=>await EquipSyncedTeam(),false,"使用当前 UID 的完整同步配装。缺件、未匹配和自定义队员保留原配装。");
+   import=Btn("导入圣遗物与背包",()=>BeginImport(),true);
+   syncTools=Block(Col(Wrap(scan,phonePage,T("展柜 UID",Dim),uidBox,Btn("同步公开展柜",async()=>await SyncShowcase()),cancelSync),
+    Wrap(applyTeam,forget),syncStatus),PanelBg,4);
+   ShowSync(showcase&&prefer==null);
+   Button[] extra=[Requires("同步配装转入背包",Showcase,false,"只预览当前 UID 的同步记录，确认后才写入背包。"),Requires("补录材料",Manual),Requires("导出材料",Export),
+     Requires("脱敏摘要",Summary),Requires("回退最近批次",Undo),delete];
    more=Btn("更多 ▾",()=>{moreOpen=!moreOpen;UpdateHeader();});
    if(importing)status.Text="导入前请选定目标档案。无 UID 的文件也可导入离线档案。";
    foreach(var key in categories){
@@ -51,8 +75,8 @@ partial class MainWin {
    };
    System.Windows.Automation.AutomationProperties.SetName(compactCategory,"背包分类");
    System.Windows.Automation.AutomationProperties.SetName(Search,"搜索库存");
-   var controls=Wrap(compactCategory,searchLabel,Search,availability,count);
-   Search.ToolTip="查找角色、套装、部位、副词条、来源、预留或编号";
+   var controls=Wrap(compactCategory,searchLabel,Search,availability,element,order,count);
+   Search.ToolTip="查找角色、地区、武器、套装、副词条、来源或编号";
    Search.TextChanged+=(_,_)=>Filter();availability.SelectionChanged+=(_,_)=>Filter();
    bool resizeQueued=false;
    TableView.SizeChanged+=(_,_)=>{
@@ -85,19 +109,21 @@ partial class MainWin {
    }
    toggleDetails=Btn("查看详情",()=>Details(!showingDetails),false,"双击物品或在列表中按回车查看详情");
    void UpdateHeader(){
-     var extended=compact&&!moreOpen?Visibility.Collapsed:Visibility.Visible;
-     refresh.Visibility=delete.Visibility=extended;
+     var extended=moreOpen?Visibility.Visible:Visibility.Collapsed;
+     refresh.Visibility=compact?extended:Visibility.Visible;
+     bind.Visibility=Selected is {Uid:"",Bag:not null}&&(!compact||moreOpen)?Visibility.Visible:Visibility.Collapsed;
      foreach(var b in extra)b.Visibility=extended;
-     notice.Visibility=compact?Visibility.Collapsed:Visibility.Visible;
-     more.Visibility=toggleDetails.Visibility=compact?Visibility.Visible:Visibility.Collapsed;
+     accountHint.Visibility=compact?Visibility.Collapsed:Visibility.Visible;
+     toggleDetails.Visibility=compact?Visibility.Visible:Visibility.Collapsed;
      more.Content=moreOpen?"收起 ▴":"更多 ▾";
      status.TextWrapping=compact&&!moreOpen?TextWrapping.NoWrap:TextWrapping.Wrap;
      status.TextTrimming=TextTrimming.CharacterEllipsis;
    }
    status.SetBinding(ToolTipProperty,new Binding("Text"){Source=status});
    var header=Block(Col(
-    Wrap(title,Profiles,Btn("新建档案",NewProfile),more,refresh,delete,notice),
-    Wrap([Requires("导入圣遗物与背包",()=>Import(),true),Requires("已装备配装",()=>Equipped(),false,"按当前队伍匹配扫描时的配装，核对每个部位后带入排轴"),Requires("从背包试配",Trial),toggleDetails,..extra]),
+    Wrap(title,Profiles,Btn("新建档案",NewProfile),bind,refresh,accountHint),
+    Wrap(toggleSync,import,Requires("已装备配装",()=>Equipped(),false,"按当前队伍核对扫描配装，确认后带入排轴"),Requires("从背包试配",Trial),toggleDetails,more),syncTools,
+    Wrap(extra),
     status),Bar,5);
    var headerView=Scroll(header);
    var root=Docked(center,headerView,footer);
@@ -117,7 +143,7 @@ partial class MainWin {
     bool tiny=width<500;
     categoriesPanel.Visibility=searchLabel.Visibility=tiny?Visibility.Collapsed:Visibility.Visible;
     compactCategory.Visibility=tiny?Visibility.Visible:Visibility.Collapsed;
-    Profiles.Width=compact?Math.Clamp(width-224,100,224):224;
+    Profiles.Width=compact?Math.Clamp(width-155,156,248):280;
     Search.Width=tiny?Math.Clamp(width-306,70,184):184;
     count.Visibility=width<377?Visibility.Collapsed:Visibility.Visible;
     footer.Visibility=compact||root.Height<340?Visibility.Collapsed:Visibility.Visible;
@@ -138,10 +164,12 @@ partial class MainWin {
     }
    };
    Profiles.SelectionChanged+=async(_,_)=>{if(!switching)await Switch();};
-   Loaded+=(_,_)=>RefreshList(Snapshot?.Profile.Id,keepView:true);
-   Unloaded+=(_,_)=>{ticket++;};
-   AllowDrop=true;Drop+=(_,e)=>{if(e.Data.GetData(DataFormats.FileDrop) is string[] paths){e.Handled=true;if(Snapshot==null)status.Text="请先选定档案，再拖入文件。";else Import(paths);}};
-   SelectKind("");
+   Loaded+=(_,_)=>{
+    RefreshList(Selected?.Key??initialUid,keepView:true);initialUid=null;
+   };
+   Unloaded+=(_,_)=>{ticket++;CancelSync();};
+   AllowDrop=true;Drop+=(_,e)=>{if(e.Data.GetData(DataFormats.FileDrop) is string[] paths){e.Handled=true;BeginImport(paths);}};
+   SelectKind(showcase?"characters":"");
   }
   void AdaptColumns(){
    // The item and its value have priority. Extra columns use whatever space
@@ -164,85 +192,63 @@ partial class MainWin {
    }
   }
   void SetEnabled(bool selected){foreach(var b in needProfile)b.IsEnabled=selected;}
-  internal void RefreshList(string prefer=null,bool keepView=false){
-   try{
-    switching=true;
-    profiles=InventoryStore.List(text=>status.Text=text);
-    Profiles.ItemsSource=profiles.Select(win.InventoryProfileText).ToArray();
-    Profiles.SelectedIndex=profiles.FindIndex(p=>p.Id==prefer);
-    switching=false;
-    // A remounted pane is still the same session. Keep its local filter,
-    // sort, selection and reserve draft only if the on-disk revision agrees.
-    if(keepView&&Snapshot!=null&&Profiles.SelectedIndex>=0&&profiles[Profiles.SelectedIndex]==Snapshot.Profile)return;
-    _=Switch();
-   }catch(Exception e){switching=false;ticket++;ClearSnapshot();status.Text=e.Message;}
-  }
-  void ClearSnapshot(){
-   Snapshot=null;SetEnabled(false);lines.Clear();
-   foreach(var (key,button) in filters)button.Content=Label(key);
-   Filter();
-  }
-  async Task Switch(){
-   var request=++ticket;var index=Profiles.SelectedIndex;
-   ClearSnapshot();
-   if(index<0||index>=profiles.Count){
-    status.Text=profiles.Count==0?"暂无背包。新建档案后即可导入圣遗物、武器与材料。":"请手工选定本机档案，无 UID 的导出不会自动归档。";return;
-   }
-   status.Text="正在读取本机快照…";
-   try{
-    var profile=profiles[index];
-    var result=await Task.Run(()=>InventoryStore.Load(profile.Id));
-    if(ticket!=request||!IsLoaded)return;
-    UseSnapshot(result);
-    if(importOnSelect){importOnSelect=false;Import();}
-   }catch(Exception e){if(ticket==request)status.Text=e.Message;}
-  }
   internal void UseSnapshot(InventorySnapshot snapshot){
-   Snapshot=snapshot;SetEnabled(true);
-   lines=snapshot.Items.Select(x=>new InventoryLine(win,x)).ToList();
-   lines.AddRange(snapshot.History.Reverse().Select(x=>new InventoryLine(win,x,history:true)));
+   Snapshot=snapshot;
+   equipment=null;
+   lines=AccountRows(snapshot).ToList();
+   var total=lines.Count;
+   if(snapshot!=null)lines.AddRange(snapshot.History.Reverse().Select(x=>new InventoryLine(win,x,history:true)));
    var stats=lines.GroupBy(x=>x.Type).ToDictionary(g=>g.Key,g=>g.Count());
-   foreach(var k in categories)filters[k].Content=Label(k)+"  "+(k==""?snapshot.Items.Count:stats.GetValueOrDefault(k));
-   var updates=snapshot.State["updates"].Pairs().Select(pair=>Label(pair.Key)+" "+Day(pair.Value)).ToList();
-   status.Text=updates.Count==0?"档案已选定。可导入 JSON、拖入文件或补录材料。":"各类最近记录  ·  "+string.Join("    ",updates);
-   Filter();
+   foreach(var k in categories)filters[k].Content=Label(k)+"  "+(k==""?total:stats.GetValueOrDefault(k));
+   var updates=snapshot?.State["updates"].Pairs().Select(pair=>Label(pair.Key)+" "+Day(pair.Value)).ToList();
+   status.Text=snapshot==null?"可直接载入同步角色。导入背包后可在同一角色下切换配装来源。":
+    updates.Count==0?"可在上方导入或拖入文件，背包和同步配装分别保留。":"最近更新  ·  "+string.Join("    ",updates);
+   UpdateAccountControls();Filter();
   }
   internal void SelectKind(string key){
    category=key;
    compactCategory.SelectedIndex=Array.IndexOf(categories,key);
    foreach(var (k,b) in filters)b.Background=B(key==k?"#396AA3":"#29313C");
+   availability.Visibility=key is "characters" or "history"?Visibility.Collapsed:Visibility.Visible;
+   element.Visibility=order.Visibility=key=="characters"?Visibility.Visible:Visibility.Collapsed;
    Filter();
   }
   internal void Filter(){
+   if(element==null)return;
    var words=Search.Text.Split(' ',StringSplitOptions.RemoveEmptyEntries);
-   var visible=lines.Where(x=>(category==""?x.Type!="history":x.Type==category)&&words.All(w=>x.Search.Contains(w,StringComparison.OrdinalIgnoreCase)))
-     .Where(x=>x.Type=="history"||availability.SelectedIndex switch{
-       1=>!x.Item["missing"].Yes(),2=>x.Item["missing"].Yes(),
-       3=>x.Item["location"]!=null&&x.Item["location"].Str()==""&&!x.Item["missing"].Yes(),
-       4=>x.Item["location"].Str()!=""&&!x.Item["missing"].Yes(),
-       5=>x.Item["pinned"].Yes()||x.Item["reserve"].Str()!="",_=>true}).ToList();
-   count.Text=$"{visible.Count} 条";
-   TableView.ItemsSource=visible;TableView.SelectedIndex=visible.Count==0?-1:0;Show();
+   var visible=lines.Where(x=>(category==""?x.Type!="history":x.Type==category)&&words.All(w=>x.Search.Contains(w,StringComparison.OrdinalIgnoreCase)));
+   if(category=="characters"){
+    if(element.SelectedIndex>0)visible=visible.Where(x=>x.Who==element.SelectedItem+"元素");
+    visible=order.SelectedIndex switch{1=>visible.OrderByDescending(x=>x.Item["cons"].I()),2=>visible.OrderByDescending(x=>x.Time),_=>visible.OrderByDescending(x=>x.Rank)};
+   }else visible=visible.Where(x=>x.Type=="history"||availability.SelectedIndex switch{
+     1=>!x.Item["missing"].Yes(),2=>x.Item["missing"].Yes(),
+     3=>x.Item["location"]!=null&&x.Item["location"].Str()==""&&!x.Item["missing"].Yes(),
+     4=>x.Item["location"].Str()!=""&&!x.Item["missing"].Yes(),
+     5=>x.Item["pinned"].Yes()||x.Item["reserve"].Str()!="",_=>true});
+   var view=visible.ToList();
+   count.Text=$"{view.Count} 条";
+   TableView.ItemsSource=view;TableView.SelectedIndex=view.Count==0?-1:0;Show();
   }
   void Show(){
+   choiceVersion++;
+   if(quickMessage!=null&&status.Text==quickMessage)status.Text=accountHint.Text;
+   quickMessage=null;
    details.Children.Clear();
    if(TableView.SelectedItem is not InventoryLine row){
-    var empty=Snapshot==null;
+    var empty=Selected==null;
     details.Children.Add(T(empty?"选择目标档案":"没有匹配记录",White,15,true));
     details.Children.Add(Para(empty?"在上方选择一个 UID，或新建离线档案。文件导入前会显示完整预览。":"可调整筛选条件或导入文件。没有扫描到的物品默认保留。"));
     details.Children.Add(Para("可读取 GOOD 1–3、Amenoma 材料包、莫娜、原魔及工作台材料 CSV。未复核项不会自动入库。",Blue));
     return;
    }
    if(row.Type=="history"){ShowBatch(row);return;}
+   if(row.Type=="characters"){
+    if(equipment==null&&Snapshot!=null)equipment=win.EquippedIndex(Snapshot);
+    ShowCharacter(row,row.SyncedOnly||row.Sync!=null&&(row.Item["missing"].Yes()||equipment?.GetValueOrDefault(row.Item["key"].Str())?.Ready!=true));
+    return;
+   }
    details.Children.Add(T(row.Item["name"].Str(),Gold,15,true));
    details.Children.Add(Para(win.InventoryDetail(row.Item),White));
-   if(row.Type=="characters"){
-    var id=row.Item["key"].Str();
-    var key=GearOwner(id);
-    details.Children.Add(Wrap(Btn("核对已装备配装",()=>Equipped(id),true)));
-    foreach(var item in lines.Where(v=>v.Item["location"].Str()==key&&!v.Item["missing"].Yes()))
-      details.Children.Add(Para("· "+item.Name+"  "+item.Value,Blue));
-   }
    if(row.Type is "weapons" or "artifacts"){
     var protect=Check("禁止拆借",row.Item["pinned"].Yes(),_=>{});
     var reserve=Box(row.Item["reserve"].Str(),136);reserve.MaxLength=32;
@@ -290,10 +296,7 @@ partial class MainWin {
    var uid=Box("",176);uid.MaxLength=10;
    var name=Box("",256);name.MaxLength=42;
    var prompt=Para("不连接游戏账号。仅使用离线档案时，UID 留空并填写名称。",Blue);
-   string[] known=[];
-   var folder=Path.Combine(Home,"roster");
-   if(Directory.Exists(folder))known=Directory.EnumerateFiles(folder,"*.json").Select(Path.GetFileNameWithoutExtension)
-     .Where(k=>Regex.IsMatch(k,@"\A[0-9]{9,10}\z")&&!profiles.Any(p=>p.Uid==k)).Order().ToArray();
+   var known=RosterIds().Where(k=>!profiles.Any(p=>p.Uid==k)).ToArray();
    var local=Pick(new[]{"手工输入或留空"}.Concat(known.Select(k=>"已有展柜 "+InventoryUid(k))),0,null,198);
    local.SelectionChanged+=(_,_)=>{uid.Clear();uid.IsEnabled=local.SelectedIndex==0;};
    d.Content=Block(Col(T("绑定 UID 或离线使用",White,16,true),prompt,
@@ -311,7 +314,7 @@ partial class MainWin {
    try{
     var n=profile.Uid==""?0:ReadRoster(profile.Uid)["characters"].AsObject().Count;
     if(MessageBox.Show(Owner,$"删除「{win.InventoryProfileText(profile)}」的 {profile.Count} 条背包记录和全部历史？\n独立展柜内 {n} 位角色和已保存排轴均保留。此操作不能回退。","删除这个背包",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
-    InventoryStore.Delete(profile);RefreshList();
+    InventoryStore.Delete(profile);RefreshList(profile.Uid);
    }catch(Exception e){status.Text=e.Message;}
   }
   void Undo(){
@@ -334,7 +337,7 @@ partial class MainWin {
    if(Snapshot==null)return;
    var dlg=new InventoryImport(win,Owner,Snapshot,paths,files);
    dlg.ShowDialog();
-   if(dlg.Saved is InventorySnapshot updated){UseSnapshot(updated);status.Text=$"本机批次已保存，共 {updated.Items.Count} 条库存。可在历史中核对或回退。";}
+   if(dlg.Saved is InventorySnapshot updated){if(Selected?.Bag?.Id!=updated.Profile.Id)return;UseSnapshot(updated);if(updated.Items.Any(x=>x["kind"].Str()=="characters")){Search.Clear();SelectKind("characters");}status.Text=$"本机批次已保存，共 {updated.Items.Count} 条库存。可在历史中核对或回退。";}
   }
   void Summary(){
    if(Snapshot==null)return;

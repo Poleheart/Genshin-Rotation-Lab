@@ -26,6 +26,7 @@ type Character interface {
 }
 
 type Handler struct {
+	Lures     LureRegistry // active only for encounters that can switch aggro
 	LabMisses []info.LabMiss
 	Scene     *spatial.Tape // optional, selected sample only
 	Fields    FieldEffects

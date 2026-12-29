@@ -41,23 +41,24 @@ type liveAvailability struct {
 	Block  string `json:"block,omitempty"`
 }
 type liveReply struct {
-	InputCounts *rotation.Counts            `json:"inputCounts,omitempty"`
-	Markers     []rotation.Marker           `json:"markers,omitempty"`
-	ID          string                      `json:"id"`
-	Seq         int                         `json:"seq"`
-	Seed        string                      `json:"seed"`
-	Frame       int                         `json:"frame"`
-	End         bool                        `json:"end"`
-	Error       string                      `json:"error,omitempty"`
-	Stop        string                      `json:"stop,omitempty"`
-	Row         []any                       `json:"row"`
-	Rows        [][]any                     `json:"rows,omitempty"`
-	Ready       map[string]liveAvailability `json:"ready"`
-	Receipts    []simulation.Receipt        `json:"receipts,omitempty"`
-	Hits        [][]any                     `json:"hits,omitempty"`
-	Bodies      []spatial.Track             `json:"bodies,omitempty"`
-	Attacks     []*spatial.Attack           `json:"attacks,omitempty"`
-	Trail       []spatial.Pose              `json:"trail,omitempty"`
+	EnemyActions []any                       `json:"enemyActions,omitempty"`
+	InputCounts  *rotation.Counts            `json:"inputCounts,omitempty"`
+	Markers      []rotation.Marker           `json:"markers,omitempty"`
+	ID           string                      `json:"id"`
+	Seq          int                         `json:"seq"`
+	Seed         string                      `json:"seed"`
+	Frame        int                         `json:"frame"`
+	End          bool                        `json:"end"`
+	Error        string                      `json:"error,omitempty"`
+	Stop         string                      `json:"stop,omitempty"`
+	Row          []any                       `json:"row"`
+	Rows         [][]any                     `json:"rows,omitempty"`
+	Ready        map[string]liveAvailability `json:"ready"`
+	Receipts     []simulation.Receipt        `json:"receipts,omitempty"`
+	Hits         [][]any                     `json:"hits,omitempty"`
+	Bodies       []spatial.Track             `json:"bodies,omitempty"`
+	Attacks      []*spatial.Attack           `json:"attacks,omitempty"`
+	Trail        []spatial.Pose              `json:"trail,omitempty"`
 }
 type liveSession struct {
 	read                               *bufio.Scanner
@@ -129,7 +130,7 @@ func (l *liveSession) handleInput(s *simulation.Simulation) error {
 			problem = "候选队员无效"
 		} else {
 			switch in.Until {
-			case "", "hit", "ready", "cast", "event":
+			case "", "hit", "ready", "cast", "event", "enemy":
 				if err := s.AppendInputs(in.Actions, in.Gestures, in.Before); err != nil {
 					problem = err.Error()
 				}
@@ -221,6 +222,12 @@ func (l *liveSession) boundary(s *simulation.Simulation, row []any, done bool) e
 	}
 	b := &l.reply
 	l.lastLog = c.Log.(*glog.Ctrl).DrainFrame(l.lastLog, func(e *glog.LogEvent) {
+		if move, ok := e.Logs["enemyAction"]; ok {
+			b.EnemyActions = append(b.EnemyActions, move)
+			if (l.req.Until == "event" || l.req.Until == "enemy") && b.Stop == "" {
+				b.Stop = l.req.Until
+			}
+		}
 		if e.Msg == "lab.marker" {
 			if m, ok := e.Logs["marker"].(rotation.Marker); ok {
 				b.Markers = append(b.Markers, m)

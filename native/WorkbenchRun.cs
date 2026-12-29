@@ -84,7 +84,7 @@ partial class MainWin {
   var events=data["events"].AsArray();
   int actions=events.Count(e=>e[2].Str()=="草露与幻戏"&&e[3].Str().StartsWith("施放幻戏"));
   int regular=events.Count(e=>e[2].Str()=="草露与幻戏"&&e[3].Str().StartsWith("普通重击"));
-  return McpObj(("neferSpecial",actions),("neferRegular",regular),("neferSpecialRatio",actions+regular==0?null:(J)((double)actions/(actions+regular))),
+  return McpObj(("enemySummary",data["enemySummary"]?.Copy()),("neferSpecial",actions),("neferRegular",regular),("neferSpecialRatio",actions+regular==0?null:(J)((double)actions/(actions+regular))),
    ("note","幻戏、逐击、帧与事件来自单次样本。伤害构成、能量与等待为整批统计。"));
  }
  Obj ReadWorkReport(Obj args){
@@ -101,15 +101,24 @@ partial class MainWin {
    answer["stale"]=job==null?decisionRevision!=planRevision:job.DocumentId!=WorkDocument||(job.PublishedAt??job.Revision)!=planRevision;
    return answer;
   }
-  WorkRequire(section is "events" or "sources" or "energy" or "bars","请选择战斗日志、伤害构成、能量或时间轴");
-  var source=data[section].AsArray();string query=McpText(args,"query");int actor=McpReadInt(args,"slot",-1);
+  WorkRequire(section is "events" or "sources" or "energy" or "bars" or "enemyActions","请选择战斗日志、伤害构成、能量或时间轴");
+  var source=data[section] as Arr??[];string query=McpText(args,"query");int actor=McpReadInt(args,"slot",-1),enemySlot=McpReadInt(args,"target",-1);
   int offset=McpBounded(args,"offset",0,0,int.MaxValue),limit=McpBounded(args,"limit",50,1,200);
   int from=McpReadInt(args,"fromFrame",0),to=McpReadInt(args,"toFrame",MaxPlanFrames);
   WorkRequire(from<=to,"帧范围的起点不能晚于终点");
   int index=0,total=0;var rows=new Arr();
   string[] reasons=["能量不足","战技冷却","爆发冷却","切人冷却","冲刺冷却","体力不足","动作间隔"];
   foreach(var r in source){
-   int row=index++;int who=r[section=="bars"?2:section=="events"?1:0].I();
+   int row=index++;
+   if(section=="enemyActions"){
+    int active=r["actor"].I(),at=r["frame"].I();
+    if(at<from||at>to||actor!=-1&&actor!=active||enemySlot!=-1&&enemySlot!=r["slot"].I())continue;
+    string player=McpWho(names,active);
+    if(query!=""&&!(r["enemy"].Str()+" "+r["name"]+" "+r["state"]+" "+r["node"]+" "+r["why"]+" "+player).Contains(query,StringComparison.OrdinalIgnoreCase))continue;
+    if(total++<offset||rows.Count>=limit)continue;
+    var action=r.Copy();action["index"]=row;action["actorName"]=player;rows.Add(action);continue;
+   }
+   int who=r[section=="bars"?2:section=="events"?1:0].I();
    if(actor!=-1&&actor!=who)continue;
    if(section is "bars" or "events"&&(r[0].I()>to||r[section=="bars"?1:0].I()<from))continue;
    string name=McpWho(names,who);

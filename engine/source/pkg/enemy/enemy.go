@@ -16,9 +16,10 @@ import (
 )
 
 type Enemy struct {
-	phase *phaseState
-	dummy *dummyAura
-	lab   *encounter // RotationLab: independent state per enemy and iteration.
+	behavior *behaviorState
+	phase    *phaseState
+	dummy    *dummyAura
+	lab      *encounter // RotationLab: independent state per enemy and iteration.
 	*target.Target
 	info.Reactable
 
@@ -135,6 +136,9 @@ func (e *Enemy) Kill() {
 }
 func (e *Enemy) killTarget() {
 	e.Alive = false
+	if e.behavior != nil {
+		e.behavior.cancel(e, "已退场")
+	}
 	if e.Key() == e.Core.Combat.DefaultTarget {
 		player := e.Core.Combat.Player()
 		// try setting default target to closest enemy to player if target died
@@ -149,8 +153,21 @@ func (e *Enemy) killTarget() {
 	}
 }
 
-func (e *Enemy) SetDirection(trg info.Point) {}
+func (e *Enemy) Direction() info.Point {
+	if b := e.behavior; b != nil && b.ready {
+		return b.dir
+	}
+	return e.Target.Direction()
+}
+func (e *Enemy) SetDirection(trg info.Point) {
+	if b := e.behavior; b != nil && trg != e.Pos() {
+		b.dir = info.CalcDirection(e.Pos(), trg)
+	}
+}
 func (e *Enemy) SetDirectionToClosestEnemy() {}
 func (e *Enemy) CalcTempDirection(trg info.Point) info.Point {
+	if e.behavior != nil && trg != e.Pos() {
+		return info.CalcDirection(e.Pos(), trg)
+	}
 	return info.DefaultDirection()
 }

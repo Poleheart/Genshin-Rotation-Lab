@@ -120,6 +120,7 @@ partial class MainWin {
         var candidate=w.plan.Copy();
         if(item==null)EnemyLibrary.Restore(candidate);
         else if(item.Builtin){
+          EnemyLibrary.RemoveOverlay(candidate);
           EnemyLibrary.Restore(candidate);
           candidate.AsObject().Remove("monster");
           if(difficulty!=null)foreach(var (key,value) in item.Data["info"]["modes"][difficulty].Pairs())candidate[key]=value.Copy();
@@ -143,8 +144,8 @@ partial class MainWin {
       finally{IsEnabled=true;}
     }
     void TargetActions(ModEntry item,WrapPanel actions){
-      if(item.State==ModState.Published&&item.Kind=="enemy")actions.Children.Add(Btn("选为目标并模拟",()=>SelectTarget(item),true));
-      if(item.Kind=="enemy"&&w.plan["enemyBlueprint"]!=null)actions.Children.Add(Btn("切回原敌人",()=>SelectTarget(null)));
+      if(item.State==ModState.Published&&item.Kind=="enemy")actions.Children.Add(Btn(item.Data?["program"]?["overlay"].Yes()==true?"挂载行动并模拟":"选为目标并模拟",()=>SelectTarget(item),true));
+      if(item.Kind=="enemy"&&(w.plan["enemyBlueprint"]!=null||EnemyLibrary.OverlayOf(w.plan)!=null))actions.Children.Add(Btn(EnemyLibrary.OverlayOf(w.plan)!=null?"移除行动方案":"切回原敌人",()=>SelectTarget(null)));
       if(item.Kind=="rules"){
         if(item.State==ModState.Published){
           actions.Children.Add(Btn("只读对照",()=>SelectRule(item,"compare"),true));
