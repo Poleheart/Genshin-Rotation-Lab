@@ -11,16 +11,21 @@ sealed record Item(int Frame,string Who,string Kind,string Desc,string Info="",s
 }
 sealed record Hit(int Frame,int Actor,string Who,string Skill,string Element,string Reaction,bool Crit,int Target,double Damage,string Breakdown,int Index=-1) {
  public string Time=>(Frame/60d).ToString("0.000");
+ public string Kind {get;init;}="";
+ public double DisplayDamage {get;init;}=Damage;
+ public bool Separate=>Kind is "duck" or "shield";
+ public string Category=>Kind switch{"duck"=>"机关承伤","shield"=>"护盾吸收","feedback"=>"机制返伤",_=>"伤害"};
  public string Amount=>F(Damage,1);
+ public string DisplayLabel=>Separate?Category+" "+PreferenceTables.Damage(DisplayDamage,1):Kind=="feedback"?Category+" "+PreferenceTables.Damage(Damage,1):PreferenceTables.Damage(Damage,1);
  public string Critical=>Crit?"◆":"";
- public string Details=>$"{Who}    {Skill}    {Element}伤害 {Amount}    {Reaction}    {(Crit?"暴击":"未暴击")}\n第 {Frame} 帧    {Time} 秒    目标 {Target}\n\n{Breakdown}";
+ public string Details=>$"{Who}    {Skill}    {(Separate?Category+" "+F(DisplayDamage,1)+"    计入总伤 "+Amount:Kind=="feedback"?"机制返伤 "+Amount:Element+"伤害 "+Amount)}    {Reaction}    {(Kind=="feedback"?"":Crit?"暴击":"未暴击")}\n第 {Frame} 帧    {Time} 秒    目标 {Target}\n\n{Breakdown}";
 }
 sealed record Segment(int Start,int End,int Who,string Label,string Tag);
 sealed class Timeline:FrameworkElement {
  public string[] Names=[],Colors=[];
  public Hit[] Hits=[];public Item[] Seeds=[],Stars=[];
  bool Both=>Stars.Length>0&&Seeds.Length>0;public Segment[] Bars=[];
- public int Total=1320,CursorFrame;
+ public int Total=1320,CursorFrame,DefeatFrame=-1;
  public double Zoom=1,Offset;
  public TextBlock AuraReadout=T("",Dim,12);
  public Action<int> Seek;
@@ -127,7 +132,7 @@ sealed class Timeline:FrameworkElement {
    text+=$"   {Names[b.Who]}  {b.Label}   F{b.Start} – F{b.End}";
    if(open)f=b.Start;
   }else if(datum is Hit near){
-   f=near.Frame;var same=Hits.Where(h=>h.Actor==near.Actor&&h.Frame==f).ToArray();text=$"F{f}   {near.Who}  {near.Skill}   {near.Reaction}   {PreferenceTables.Damage(near.Damage,1)}"+(same.Length>1?$"   同帧 {same.Length} 击，共 {PreferenceTables.Damage(same.Sum(h=>h.Damage))}":"");if(open)OpenHit?.Invoke(near);
+   f=near.Frame;var same=Hits.Where(h=>h.Actor==near.Actor&&h.Frame==f).ToArray();text=$"F{f}   {near.Who}  {near.Skill}   {near.Reaction}   {near.DisplayLabel}"+(same.Any(h=>h.Separate)&&same.Length>1?$"   机关与护盾 {PreferenceTables.Damage(same.Where(h=>h.Separate).Sum(h=>h.DisplayDamage))}":"")+(same.Length>1?$"   同帧 {same.Length} 击，共 {PreferenceTables.Damage(same.Sum(h=>h.Damage))}":"");if(open)OpenHit?.Invoke(near);
   }else if(datum is Item[]{Length:>0} rows){
    var s=rows[0];f=s.Frame;
    text=$"F{f}   {s.Who}   {s.Desc}"+(rows.Length>1?$"   同帧 {rows.Length} 条，双击查看":"");
@@ -192,6 +197,21 @@ sealed class Timeline:FrameworkElement {
     var reaction=BattleColors.Reaction(g.MaxBy(h=>h.Damage).Reaction);
     Stroke(x,y,x,y-height,color,1.4);
     var radius=Math.Min(laneHeight*.35,reaction==null?2.8:3.6);
+    var other=g.Where(t=>t.Separate).ToArray();
+    if(val<=0&&other.Length>0){
+      bool shield=other[0].Kind=="shield";
+      var ink=shield?"#63B6F7":"#FDAD5B";
+      var r=Math.Min(3.1,laneHeight*.31);
+      if(shield)dc.DrawEllipse(null,new Pen(B(ink),1.35),new(x,y-3),r,r);
+      else dc.DrawRectangle(null,new Pen(B(ink),1.35),new Rect(x-r,y-3-r,2*r,2*r));
+      if(ShowNumbers&&x>right[i]+3&&rh>46){
+       var label=(shield?"盾 ":"机关 ")+PreferenceTables.Damage(other.Sum(t=>t.DisplayDamage),axis:true);
+       double end=x+(label.Length+1)*PreferenceTheme.TypeSize(7)+11;
+       if(end<next){Text(label,x+5,Math.Max(laneTop,y-PreferenceTheme.TypeSize(15)),ink,10);right[i]=end;}
+      }
+      continue;
+    }
+    if(g.Any(t=>t.Kind=="feedback"))reaction=Gold;
     if(PreferenceTheme.Shapes&&reaction!=null){
       Rect(x-radius,y-height-radius,2*radius,2*radius,reaction,1);
       if(x>right[i]+3&&rh>52){
@@ -220,6 +240,19 @@ sealed class Timeline:FrameworkElement {
     bool end=s.Desc.Contains("引爆")||s.Desc.Contains("消失"),start=s.Desc.StartsWith("生成")||s.Desc.StartsWith("展开");
     double x=X(s.Frame),y=starY+StarLane(s);
     Rect(x-2,y-2,4,start||end?8:4,end?Gold:StarLane(s)==18?"#77D5AF":"#84D9FA",1);
+   }
+   if(DefeatFrame>=0&&X(DefeatFrame)<w){
+    double edge=X(DefeatFrame),begin=Math.Max(Gutter,edge);
+    dc.PushOpacity(.38);Rect(begin,Top,w-begin,h-Top,"#101620");dc.Pop();
+    if(edge>=Gutter)Stroke(edge,Top,edge,h,Green,1.4);
+    string label="击破 "+(DefeatFrame/60d).ToString("0.00")+" s";
+    double width=PreferenceTheme.TypeSize(97);
+    double left=begin+5;
+    if(left+width>w&&edge-width-3>Gutter)left=edge-width-3;
+    if(left+width<=w){
+     Rect(left,Top+3,width,PreferenceTheme.TypeSize(18),"#204039",3);
+     Text(label,left+6,Top+4,Green,11,width-8);
+    }
    }
    var at=X(CursorFrame);
   if(at>=Gutter&&at<=w){

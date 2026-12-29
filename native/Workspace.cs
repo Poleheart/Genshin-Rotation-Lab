@@ -272,7 +272,7 @@ partial class MainWin {
  void RefreshPanelData(int skipCharts=0,int skipTables=0){
    if(result==null)return;
    foreach(var (t,_) in timelines.Skip(skipCharts)){
-     t.Names=chart.Names;t.Colors=chart.Colors;t.Total=chart.Total;t.Hits=chart.Hits;t.Bars=chart.Bars;t.Stars=chart.Stars;t.Seeds=chart.Seeds;t.Fit();
+     t.Names=chart.Names;t.Colors=chart.Colors;t.Total=chart.Total;t.DefeatFrame=chart.DefeatFrame;t.Hits=chart.Hits;t.Bars=chart.Bars;t.Stars=chart.Stars;t.Seeds=chart.Seeds;t.Fit();
    }
    foreach(var refresh in refreshTables.Skip(skipTables))refresh();
  }
@@ -288,7 +288,14 @@ partial class MainWin {
      if(a.Live?.Content is BattlefieldPane field){field.ShowResult(result,current,seek);field.SyncWorkspaceTarget(sharedHit);}
    }
    var auras=result["frames"][current][8].AsArray();
-   var readout=string.Join("      ",auras.Where(t=>t.At(11)==null||t[11].Yes()).Select(t=>(t.At(9)!=null?t[9]+" ":actual["monster"]==null?"木桩 ":"目标 ")+t[0]+"    "+(t[1].Str()==""?"无附着":t[1].Str())));
+   string TargetText(J t){
+     if(EncounterReadout.Duck(t)&&t[18]["slot"].I()>1)
+       return $"机关 {t[18]["slot"].I()-1} · {EncounterReadout.Compact(t)}"+(t[1].Str()==""?"":"　"+t[1]);
+     if(EncounterReadout.Special(t))return EncounterReadout.Details(t);
+     return (t.At(9)!=null?t[9]+" ":actual["monster"]==null?"木桩 ":"目标 ")+t[0]+"    "+(t[1].Str()==""?"无附着":t[1].Str());
+   }
+   var readout=string.Join("      ",auras.Where(t=>EncounterReadout.Special(t)?EncounterReadout.Visible(t):t.At(11)==null||t[11].Yes()).Select(TargetText));
+   if(chart.DefeatFrame>=0&&current>=chart.DefeatFrame)readout=$"已击破 F{chart.DefeatFrame}　"+readout;
    void PaintAura(Timeline t){
      var line=t.AuraReadout;line.Inlines.Clear();BattleColors.Highlight(line.Inlines,readout);line.ToolTip=readout;
    }
@@ -310,7 +317,7 @@ partial class MainWin {
    }
    foreach(var hit in strikes)if(!string.IsNullOrWhiteSpace(hit.Reaction)&&hit.Reaction!="—"){
      var source=hit.Skill==hit.Reaction?hit.Reaction:hit.Reaction+" · "+hit.Skill;
-     yield return new Item(hit.Frame,hit.Who,"反应伤害",source+" · "+PreferenceTables.Damage(hit.Damage,1),Actor:hit.Actor){RelatedHit=hit};
+     yield return new Item(hit.Frame,hit.Who,"反应伤害",source+" · "+hit.DisplayLabel,Actor:hit.Actor){RelatedHit=hit};
    }
  }
  UIElement AnalysisTable(string kind){

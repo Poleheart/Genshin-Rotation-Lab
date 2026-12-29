@@ -35,6 +35,7 @@ type chargeHost interface {
 // fixed-point (10x) so frame boundaries are stable.
 type abilityOverride struct {
 	strikeContext                          *strikeScope
+	labTriggered                           bool
 	effects                                *instance
 	layer                                  *layerRef
 	castCycles                             []*livingObject
@@ -76,6 +77,7 @@ type abilityOverride struct {
 	change     *resourceEvent
 	consumed   map[string]bool
 	waiting    map[string]*resourceRequest
+	normal     normalRelay
 }
 
 // Per-cast timeline cursor. Pause keeps the cursor, resume continues without
@@ -412,8 +414,12 @@ func (o *abilityOverride) actions(actions []CharAction, src int) {
 				x.after(a.Delay, func() { o.action(a, o.src) })
 				continue
 			}
+			triggered := o.triggeredStrike()
 			o.c.Tasks.Add(func() {
 				if o.src == src {
+					if triggered {
+						defer o.enterStrikeCallback()()
+					}
 					o.action(a, src)
 				}
 			}, a.Delay)

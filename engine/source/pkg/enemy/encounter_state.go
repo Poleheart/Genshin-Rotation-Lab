@@ -20,6 +20,9 @@ func (e *Enemy) PhaseIndex() int {
 	if e.phase != nil {
 		return e.phase.index
 	}
+	if e.lab != nil && e.lab.duck != nil {
+		return e.lab.idx
+	}
 	return int(e.Key()) - 1
 }
 func (s *phaseState) connect(e *Enemy) {

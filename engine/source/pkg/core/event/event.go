@@ -105,6 +105,9 @@ const (
 	OnVerdantDew              // ordinary Verdant Dew gained, new team count
 	OnRuleReaction            // target, attack, experimental aura ID
 	OnShieldAdjusted          // existing shield duration or HP edited in place
+	// Same arguments as OnEnemyDamage. Statistics receive only effective
+	// loss here, including separate encounter feedback.
+	OnDamageRecorded
 	EndEventTypes             // elim
 )
 

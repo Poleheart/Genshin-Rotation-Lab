@@ -91,7 +91,7 @@ static class ActorOps {
  internal static readonly Dictionary<string,string> Queries=new(){
   ["swapTarget"]="本次换人目标序号",["entrySkill"]="本次是入场战技",["entryManual"]="本次由手动换人入场",
   ["priorAction"]="上一动作是否为指定动作",["priorArg"]="上一动作的参数值",["startArg"]="角色初始参数",["hasStartArg"]="是否填写角色初始参数",
-  ["normalIndex"]="普攻计数（末段后归零）",["normalState"]="场上角色正在普通攻击",["burstState"]="场上角色正在施放元素爆发",["atk"]="攻击力",["baseAtk"]="基础攻击力",["nonExtraAtk"]="攻击力（排除二次转化）",["def"]="防御力",["hp"]="生命值上限",["em"]="元素精通",
+  ["normalIndex"]="普攻计数（末段后归零）",["normalState"]="场上角色正在普通攻击",["ownerDashing"]="本人在场上冲刺",["ownerCastingSkill"]="本人在场上施放战技",["ownerCastingBurst"]="本人在场上施放爆发",["burstState"]="场上角色正在施放元素爆发",["atk"]="攻击力",["baseAtk"]="基础攻击力",["nonExtraAtk"]="攻击力（排除二次转化）",["def"]="防御力",["hp"]="生命值上限",["em"]="元素精通",
   ["asc"]="突破阶段",["radiance"]="星辉状态",["reaction"]="本击的星反应",["eventValue"]="本次伤害或治疗量",
   ["nightActive"]="夜魂加持中",["nightPoints"]="当前夜魂值",["nightLimit"]="夜魂值上限",
   ["swapDelay"]="换人过渡帧",["swapCD"]="换人冷却剩余帧",
@@ -144,7 +144,7 @@ static class ActorOps {
        new("aimFull","指示满幅帧",PortType.Number),new("aimRadius","指示半径（米）",PortType.Number),new("aimAngle","指示开角（°）",PortType.Number),
        new("segmented","当前动作是延续段",PortType.Boolean),new("supportOnce","普攻协同仅触发一次",PortType.Boolean),new("burstReady","爆发资源足够",PortType.Boolean),new("energyCost","本次爆发能量消耗",PortType.Number),new("burstFollowup","爆发接续中（保留原冷却）",PortType.Boolean),
        new("burstAsPlunge","本次爆发改用下落动作状态",PortType.Boolean),new("normalAsCharge","本次普攻改用重击动作状态",PortType.Boolean),new("actionState","本次动作状态",PortType.Menu,false,MenuCatalog.Motion),new("entrySkill","换入后触发战技",PortType.Boolean),new("swapSkill","手动换人改为战技",PortType.Boolean),new("followup","战技接续中",PortType.Boolean),new("followupCD","接续冷却剩余帧",PortType.Number),new("parallelCD","并行战技冷却帧",PortType.Number),new("specialCharges","独立战技初始次数",PortType.Number),new("freeFollowup","接续免次数检查",PortType.Boolean),new("specialOnly","接续时仅重置或缩短独立冷却",PortType.Boolean),new("keepCooldown","接续时显示原战技冷却",PortType.Boolean),new("skillToggle","仅切换形态（不算施放战技）",PortType.Boolean),
-       new("normalAsSkill","本次普攻改用战技动作状态",PortType.Boolean),new("keepNormal","重置时保留普攻段数（首段）",PortType.Boolean),new("minimumNormal","本次普攻最低段（0 自动）",PortType.Number),new("nextNormal","下次普攻段（0 自动）",PortType.Number),new("initialCharges","战技初始次数",PortType.Number),new("cooldown","本次冷却帧",PortType.Number),
+       new("normalAsSkill","本次普攻改用战技动作状态",PortType.Boolean),new("keepNormal","重置时保留普攻段数（首段）",PortType.Boolean),new("minimumNormal","本次普攻最低段（0 自动）",PortType.Number),new("nextNormal","下次普攻段（0 自动）",PortType.Number),new("hintNormal","提示下段（首段 · 0 自动）",PortType.Number),new("hintCount","提示总段数（首段 · 0 自动）",PortType.Number),new("initialCharges","战技初始次数",PortType.Number),new("cooldown","本次冷却帧",PortType.Number),
        new("airPass","允许直接接下落",PortType.Boolean),new("energyAt","本次扣能帧",PortType.Number),new("liveShift","实时衔接偏移帧",PortType.Number),
        new("waitPastEnd","允许衔接晚于动作结束",PortType.Boolean),
        ..ActionNames.Select(pair=>new PortDef("block_"+pair.Key,"禁止接"+pair.Value,PortType.Boolean))],[]),
@@ -337,7 +337,7 @@ static partial class SkillIr {
        if(n.Duration is <0 or >ActorTiming.FrameLimit)r.Issues.Add(new("motion.length",IssueLevel.Error,"动作总帧应为 1 至 "+ActorTiming.FrameLimit+"，或填 0 沿用动作表。",n.Id));
        Wired(m,n,nodes,incoming,r,ParameterFields.For(n).Select(x=>x.Id).ToArray());
      }
-     Wired(m,n,nodes,incoming,r,"canStart","stamina","staminaNeed","defaultMove","ignoreDashCD","dashCostDelay","aimRelease","aimTurn","aimStart","aimFull","aimRadius","aimAngle","segmented","supportOnce","burstReady","energyCost","burstFollowup","burstAsPlunge","normalAsCharge","chargePass","actionState","entrySkill","swapSkill","followup","followupCD","parallelCD","specialCharges","freeFollowup","specialOnly","keepCooldown","skillToggle","airPass","energyAt","normalAsSkill","keepNormal","minimumNormal","nextNormal","initialCharges","cooldown","liveShift","waitPastEnd");
+     Wired(m,n,nodes,incoming,r,"canStart","stamina","staminaNeed","defaultMove","ignoreDashCD","dashCostDelay","aimRelease","aimTurn","aimStart","aimFull","aimRadius","aimAngle","segmented","supportOnce","burstReady","energyCost","burstFollowup","burstAsPlunge","normalAsCharge","chargePass","actionState","entrySkill","swapSkill","followup","followupCD","parallelCD","specialCharges","freeFollowup","specialOnly","keepCooldown","skillToggle","airPass","energyAt","normalAsSkill","keepNormal","minimumNormal","nextNormal","hintNormal","hintCount","initialCharges","cooldown","liveShift","waitPastEnd");
      if(m["inputs"] is Obj inputs){
        (string id,string name,int min,int max,bool frames)[] sight=[
          ("aimRelease","瞄准松手帧",0,36000,true),("aimStart","指示起始帧",0,36000,true),("aimFull","指示满幅帧",0,36000,true),

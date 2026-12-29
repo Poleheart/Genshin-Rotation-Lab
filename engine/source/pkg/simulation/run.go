@@ -9,6 +9,7 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core/event"
 	"github.com/genshinsim/gcsim/pkg/core/glog"
 	"github.com/genshinsim/gcsim/pkg/core/player"
+	"github.com/genshinsim/gcsim/pkg/core/player/character"
 	"github.com/genshinsim/gcsim/pkg/stats"
 )
 
@@ -79,6 +80,9 @@ func (s *Simulation) run() (stats.Result, error) {
 }
 
 func (s *Simulation) gatherResult() stats.Result {
+	if s.cfg.OnEncounterEnd != nil {
+		s.cfg.OnEncounterEnd(s.C.Combat.Enemies())
+	}
 	if s.inputs != nil && s.cfg.Rotation.Batch != nil {
 		s.cfg.Rotation.Batch.Add(*s.InputCounts())
 	}
@@ -206,6 +210,11 @@ func panicError(r any) error {
 }
 
 func initialize(s *Simulation) (stateFn, error) {
+	if s.FrameBoundary != nil || s.C.Flags.LogDebug && s.inputs != nil && s.LabFrames == nil {
+		for _, u := range s.C.Player.Chars() {
+			u.LabNormals = &character.NormalHistory{}
+		}
+	}
 	if !s.syncEval {
 		go s.eval.Start()
 	}

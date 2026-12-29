@@ -2,13 +2,20 @@
 
 由粉丝制作的战斗模拟工具。在手机上拖动技能、调整配装，在桌面上逐帧核对命中、附着和增益。两端可以通过排轴 JSON 交换方案。
 
-[**Windows 安装版**](https://github.com/Poleheart/Genshin-Rotation-Lab/releases/download/v0.10.0/Genshin-Rotation-Lab-v0.10.0-win-x64-setup.exe)　·　[**Windows 便携版**](https://github.com/Poleheart/Genshin-Rotation-Lab/releases/download/v0.10.0/Genshin-Rotation-Lab-v0.10.0-win-x64-portable.zip)　·　[**安卓 APK**](https://github.com/Poleheart/Genshin-Rotation-Lab/releases/download/v0.10.0/Genshin-Rotation-Lab-android-0.10.0-dev.6.apk)　·　[全部版本与校验文件](https://github.com/Poleheart/Genshin-Rotation-Lab/releases)　·　[中文手册](docs/README.md)
+[**Windows 安装版**](https://github.com/Poleheart/Genshin-Rotation-Lab/releases/download/v0.10.1/Genshin-Rotation-Lab-v0.10.1-win-x64-setup.exe)　·　[**Windows 便携版**](https://github.com/Poleheart/Genshin-Rotation-Lab/releases/download/v0.10.1/Genshin-Rotation-Lab-v0.10.1-win-x64-portable.zip)　·　[**安卓 APK**](https://github.com/Poleheart/Genshin-Rotation-Lab/releases/download/v0.10.1/Genshin-Rotation-Lab-android-0.10.0-dev.9.apk)　·　[全部版本与校验文件](https://github.com/Poleheart/Genshin-Rotation-Lab/releases)　·　[中文手册](docs/README.md)
 
 ![二维战场中的三目标命中判定](docs/images/battlefield.png)
 
 > 第 256 帧，班尼特的元素战技同时命中三个木桩。拖动播放头，右侧会列出当前帧的目标、伤害与技能范围。
 
 Windows 安装版和便携版适用于 Windows 10 / 11 x64，均含运行库。安卓触控版支持具有系统 WebView 的 Android 8.0 及以上 64 位设备（ARM64、x86_64）。解压或安装后即可离线模拟，无需启动游戏或登录账号。GitHub 自动生成的 Source code 压缩包供自行编译使用。
+
+## 连点了五下，打出了几次普攻？
+
+在「交互排轴」打开[练习 25](examples/交互排轴/25%20宵宫%20·%20冲刺后的箭.json)。看到 F53 的冲刺打断后，再看到 F63。箭仍然命中，记录保留在原来的那次出手上。左栏区分待定与实际出手，点「详情 → 记录 → 未出手」还能查到过期的输入。[普攻与连段](docs/使用/交互排轴.md)
+
+- 练习 21 至 23 分开显示冲鸭机关的受击、回撞，以及浪涛锚定者的蓝盾和退盾反噬。练习 24 至 26 可以对照普攻命中、打断与保段。
+- 安卓逐步试演加入段数提示、技能剩余次数、冷却与能量。圣遗物支持调整强化等级。
 
 ## 第 70 帧倒下，已经出手的战技能命中吗？
 
@@ -18,7 +25,7 @@ Windows 安装版和便携版适用于 Windows 10 / 11 x64，均含运行库。�
 - [练度与背包](docs/使用/练度库与背包.md)按 UID 分档，角色列表中选好配装即可入队。也可以用[匿名背包](examples/inventory/README.md)练习。
 - [比较角色配装](docs/使用/练度库与背包.md)支持试补空位、只看 +20、分部位复算和副本保存。只有小部分词条被扫描出来时，重扫会提示核对归属。
 - [排轴与复盘](docs/使用/排轴与逐帧.md)能查看未命中原因、比较两次模拟、定位出现差异的帧，也能试着在空档补招。随附[试排报告](examples/review/keqing-gaps.html)和[比较报告](examples/review/keqing-difference.html)，请下载后离线打开。
-- [本机 MCP 助手](docs/使用/MCP本机助手.md)和桌面共用操作命令。默认关闭，连接后默认只读。完全同意仅建议用于可信的本机会话，可随时收回。
+- [本机 MCP 助手](docs/使用/MCP本机助手.md)和桌面共用操作命令。默认关闭，首次连接默认只读。重连和切换方案保留手动选择的档位。「完全同意」允许连续编辑并自动保存，只用于可信客户端。点「只读」撤权。
 - [7.4 V2 独立示例](examples/7.4/README.md)包含 12 名可编辑角色和 6 份排轴。数据来自社区资料，未确认的参数仍可能变化。示例保留版本后缀，可与原角色并存。
 
 ## 选择版本
@@ -27,9 +34,9 @@ Windows 安装版和便携版适用于 Windows 10 / 11 x64，均含运行库。�
 | --- | --- | --- |
 | 安装版 · EXE | 按向导安装，从开始菜单打开「原神排轴」 | 资料位于 `%LOCALAPPDATA%\GenshinRotationLab\Desktop`。升级前关闭程序，在原位置安装。卸载保留个人资料。 |
 | 便携版 · ZIP | 完整解压到可写目录，打开「原神排轴.exe」 | 资料位于程序旁的 `Data`。更新时解压到新目录，关闭程序后将旧版的 `Data` 复制过去。保留 `portable.flag`。 |
-| 安卓触控版 · APK | 在手机上安装，首次打开可以直接模拟 | 测试版 0.10.0-dev.6。先导出重要资料，再用同签名的安装包覆盖更新。 |
+| 安卓触控版 · APK | 在手机上安装，首次打开可以直接模拟 | 测试版 0.10.0-dev.9。先导出重要资料，再用同签名的安装包覆盖更新。 |
 
-安装版与便携版的存档独立，能用方案、模组包和布局文件互相导入。Windows 程序与安装器未做发布者数字签名。安卓 APK 使用本项目的测试签名。可用 PowerShell 的 `Get-FileHash -Algorithm SHA256` 核对下载文件与 [SHA256SUMS.txt](https://github.com/Poleheart/Genshin-Rotation-Lab/releases/download/v0.10.0/SHA256SUMS.txt)。
+安装版与便携版的存档独立，能用方案、模组包和布局文件互相导入。Windows 程序与安装器未做发布者数字签名。安卓 APK 使用本项目的测试签名。可用 PowerShell 的 `Get-FileHash -Algorithm SHA256` 核对下载文件与 [SHA256SUMS.txt](https://github.com/Poleheart/Genshin-Rotation-Lab/releases/download/v0.10.1/SHA256SUMS.txt)。
 
 ## 安卓触控版
 
@@ -41,7 +48,7 @@ Windows 安装版和便携版适用于 Windows 10 / 11 x64，均含运行库。�
 
 长按单个动作排序，拖动分组手柄移动整段。点动作改次数、角色或施放参数。战斗时间轴、逐击表和战场可以全屏查看。武器和圣遗物按每件装备的星级显示底色。
 
-[读手机手册](docs/使用/安卓触控版.md) · [下载离线图文指南](https://github.com/Poleheart/Genshin-Rotation-Lab/releases/download/v0.10.0/Genshin-Rotation-Lab-android-0.10.0-dev.6-guide.html) · [安卓构建说明](android/tooling/README.md)
+[读手机手册](docs/使用/安卓触控版.md) · [下载离线图文指南](https://github.com/Poleheart/Genshin-Rotation-Lab/releases/download/v0.10.1/Genshin-Rotation-Lab-android-0.10.0-dev.9-guide.html) · [安卓构建说明](android/tooling/README.md)
 
 手机可导入、查看和运行桌面制作的蓝图。节点编辑、网络同步和本机 MCP 服务在桌面使用。安卓端不申请联网权限。
 
@@ -77,7 +84,7 @@ Windows 安装版和便携版适用于 Windows 10 / 11 x64，均含运行库。�
 
 - 内置节点库含 138 个角色条目、256 件武器、65 套圣遗物。旅行者按元素分别计入。10 件武器仅含基础属性。探索专有效果不计入战斗。Windows 发行包提供 `examples/08/all-mods.zip` 和同目录的分卷索引。
 - 部分出手帧、攻击范围、转向与特殊位移仍使用估算值。原生模型与节点副本之间的一致性不能代替实机验证。可查阅[模型资料](docs/校准/机制与资料.md)、[估算动作](examples/全量节点/估算动作核对.md)与[角色动作清单](examples/全量节点/角色动作.md)。
-- 模拟和背包文件导入在本机完成。主动同步公开展柜时会将输入的 UID 发送给 Enka.Network。MCP 默认关闭，开启后默认只读。
+- 模拟和背包文件导入在本机完成。主动同步公开展柜时会将输入的 UID 发送给 Enka.Network。MCP 默认关闭，首次连接为只读。后续会保留你手动选择的权限。
 - [米游社扫码](docs/使用/练度库与背包.md#米游社扫码同步)通过第三方库 genshin.py 连接米游社，凭据只在本次同步期间使用。部分账号在战绩验证时仍可能遇到错误码 10306。可改用公开展柜，或通过 ADB 读取已授权安卓手机上打开的单个角色详情。
 - 分享时请导出所需方案。个人资料目录可能包含 UID、练度、历史路径和排轴，勿将整个目录作为示例上传。
 

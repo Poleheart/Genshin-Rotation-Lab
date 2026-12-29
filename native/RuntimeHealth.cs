@@ -33,6 +33,9 @@ sealed class RuntimeMismatch(string detail):Exception(detail+"\n打开「帮助 
 static class RuntimeHealth {
  internal const int Contract=1,PipeProtocol=1;
  internal static readonly string[] EnemyFeatures=["enemy-behavior","enemy-incoming","enemy-chain","enemy-lure","enemy-hunt","enemy-part-power","enemy-defeat"];
+ // These fields can be absent from older captures. Surface mismatched
+ // installs in the component report without blocking old plans or playback.
+ internal static readonly string[] FeedbackFeatures=["enemy-encounter","interactive-feedback","normal-history","normal-forms","normal-targets"];
  internal const string Engine="engine/gcsim.exe",Node="engine/js/node.exe",Adapter="core/bridge.cjs",Server="mcp/server.cjs";
  internal sealed record Output(int Exit,string Text,string Error);
  internal static string Label(string flag)=>flag switch{
@@ -54,7 +57,10 @@ static class RuntimeHealth {
   bool old=!EnemyFeatures.All(flags.Contains);
   if(old)note+=" 缺少完整的敌人行动或受击结算支持。";
   else note+=" 支持敌人行动、受击反应、招式衔接、诱敌、猎杀、分段倍率与队员倒下。";
-  return new("engine",Title("engine"),legacy||old||extra.Length>0?"partial":"ready",version,note,flags);
+  bool feedback=FeedbackFeatures.All(flags.Contains);
+  if(!feedback)note+=" 首领状态、技能反馈、形态段数、普攻记录或目标提示不完整。请同步 engine/gcsim.exe。";
+  else note+=" 支持首领机制、形态段数、普攻记录与目标提示。";
+  return new("engine",Title("engine"),legacy||old||!feedback||extra.Length>0?"partial":"ready",version,note,flags);
  }
  internal static RuntimePart Parse(string key,Output value){
   if(value.Exit!=0){
@@ -73,7 +79,7 @@ static class RuntimeHealth {
     return Error(key,$"接口版本不符，桌面需要第 {Contract} 版。",version);
    string[] Read(string id)=>j[id] is Arr a&&a.Count<=512&&a.All(x=>x?.GetValueKind()==JsonValueKind.String)?
     a.Select(x=>x.Str()).Distinct().ToArray():[];
-   if(key=="engine")return EnginePart(Read("flags").Concat(Read("features").Where(EnemyFeatures.Contains)).ToArray(),version,false);
+   if(key=="engine")return EnginePart(Read("flags").Concat(Read("features").Where(f=>EnemyFeatures.Contains(f)||FeedbackFeatures.Contains(f))).ToArray(),version,false);
    if(key=="commands"){
     var tools=Read("tools");
     if(j["protocol"]?.GetValueKind()!=JsonValueKind.Number||j["protocol"].D()!=PipeProtocol)return Error(key,"本机通信协议不匹配。",version);
@@ -85,7 +91,9 @@ static class RuntimeHealth {
    if(RequiredOperations.Except(operations).Any())return Error(key,"命令不完整。请更新 core 文件夹。",version);
    var runtime=j["runtime"].Str();
    if(!Regex.IsMatch(runtime,@"\A\d{1,3}(\.\d{1,4}){2}\z"))return Error(key,"运行环境版本无效。",version);
-   return new(key,Title(key),"ready",version,"已载入排轴、图鉴与规则接口。Node.js "+runtime+"。",operations);
+   bool feedback=FeedbackFeatures.All(Read("features").Contains);
+   return new(key,Title(key),feedback?"ready":"partial",version,"已载入排轴、图鉴与规则接口。Node.js "+runtime+"。"+
+    (feedback?"":"首领状态、技能反馈、形态段数、普攻记录或目标提示不完整。请同步 core 文件夹。"),operations);
   }catch(JsonException){return Error(key,"版本信息不完整或无法读取。");}
  }
 

@@ -1,6 +1,9 @@
 package core
 
 import (
+	"slices"
+
+	"github.com/genshinsim/gcsim/pkg/core/attacks"
 	"github.com/genshinsim/gcsim/pkg/core/event"
 	"github.com/genshinsim/gcsim/pkg/core/info"
 	"github.com/genshinsim/gcsim/pkg/core/spatial"
@@ -64,14 +67,31 @@ func (c *Core) QueueAttackWithSnap(
 	c.queueDmg(&ae, dmgDelay)
 }
 
+// Some native normals are deployable for hitlag purposes. A normal's
+// input identity must not depend on whether it freezes the attacker's clock.
+func (c *Core) normalOrigin(a *info.AttackEvent) *info.NormalAttempt {
+	i := a.Info.ActorIndex
+	if c.Player == nil || a.Normal != nil || i < 0 || i >= len(c.Player.Chars()) || a.Info.SourceIsSim || a.Info.FromEnemy {
+		return nil
+	}
+	if a.Info.IsDeployable && a.Info.AttackTag != attacks.AttackTagNormal &&
+		!slices.Contains(a.Info.AdditionalTags, attacks.AttackTagWrioSSCN5) {
+		return nil
+	}
+	return c.Player.ByIndex(i).LabOrigin
+}
+
 func (c *Core) labInput(a *info.AttackEvent) {
+	if n := c.normalOrigin(a); n != nil {
+		a.Normal = n
+	}
 	if c.LabRequest != 0 && a.Lab == nil && a.Info.ActorIndex == c.Player.Active() && !a.Info.SourceIsSim {
 		a.Lab = &info.LabDecision{Request: c.LabRequest}
 	}
 }
 
 func (c *Core) QueueAttackEvent(ae *info.AttackEvent, dmgDelay int) {
-	if c.LabRequest != 0 && ae.Lab == nil {
+	if (c.LabRequest != 0 && ae.Lab == nil) || c.normalOrigin(ae) != nil {
 		local := *ae
 		c.labInput(&local)
 		ae = &local
@@ -160,6 +180,16 @@ func (c *Core) QueueSelectedAttack(a *info.AttackEvent, delay int, selection *sp
 // Resolve a moving hitbox once, before observers, collision, or any
 // callbacks. Leave the launch frame, stat snapshot, and target locks intact.
 func (c *Core) applyQueued(a *info.AttackEvent, selection *spatial.Selection) {
+	// Immediate procs, explosions and reactions caused by the collision are
+	// not a second hit of the normal. Suspend the dispatch context while
+	// resolving damage, then restore it for the next primary hit.
+	if a.Normal != nil && c.Player != nil {
+		actor := c.Player.ByIndex(a.Info.ActorIndex)
+		if prior := actor.LabOrigin; prior != nil {
+			actor.LabOrigin = nil
+			defer func() { actor.LabOrigin = prior }()
+		}
+	}
 	if area := a.Pattern.AtImpact; area != nil {
 		a.Pattern.Shape = area(c.Combat.Player()).Shape
 		a.Pattern.AtImpact = nil

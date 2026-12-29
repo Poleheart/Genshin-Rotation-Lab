@@ -69,11 +69,11 @@ func (c *char) Attack(p map[string]int) (action.Info, error) {
 			)
 		}
 
-		c.Core.Tasks.Add(func() {
+		c.Core.Tasks.Add(c.BindNormal(func() {
 			snap := c.Snapshot(&ai)
 			c.c6NAIncrease(&ai, &snap)
 			c.Core.QueueAttackWithSnap(ai, snap, ap, 0)
-		}, attackHitmarks[c.NormalCounter][i])
+		}), attackHitmarks[c.NormalCounter][i])
 	}
 
 	defer c.AdvanceNormalIndex()

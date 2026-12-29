@@ -21,10 +21,17 @@ sealed partial class AtomicActors {
     }
     return i==1||special?Blow(true):If(g,MarchConverted(g),"队伍提供转化元素",Blow(true),Blow(false));
   }
-  void MarchNormal(SkillCanvas root,StepData p,HitData h,int i,int j,string title){
+  static BlueprintNode MarchWindup(SkillCanvas g){
+    var f=new AtomicEffects(g);var state=f.Actor("motionState");
+    BlueprintNode Was(string key)=>g.Op("eq",state,f.StateMenu(key));
+    var delayed=new[]{"idle","swap","jump","dash"}.Select(Was).Aggregate((a,b)=>g.Op("or",a,b));
+    var walk=g.Op("and",Was("walk"),Has(g,MarchRush),"狂飙突进行走后仍有前摇");
+    return g.Choose(g.Op("or",delayed,walk),g.Const(5),g.Const(0),"双剑普通攻击前摇");
+  }
+  void MarchNormal(SkillCanvas root,HitData h,int i,int j,string title){
     var g=root.Cue("wind"+j,title,0,false,"hits","普通攻击");
     int row=i==0?0:2*i+j-1,hand=(j+(i is 1 or 2?1:0))%2;
-    var at=i==0?new TimingOffsets(g,p).Frame("at0",h.At):g.Const(h.At);
+    var at=g.Op("add",g.Const(h.At-(i==0?5:0)),MarchWindup(g),"本次普攻出手帧");
     var basic=ActionHit(g,title,h,"normal","普通攻击");
     var alt=MarchEdge(g,h,row,hand,false,false,at);
     var pending=g.Timer(h.At,"普通攻击出手",basic,"independentCharacter");

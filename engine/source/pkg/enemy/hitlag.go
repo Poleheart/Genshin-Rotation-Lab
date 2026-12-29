@@ -61,6 +61,11 @@ func (e *Enemy) TrackEnemyTask(f func(), delay int) (func() bool, func() int) {
 }
 
 func (e *Enemy) Tick() {
+	// The owner advances the clock for dormant or returning devices.
+	// Retired instances must not keep ticking an old aura, AI or hit queue.
+	if e.lab != nil && e.lab.duck != nil && !e.IsAlive() {
+		return
+	}
 	if s := e.phase; s != nil {
 		if !e.IsAlive() {
 			return

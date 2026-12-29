@@ -95,6 +95,8 @@ function cnSource(id,raw,tag,depth=0){
  if((m=s.match(/^Pyronado Hit (\d+)/)))return '旋火轮·'+cnPart(m[1])+'挥舞';
  if((m=s.match(/^Guhua Sword: Fatal Rainscreen (\d+)/)))return '古华剑·画雨笼山·'+cnPart(+m[1]+1);
  if((m=s.match(/^(?:Normal(?: Attack)?|Attack|Charge(?:d)?(?: Attack)?)(?: \(Skill\))? (\d+)(?:[.-](\d+))?$/i)))return (s.includes('(Skill)')?cnTalent(id,1)+'·':'')+(/charge/i.test(m[0])?'重击':'普通攻击')+cnPart(+m[1]+1)+(m[2]!=null?'·第'+(+m[2]+1)+'击':'');
+ // These native names carry a zero-based combo step, not a one-based hit ordinal.
+ if((m=s.match(/^(Blade Roller|Dusk Bolt|Shunsuiken|Loop Shot|Swift Hunt \((?:Normal shot|Piercing Shot)\)) (\d+)$/)))return sub(m[1])+'·第'+(+m[2]+1)+'击';
  if((m=s.match(/^Flamestrider Normal (\d+)/)))return '驰轮车·普通攻击'+cnPart(+m[1]+1);
  if((m=s.match(/^(.*?)(?: \(| )(C[1-6]|A[14])\)?$/i)))return sub(m[1])+'（'+(/c/i.test(m[2])?'命之座第'+m[2][1]+'层':cnTalent(id,m[2][1]==='1'?3:4))+'）';
  if((m=s.match(/^(.+?) \(([^()]+)\)$/))){
@@ -521,6 +523,12 @@ function stellarSourceName(key){
 function cnData(l){
  const a=l.logs||{},rows=[];
  if(a.ele&&typeof a.ele==='string')rows.push([l.event==='damage'?'伤害元素':'元素类型',cnEle(a.ele,true)]);
+ if(l.event==='damage'){
+  if(a.duck_damage!=null)rows.push(['冲鸭机关',a.duck_slot-1],['召唤波次',a.duck_wave],['机关承伤（本体另计）',round2(a.duck_damage)])
+  else if(a.display_damage!=null)rows.push(['护盾吸收',round2(a.display_damage)],['本体扣血',round2(a.damage)])
+  if(a.barrier_hp!=null)rows.push(['剩余蓝盾',round2(a.barrier_hp)],['消耗豪胆',round2(a.courage_spent)],['待结算反噬',round2(a.pending_backlash)])
+  if(a.encounter_feedback)rows.push(['机制扣血',round2(a.hp_lost)],['归属','按贡献分摊，不触发角色追击'])
+ }
  if(l.event==='damage'&&a.phase_role){
    rows.push(['目标类型',a.phase_role],['结算阶段',a.phase_at_hit||a.phase_label]);
    if(a.phase_rate!=null)rows.push(['受到伤害修正',cnNumber(100*a.phase_rate)+'%'],['修正后伤害',cnNumber(a.phase_hit,4)]);
@@ -554,7 +562,7 @@ function cnData(l){
      rows.push(['擢升',pct(a.elevation_bonus)]);
      continue;
    }
-   const title=a.aura_requested_frames!=null&&k==='duration'?'附着剩余帧数':a.phase_role&&k==='enemy_gauge'?'剩余护盾':l.phaseFormula&&k==='damage'?'公式伤害':cnFields[k];
+   const title=a.courage_before!=null&&k==='enemy_gauge'?'豪胆':a.duck_slot>1&&k==='enemy_gauge'?'还需感电次数':a.aura_requested_frames!=null&&k==='duration'?'附着剩余帧数':a.phase_role&&k==='enemy_gauge'?'剩余护盾':l.phaseFormula&&k==='damage'?'公式伤害':cnFields[k];
    rows.push([title,cnValue(k,obj[k])]);
  }
  for(let el of Object.keys(elements)){

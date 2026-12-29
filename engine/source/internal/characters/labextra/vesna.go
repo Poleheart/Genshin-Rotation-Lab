@@ -148,7 +148,7 @@ func (c *model) windParticle(cb info.AttackCB) {
 // The initial hit, burst and first hit of the C6 follow-up have independent
 // application. All other swords and feathers share a time-only timer.
 func (c *model) windHit(name string, delay int, normal, stellar float64, independent, burst bool) {
-	c.Core.Tasks.Add(func() {
+	c.Core.Tasks.Add(c.BindNormal(func() {
 		ai := info.AttackInfo{ActorIndex: c.Index(), Abil: name, AttackTag: t.AttackTagElementalArt,
 			ICDTag: t.ICDTagElementalArt, ICDGroup: t.ICDGroupOnceTwoSeconds, Element: a.Anemo,
 			Durability: 25, IgnoreInfusion: true, Mult: normal, StrikeType: t.StrikeTypeDefault}
@@ -172,7 +172,7 @@ func (c *model) windHit(name string, delay int, normal, stellar float64, indepen
 			ai.Mult *= 1 + .10*float64(c.disciplineStacks())
 		}
 		c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 2.5), 0, 0, particle)
-	}, delay)
+	}), delay)
 }
 func (c *model) windFeathers(n, first int) {
 	for i := range n {

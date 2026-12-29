@@ -138,6 +138,12 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 			// after pursuit state ended, pursuit duration freeze and the frames becomes fix
 			return c.pursuitDuration + skillCancelFrames[next]
 		},
+		NormalChainFrame: func() int {
+			if src == c.skillSrc {
+				return skillWindup + shadowPursuitMaxDuration + skillCancelFrames[action.ActionAttack]
+			}
+			return c.pursuitDuration + skillCancelFrames[action.ActionAttack]
+		},
 		AnimationLength: skillWindup + shadowPursuitMaxDuration + skillCancelFrames[action.ActionJump],
 		CanQueueAfter:   skillCancelFrames[action.ActionDash], // earliest cancel
 		State:           action.SkillState,

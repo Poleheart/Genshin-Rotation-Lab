@@ -8,6 +8,8 @@ static partial class SceneGraph {
  internal static readonly double[] ReachDefaults=[1.5,1.8,1.5,3.5,4,6,2];
  internal static readonly string[] Elements=["pyro","hydro","cryo","electro","dendro","anemo","geo"];
  internal static readonly string[] ElementNames=["火","水","冰","雷","草","风","岩"];
+ internal const string ResistancePrefix="baseRes_";
+ internal static readonly string[] ResistanceIds=[..Elements,"physical"];
  internal static readonly string[] BaseElements=["hydro","pyro","cryo","electro","dendro"];
  internal static readonly string[] Interactions=["","cut","ram","use"];
  internal static readonly string[] Ways=["仅分组","切断连线","引导碰撞","局部打断"];
@@ -118,6 +120,12 @@ static partial class SceneGraph {
    a.Add(new("y","纵坐标",()=>n.OffsetY,v=>n.OffsetY=v,-100,100));
    Field("radius","碰撞半径",1,.1,10);Field("height","触达高度");Field("role","身份",n.Type=="sceneMain"?1:0,choices:Roles);
    if(n.Type=="sceneUnit")Field("reserve","预留槽",choices:["关","开"],flag:true);
+   // Keep older scenes sparse. An omitted element inherits the environment.
+   for(int i=0;i<ResistanceIds.Length;i++){
+    var key=ResistancePrefix+ResistanceIds[i];
+    if(n.Overrides?.ContainsKey(key)==true)
+     Field(key,(i<Elements.Length?ElementNames[i]:"物理")+"基础抗性 %",10,-200,500);
+   }
   }
   switch(n.Type){
    case "sceneReach":

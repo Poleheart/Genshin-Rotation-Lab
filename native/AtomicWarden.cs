@@ -25,7 +25,7 @@ sealed partial class AtomicActors {
     var save=g.Write(WardenChain,g.Choose(g.Op("eq",index,g.Const(4)),g.Const(1),g.Op("add",index,g.Const(2)),"保存下一段"));
     g.Wire(g.Entry("普通攻击前","preAttack"),Seq(g,If(g,resume,"恢复连段",restore),save));
     var change=Watch(g,"animation","切换动作");
-    var keep=g.Op("or",p.StateIs(change,"prevState","normal"),p.StateIs(change,"prevState","skill"));
+    var keep=KeepsSavedNormal(g);
     var into=g.Op("or",p.StateIs(change,"nextState","dash"),p.StateIs(change,"nextState","skill"));
     g.Chain(change,g.Test(AllTrue(g,OwnSource(g,change),into,g.Op("not",keep)),"从其他动作转入冲刺或战技"),g.Set(WardenChain,1));
   }

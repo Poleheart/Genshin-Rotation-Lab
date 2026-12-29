@@ -2,7 +2,7 @@ namespace Rotation;
 
 partial class MainWin {
  static readonly (string Key,string Label,string Description)[] BehaviorModes=[
-   ("legacy","沿用原模型","保留原有的阶段、反击和手动交互，不增加主动出招。"),
+   ("legacy","仅机制","仍会触发阶段切换、增援、护盾和反击。选择「自主行为」可让敌人主动走位和出招。"),
    ("fixed","固定行动轴","按每招设定的首帧和周期出手。敌人原地瞄准，突进仍有位移。受控或正出招时跳过冲突的起手。"),
    ("auto","自主行为","根据距离、朝向、冷却与机制选招。可接近或拉开距离，超出警戒范围时返回出生点。")
  ];

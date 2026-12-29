@@ -77,6 +77,23 @@ sealed partial class AtomicActors {
       case "tartaglia":Set(19,3,new(){["skill"]=3});break;
     }
   }
+  // These attacks can return to idle before the normal counter expires.
+  // The table includes a five-frame windup on N1 only. Recompute it from
+  // the current animation on every input, outside attack-speed scaling.
+  static void NormalWindup(SkillCanvas g,BlueprintNode motion,StepData p,BlueprintNode lead,int included){
+    motion.Timing.Speed=false;
+    BlueprintNode WithLead(BlueprintNode frames)=>g.Op("add",frames,lead,"加上本次前摇");
+    g.Data(WithLead(g.Const(p.Length-included)),motion,"length");
+    g.Data(WithLead(g.Const(p.Queue-included)),motion,"queue");
+    var timings=new Dictionary<int,BlueprintNode>();
+    foreach(var key in ActorOps.ActionNames.Keys){
+      int frame=p.Frames.GetValueOrDefault(key,p.Length);
+      motion.Timing.Cancel.TryAdd(key,frame);
+      if(!timings.TryGetValue(frame,out var adjusted))
+        timings[frame]=adjusted=WithLead(AdjustNormalTime(g,g.Const(frame-included)));
+      g.Data(adjusted,motion,"after_"+key);
+    }
+  }
   async Task<J> Normals(Combo combo){
     var pkg=await AtomicGrowth.Create(id);
     pkg["actor"]["name"]=pkg["actor"]["name"].Str().Replace(" · 仅成长",id=="alhaitham"?" · 琢光镜":additions.Value.ContainsKey(id)?" · 常规动作":" · 常规普攻");
@@ -101,7 +118,11 @@ sealed partial class AtomicActors {
       if(first!=null)p=p with{Frames=first.Frames,Shifts=first.Shifts};
       bool shun=id=="kamisatoayato"&&i<3;
       var motion=id=="skirk"?VoidBladeMotion(root,p,i):id=="chasca"&&i==0?SpiritNormal(root,p):id=="wanderer"?SkyMotion(root,p,i):id=="ifa"?TonicMotion(root,p,false):id=="linnea"?LumiNormal(root,p):id=="lanyan"?PinionNormal(root,p):id=="cyno"?PactMotion(root,p,i):id=="raidenshogun"?ShogunMotion(root,p,"normal",i):id=="clorinde"&&i<3?VigilMotion(root,p,i):id=="mavuika"?RideMotion(root,p,i):id=="xilonen"?RollerMotion(root,p,i):id=="kachina"?DrillMotion(root,p,i):id=="mualani"?SharkMotion(root,p,i):shun?ShunsuikenMotion(root,p,i):id=="tartaglia"?TideNormalMotion(root,p,i):root.Motion(p.Queue,new(p.Frames),p.Speed);
-      if(id=="varka"){MarchValues(root);p=p with{Origin="dual"};}
+      if(id=="varka"){
+        MarchValues(root);
+        NormalWindup(root,motion,p,MarchWindup(root),i==0?5:0);
+      }
+      if(id=="chasca"&&i>0)NormalWindup(root,motion,p,SpiritWindup(root),0);
       if(id=="lauma"){HymnVars(root);root.Resource(SnowC6,1);}
       if(id=="venti"){FlagInputs(root,OdeExtra,OdeShred);root.Resource(OdeLong,2);}
       if(id=="sucrose")root.Resource(BreezeCount,999999);
@@ -127,7 +148,8 @@ sealed partial class AtomicActors {
       if(i==0)motion.Timing.Support=[..combo.Support];
       if(id=="nilou")LotusTiming(root,motion,i,p);
       if(id=="kinich")HuntMotion(root,motion,p,i);
-      if(first!=null&&id is not ("wanderer" or "chasca" or "skirk")){ConnectFrames(root,motion,p);motion.Timing.Normalized=first.Normalized?.ToList();}
+      if(i==0)NormalHints(root,motion);
+      if(first!=null&&id is not ("wanderer" or "chasca" or "skirk" or "varka")){ConnectFrames(root,motion,p);motion.Timing.Normalized=first.Normalized?.ToList();}
       if(id=="ningguang")JadeMotion(root,motion,false);
       if(id=="yanfei")SealDeclarations(root);
       for(int j=0;j<p.Hits.Count;j++){
@@ -136,7 +158,7 @@ sealed partial class AtomicActors {
         if(id=="skirk"){VoidBlade(root,h,i,j,note);continue;}
         if(id=="wanderer"){SkyShot(root,h,i,j,note);continue;}
         if(id=="ifa"){TonicShot(root,h,note,false);continue;}
-        if(id=="varka"){MarchNormal(root,p,h,i,j,note);continue;}
+        if(id=="varka"){MarchNormal(root,h,i,j,note);continue;}
         if(id=="raidenshogun"){ShogunNormal(root,h,i,j,note);continue;}
         if(id=="hutao"){ButterflyNormal(root,h,i,j,note);continue;}
         if(id=="klee"){FireworkNormal(root,p,h,note,i,motion);continue;}
@@ -147,7 +169,8 @@ sealed partial class AtomicActors {
         if(id=="noelle"){MaidBlow(root,g,h,i);continue;}
         var offsets=first==null?null:new TimingOffsets(g,p);
         var radius=id=="kaveh"?g.Choose(Has(g,Dome),g.Const(i==2?3.2:3.1),g.Const(h.Width),"天穹扩大普通攻击范围"):null;
-        var launch=ActionHit(g,note,h,"normal","普通攻击",offsets,j,radius:radius,coefficient:id=="anastasya"?RoyalPower(g):null);
+        var snapshot=id=="chasca"&&i>0?g.Op("add",g.Const(h.Snapshot),SpiritWindup(g),"按本次前摇取样"):null;
+        var launch=ActionHit(g,note,h,"normal","普通攻击",offsets,j,radius:radius,snapshotFrames:snapshot,coefficient:id=="anastasya"?RoyalPower(g):null);
         if(id=="venti")OdeArrows(g,h,launch);
         if(id=="alyosha"&&i==combo.Steps.Count-1)HunterContact(g,launch,true);
         if(id=="chasca"&&i==0)SpiritTap(g,h,launch);

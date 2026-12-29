@@ -38,7 +38,7 @@ partial class MainWin {
  McpJob mcpWorking;
  internal bool McpClientOwns(string id)=>workGrant?.Owner==id||openDigest?.OwnsMcp(id)==true||GrantedDraft?.Pending?.Owner==id||mcpWorking?.Owner==id&&mcpWorking.Active;
  internal void ReleaseMcpClient(string id){
-  if(workGrant?.Owner==id)SetWorkMode("read_only");
+  if(workGrant is {} g&&g.Owner==id)RenewWorkSession(g,null);
   openDigest?.ClientLeft(id);
   if(GrantedDraft?.Pending?.Owner==id)GrantedDraft.Pending=null;
   foreach(var job in mcpJobs.Values.Where(j=>j.Owner==id&&j.Active))job.Stop();
@@ -51,13 +51,14 @@ partial class MainWin {
   if(!Mcp.Running||mcpDebugId!=null)return;
   mcpDebugId=McpId();Mcp.UpdateMode(McpMode);
  }
- void StopMcpDebug(){
+ void StopMcpDebug()=>StopMcpDebug(true);
+ void StopMcpDebug(bool publish){
   mcpOptimizeId=null;mcpExport=null;
   EndMcpView();
   mcpDebugId=null;
   foreach(var job in mcpJobs.Values)job.Stop();
   mcpJobs.Clear();
-  if(mcp?.Running==true)mcp.UpdateMode(McpMode);
+  if(publish&&mcp?.Running==true)mcp.UpdateMode(McpMode);
  }
  void DropDraftJobs(){
   if(mcpCapturePane!=null&&mcpCapturePane==mcpDraft?.Pane)AllowMcpCapture(null);
@@ -222,7 +223,10 @@ partial class MainWin {
   int seconds=TrialInt(args,"duration",Math.Clamp(p["duration"].I(12),1,60),1,60);
   p["duration"]=seconds;p["fixedSeed"]=TrialInt(args,"seed",12345,1,int.MaxValue);
   p["iterations"]=TrialInt(args,"iterations",1,1,4);
-  p["targets"]=TrialInt(args,"targets",Math.Clamp(p["targets"].I(1),1,5),1,5);
+  if(p["monster"]?["id"].I()==9){
+   PrepareBossFields(p);
+   if(args.ContainsKey("targets")&&args["targets"].D()!=6)throw new McpException("invalid_argument","本体与 5 只冲鸭机关共享一场遭遇，不能单独修改数量");
+  }else p["targets"]=TrialInt(args,"targets",Math.Clamp(p["targets"].I(1),1,5),1,5);
   p["cycles"]=TrialInt(args,"cycles",Math.Clamp(p["cycles"].I(1),1,12),1,12);
   McpSteps(args,p);
   string mode=McpText(args,"ruleMode","native");

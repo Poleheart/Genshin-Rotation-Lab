@@ -69,7 +69,7 @@ func (c *char) Attack(_ map[string]int) (action.Info, error) {
 			c.lance(i, true, at)
 			continue
 		}
-		c.Core.Tasks.Add(func() { c.lance(i, j == len(marks)-1, 0) }, at)
+		c.Core.Tasks.Add(c.BindNormal(func() { c.lance(i, j == len(marks)-1, 0) }), at)
 	}
 	ready := frames.AtkSpdAdjust(marks[len(marks)-1], speed)
 	cancel := frames.InitNormalCancelSlice(ready, frames.AtkSpdAdjust(length, speed))

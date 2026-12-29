@@ -287,22 +287,36 @@ final class Team extends Panel {
             String title=str(a(catalog(),"parts"),k)+" · "+lab.setName(actor,piece.optString("set"));
             String main=statValue(piece.optString("main"),piece.optString("value"));
             int star=lab.ranks.piece(catalog(),actor,piece);
-            String grade=star>0?star+" 星 · ":"";
+            String grade=star>0?lab.ranks.caption(piece,star)+" · ":"待定 · ";
             s.option(title,grade+main+"\n"+String.join("  ",subs),"r/"+piece.optString("set")+"/"+slot,star,()->piece(i,slot));
             if(k<4)divider(s.body);
         }
-        s.submit("一键换套装",()->pick("前四件套装",availableSets(actor,0,true),"",key->{
-            JSONObject next=cloneObj(actor);
-            for(int j=0;j<4;j++){
-                JSONObject part=at(a(next,"pieces"),j);
-                put(part,"set",key);
-                checkGrade(next,part,at(a(actor,"pieces"),j));
-            }
-            saveMember(i,next);
-        }));
+        s.pending("一键换套装",()->pick("前四件套装",availableSets(actor,0,true),"",key->
+                changeFour(i,actor,key,s::close)));
         s.show();
     }
-    private String statValue(String key,String value){
+    void changeFour(int i,JSONObject source,String setKey,Runnable after){
+        JSONObject next=cloneObj(source);
+        List<String> changes=new ArrayList<>();
+        for(int j=0;j<4;j++){
+            JSONObject part=at(a(next,"pieces"),j);
+            ArtifactChange change=new ArtifactChange(lab.ranks,catalog(),source,at(a(source,"pieces"),j));
+            String from=change.summary();
+            int before=change.star;
+            boolean adjusted=change.changeSet(setKey);
+            change.finish(part,change.original.optDouble("value",0));
+            if(adjusted||before!=change.star){
+                String name=str(a(catalog(),"parts"),j);
+                changes.add(name+"　"+from+" → "+(adjusted?change.summary():"保留手填数值，星级待定")+
+                        (adjusted?"\n"+statValue(change.main,change.original.optString("value"))+" → "+part.optString("value"):""));
+            }
+        }
+        Runnable save=()->lab.checked(withMember(i,next),after);
+        if(changes.isEmpty())save.run();
+        else confirm("换为"+lab.setName(source,setKey),String.join("\n\n",changes)+
+                "\n\n仅替换前四件。副词条不会重掷，请复核与新星级是否相符。","确认换装",save);
+    }
+    String statValue(String key,String value){
         String label=lab.stat(key).trim();
         return label.endsWith("%")?label.substring(0,label.length()-1).trim()+" "+value+"%":label+" "+value;
     }
@@ -336,38 +350,7 @@ final class Team extends Panel {
         return list;
     }
     void piece(int i,int slot) {
-        JSONObject actor=actor(i),piece=at(a(actor,"pieces"),slot),data=cloneObj(piece);
-        for(int k=0;k<4;k++){
-            JSONArray sub=row(a(piece,"subs"),k);
-            put(data,"key"+k,str(sub,0));put(data,"n"+k,sub.optDouble(1,0));
-        }
-        Form f=new Form(name(i)+" · "+str(a(catalog(),"parts"),slot),data);
-        f.select("set","套装",availableSets(actor,slot));
-        List<Choice> mains=new ArrayList<>(),options=choices("","空词条");
-        for(String key:strings(row(a(catalog(),"mains"),slot)))mains.add(new Choice(key,lab.stat(key),""));
-        for(String key:strings(a(catalog(),"subKeys")))options.add(new Choice(key,lab.stat(key),""));
-        EditText[] mainValue=new EditText[1];
-        f.select("main","主词条",mains,k->mainValue[0].setText(o(catalog(),"maxMain").optString(k,"46.6")));
-        mainValue[0]=f.number("value","主词条数值",0,99999,false);
-        f.hint("切换主词条会填入满级参考值。百分比直接填面板数值，例如 46.6。");
-        f.group("副词条");
-        for(int k=0;k<4;k++){
-            f.select("key"+k,"第 "+(k+1)+" 条",options);
-            f.number("n"+k,"数值",0,99999,false);
-        }
-        f.checked("应用圣遗物",value->{
-            JSONArray subs=arr();
-            for(int k=0;k<4;k++){
-                String key=(String)value.remove("key"+k);
-                Object n=value.remove("n"+k);
-                subs.put(arr(key,key.isEmpty()?0:n));
-            }
-            put(value,"subs",subs);
-            checkGrade(actor,value,piece);
-            JSONObject next=cloneObj(actor);
-            set(a(next,"pieces"),slot,value);
-            return withMember(i,next);
-        });
+        new ArtifactEditor(this,i,slot).show();
     }
     void more(int i) {
         Sheet s=new Sheet(name(i));

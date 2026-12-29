@@ -342,7 +342,7 @@ sealed partial class FieldScene {
        var h=Damage(q);
        return new{编号=q.Id,名称=Caption(q.Id,f),结果=q.Label,
          观测=Measure(a,q).Export(),位置帧=i<a.Checks.Length?f:a.Selection?.F,q.X,q.Y,碰撞半径=q.R,
-         逐击序号=q.Hit==0?(int?)null:q.Hit,伤害=h?.Damage,暴击=h?.Crit,反应=h?.Reaction};
+         逐击序号=q.Hit==0?(int?)null:q.Hit,伤害=h?.Damage,类别=h?.Category,显示数值=h?.DisplayDamage,暴击=h?.Crit,反应=h?.Reaction};
      })
    })
  };

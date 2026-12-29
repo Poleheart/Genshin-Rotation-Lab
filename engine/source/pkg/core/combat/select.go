@@ -19,7 +19,7 @@ func enemiesWithinAreaFiltered(a info.AttackPattern, filter func(t info.Enemy) b
 		if hasFilter && !filter(e) {
 			continue
 		}
-		if !v.IsAlive() {
+		if !info.Undefeated(e) {
 			continue
 		}
 		if !e.IsWithinArea(a) {
@@ -176,7 +176,7 @@ func enemiesWithinAreaSorted(a info.AttackPattern, filter func(t info.Enemy) boo
 		if hasFilter && !filter(e) {
 			continue
 		}
-		if !e.IsAlive() {
+		if !info.Undefeated(e) {
 			continue
 		}
 		if !skipAttackPattern && !e.IsWithinArea(a) {

@@ -73,14 +73,20 @@ sealed class SceneCompiler {
     current=n;
     var p=new Obj{["node"]=n.Id,["id"]=n.Key,["name"]=n.Name};
     if(SceneGraph.Unit(n.Type)){
+     var resistances=new Obj();
      foreach(var field in SceneGraph.Fields(n)){
       double x=Fixed(param(n,field));
+      if(field.Id.StartsWith(SceneGraph.ResistancePrefix,StringComparison.Ordinal)){
+       resistances[field.Id[SceneGraph.ResistancePrefix.Length..]]=x;
+       continue;
+      }
       switch(field.Id){
        case "role":p["role"]=field.Choices[(int)x];break;
        case "reserve":p["reserve"]=x==1;break;
        default:p[field.Id=="value"?"hp":field.Id]=x;break;
       }
      }
+     if(resistances.Count>0)p["baseRes"]=resistances;
      units.Add(output.Mark(p,n.Id));
     }else if(n.Type=="sceneReach"){
      if(reach)Error(n,"同一场遭遇只能声明一组攻击触达高度。");

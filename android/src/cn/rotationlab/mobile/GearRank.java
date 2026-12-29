@@ -13,7 +13,7 @@ import java.util.Set;
 
 import static cn.rotationlab.mobile.J.*;
 
-/** Display-only rarity. An icon key describes the art, never the quality of the particular piece. */
+/** Shares the offline rarity and main-stat table between gear icons, editing and optimization. */
 final class GearRank {
     private final AssetManager assets;
     private JSONObject values;
@@ -92,32 +92,95 @@ final class GearRank {
         return (min==max?Integer.toString(max):min+"–"+max)+" 星";
     }
 
+    static int allowed(JSONObject catalog,JSONObject actor,String set){
+        int bits=support(catalog,actor,set);
+        return bits==0?0x3e:bits;  // Scattered pieces may be of any rarity.
+    }
+    int maximum(int star){return o(levels(),""+star).optInt("max",-1);}
+    private JSONArray mainRow(int star,String main){
+        JSONObject stats=o(o(levels(),""+star),"main");
+        return a(stats,!stats.has(main)&&main.endsWith("%")?"elemental":main);
+    }
+    double mainValue(int star,int level,String main){
+        double raw=mainRow(star,main).optDouble(level,Double.NaN);
+        // GOOD imports use the displayed EM. Preserve imported decimals when unedited.
+        return Double.isFinite(raw)&&"em".equals(main)?Math.round(raw):raw;
+    }
+    static int recordedLevel(JSONObject piece){
+        double n=piece.optDouble("level",-1);
+        return n>=0&&n<=20&&n==(int)n?(int)n:-1;
+    }
+    int levelFor(int star,String main,double value,int recorded){
+        if(star<1||star>5||!Double.isFinite(value)||value<=0||main.isEmpty())return -1;
+        JSONArray row=mainRow(star,main);
+        for(int j=0;j<row.length();j++){
+            if(recorded>=0&&j!=recorded)continue;
+            double n=row.optDouble(j);
+            if(equal(value,n)||("em".equals(main)&&equal(value,Math.round(n))))return j;
+        }
+        return -1;
+    }
+    int levelFor(JSONObject piece,int star){
+        return levelFor(star,piece.optString("main"),piece.optDouble("value"),recordedLevel(piece));
+    }
+    String caption(JSONObject piece,int star){
+        if(star<=0)return "";
+        int level=levelFor(piece,star);
+        return star+" 星"+(level>=0?" +"+level:"");
+    }
+    void pin(JSONObject catalog,JSONObject actor,JSONObject piece,JSONObject setting){
+        int star=piece(catalog,actor,piece),level=levelFor(piece,star);
+        if(level<0)return;
+        put(setting,"star",star);
+        put(setting,"level",level);
+    }
+    /** Report the first conflict only. Hypothetical pieces are still usable for simulation. */
+    String subIssue(JSONObject p,int star,int level){
+        JSONObject tier=o(levels(),""+star);
+        if(star<1||level<0||level>maximum(star))return "";
+        JSONArray subs=a(p,"subs"),start=a(tier,"start");
+        Set<String> used=new HashSet<>();
+        for(int i=0;i<subs.length();i++){
+            JSONArray sub=row(subs,i);
+            String key=sub.optString(0);
+            if(key.isEmpty())continue;
+            String where="第 "+(i+1)+" 条";
+            if(key.equals(p.optString("main")))return where+"与主词条相同。";
+            if(!used.add(key))return where+"与前面的副词条重复。";
+            JSONArray rolls=a(o(tier,"rolls"),key);
+            int n=1;
+            while(n<=level/4+1&&!makes(rolls,n,0,0,sub.optDouble(1),flat(key)))n++;
+            if(n>level/4+1)return where+"的数值无法由 "+star+" 星 +"+level+" 强化得到。";
+        }
+        if(fits(p,tier,level))return "";
+        if(start.length()>0){
+            int low=Math.min(4,start.optInt(0)+level/4);
+            int high=Math.min(4,start.optInt(start.length()-1)+level/4);
+            if(used.size()<low||used.size()>high)
+                return star+" 星 +"+level+" 应有 "+low+(high==low?"":" 或 "+high)+" 条副词条。";
+        }
+        return "副词条合计与当前等级的强化次数不符。";
+    }
+    private static boolean flat(String key){
+        return "hp".equals(key)||"atk".equals(key)||"def".equals(key)||"em".equals(key);
+    }
+
     /** Old plans retained set, stats and values only. Cross-check the possible main-value rows
      * against enhancement rolls if multiple rarities share that displayed number. */
     int piece(JSONObject catalog,JSONObject actor,JSONObject piece){
         String set=piece.optString("set",piece.optString("key"));
-        int bits=support(catalog,actor,set);
-        if(bits==0)bits=0x3e;
+        int bits=allowed(catalog,actor,set);
         int known=explicit(piece);
         if(known!=0&&(bits&(1<<known))!=0)return known;
         String main=piece.optString("main");
         double value=piece.optDouble("value",0);
         if(value<=0||!Double.isFinite(value)||main.isEmpty())return 0;
-        int level=piece.optInt("level",-1),possible=0;
+        int level=recordedLevel(piece),possible=0;
         int[] atLevel={-1,-1,-1,-1,-1,-1};
         for(int i=1;i<=5;i++){
             if((bits&(1<<i))==0)continue;
-            JSONObject stats=o(o(levels(),""+i),"main");
-            JSONArray row=a(stats,!stats.has(main)&&main.endsWith("%")?"elemental":main);
-            for(int j=0;j<row.length();j++){
-                if(level>=0&&j!=level)continue;
-                double n=row.optDouble(j);
-                if(equal(value,n)||("em".equals(main)&&equal(value,Math.round(n)))){
-                    possible|=1<<i;
-                    atLevel[i]=j;
-                    break;
-                }
-            }
+            atLevel[i]=levelFor(i,main,value,level);
+            if(atLevel[i]>=0)possible|=1<<i;
         }
         if(Integer.bitCount(possible)<=1)return highest(possible);
         int matched=0;
@@ -135,7 +198,7 @@ final class GearRank {
             if(key.isEmpty())continue;
             if(key.equals(p.optString("main"))||!names.add(key)||names.size()>4)return false;
             JSONArray rolls=a(o(tier,"rolls"),key);
-            boolean flat="hp".equals(key)||"atk".equals(key)||"def".equals(key)||"em".equals(key);
+            boolean flat=flat(key);
             int viable=0;
             for(int n=1;n<=1+level/4;n++)
                 if(makes(rolls,n,0,0,sub.optDouble(1),flat))viable|=counts<<n;

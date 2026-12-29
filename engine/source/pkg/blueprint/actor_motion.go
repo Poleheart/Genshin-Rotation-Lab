@@ -233,6 +233,8 @@ func validateMission(c *CharacterSpec) error {
 			allowed["keepNormal"] = strikeBound{0, 1, true}
 			allowed["minimumNormal"] = strikeBound{0, 6, true}
 			allowed["nextNormal"] = strikeBound{0, 6, true}
+			allowed["hintNormal"] = strikeBound{0, 6, true}
+			allowed["hintCount"] = strikeBound{0, 6, true}
 			allowed["length"] = strikeBound{1, maxActionFrames, true}
 			for k := range p.Cancel {
 				allowed["after_"+k] = strikeBound{0, maxActionFrames, true}
@@ -241,6 +243,11 @@ func validateMission(c *CharacterSpec) error {
 		}
 		if err := checkStrikeInputs(p.Inputs, allowed); err != nil {
 			return err
+		}
+		for _, key := range []string{"hintNormal", "hintCount"} {
+			if e, wired := p.Inputs[key]; wired && !validNormalHint(e) {
+				return fmt.Errorf("连段提示 %s 只能读取常量、普攻计数、动作、状态、夜魂、角色资源和纯数值运算", key)
+			}
 		}
 		maxFrame := maxActionFrames
 		if p.Channel {

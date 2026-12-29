@@ -100,7 +100,7 @@ func (c *char) Attack(p map[string]int) (action.Info, error) {
 
 	stage := c.NormalCounter
 	done := false
-	tryPerformAttack := func() {
+	tryPerformAttack := c.BindNormal(func() {
 		if done {
 			return
 		}
@@ -119,7 +119,7 @@ func (c *char) Attack(p map[string]int) (action.Info, error) {
 		c.c1(travel)
 		c.tryStrike(stage, travel)
 		done = true
-	}
+	})
 
 	defer c.AdvanceNormalIndex()
 

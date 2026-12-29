@@ -225,6 +225,27 @@ final class FrameBrowser extends Panel {
         };
         painters.add(damage);damage.run();
         add(box,primary,secondary);
+        if(LiveNormal.member(party(),current().optInt(0))!=null){
+            LiveNormalHud hud=new LiveNormalHud(lab,lab.snapshot);
+            TextView attack=label("",14,PRIMARY,true);
+            paint(attack,()->hud.replay(party(),current().optInt(0)));
+            attack.setMinimumHeight(dp(48));
+            clickable(attack,()->{
+                stop();
+                hud.details(party(),current().optInt(0),frame(),null,null,false);
+            });
+            box.addView(attack);
+        }
+        if(BossReadout.special(row(targets(),0))){
+            TextView phase=label("",14,ACCENT,true);
+            paint(phase,()->BossReadout.summary(row(targets(),0)));
+            phase.setMinimumHeight(dp(48));
+            clickable(phase,()->{
+                stop();
+                BossReport.mechanics(this,frame(),targets(),null);
+            });
+            box.addView(phase);
+        }
         if(!incoming.isEmpty()){
             TextView action=label("",13,INK,true);
             paint(action,()->{
@@ -298,9 +319,10 @@ final class FrameBrowser extends Panel {
         List<String> lines=new ArrayList<>();
         for(int i=0;i<targets().length();i++){
             JSONArray row=row(targets(),i);
-            String n=str(row,10).isEmpty()?"目标 "+row.optInt(0):str(row,10);
+            if(!BossReadout.visible(row))continue;
+            String n=BossReadout.heading(row),phase=BossReadout.brief(row);
             String hp=row.opt(2) instanceof Number?" · 生命 "+compact(row.optDouble(2)):"";
-            lines.add(n+hp+" · "+(str(row,1).isEmpty()?"无元素附着":str(row,1))+(str(row,4).isEmpty()?"":" · "+str(row,4)));
+            lines.add(n+hp+" · "+(str(row,1).isEmpty()?"无元素附着":str(row,1))+(phase.isEmpty()?"":" · "+phase));
         }
         return String.join("\n",lines);
     }
@@ -332,9 +354,18 @@ final class FrameBrowser extends Panel {
         String[] names={"编号","附着","生命值","阶段计量","阶段","阶段剩余帧","免疫","阶段编号","累计计量","类型","名称","在场","生命上限","横坐标","纵坐标","所属目标","护盾累计吸收","累计扣血"};
         for(int j=0;j<targets().length();j++){
             JSONArray row=row(targets(),j);
-            s.body.addView(title("目标 "+row.optInt(0)));
-            for(int i=0;i<names.length;i++)if(!str(row,i).isEmpty())pair(s.body,names[i],str(row,i));
-            if(row.optJSONObject(18)!=null)add(s.body,note("遭遇数据"),fixed(pretty(row.optJSONObject(18))));
+            if(BossReadout.special(row)){
+                JSONObject data=at(row,18);
+                String label=BossReadout.duck(row)?"槽 "+data.optInt("slot")+" · 实例 "+row.optInt(0):"目标 "+row.optInt(0);
+                add(s.body,title(label),note(BossReadout.details(row)));
+                if(!str(row,1).isEmpty())pair(s.body,"元素附着",str(row,1));
+                if(!row.isNull(13)&&BossReadout.visible(row))pair(s.body,"坐标","("+num(row.optDouble(13))+", "+num(row.optDouble(14))+")");
+                s.body.addView(soft("查看遭遇数据",()->details(label,pretty(data))));
+            }else{
+                s.body.addView(title("目标 "+row.optInt(0)));
+                for(int i=0;i<names.length;i++)if(!str(row,i).isEmpty())pair(s.body,names[i],str(row,i));
+                if(row.optJSONObject(18)!=null)add(s.body,note("遭遇数据"),fixed(pretty(row.optJSONObject(18))));
+            }
             JSONArray state=row.optJSONArray(19);
             if(state!=null){
                 s.body.addView(title("敌人行动"));
@@ -356,6 +387,7 @@ final class FrameBrowser extends Panel {
         LinearLayout box=card(page);
         if(!landscape()&&!owner.expanded)frameSummary(box);else pad(box,5,4);
         FieldPlot field=new FieldPlot(host,scene,frame(),camera,strikes);
+        field.targets=targets();
         field.picked=this::inspect;
         field.groupPicked=group->{stop();field.choose(this,group,this::objectLabel);};
         field.ruler=ruler;
@@ -363,7 +395,7 @@ final class FrameBrowser extends Panel {
         int height=landscape()?clamp(available-158,120,280):260;
         plot(box,field,height);
         if(landscape()||owner.expanded)frameSummary(box);
-        painters.add(()->{field.frame=frame();field.invalidate();});
+        painters.add(()->{field.frame=frame();field.targets=targets();field.invalidate();});
         TextView follow=soft(camera.follow?"自由":"跟随",null);
         clickable(follow,()->{
             camera.follow=!camera.follow;camera.offsetX=camera.offsetY=0;
@@ -384,6 +416,12 @@ final class FrameBrowser extends Panel {
         List<String> lines=new ArrayList<>();
         String distance=ruler.status();
         if(!distance.isEmpty())lines.add(distance);
+        JSONArray targets=targets();
+        for(int i=1;i<targets.length();i++){
+            JSONArray t=row(targets,i);
+            if(BossReadout.duck(t)&&BossReadout.visible(t))
+                lines.add(BossReadout.heading(t)+" · "+compact(t.optDouble(2))+" · "+BossReadout.brief(t));
+        }
         for(int i=0;i<tracks().length();i++){
             JSONObject t=at(tracks(),i),point=FieldPlot.atFrame(t,frame());
             if(point==null)continue;
@@ -409,6 +447,8 @@ final class FrameBrowser extends Panel {
         String kind=track.optString("kind");
         if("player".equals(kind))return owner.combat.active(current());
         if("enemy".equals(kind)&&lab.snapshot!=null){
+            JSONArray t=BossReadout.find(targets(),track);
+            if(BossReadout.special(t))return BossReadout.heading(t);
             if(lab.snapshot.has("monster"))return lab.target(lab.snapshot);
             String actual=enemyNames.get(track.optString("id"));
             if(actual!=null)return actual;
@@ -439,6 +479,11 @@ final class FrameBrowser extends Panel {
         if(point==null)return;
         Sheet s=new Sheet(FieldPlot.kindName(t)+" · F"+frame());
         pair(s.body,"名称",objectName(t));
+        JSONArray target=BossReadout.find(targets(),t);
+        if(BossReadout.special(target)){
+            s.body.addView(note(BossReadout.details(target)));
+            if(!str(target,1).isEmpty())pair(s.body,"元素附着",str(target,1));
+        }
         if("player".equals(t.optString("kind")))owner.last(s.body,current().optInt(0,-1));
         pair(s.body,"坐标",positionOf(point));
         s.option("从这里测距","选择一个对象，查看动态间距",()->ruler.from(t,false));

@@ -13,6 +13,7 @@ type resourceEvent struct {
 	owner    *abilityOverride
 	key      string
 	from, to float64
+	normal   *normalCommand
 }
 type resourceBus struct {
 	graphs     []*abilityOverride
@@ -41,7 +42,7 @@ func (o *abilityOverride) changed(k string, from, to float64) {
 		}
 		return
 	}
-	b.queue = append(b.queue, resourceEvent{o, k, from, to})
+	b.queue = append(b.queue, resourceEvent{owner: o, key: k, from: from, to: to, normal: o.normalForWrite()})
 	if b.publishing {
 		return
 	}
@@ -61,12 +62,12 @@ func (o *abilityOverride) changed(k string, from, to float64) {
 				if r.Event != "change" || r.Key != e.key {
 					continue
 				}
-				prev := g.change
-				g.change = e
+				prev, volley := g.change, g.normal.volley
+				g.change, g.normal.volley = e, nil
 				if g.conds(r.While) {
 					g.fromRule(r, g.src)
 				}
-				g.change = prev
+				g.change, g.normal.volley = prev, volley
 			}
 		}
 		if e.to <= e.from {
@@ -139,7 +140,7 @@ func (w *resourceRequest) take() bool {
 	before := o.number(k)
 	o.storeNumber(k, -float64(w.a.Value), true)
 	prev := o.change
-	o.change = &resourceEvent{o, k, before, before - float64(w.a.Value)}
+	o.change = &resourceEvent{owner: o, key: k, from: before, to: before - float64(w.a.Value)}
 	src := w.src
 	if w.object != nil {
 		src = o.src

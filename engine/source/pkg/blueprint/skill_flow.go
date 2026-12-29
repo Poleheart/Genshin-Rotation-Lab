@@ -219,6 +219,7 @@ func (o *abilityOverride) independentJob(a CharAction, restore func() func()) fu
 	// Different casts can be in flight concurrently. Only arguments and
 	// cast identity follow this job. Actor resources remain live.
 	params, state := maps.Clone(o.inputs), o.strikeState()
+	command := o.normalForDelay(a)
 	return func() {
 		if o.c.GraphErr != nil || o.effects != nil && o.effects.detached {
 			return
@@ -228,6 +229,9 @@ func (o *abilityOverride) independentJob(a CharAction, restore func() func()) fu
 		defer func() { o.inputs, o.impact = previous, impact }()
 		o.inputs, o.impact = params, state
 		o.syncPower()
+		if command != nil {
+			defer o.deliverNormal(command)()
+		}
 		o.actions(a.Then, o.src)
 	}
 }

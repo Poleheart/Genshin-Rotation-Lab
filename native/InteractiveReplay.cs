@@ -27,7 +27,9 @@ static class SharedReplay {
    string[] names=["角色 1","角色 2","角色 3","角色 4"];
    string[] colors=["#63D5C5","#93BEFC","#E9B16B","#DCACF6"];
    var hits=film["hits"].AsArray().Select((h,i)=>new Hit(h[0].I(),h[1].I(),names.ElementAtOrDefault(h[1].I())??"系统",
-    h[2].Str(),h[3].Str(),h[4].Str(),h[5].Yes(),h[6].I(),h[7].D(),"",i)).ToArray();
+    h[2].Str(),h[3].Str(),h[4].Str(),h[5].Yes(),h[6].I(),h[7].D(),"",i){
+    Kind=h.At(9)?["kind"].Str()??"",DisplayDamage=h.At(9)?["display"].D(h[7].D())??h[7].D()
+   }).ToArray();
    var scene=FieldScene.Read(film,names,colors,hits,"目标",0);
    return new Playback(scene,Math.Clamp(data["frame"].I(),0,scene.Last),data["editable"].Yes());
   },ct);
@@ -182,9 +184,10 @@ partial class MainWin {
     var key=Map.Selection?.Key;
     var summary=scene.Row(Frame)[8].AsArray().Where(row=>key==null||key<=0||row[0].I()==key);
     target.Text=string.Join("     ",summary.Select(r=>{
-     string hp=r[2]==null?"":"   生命 "+r[2].D().ToString("N0");
-     string status=r[11].Yes()?r[3].D()>0?"   盾 "+r[3].D().ToString("0.##"):"":"   离场";
-     return $"{r[10]} #{r[0]}{hp}{status}   {r[1]}";
+     if(EncounterReadout.Special(r))return EncounterReadout.Visible(r)?EncounterReadout.Details(r):"";
+     string hp=r.At(2)==null?"":"   生命 "+r[2].D().ToString("N0");
+     string status=r.At(11)==null?r.At(4).Str():r[11].Yes()?r[3].D()>0?"   盾 "+r[3].D().ToString("0.##"):"":"   离场";
+     return $"{r.At(10)} #{r[0]}{hp}{status}   {r[1]}";
     }));
    }
   }

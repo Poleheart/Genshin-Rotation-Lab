@@ -26,9 +26,8 @@ internal sealed class McpBridgeReply {
  public J Details;
 }
 
-// Off by default. A new pipe always starts in read-only mode. Additional
-// grants are scoped to the lifetime of this instance and held in memory.
-internal sealed class McpBridge {
+// Off by default. Opening the listener reuses the chosen preset only.
+internal sealed partial class McpBridge {
  // Only authenticated package transfers get the compilation budget. The initial
  // read, ordinary tools and malformed messages retain the short request limit.
  internal static bool IsBundleTransfer(string command,Obj args)=>
@@ -71,7 +70,7 @@ internal sealed class McpBridge {
  internal void UpdateMode(string mode){
   if(Running)try{
    var entry=new Obj{["protocol"]=1,["instanceId"]=InstanceId,["pid"]=Environment.ProcessId,["pipeName"]=PipeName,
-    ["token"]=Token,["startedAt"]=StartedAt,["app"]="原神排轴",["mode"]=mode};
+    ["token"]=Token,["startedAt"]=StartedAt,["app"]="原神排轴",["mode"]=mode,["workbenchMode"]=w.ActiveWorkMode(this)};
    Store.Atomic(RegistryFile,entry.ToJsonString(Store.Pretty));
   }catch{Stop();LastError="本机授权状态刷新失败，连接已停止";}
   Notify();
@@ -81,9 +80,10 @@ internal sealed class McpBridge {
 
  internal McpBridge(MainWin owner){
   w=owner;
+  PreferredMode=LoadMode(ModeFile);
  }
 
- internal bool Start(){
+ internal bool Start(string requested=null){
   if(MainWin.InLesson)return false;
   if(Running)return true;
   if(RuntimeHealth.Latest?.Problem("commands") is {} issue){LastError=issue+" 请在帮助菜单重新检查。";Changed?.Invoke();return false;}
@@ -94,17 +94,19 @@ internal sealed class McpBridge {
    Token=Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
    StartedAt=DateTimeOffset.UtcNow.ToString("o",CultureInfo.InvariantCulture);
    Directory.CreateDirectory(InstancesDir);
+   LastError=null;Running=true;
+   var initial=w.BeginMcpSession(this,requested??PreferredMode);
    var registry=new Obj{
     ["protocol"]=1,["instanceId"]=InstanceId,["pid"]=Environment.ProcessId,["pipeName"]=PipeName,["token"]=Token,
-    ["startedAt"]=StartedAt,["app"]="原神排轴",["mode"]="read_only"
+    ["startedAt"]=StartedAt,["app"]="原神排轴",["mode"]=initial,["workbenchMode"]=w.ActiveWorkMode(this)
    };
    Store.Atomic(RegistryFile,registry.ToJsonString(Store.Pretty));
-   LastError=null;Running=true;cts=new CancellationTokenSource();
+   cts=new CancellationTokenSource();
    var lifetime=cts.Token;string pipe=PipeName,credential=Token;
    _=Task.Run(()=>RunAsync(pipe,credential,lifetime));
    Changed?.Invoke();return true;
   }catch(Exception ex){
-   LastError=ex.Message;Running=false;TryDeleteRegistry();Changed?.Invoke();return false;
+   LastError=ex.Message;Stop();TryDeleteRegistry();Changed?.Invoke();return false;
   }
  }
 
@@ -290,14 +292,14 @@ partial class MainWin {
   readonly TextBlock scope=Para("",Blue);
   internal McpPanel(MainWin owner){
    w=owner;Title="AI 连接 · MCP";Width=840;Height=Math.Min(820,DesktopBounds.Visible.Height);MinWidth=680;MinHeight=580;WindowStartupLocation=WindowStartupLocation.CenterOwner;ShowInTaskbar=false;Background=B("#11161D");Foreground=B(White);FontFamily=owner.FontFamily;FontSize=13;
-   toggle=Btn("开启只读连接",()=>{if(w.Mcp.Running)w.Mcp.Stop();else w.Mcp.Start();Refresh();},true);
+   toggle=Btn("开启连接",()=>{if(w.Mcp.Running)w.Mcp.Stop();else w.Mcp.Start();Refresh();},true);
    var head=Docked(Col(T("AI 连接 · 本机 MCP","#F1F6FC",19,true),T("外部 AI 客户端通过本机标准输入输出连接这里；关闭服务后手工排轴不受影响。","#8CA2BB",12)),right:toggle);
    head.Margin=new Thickness(0,0,0,8);
    state.Margin=new Thickness(0,4,0,0);instanceInfo.Margin=new Thickness(0,0,0,6);
-    var permText=T("默认只读当前排轴、结果和可见蓝图。客户端可能将内容交给模型。工作台授权仅对当前方案生效，蓝图副本及下方专项授权单独管理。","#9EB2C9",11.5);
+    var permText=T("客户端可能将已授权内容交给模型。切换方案或重连保留所选档位。练度、截图和文件位置分别授权。","#9EB2C9",11.5);
     permText.TextWrapping=TextWrapping.Wrap;permText.TextTrimming=TextTrimming.None;permText.LineHeight=19;
     extras.Content=Col(scope,draftActions,debugActions,permText);
-    var perm=Block(Col(T("本次连接权限","#9DCBFF",12,true),workActions,liveActions,extras),"#172535",10);
+    var perm=Block(Col(T("连接权限","#9DCBFF",12,true),workActions,liveActions,extras),"#172535",10);
    perm.CornerRadius=new CornerRadius(8);perm.Margin=new Thickness(0,0,0,8);
    docs.Margin=new Thickness(0,0,0,4);
     var docsBox=new Border{Background=B("#151C24"),BorderBrush=B("#263445"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(7),Padding=M(10,7),Child=new ScrollViewer{Content=docs,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,MaxHeight=126}};
@@ -325,7 +327,7 @@ partial class MainWin {
    if(w.mcpJobs.Count>0)liveActions.Children.Add(jobProgress);
    if(w.mcpWorking is {} running)liveActions.Children.Add(Btn("取消任务",()=>{running.Stop();Refresh();}));
    if(draft?.Pending!=null&&!draft.Continuous)liveActions.Children.Add(Btn("审阅蓝图改动",()=>w.ReviewMcpChange(draft),true));
-   state.Text=on?"● 已连接 · "+w.WorkModeName:"○ 未开启（默认关闭）";state.Foreground=B(on?Green:Gold);
+   state.Text=on?"● 已连接 · "+w.WorkModeName:"○ 连接已关闭 · 已选"+AccessName(b.PreferredMode);state.Foreground=B(on?Green:Gold);
    debugActions.Children.Clear();
    if(on){
     if(w.workGrant?.Mode=="full")debugActions.Children.Add(Btn("项目与文件夹 ▾",w.ChooseWorkFiles,false,"选择允许打开的文件、交付目录或撤回授权"));
@@ -370,9 +372,10 @@ partial class MainWin {
 
     draftActions.Children.Add(Btn("停止编辑副本",w.RevokeDraft));
    }
-   toggle.Content=on?"停止连接":"开启只读连接";toggle.Background=B(on?"#5A3438":"#2F68A6");
+   toggle.Content=on?"停止连接":"开启连接 · "+AccessName(b.PreferredMode);toggle.Background=B(on?"#5A3438":"#2F68A6");
    instanceInfo.Text=on?$"实例 {b.InstanceId}  ·  PID {Environment.ProcessId}  ·  仅当前用户可连接":
-    "开启后生成一次性实例编号与临时凭据；MCP 服务进程只负责 stdio 与命名管道转发。";
+    "启动软件不会开启连接。开启后生成新的实例编号与临时凭据。";
+   if(b.PreferenceError!=null)instanceInfo.Text+="\n"+b.PreferenceError;
    if(b.LastError!=null)instanceInfo.Text+="\n错误："+b.LastError;
    docs.Children.Clear();
    var list=w.McpDocumentSummaries();

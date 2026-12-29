@@ -3,26 +3,31 @@ partial class MainWin {
  string ModeName(string m)=>m switch{"N5"=>"无畏 N5","N6"=>"绝境 N6","W9"=>"世界等级 9",_=>"自定义"};
  void Enemies(){
    var d=Dialog(this,"敌人图鉴  /  选择预设",890,698);
-   var all=db["monsters"].AsArray();var m=plan["monster"];int choice=m?["id"].I()??4;string mode=m?["difficulty"].Str()=="N6"?"N6":"N5";
+   var all=db["monsters"].AsArray();var m=plan["monster"];int choice=m?["id"].I()??4;string mode=m?["difficulty"].Str() is "N6" or "W9"?m["difficulty"].Str():"N5";
    string[] groups=["全部敌人","幽境危战","地方传奇",..all.Skip(29).Select(v=>v["family"].Str()).Distinct(),..db["rounds"].AsArray().Select(x=>x[0]+" 期")];
    var family=Pick(groups,0,null,161);var search=Box("",185);search.ToolTip="搜索名称、阶段或机制";
    var list=Table(("编号","Id",50),("名称","Name",0),("分类","Type",113));
    var pane=Col();
-   J Profile()=>all[choice]["modes"][choice<29?mode:"W9"];
-   void Apply(){ExecuteWork(plan,"enemy.select",McpObj(("id",choice),("difficulty",choice<29?mode:"W9")));d.Close();Mark();Sidebar();}
+   string ChosenMode()=>all[choice]["modes"][mode]!=null?mode:all[choice]["modes"]["N5"]!=null?"N5":"W9";
+   J Profile()=>all[choice]["modes"][ChosenMode()];
+   void Apply(){ExecuteWork(plan,"enemy.select",McpObj(("id",choice),("difficulty",ChosenMode())));d.Close();Mark();Sidebar();}
    void Describe(){
     var e=all[choice];var q=Profile();var spec=q["monster"];pane.Children.Clear();
     pane.Children.Add(Para(e["name"].Str(),Blue));pane.Children.Add(T(e["family"].Str()+"   ·   "+e["phase"],White,14,true));
-    if(choice<29){
-     pane.Children.Add(Wrap(Btn("N5  无畏",()=>{mode="N5";Describe();},mode=="N5"),Btn("N6  绝境",()=>{mode="N6";Describe();},mode=="N6")));
-     pane.Children.Add(Para("N5    "+F(e["n5"].D())+"     /     N6    "+F(e["n6"].D())));
+    if(e["modes"].AsObject().Count>1){
+     var modes=Wrap();
+     foreach(var (key,_) in e["modes"].Pairs()){
+      string label=key switch{"N5"=>"N5  无畏","N6"=>"N6  绝境",_=>"大世界 9"};
+      modes.Children.Add(Btn(label,()=>{mode=key;Describe();},ChosenMode()==key));
+     }
+     pane.Children.Add(modes);
     }
     pane.Children.Add(T(ModeName(spec["difficulty"].Str())+"    Lv."+q["enemy"],White,14,true));
-    pane.Children.Add(Para("初始生命值   "+string.Join(" / ",spec["targetHP"].AsArray().Select(v=>F(v.D()))),Green));
+    pane.Children.Add(Para(EncounterReadout.HpLabel(spec),Green));
     pane.Children.Add(Para("基础抗性   "+q["res"]+"%    "+string.Join("   ",q["overrides"].Pairs().Select(z=>db["elements"][z.Key]+" "+z.Value+"%"))));
     if(e["resNote"]!=null)pane.Children.Add(Para("资料中的阶段抗性    "+e["resNote"]));
     pane.Children.Add(Para("本地近似机制\n"+e["mechanic"],White));
-    pane.Children.Add(Para("阶段阈值 "+spec["gate"]+"    持续 "+spec["period"]+" 秒    窗口 "+spec["window"]+" 秒"));
+    pane.Children.Add(Para(EncounterReadout.RuleLabel(spec)));
     pane.Children.Add(Para(e["estimate"].Yes()?"同类水下敌人的生命值按等级曲线估算。":"基础生命值来自单人资料。阶段阈值、抗性变化和交互为近似模型。",Gold));
     pane.Children.Add(Btn("查看资料来源 ↗",()=>Process.Start(new ProcessStartInfo(e["source"].Str()){UseShellExecute=true})));
     pane.Children.Add(Btn("应用敌人与难度",Apply,true));
@@ -44,15 +49,17 @@ partial class MainWin {
   void Fields(J a,params (string,string)[] items){foreach(var (key,title) in items)col.Children.Add(Labelled(title,Number(a,key,double.NaN,key is "hp" or "enemy" or "targets" or "freeze" or "hurt" or "pullWeight",assign:v=>{
     if(a==p)WorkEnvironmentField(p,key,v);else WorkMonsterField(a,key,v);
    }),210));}
+  PrepareBossFields(p);
+  bool duck=p["monster"]?["id"].I()==9;
   var hurtSources=Wrap();
   void DrawHurtSources(){
     hurtSources.Children.Clear();
-    int count=Math.Clamp(p["targets"].I(),1,5);
+    int count=duck?6:Math.Clamp(p["targets"].I(),1,5);
     int selected=p["hurtEnemy"]?.I()??0;
     if(selected<0||selected>count)p["hurtEnemy"]=selected=0;
     for(int i=0;i<=count;i++){
       int slot=i;
-      var b=Btn(slot==0?"环境":"敌人 "+slot,()=>{p["hurtEnemy"]=slot;DrawHurtSources();},selected==slot);
+      var b=Btn(slot==0?"环境":duck?(slot==1?"本体":"机关 "+(slot-1)):"敌人 "+slot,()=>{p["hurtEnemy"]=slot;DrawHurtSources();},selected==slot);
       b.Padding=M(7,4);hurtSources.Children.Add(b);
     }
   }
@@ -65,9 +72,10 @@ partial class MainWin {
   NumericField amount=null;
   var radius=Number(p,"radius",double.NaN,false);var ahead=Number(p,"distance",double.NaN,false);
   var spotNote=Para("");
-  amount=Number(p,"targets",double.NaN,true,RefreshDummies);
+  if(!duck)amount=Number(p,"targets",double.NaN,true,RefreshDummies);
   if(!isScene){
-   col.Children.Add(Labelled("目标数量  1 – 5",amount,210));
+   if(duck)col.Children.Add(Para("重拳出击鸭 · 1 个首领与 5 个冲鸭机关。机关在歼灭阶段登场，可分别命中。",Green));
+   else col.Children.Add(Labelled("目标数量  1 – 5",amount,210));
    col.Children.Add(Labelled("目标半径 / 米",radius,210));
    col.Children.Add(Labelled("正前方距离 / 米",ahead,210));
    if(p["monster"]==null&&p["enemyBlueprint"]==null)col.Children.Add(Docked(spotNote,left:Btn("布置木桩…",()=>{
@@ -79,7 +87,8 @@ partial class MainWin {
   }
   void RefreshDummies(){
     var places=PlacementOf(p);
-    amount.Text=p["targets"].Str();amount.IsEnabled=radius.IsEnabled=ahead.IsEnabled=places==null;
+    if(amount!=null){amount.Text=p["targets"].Str();amount.IsEnabled=places==null;}
+    radius.IsEnabled=ahead.IsEnabled=places==null;
     spotNote.Text=places==null?"自动排列。可单独编辑每个目标的位置。":places.Count+" 根木桩采用独立位置与半径。";
     DrawHurtSources();
     dummyRows.Children.Clear();if(p["monster"]!=null||isScene)return;
@@ -178,10 +187,19 @@ partial class MainWin {
   var m=p["monster"];
   if(m!=null){
     col.Children.Add(T("敌人机制 · 近似模型",Blue,14,true));
-    Fields(m,("hp","首个目标生命值"));
-    if(m["targetHP"] is Arr hp)for(int i=1;i<hp.Count;i++){int j=i;col.Children.Add(Labelled("目标 "+(i+1)+" 生命值",new NumericField(hp[i].Str(),1,999999999,true,v=>hp[j]=int.Parse(v),dragScale:1000),210));}
+    Fields(m,("hp",duck?"本体生命值":"首个目标生命值"));
+    if(m["targetHP"] is Arr hp)for(int i=1;i<hp.Count;i++){int j=i;col.Children.Add(Labelled((duck?"冲鸭机关 "+i:"目标 "+(i+1))+" 生命值",new NumericField(hp[i].Str(),1,999999999,true,v=>hp[j]=int.Parse(v),dragScale:1000),210));}
+    if(duck){
+     col.Children.Add(Para(EncounterReadout.RuleLabel(m),Dim));
+     Fields(m,("gate","充满所需反应数"),("armor","歼灭时额外抗性 %"),("weak","过载减抗 %"),("back",m["difficulty"].Str()=="W9"?"撞击扣血比例 %":"机关返伤系数 %"),("start","首次歼灭 / 秒"),("period","歼灭时长 / 秒"),("window","过载瘫痪 / 秒"));
+    }else if(m["id"].I()==16){
+     col.Children.Add(Para(EncounterReadout.RuleLabel(m),Dim));
+     Fields(m,("gate","豪胆上限"),("armor","奋勇额外抗性（非雷）%"),("start","首次饮用 / 秒"),("period","满豪胆自然耗尽 / 秒"),("window","未满再饮间隔 / 秒"));
+     if(m["difficulty"].Str()!="W9")Fields(m,("back","非星烁反噬比例 %"));
+    }else{
     Fields(m,("gate","阶段阈值"),("armor","额外抗性 %"),("weak","瘫痪减抗 %"),("back","反噬系数 %"),("start","首次启动 / 秒"),("period","阶段时长 / 秒"),("window","输出窗口 / 秒"),("hurt","反击伤害基数"));
     col.Children.Add(Labelled("手动交互时间 / 秒，逗号分隔",Box(m["manual"].Str(),double.NaN,v=>m["manual"]=v),210));
+    }
   }
   d.Content=Block(Docked(Scroll(col),bottom:Btn("应用环境",async()=>{if(m?["targetHP"] is Arr a)a[0]=m["hp"].I();try{await Bridge("check",p);plan=p;Mark();Reload();d.Close();}catch(Exception e){Warn(e.Message);}},true)),PanelBg,12);return d;
  }

@@ -8,6 +8,22 @@ sealed class ActorLibrary {
   internal static readonly string[] Passives=["a1","a4","c1","c2","c3","c4","c5","c6","innate"];
   internal static readonly string[] Slots=["attack1","attack2","attack3","attack4","attack5","attack6","charge","low_plunge","high_plunge","skill","burst"];
   internal static readonly string[] OptionalSlots=["dash","aim","walk","jump"];
+  // Match the passive numeric subset used by the simulator for combo hints.
+  // No cast parameters, event context, random rolls or result objects here.
+  static bool PassiveHint(J value){
+    if(value is not Obj e)return false;
+    if(e["query"] is {} query)return query.Str() switch{
+      "actor"=>e["key"].Str() is "nightActive" or "nightPoints" or "nightLimit" or "normalIndex" or "normalState" or
+        "burstState" or "ownerDashing" or "ownerCastingSkill" or "ownerCastingBurst",
+      "variable" or "status" or "hasStatus" or "active" or "cons" or "frame"=>true,
+      _=>false
+    };
+    if(e["const"]!=null||e["stack"]!=null||e["frame"]!=null)return true;
+    if(e["op"].Str()=="menu")return false;
+    foreach(var key in new[]{"args","add","mul","min","max"})
+      if(e[key] is Arr {Count:>0} a)return a.All(PassiveHint);
+    return false;
+  }
   internal static J OptionalMove(string slot,string el){
     bool aim=slot=="aim";
     return new Obj{["name"]=SlotName(slot),["frames"]=aim?90:slot=="walk"?4:35,["hit"]=0,
@@ -154,6 +170,13 @@ sealed class ActorLibrary {
         if(!slot.StartsWith("attack",StringComparison.Ordinal))throw new Exception(slot+" · 只有普通攻击可以指定下次普攻段。");
         if(next["const"] is {} index&&(index.D()!=Math.Truncate(index.D())||index.D()<0||index.D()>def["normals"].I()))
           throw new Exception(slot+" · 下次普攻段应为 0（自动）至当前角色的最大段数。");
+      }
+      foreach(string port in new[]{"hintNormal","hintCount"}){
+        if(result.Spec?["character"]?["motion"]?["inputs"]?[port] is not {} hint)continue;
+        if(slot!="attack1")throw new Exception(slot+" · 连段提示仅从普通攻击第一段读取。");
+        if(!PassiveHint(hint))throw new Exception(slot+" · 连段提示只能读取常量、普攻计数、动作、状态、夜魂、角色资源和纯数值运算。");
+        if(hint["const"] is {} shown&&(shown.D()!=Math.Truncate(shown.D())||shown.D()<0||shown.D()>6))
+          throw new Exception(slot+" · 连段提示应为 0（自动）至 6 的整数。");
       }
       if(slot!="attack1"&&result.Spec?["character"]?["motion"]?["inputs"] is {} support&&(support["supportA"]!=null||support["supportB"]!=null))
         throw new Exception(slot+" · 协同攻击起始延迟仅从普通攻击第一段读取。");

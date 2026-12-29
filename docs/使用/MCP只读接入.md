@@ -2,12 +2,12 @@
 
 [文档目录](../README.md)　·　[项目首页](../../README.md)
 
-桌面程序通过本机 MCP 只读服务，把正在编辑的蓝图、当前排轴和最近一次模拟结果提供给 Codex 等支持 MCP 的 AI 客户端。本文记载 M1 只读流程，最新草稿授权及工具边界见 [MCP 本机助手](MCP本机助手.md)。服务默认关闭，开启时默认只读。
+桌面程序通过本机 MCP 只读服务，把正在编辑的蓝图、当前排轴和最近一次模拟结果提供给 Codex 等支持 MCP 的 AI 客户端。本文记载 M1 只读流程，最新草稿授权及工具边界见 [MCP 本机助手](MCP本机助手.md)。服务默认关闭，首次开启默认只读，再次开启会沿用手动选择的权限。
 
 ## 打开与连接
 
 1. 点 **工具 → MCP 连接**，或在宽窗口点顶部的 **MCP**，打开「AI 连接 · 本机 MCP」面板。若要读取蓝图，请先在任一区域打开「蓝图编辑器」或「技能时间轴」；不打开蓝图也能读取排轴、结果摘要、指定帧和逐击。
-2. 点 **开启只读连接**。状态变为「● 已开启 · 只读」；面板列出本机实例编号与当前可读蓝图文档。服务不会自动开启，关闭桌面程序或点 **停止连接** 后会删除本机注册条目并拒绝后续请求。
+2. 点 **只读**。状态变为「● 已连接 · 只读」。面板列出本机实例编号与当前可读蓝图文档。服务不会自动开启，关闭桌面程序或点 **停止连接** 后会删除本机注册条目并拒绝后续请求。
 3. 复制面板中的「客户端配置」，放到支持 stdio MCP 的客户端里。配置只包含发布目录下的 `engine/js/node.exe` 与 `mcp/server.cjs` 路径，不包含 token 或注册目录。带占位路径的示例见 [client-config.example.json](../../mcp/client-config.example.json)：
 
 ```json
@@ -40,7 +40,7 @@
 
 | 工具 | 用途 | 主要参数 |
 |---|---|---|
-| `list_instances` | 列出已开启只读连接的桌面实例（不返回 token/管道） | 无 |
+| `list_instances` | 列出已开启连接的桌面实例和工作台档位（不返回 token/管道） | 无 |
 | `get_context` | 当前计划、结果摘要、工作区区域、可读文档、活动文档与选择集 | `instanceId?` |
 | `list_documents` | 所有可读蓝图/技能时间轴文档，含修订、节点/连线和诊断计数 | 无 |
 | `read_graph` | 读取节点、端口、连线；支持选区、节点、上游、下游、双向邻域与分页 | `documentId?`、`selectionOnly?`、`nodeIds?`、`direction?`、`depth?`、`offset?`、`limit?`、`includePorts?` |
@@ -59,7 +59,7 @@
 
 跨页连线按起点所在页返回。读取整图时依次取到 `nextOffset` 为空，可还原全部连线。不同页的 `revision` 如果变化，请从第一页重新读取。单次请求约 1 MB，桌面响应最多 4 MB，超限请减小每页数量。
 
-- `rotation://instances`：本机已开启只读连接的实例列表（脱敏）。
+- `rotation://instances`：本机已开启连接的实例列表（脱敏）。
 - `rotation://instances/{instanceId}/context`：同 `get_context`。
 - `rotation://instances/{instanceId}/documents`：同 `list_documents`。
 - `rotation://instances/{instanceId}/documents/{documentId}/graph`：图的前 200 个节点；更多用 `read_graph` 分页。

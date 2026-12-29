@@ -12,7 +12,7 @@ func (c *CharWrapper) QueueCharTask(f func(), delay int) {
 		f()
 		return
 	}
-	c.queue.Add(f, delay)
+	c.queue.Add(c.BindNormal(f), delay)
 }
 
 // EndFrameClock gives the same local time before and after this member's

@@ -10,6 +10,9 @@ import (
 )
 
 type ActionList struct {
+	// RotationLab. Observe the completed simulation before its targets are
+	// discarded. Shared across worker copies; callbacks must be thread-safe.
+	OnEncounterEnd   func([]Target)     `json:"-"`
 	Rotation         *rotation.Program  `json:"-"`
 	Targets          []EnemyProfile     `json:"targets"`
 	InitialPlayerPos Coord              `json:"initial_player_pos"`

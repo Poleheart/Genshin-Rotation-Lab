@@ -273,7 +273,7 @@ func (s *Steering) moveFrame() {
 
 func (s *Steering) target(slot, key int) info.Target {
 	t := s.c.Combat.Enemy(slot - 1)
-	if t == nil || !t.IsAlive() || key != 0 && int(t.Key()) != key {
+	if !info.Undefeated(t) || key != 0 && int(t.Key()) != key {
 		return nil
 	}
 	return t
@@ -282,7 +282,7 @@ func (s *Steering) nearest() info.Target {
 	best := math.Inf(1)
 	var result info.Target
 	for _, t := range s.c.Combat.Enemies() {
-		if t == nil || !t.IsAlive() {
+		if !info.Undefeated(t) {
 			continue
 		}
 		d := t.Pos().Sub(s.c.Combat.Player().Pos()).MagnitudeSquared()

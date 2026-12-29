@@ -109,6 +109,9 @@ func (c *char) burstKickFunc(src int, early bool) func() {
 		if c.Core.Player.Active() != c.Index() {
 			return
 		}
+		// The impact consumes the finisher, including for inputs later in this
+		// same frame. A second kick must not be queued by an attack or skill.
+		c.DeleteStatus(kickKey)
 		// The dash-jump shortcut restores the field before the impact, so
 		// the kick itself can proc a coordinated strike if its ICD is up.
 		if early && c.sanctumSavedDur > 0 {
@@ -152,12 +155,15 @@ func (c *char) burstKickFunc(src int, early bool) func() {
 
 func (c *char) UseBurstAction() *action.Info {
 	var out action.Info
-	c.burstHitSrc++
+	// Checking an ordinary input must not cancel the last queued punch
+	// after the acceleration window has already closed.
 	if c.StatusIsActive(kickKey) {
+		c.burstHitSrc++
 		out = c.burstKick(c.burstHitSrc, false)
 		return &out
 	}
 	if c.StatusIsActive(burstKey) {
+		c.burstHitSrc++
 		out = c.burstPunch(c.burstHitSrc, false)
 		return &out
 	}
@@ -170,7 +176,7 @@ func (c *char) burstPunch(src int, auto bool) action.Info {
 		hitmark = punchHitmarks[c.burstCounter]
 	}
 
-	c.Core.Tasks.Add(c.burstPunchFunc(src), hitmark)
+	c.Core.Tasks.Add(c.BindNormal(c.burstPunchFunc(src)), hitmark)
 
 	return action.Info{
 		Frames:          func(action.Action) int { return hitmark },
@@ -181,7 +187,7 @@ func (c *char) burstPunch(src int, auto bool) action.Info {
 }
 
 func (c *char) burstKick(src int, early bool) action.Info {
-	c.Core.Tasks.Add(c.burstKickFunc(src, early), burstKickHitmark)
+	c.Core.Tasks.Add(c.BindNormal(c.burstKickFunc(src, early)), burstKickHitmark)
 	return action.Info{
 		Frames:          frames.NewAbilFunc(kickFrames),
 		AnimationLength: kickFrames[action.ActionAttack],

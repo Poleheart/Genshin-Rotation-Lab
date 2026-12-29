@@ -58,6 +58,9 @@ type sceneFact struct {
 }
 
 func (e *Enemy) SceneIdentity() (int, int, string, float64) {
+	if b := e.lab; b != nil && b.duck != nil {
+		return b.idx + 1, b.duck.generation, b.Name, 0
+	}
 	if s := e.phase; s != nil {
 		var h float64
 		if s.body != nil {

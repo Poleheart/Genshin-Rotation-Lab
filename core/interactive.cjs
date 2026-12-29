@@ -97,8 +97,10 @@ function finite(n,lo,hi,field){
 }
 function placement(p,i){
  const list=p.interactive?.placement
- if(!active(p)||list==null||!list[i])return null
- check(Array.isArray(list)&&list.length<=5,'独立位置最多支持五个目标')
+ if(!active(p)||list==null)return null
+ const duck=p.monster?.id===9&&!p.enemyBlueprint
+ check(Array.isArray(list)&&list.length<=(duck?6:5),duck?'重拳出击鸭最多支持本体和五只机关':'独立位置最多支持五个目标')
+ if(!list[i])return null
  const v=list[i]
  return {x:finite(v.x,-200,200,'位置 X'),y:finite(v.y,-200,200,'位置 Y'),radius:finite(v.radius??p.radius,0.1,10,'碰撞半径')}
 }

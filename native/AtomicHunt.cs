@@ -68,7 +68,11 @@ sealed partial class AtomicActors {
       // normal counter at zero for off-field attacks checking the first swing.
       root.Data(root.Choose(AllTrue(root,active,Is(root,HuntLoop)),root.Const(2),root.Const(0)),motion,"minimumNormal");
       var ev=Watch(root,"animation","中断环绕连射");
-      var leave=root.Op("not",new AtomicEffects(root).StateIs(ev,"nextState","normal"));
+      // Reaching idle is a natural finish, not another action. The native
+      // two-shot sequence survives a pause, but a dash/skill/swap resets it.
+      var state=new AtomicEffects(root);
+      var keep=root.Op("or",state.StateIs(ev,"nextState","normal"),state.StateIs(ev,"nextState","idle"),"连射或自然收招");
+      var leave=root.Op("not",keep);
       root.Chain(ev,root.Test(AllTrue(root,OwnSource(root,ev),leave,Is(root,HuntLoop))),root.Set(HuntLoop,0));
     }
     if(i==0){Pick("supportA",17,26);Pick("supportB",18,26);}

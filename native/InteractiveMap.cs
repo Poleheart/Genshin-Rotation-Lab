@@ -37,10 +37,22 @@ partial class MainWin {
   internal static string Why(string state)=>state switch {
    "filtered"=>"不在选取集合","other"=>"非指定目标","outside"=>"范围外","hit"=>"命中","picked"=>"已覆盖","interval"=>"同目标间隔","duplicate"=>"本束已命中",
    "limit"=>"命中上限","ignored"=>"本击忽略","excluded"=>"筛选排除","dead"=>"已退场","locked"=>"已锁定","height"=>"高度不足",
-   "invulnerable"=>"不可受击","inactive"=>"未登场","miss"=>"未命中","untargetable"=>"不可选中","unselectable"=>"不可选中",_=>state
+   "invulnerable"=>"不可受击","inactive"=>"未登场","miss"=>"未命中","rejected"=>"判定未通过","untargetable"=>"不可选中","unselectable"=>"不可选中",_=>state
   };
  }
- sealed class InputMap : TapeCanvas {
+ sealed partial class InputMap : TapeCanvas {
+  // Only the resolved contact list can confirm a miss. Selection previews can be partial.
+  internal static bool MissedEnemies(J shot){
+   if(shot["hostile"].Yes()||shot["checks"] is not Arr checks)return false;
+   bool known=false;
+   foreach(var row in checks){
+    if(row?["kind"].Str()!="enemy")continue;
+    if(row["state"].Str() is not ("outside" or "dead" or "filtered" or "ignored" or "other" or
+      "height" or "excluded" or "rejected" or "miss" or "inactive" or "untargetable" or "unselectable"))return false;
+    known=true;
+   }
+   return known;
+  }
   const string Floor="#161D25",GridLine="#34414F",Actor="#68DECB",Target="#F3A17E",Aim="#8FC0FF";
   Point centre=new(0,2),start,previous;
   bool pan,drag,autoFit=true;
@@ -183,6 +195,17 @@ partial class MainWin {
   }
   readonly List<Rect> reserved=[];
   readonly List<(Point p,double offset,string text,string tint)> warnings=[];
+  void TargetLabel(DrawingContext dc,string text,Point anchor,string tint){
+   if(string.IsNullOrEmpty(text))return;
+   var ft=new FormattedText(text,CultureInfo.InvariantCulture,FlowDirection.LeftToRight,heavy,
+    PreferenceTheme.TypeSize(11),B(tint),VisualTreeHelper.GetDpi(this).PixelsPerDip){
+    MaxTextWidth=145,MaxLineCount=1,Trimming=TextTrimming.CharacterEllipsis};
+   var origin=new Point(anchor.X-ft.Width/2,anchor.Y-ft.Height/2);
+   var box=new Rect(origin,new Size(ft.Width,ft.Height));box.Inflate(3,2);
+   if(box.Left<2||box.Right>ActualWidth-2||box.Top<4||box.Bottom>ActualHeight-31)return;
+   foreach(var r in reserved)if(r.IntersectsWith(box))return;
+   reserved.Add(box);dc.DrawText(ft,origin);
+  }
   void DrawWarnings(DrawingContext dc,double w,double h){
    if(warnings.Count==0||w<100||h<90)return;
    var bounds=new Rect(5,Desk.Preview!=null?46:22,w-10,h-(Desk.Preview!=null?80:56));
@@ -207,6 +230,7 @@ partial class MainWin {
    for(double x=origin.X%(Scale*major);x<w;x+=Scale*major)dc.DrawLine(line,new(x,0),new(x,h));
    for(double y=origin.Y%(Scale*major);y<h;y+=Scale*major)dc.DrawLine(line,new(0,y),new(w,y));
    dc.DrawLine(PenFor(GridLine,1.6),new(origin.X,0),new(origin.X,h));dc.DrawLine(PenFor(GridLine,1.6),new(0,origin.Y),new(w,origin.Y));
+   BossBar=NormalBar=CueBox=RecentBox=Rect.Empty;CueText=RecentText=Recap="";
    var source=Desk.Engine;
    if(source?.Head?["bodies"] is not Arr bodies)return;
    int f=source.Frame;
@@ -262,7 +286,7 @@ partial class MainWin {
     }
    }
    var active=source.Shots.TakeLast(40).Where(a=>a["f"].I()==f).ToArray();
-   foreach(var a in active)Shape(dc,a,a["hostile"].Yes()?"#FF756D":Green,false);
+   foreach(var a in active)Shape(dc,a,a["hostile"].Yes()?"#FF756D":MissedEnemies(a)?Gold:Green,false);
    if(Desk.Preview!=null)Shape(dc,Desk.Preview,Blue,true);
    if(pane.EnemyAt(1).At(18)?["links"] is Obj links){
     foreach(var (_,link) in links){
@@ -272,30 +296,38 @@ partial class MainWin {
      PathLine(dc,points,PenFor(Gold,2,237,true));
     }
    }
-   foreach(var (slot,t) in pane.Targets()){
+   var enemies=pane.Targets().ToArray();
+   // Populate all footprints before placing names. A crowded wave must
+   // never cover another member's slot with a name or a repeated hit tag.
+   foreach(var (_,t) in enemies){
+    var p=Screen(Pos(Body(t)));
+    reserved.Add(new Rect(p.X-12,p.Y-12,24,24));
+   }
+   DrawBossBar(dc,w,h,currentSight!=null||Desk.Plan?["interactive"]?["sight"]!=null);
+   var badges=new List<Rect>();
+   foreach(var (slot,t) in enemies.OrderByDescending(t=>t.slot==selected?2:Body(t.body)["primary"].Yes()?1:0)){
     var s=Body(t);var p=Screen(Pos(s));double r=Math.Max(3,Scale*s["r"].D());
     bool chosen=selected==slot,contact=source.Hits.TakeLast(32).Any(n=>n[0].I()==f&&n[5].I()==InteractivePane.Instance(t));
     string color=contact?Green:chosen?Aim:Target;
     dc.DrawEllipse(Tint(color,48),PenFor(color,1.65),p,r,r);
     if(chosen||s["primary"].Yes())dc.DrawEllipse(null,PenFor(color,1,215,!chosen),p,r+4,r+4);
     if(chosen)dc.DrawLine(PenFor(Aim,1,138,true),hero,p);
-    dc.DrawEllipse(B("#27323F"),null,p,10,10);
-    Ink(dc,slot.ToString(),p.X,p.Y,color,12,true,true);
-    reserved.Add(new Rect(p.X-13,p.Y-13,26,26));
-    if(pane.EnemyAt(slot).At(18)!=null){
-     string unit=t["name"].Str();
-     if(unit!=""){
-      Ink(dc,unit,p.X,p.Y+Math.Max(r+14,23),color,11,true,true,137);
-      reserved.Add(new Rect(p.X-70,p.Y+Math.Max(r+14,23)-10,140,20));
-     }
+    var badge=new Rect(p.X-10,p.Y-10,20,20);
+    bool numbered=!badges.Any(a=>a.IntersectsWith(badge));
+    if(numbered){
+     badges.Add(badge);
+     dc.DrawEllipse(B("#27323F"),null,p,10,10);
+     bool duck=EncounterReadout.Duck(pane.EnemyAt(slot));
+     Ink(dc,duck?(slot>1?"鸭"+(slot-1):"本"):slot.ToString(),p.X,p.Y,color,duck&&slot>1?10:12,true,true);
+    }
+    if(numbered&&pane.EnemyAt(slot).At(18)!=null){
+     string unit=EncounterReadout.Duck(pane.EnemyAt(slot))?"":t["name"].Str();
+     TargetLabel(dc,unit,new Point(p.X,p.Y+Math.Max(r+14,23)),color);
     }
     if(FieldIntent.Read(s) is {Timed:true} intent)
      warnings.Add((p,Math.Min(r+8,Math.Min(w,h)*.3),intent.Label(f),intent.Tint));
-    string tag=contact?"命中":pane.TargetState(slot);
-    if(tag!=""){
-     Ink(dc,tag,p.X,p.Y-Math.Max(r+15,22),contact?Green:White,11,true,true,150);
-     reserved.Add(new Rect(p.X-77,p.Y-Math.Max(r+15,22)-10,154,20));
-    }
+    if(numbered&&(!contact||!ShowFeedback||enemies.Length<=2))
+     TargetLabel(dc,contact?"命中":!BossBar.IsEmpty&&EncounterReadout.Special(pane.EnemyAt(slot))?source.Head["auras"].At(slot-1).Str():pane.TargetState(slot),new Point(p.X,p.Y-Math.Max(r+15,22)),contact?Green:White);
    }
    DrawWarnings(dc,w,h);
    foreach(var m in source.Markers.TakeLast(30).Where(m=>m["kind"].Str()=="contact"&&f-m["frame"].I()<=9))
@@ -309,12 +341,25 @@ partial class MainWin {
    if(candidate is Vector v&&v.Length>.001){
     var tip=hero+new Vector(v.X,-v.Y)*Scale;Arrow(dc,hero,tip,Aim,true);
     Ink(dc,pane.Walk!=null?$"{v.Length:0.##} 米":$"{Angle(v):0.#}°",tip.X,tip.Y-12,Aim,11,true,true);
+    reserved.Add(new Rect(tip.X-42,tip.Y-23,84,30));
    }
+   double top=Desk.Preview!=null?48:h<210&&currentSight==null?6:31;
+   if(w>90&&h>top+34){
+    var bounds=new Rect(5,top,w-10,h-top-34);
+    DrawFeedback(dc,source.Feedback.Visible,f,bounds,reserved);
+    if(front!=null&&candidate==null&&Desk.Preview==null){
+     DrawActorCue(dc,hero,f,bounds);
+     DrawRecent(dc,source,bounds);
+    }
+   }
+   DrawNormal(dc,w,h);
    double pixels=Scale*major;
-   dc.DrawRectangle(Tint(Floor,215),null,new Rect(8,h-33,pixels+55,24));
-   dc.DrawLine(PenFor(Dim,2),new(16,h-21),new(16+pixels,h-21));
-   Ink(dc,major+" 米",23+pixels,h-21);
-   if(w>345)Ink(dc,"+Y  ↑    ·    +X  →",w-110,h-21);
+   if(NormalBar.IsEmpty||NormalBar.Left>pixels+65){
+    dc.DrawRectangle(Tint(Floor,215),null,new Rect(8,h-33,pixels+55,24));
+    dc.DrawLine(PenFor(Dim,2),new(16,h-21),new(16+pixels,h-21));
+    Ink(dc,major+" 米",23+pixels,h-21);
+   }
+   if(w>345&&(NormalBar.IsEmpty||NormalBar.Right<w-116))Ink(dc,"+Y  ↑    ·    +X  →",w-110,h-21);
    if(Desk.Preview!=null)Ink(dc,"虚线 · 试算判定 F"+Desk.Preview["f"],14,18,Blue,11,true);
    if(IsKeyboardFocused)dc.DrawRectangle(null,PenFor(Desk.Recording?"#FA907D":Blue,2,180),new Rect(1,1,Math.Max(0,w-2),Math.Max(0,h-2)));
   }

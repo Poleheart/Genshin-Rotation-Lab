@@ -97,7 +97,7 @@ partial class MainWin {
  Obj WorkFileGuide(Obj args){
   var g=RequireWork(args,true,true);
   return McpObj(("storage",g.Shelf.Info()),("actions",McpStrings(FileOps)),
-   ("project","new 新建空白项目，open 以 fileId 打开。两者均切换项目并结束工作台授权。plan 保存当前方案或指定 runId 对应输入。"),
+   ("project","new 新建空白项目，open 以 fileId 打开。两者均保留权限档位。请重新读取 get_context.workbench 和文件列表。plan 保存当前方案或指定 runId 对应输入。"),
    ("layout","layout 保存当前标签，all=true 保存所有标签。layoutImport 选 layout 的 fileId，以新标签导入。"),
    ("charts","curveCsv、curvePng 需 runId、ids，可指定 first、last 帧和 rightRunId 对照。report 导出完整报告，frame 需指定 frame，verification 导出核验摘要。"),
    ("reviews","gapReview 需比较任务 jobId。differenceReview 需基准 runId 和当前 rightRunId。只导出本次授权与文档修订的匿名离线 HTML。"),

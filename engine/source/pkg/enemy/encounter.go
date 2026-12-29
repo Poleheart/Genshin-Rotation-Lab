@@ -23,7 +23,7 @@ type labSpec struct {
 	DummyAuras                          []dummyAura
 	PolestarFrames, PolestarPulseFrames int
 	TargetHP                            []float64
-	Rule, Name, Phase                   string
+	Rule, Name, Phase, Mode             string
 	HP, Gate, Armor, Weak, Return, Hurt float64
 	Start, Window, Period               int
 	Manual                              []int
@@ -53,11 +53,17 @@ func init() {
 
 type encounter struct {
 	labSpec
+	duck                                                                *duckMember
 	started, active, dead                                               bool
-	hp, g, bank, application                                            float64
+	hp, g, bank                                                         float64
 	weakEnd, next, expire, stage, idx, last, manual, stacks, deathFrame int
-	dominant, immune                                                    a.Element
+	dominant, immune, adapted, resisted                                 a.Element
+	recoil                                                              float64
+	shares                                                              [4]float64
+	wave                                                                waveState
 	records                                                             [12]float64
+	torrents                                                            []a.Element
+	absorbed                                                            float64
 }
 
 func newEncounter() *encounter {
@@ -66,10 +72,151 @@ func newEncounter() *encounter {
 	}
 	return &encounter{labSpec: spec, hp: spec.HP, next: spec.Start, last: -900}
 }
+
+// Bind HP before the initial frame is captured. The first slot's HP can be
+// overridden independently in a plan. Duck reserves are initialized by bindDucks.
+func (b *encounter) bindSlot(index int) {
+	b.idx = index
+	if index > 0 && index < len(b.TargetHP) && b.TargetHP[index] > 0 {
+		b.HP = b.TargetHP[index]
+		b.hp = b.HP
+	}
+}
+
+// Early plans used a 999-hit sentinel to keep the core closed. Those plans
+// still use the 25% health trigger. New thresholds are percentages of max HP.
+func (b *encounter) dragonStep() float64 {
+	if b.Gate <= 0 || b.Gate >= 100 {
+		return 25
+	}
+	return b.Gate
+}
+
+func (b *encounter) dragonHit(e *Enemy, el a.Element, lost float64) {
+	// Split a hit crossing several thresholds. The part in the next segment
+	// must be counted there, and a lethal blow must never queue a new move.
+	for lost > 0 && b.hp > 0 {
+		part := min(lost, b.HP*b.g/100)
+		if el >= a.Pyro && el <= a.Geo {
+			b.records[el] += part
+			if b.records[el] > b.records[b.dominant] {
+				b.dominant = el
+			}
+		}
+		b.g -= part / b.HP * 100
+		lost -= part
+		if b.g > 1e-8 {
+			break
+		}
+		// Only the following flood inherits the newly selected element.
+		if b.stage == 2 {
+			b.torrents = append(b.torrents, b.resisted)
+		} else {
+			b.adapted, b.stage = b.resisted, 2
+			b.expire = e.Core.F + b.Window
+		}
+		b.resisted, b.g = b.dominant, b.dragonStep()
+		b.dominant, b.records = a.NoElement, [12]float64{}
+		b.note(e, "能量洪流 · 提高抗性 "+b.resisted.String())
+	}
+}
+
+// A lethal countdown is a direct HP loss, never a second hit after a
+// scripted move. In observation mode keep the failure event without damage.
+func (b *encounter) fatal(e *Enemy) {
+	c, ai := e.Core, e.behavior
+	who := c.Player.Active()
+	if who < 0 || c.Player.Fallen(who) || (ai == nil && b.Hurt <= 0) {
+		return
+	}
+	amount := c.Player.ByIndex(who).CurrentHP()
+	if ai == nil {
+		c.Player.Drain(info.DrainInfo{ActorIndex: who, Abil: b.Phase, Amount: amount})
+		return
+	}
+	m := BehaviorMove{Node: ai.profile.Node, Name: b.Phase + " · 蓄力完成", Element: a.NoElement}
+	x := behaviorCast{start: c.F, part: 1, m: &m, origin: e.Pos(), aim: c.Combat.Player().Pos(), detached: true}
+	r := &info.HostileReceipt{Actor: who}
+	if ai.party.settings.Damage <= 0 {
+		ai.note(e, &x, "仅判定", "蓄力未打断", r)
+		return
+	}
+	r.Amount = amount
+	r.Lost = c.Player.Drain(info.DrainInfo{ActorIndex: who, Abil: m.Name, Amount: amount})
+	ai.note(e, &x, "生命流失", "蓄力未打断", r)
+}
+
+// Finish only the flood actually in progress. A cancelled cast on a defeated
+// dragon must not put it back on the ground or restart the flight timer.
+func (b *encounter) finishTorrent(e *Enemy) {
+	if b.dead || !b.active || b.Rule != "dragon" || b.stage != 2 {
+		return
+	}
+	if len(b.torrents) > 0 {
+		b.adapted, b.torrents = b.torrents[0], b.torrents[1:]
+		b.expire = e.Core.F + b.Window
+		b.note(e, "连续释放 · 能量洪流")
+		return
+	}
+	b.stage = 0
+	b.expire = e.Core.F + b.Period
+	b.note(e, "能量洪流结束 · 地面巡行")
+}
+
 func (b *encounter) note(e *Enemy, msg string) {
 	if e.Core.Flags.LogDebug {
-		e.Core.Log.NewEvent(msg, glog.LogEnemyEvent, -1).Write("target", e.Key()).Write("monster", b.Name).Write("hp", math.Round(b.hp)).Write("gauge", b.g).Write("active", b.active).Write("phase", b.Phase)
+		line := e.Core.Log.NewEvent(msg, glog.LogEnemyEvent, -1).Write("target", e.Key()).Write("monster", b.Name).Write("hp", math.Round(b.hp)).Write("gauge", b.g).Write("active", b.active).Write("phase", b.phaseName())
+		if b.duck != nil {
+			line.Write("duck_slot", b.idx+1).Write("duck_wave", b.duck.group.wave)
+		}
+		if b.Rule == "anchor" {
+			line.Write("barrier_hp", b.wave.shield).Write("pending_backlash", min(b.bank, b.HP*.15)).Write("courage_max", b.Gate)
+		}
 	}
+}
+
+// Names are presentation only. Move selection uses the numeric stage.
+func (b *encounter) phaseName() string {
+	if b.duck != nil {
+		return b.duck.label
+	}
+	switch b.Rule {
+	case "anchor":
+		return b.waveName()
+	case "dragon":
+		return [...]string{"地面巡行", "升空巡行", "能量洪流"}[min(b.stage, 2)]
+	case "rings":
+		return [...]string{"雷元素护罩", "火元素护罩", "水元素护罩"}[min(b.stage, 2)]
+	case "fungus":
+		return [...]string{"枯焦", "常态", "活化"}[min(b.stage, 2)]
+	case "armor":
+		return [...]string{"第一层护盾", "第二层护盾", "第三层护盾"}[min(b.stage, 2)]
+	case "lion":
+		if b.stage == 0 {
+			return "唤雷 · 雷元素护罩"
+		}
+		return "驱风 · 风涡"
+	case "smolder":
+		if b.stage == 1 {
+			return "过度燃烧"
+		}
+	case "turtle":
+		if b.stage == 1 {
+			return "雷棘护罩"
+		}
+		return "雷棘积累"
+	case "lava":
+		if b.stage == 1 {
+			return "熔焰之龙"
+		}
+	case "coffin":
+		if b.stage == 1 {
+			return "冰棺 · 冰元素屏障"
+		}
+	case "trio":
+		return [...]string{"冰铳装甲", "雷锤装甲", "火铳装甲"}[b.idx%3]
+	}
+	return b.Phase
 }
 func (b *encounter) hurt(e *Enemy, mult float64, el a.Element) {
 	if ai := e.behavior; ai != nil {
@@ -96,10 +243,27 @@ func (b *encounter) start(e *Enemy) {
 	b.g = b.Gate
 	b.expire = e.Core.F + b.Period
 	b.bank = 0
+	b.shares = [4]float64{}
+	b.absorbed = 0
 	b.stage = 0
 	b.dominant = a.NoElement
 	b.records = [12]float64{}
 	switch b.Rule {
+	case "dragon":
+		b.g = b.dragonStep()
+	case "coffin":
+		b.stacks++
+	case "lava", "fungus", "smolder":
+		b.stacks = 0
+	case "lion":
+		if b.stacks == 1 {
+			b.stage, b.g = 1, 3
+			b.expire = e.Core.F + 14*60
+			b.stacks = 0
+		}
+	case "armor":
+		b.last = e.Core.F - 121
+		b.stacks = 0
 	case "tulpa", "ice":
 		for _, c := range e.Core.Player.Chars() {
 			switch x := c.Character.(type) {
@@ -130,10 +294,8 @@ func (b *encounter) start(e *Enemy) {
 		}
 	case "turtle":
 		b.g = 0
-	case "dragon", "copper", "eye":
+	case "copper", "eye", "frost":
 		b.immune = a.NoElement
-	case "anchor":
-		b.g = b.Gate * .5
 	case "hunt":
 		if !e.behavior.usesHunt() {
 			b.hp = max(1, b.hp-b.HP*.05)
@@ -151,6 +313,27 @@ func (b *encounter) end(e *Enemy, success bool) {
 	b.weakEnd = 0
 	if success {
 		b.weakEnd = b.next
+		switch b.Rule {
+		case "bubble":
+			e.SetAuraDurability(info.ReactionModKeyHydro, 0, 0)
+		case "lava":
+			e.SetAuraDurability(info.ReactionModKeyPyro, 0, 0)
+		case "lion":
+			if b.stage == 0 {
+				b.stacks = 1
+			} else {
+				b.next = f + 16*60
+				b.weakEnd = b.next
+			}
+		case "armor":
+			b.stacks = 1
+			b.stage = 0
+			b.next = b.weakEnd + 60*60
+		case "coffin":
+			b.next = b.weakEnd + b.Period
+		case "eye":
+			b.immune = a.NoElement
+		}
 		if b.Rule == "frost" {
 			b.immune = a.NoElement
 		}
@@ -168,7 +351,14 @@ func (b *encounter) end(e *Enemy, success bool) {
 		}
 		b.note(e, "机制解除 · 输出窗口")
 	} else {
+		b.shares = [4]float64{}
 		switch b.Rule {
+		case "armor":
+			b.stage, b.g = 3, 0
+			if e.behavior != nil {
+				e.behavior.cancel(e, "雷矩套件启动")
+			}
+			b.note(e, "护盾未破 · 启动雷矩套件")
 		case "turtle":
 			if b.stage == 0 {
 				b.next = f + 1
@@ -177,15 +367,19 @@ func (b *encounter) end(e *Enemy, success bool) {
 			b.expire = f + b.Period
 			b.active = true
 			return
-		case "dragon", "copper", "frost", "eye":
+		case "copper", "frost", "eye":
 			b.immune = b.dominant
 			if b.Rule == "eye" {
 				b.immune = a.NoElement
 			}
 			b.note(e, "适应元素 · "+b.immune.String())
-		case "hunt", "pot", "ghost", "aid", "tulpa":
+		case "hunt", "pot", "ghost", "aid", "coffin":
 			if b.Rule == "hunt" && e.behavior != nil {
 				break
+			}
+			if b.Rule == "coffin" {
+				// A second coffin follows a successful first break only.
+				b.next = math.MaxInt
 			}
 			b.hp = min(b.HP, b.hp+.10*b.HP)
 			b.note(e, "目标恢复生命")
@@ -195,18 +389,16 @@ func (b *encounter) end(e *Enemy, success bool) {
 			b.active = true
 			b.note(e, "扎根完成 · 护罩重建")
 			return
-		case "void", "seed":
-			b.note(e, "蓄力未打断 · 致命攻击判定")
-		case "anchor":
-			b.stage = 1
-			b.active = true
-			b.g = b.Gate
-			b.Rule = "rush"
-			b.expire = f + b.Period
-			b.note(e, "豪胆已满 · 奋勇护盾")
-			return
-		case "rush":
-			b.Rule = "anchor"
+		case "void", "seed", "tulpa", "ice":
+			if b.Mode != "W9" {
+				if b.Rule == "seed" {
+					b.stage = 1
+				}
+				b.bank = 0
+				b.note(e, "蓄力未打断 · 致命攻击判定")
+				b.fatal(e)
+				return
+			}
 		case "bond":
 			e.Core.Player.ActiveChar().ModifyHPDebtByRatio(.3)
 		}
@@ -214,42 +406,57 @@ func (b *encounter) end(e *Enemy, success bool) {
 		b.note(e, "阶段结束 · "+b.Phase)
 		if e.behavior != nil {
 			e.behavior.failed(e, b.Rule)
+		} else if b.Rule == "coffin" {
+			b.hurt(e, 2, a.Cryo)
 		} else {
 			b.hurt(e, 1, a.Physical)
 		}
 	}
 }
 func (b *encounter) tick(e *Enemy) {
+	if b.duck != nil {
+		if b.idx == 0 {
+			b.duck.group.tick()
+		}
+		return
+	}
 	f := e.Core.F
 	if f < 0 {
 		return
 	}
 	if !b.started {
 		b.started = true
-		b.idx = int(e.Key()) - 1
-		if b.idx > 0 && b.idx < len(b.TargetHP) && b.TargetHP[b.idx] > 0 {
-			b.HP = b.TargetHP[b.idx]
-			b.hp = b.HP
+		if b.Rule == "anchor" {
+			b.initWave(e)
 		}
 		b.note(e, "开始挑战")
+		if b.Rule == "coffin" {
+			b.note(e, "进入 · 常态")
+		}
 		if b.Rule == "heal" || b.Rule == "gecko" {
 			e.Core.Events.Subscribe(event.OnHeal, func(args ...any) {
 				if !b.active || b.dead {
 					return
 				}
 				healed, _ := args[2].(float64)
+				overheal, _ := args[3].(float64)
+				healed = max(0, healed-overheal)
 				if b.Rule == "heal" {
-					b.g -= max(healed, 0)
-				} else if healed > 0 {
+					b.g = max(0, b.g-healed)
+					if b.g == 0 {
+						b.end(e, true)
+					}
+				} else if who, ok := args[1].(int); ok && healed > 0 && who == e.Core.Player.Active() &&
+					e.Core.Player.ByIndex(who).CurrentHP() >= e.Core.Player.ByIndex(who).MaxHP()-1e-6 {
 					b.stage = 1
 				}
 			}, fmt.Sprint("labheal", e.Key()))
 		}
 	}
 	if b.dead {
-		if b.Rule == "pair" && f-b.deathFrame >= 600 {
+		if b.Rule == "pair" && f-b.deathFrame >= b.Window {
 			for _, other := range e.Core.Combat.Enemies() {
-				if ex, ok := other.(*Enemy); ok && ex.lab != nil && !ex.lab.dead {
+				if ex, ok := other.(*Enemy); ok && ex.lab != nil && ex.lab.Rule == "pair" && !ex.lab.dead {
 					b.dead = false
 					b.hp = .5 * b.HP
 					if e.behavior != nil {
@@ -262,17 +469,24 @@ func (b *encounter) tick(e *Enemy) {
 		}
 		return
 	}
+	if b.Rule == "anchor" {
+		b.tickWave(e)
+		return
+	}
 	if b.weakEnd > 0 && f >= b.weakEnd {
 		b.weakEnd = 0
 		b.note(e, "输出窗口结束")
 	}
-	if !b.active && f >= b.next {
+	if !b.active && f >= b.next && (b.Rule != "coffin" || b.stacks < 2 && b.hp <= b.HP*.8) {
 		b.start(e)
 	}
-	if b.Rule == "water" || b.Rule == "tulpa" {
+	if b.Rule == "water" || b.Rule == "tulpa" || b.Rule == "bubble" && b.active {
 		if e.GetAuraDurability(info.ReactionModKeyHydro) < 30 {
 			e.SetAuraDurability(info.ReactionModKeyHydro, 50, 0)
 		}
+	}
+	if b.active && b.Rule == "lava" && b.stage == 1 && e.GetAuraDurability(info.ReactionModKeyPyro) < 30 {
+		e.SetAuraDurability(info.ReactionModKeyPyro, 50, 0)
 	}
 	for b.manual < len(b.Manual) && b.Manual[b.manual] < f {
 		b.manual++
@@ -280,38 +494,84 @@ func (b *encounter) tick(e *Enemy) {
 	if !b.active {
 		return
 	}
-	if f >= b.expire {
-		b.end(e, false)
-		return
+	// Cineas' field lasts until the armor breaks. Its drain runs on the
+	// original deployment clock, even across a nominal period boundary.
+	if f >= b.expire && b.Rule != "bubble" {
+		switch b.Rule {
+		case "dragon":
+			if b.stage == 2 {
+				// The action completion callback normally owns this transition.
+				// Keep the clock for legacy plans and custom profiles without a flood.
+				if e.behavior == nil || e.behavior.current == nil || e.behavior.current.m.Stage != 3 {
+					b.finishTorrent(e)
+				}
+			} else {
+				if b.stage == 0 {
+					b.stage = 1
+					b.note(e, "长时间未释放洪流 · 升空")
+				}
+				b.expire = f + b.Period
+			}
+		case "lava", "smolder", "turtle", "pair", "wolfSpirit", "wolf":
+			// Persistent gauges never turn into a free damage window on timeout.
+			b.expire = f + b.Period
+		case "fungus":
+			if b.stage == 2 {
+				b.stage, b.stacks, b.g = 0, 0, b.Gate*.5
+				b.note(e, "活化结束 · 枯焦")
+			}
+			b.expire = f + b.Period
+		case "lion":
+			if b.stage == 0 {
+				b.expire = f + b.Period
+			} else {
+				b.end(e, false)
+				return
+			}
+		default:
+			b.end(e, false)
+			return
+		}
+	}
+	elapsed := b.Period + f - b.expire
+	if b.Rule == "bubble" && elapsed > 0 && elapsed%30 == 0 && e.Pos().Distance(e.Core.Combat.Player().Pos()) <= 6.5 {
+		who := e.Core.Player.Active()
+		if who >= 0 && !e.Core.Player.Fallen(who) {
+			if e.behavior != nil {
+				e.behavior.siphon(e, who, "水罩汲取", 10, .1, 100)
+			} else {
+				c := e.Core.Player.ByIndex(who)
+				paid := min(10., max(0., c.Energy))
+				if paid > 0 {
+					c.AddEnergy("西尼阿斯 · 水罩汲取", -paid)
+				}
+				if paid < 10 && b.Hurt > 0 {
+					loss := (.1*c.MaxHP() + 100) * (1 - paid/10)
+					e.Core.Player.Drain(info.DrainInfo{ActorIndex: who, Abil: "西尼阿斯 · 水罩汲取", Amount: loss})
+				}
+			}
+		}
+	}
+	if b.Rule == "gravity" && elapsed > 0 && elapsed%300 == 0 {
+		b.stage++
+		b.hurt(e, 1+float64(b.stage)*.15, a.Geo)
+	}
+	if b.Rule == "fungus" && b.stage == 1 && elapsed > 0 && elapsed%60 == 0 {
+		b.g = max(0, b.g-1)
+		if b.g == 0 {
+			b.stage, b.stacks, b.g = 0, 0, b.Gate
+			b.note(e, "能量耗尽 · 枯焦")
+		}
 	}
 	if f%60 == 0 {
 		switch b.Rule {
 		case "turtle":
-			if b.stage == 0 {
-				b.g = max(0, b.g-1)
+			if b.stage == 0 && b.Mode != "W9" {
+				b.g = max(0, b.g-4)
 			}
 		case "armor":
 			if f-b.last > 120 {
 				b.g = min(b.Gate, b.g+.04*b.Gate)
-			}
-		case "anchor":
-			b.g += b.Gate * 30 / float64(b.Period)
-			if b.g >= b.Gate {
-				b.end(e, false)
-				return
-			}
-		case "gravity":
-			b.stage++
-			if f%240 == 0 {
-				b.hurt(e, 1+float64(b.stage)*.15, a.Geo)
-			}
-		case "bubble":
-			if e.behavior == nil || e.Pos().Distance(e.Core.Combat.Player().Pos()) <= 5 {
-				if e.behavior != nil && e.Core.Player.ActiveChar().Energy <= 0 {
-					e.behavior.reaction(e, "水罩汲取", a.Hydro, 5, .35, true)
-				} else {
-					e.Core.Player.ActiveChar().ConsumeEnergyPartial(0, 3)
-				}
 			}
 		case "pulse":
 			if f%180 == 0 {
@@ -347,40 +607,69 @@ func (b *encounter) tick(e *Enemy) {
 			}
 		}
 	}
-	if b.manual < len(b.Manual) && f >= b.Manual[b.manual] {
+	for b.active && b.manual < len(b.Manual) && f >= b.Manual[b.manual] {
 		due := b.Manual[b.manual]
 		b.manual++
 		if f == due {
-			b.g--
-			b.stage++
 			switch b.Rule {
 			case "divecrab", "diveray", "diveball", "divesonar", "divejelly":
+				b.g--
 				ai := info.AttackInfo{ActorIndex: e.Core.Player.Active(), Abil: "水下交互", AttackTag: t.AttackTagNone, Element: a.Physical, FlatDmg: 1, IgnoreDefPercent: 1, SourceIsSim: true}
 				e.Core.QueueAttack(ai, combat.NewSingleTargetHit(e.Key()), -1, 0)
 			case "counter", "trial", "duo":
+				b.g--
+				b.stage++
 				b.bank += b.HP * b.Return
-			case "root", "tree", "spore", "pot", "giant", "aid", "puppet", "ghost", "hat":
+			case "root", "tree", "spore", "pot", "giant", "aid", "puppet", "ghost", "hat", "cannon", "array":
 				b.g -= b.Gate / 4
 			case "tulpa":
 				b.g -= b.Gate / 2
-			case "cannon", "array":
-				b.g -= b.Gate / 4
+			case "dragon", "rings", "lava", "smolder", "fungus", "turtle", "armor", "pair":
+				continue
+			case "lion":
+				if b.stage == 0 || b.expire-f > 9*60 {
+					continue
+				}
+				b.g--
 			case "dodge":
 				b.g = 0
 				b.stacks++
+			default:
+				b.g--
 			}
+			b.g = max(b.g, 0)
 			b.note(e, "手动交互 · "+b.Phase)
 			if b.Rule == "counter" {
 				b.g = 0
 			}
+			if b.g == 0 {
+				break
+			}
 		}
 	}
 	if b.g <= 0 && b.Rule != "turtle" && b.Rule != "hit" {
-		b.end(e, true)
+		if b.Rule == "wolf" || b.Rule == "ice" || b.Rule == "coffin" || b.Rule == "array" {
+			b.recoil = b.breakElemental(e)
+			b.payBack(e, e.Core.Player.Active())
+		} else {
+			b.end(e, true)
+		}
 	}
 }
 func (b *encounter) resist(el a.Element) float64 {
 	if b.dead {
+		return 0
+	}
+	if b.duck != nil {
+		return b.duckResist(el)
+	}
+	if b.Rule == "dragon" {
+		if el != a.NoElement && el == b.resisted {
+			if b.Armor == 0 && b.Gate == 999 {
+				return 2
+			}
+			return b.Armor
+		}
 		return 0
 	}
 	if b.Rule == "carve" {
@@ -391,23 +680,70 @@ func (b *encounter) resist(el a.Element) float64 {
 		return b.Armor + v
 	}
 	if b.weakEnd > 0 {
-		if b.Rule == "lava" && el == a.Pyro {
-			return .6
-		}
-		if b.Rule == "lion" && el != a.Cryo && el != a.Anemo {
-			return 0
+		switch b.Rule {
+		case "armor":
+			if el == a.Electro {
+				return -b.Weak - .6
+			}
+		case "lion":
+			switch el {
+			case a.Anemo:
+				return -b.Weak - 1
+			case a.Cryo:
+				return -b.Weak - .6
+			case a.Electro:
+				return -b.Weak - .4
+			}
+		case "rotor":
+			if el == a.Cryo {
+				return -b.Weak - .4
+			}
+			return .2 - b.Weak
+		case "wolfSpirit":
+			if el == a.Anemo {
+				return -b.Weak - .2
+			}
 		}
 		return -b.Weak
 	}
 	if !b.active {
+		if b.Rule == "armor" && b.stacks > 0 && el == a.Electro {
+			return -.60
+		}
+		if b.Rule == "seed" && b.Mode != "W9" && b.stage == 1 {
+			return b.Armor
+		}
 		return 0
 	}
 	switch b.Rule {
+	case "lava":
+		if b.stage == 1 && el != a.Pyro {
+			return .35
+		}
+	case "smolder":
+		if b.stage == 1 {
+			return .6
+		}
+	case "fungus":
+		if b.stage > 0 {
+			return 0
+		}
+	case "hat":
+		if el == a.Hydro || el == a.Electro {
+			return 0
+		}
+	case "seed":
+		return 0
 	case "turtle":
 		if b.stage == 0 {
 			return 0
 		}
-	case "anchor", "gravity", "dragon", "copper", "hunt":
+	case "anchor":
+		if el == a.Electro {
+			return .2
+		}
+		return b.Armor
+	case "gravity", "copper", "hunt":
 		return 0
 	case "array":
 		if el == a.Cryo || el == a.Electro {
@@ -433,23 +769,202 @@ func (b *encounter) resist(el a.Element) float64 {
 	}
 	return b.Armor
 }
-func (b *encounter) hit(e *Enemy, at *info.AttackEvent, d float64, evt glog.Event) float64 {
+func (b *encounter) fungusHit(e *Enemy, el a.Element) {
+	f := e.Core.F
+	if el == a.Pyro {
+		b.stage, b.stacks, b.g, b.expire = 0, 0, b.Gate, f+b.Period
+		b.note(e, "火伤清空能量 · 枯焦")
+		return
+	}
+	switch b.stage {
+	case 0:
+		if el == a.Dendro {
+			b.g--
+			if b.g <= 0 {
+				b.stage, b.g, b.last, b.expire = 1, b.Gate, f-180, f+b.Period
+				b.note(e, "草元素能量充满 · 常态")
+			}
+		}
+	case 1:
+		if el == a.Dendro {
+			b.g = min(b.Gate, b.g+1)
+		}
+		if el == a.Electro && f-b.last >= 180 {
+			b.last = f
+			b.stacks++
+			if b.stacks == 3 {
+				b.stage, b.expire = 2, f+b.Window
+				b.note(e, "三次雷击 · 活化")
+			}
+		}
+	}
+}
+
+// Aura-only attacks affect elemental gauges but never count as a damaging
+// strike, apply HP loss themselves or borrow another attack's application.
+func (b *encounter) applyOnly(e *Enemy, at *info.AttackEvent, unit float64) {
+	if !b.active || b.dead || unit <= 0 {
+		return
+	}
+	progress := b.elementProgress(at.Info.Element, unit)
+	if progress <= 0 {
+		return
+	}
+	b.g = max(0, b.g-progress)
+	if b.g <= 1e-8 {
+		b.g = 0
+		b.recoil = b.breakElemental(e)
+		b.payBack(e, at.Info.ActorIndex)
+	}
+	if e.behavior != nil && e.behavior.current != nil {
+		e.behavior.check(e)
+	}
+}
+
+func (b *encounter) elementProgress(el a.Element, unit float64) float64 {
+	if unit <= 0 {
+		return 0
+	}
+	var shield a.Element
+	switch b.Rule {
+	case "rings":
+		shield = []a.Element{a.Electro, a.Pyro, a.Hydro}[min(b.stage, 2)]
+	case "fire":
+		shield = a.Pyro
+	case "ice", "coffin":
+		if b.Rule == "coffin" && b.stage > 0 {
+			return 0
+		}
+		shield = a.Cryo
+	case "bubble", "waterspout":
+		shield = a.Hydro
+	case "turtle":
+		if b.stage == 0 {
+			return 0
+		}
+		shield = a.Electro
+	case "electro":
+		shield = a.Electro
+	case "lion":
+		if b.stage == 0 {
+			shield = a.Electro
+		}
+	case "trio":
+		if b.idx < 3 && el == []a.Element{a.Pyro, a.Cryo, a.Hydro}[b.idx] {
+			return unit * []float64{2, 1, .5}[b.idx]
+		}
+	case "timed", "torch":
+		if el == a.Pyro {
+			return unit
+		}
+	case "slash":
+		if el == a.Hydro || el == a.Cryo {
+			return unit
+		}
+	case "array":
+		if el == a.Cryo || el == a.Dendro {
+			return unit
+		}
+	}
+	if shield == a.NoElement || el == shield {
+		return 0
+	}
+	if el == a.Geo || el == a.Anemo {
+		return unit * .5
+	}
+	switch shield {
+	case a.Pyro:
+		switch el {
+		case a.Hydro:
+			return unit * 2
+		case a.Electro:
+			return unit
+		case a.Cryo:
+			return unit * .5
+		}
+	case a.Cryo:
+		if el == a.Pyro {
+			return unit * 2
+		}
+		if el == a.Electro {
+			return unit
+		}
+	case a.Electro:
+		if el == a.Pyro || el == a.Cryo || el == a.Dendro {
+			return unit
+		}
+		if el == a.Hydro {
+			return .4 * unit
+		}
+	case a.Hydro:
+		switch el {
+		case a.Dendro:
+			return unit * 2
+		case a.Cryo:
+			return unit
+		case a.Electro:
+			return .4 * unit
+		case a.Pyro:
+			return .5 * unit
+		}
+	}
+	return 0
+}
+
+func (b *encounter) breakElemental(e *Enemy) float64 {
+	if b.Rule == "coffin" || b.Rule == "wolf" {
+		back := min(b.bank, b.HP*.4)
+		if b.Rule == "coffin" {
+			back = b.HP*b.Return + b.absorbed*.6
+		}
+		b.bank = 0
+		b.end(e, true)
+		return back
+	}
+	if b.Rule == "lion" && b.stage == 0 {
+		back := b.bank
+		b.bank = 0
+		b.end(e, true)
+		return back
+	}
+	if b.Rule == "rings" {
+		back := min(b.bank*b.Return, b.HP*.125)
+		b.bank = 0
+		if b.stage < 2 {
+			b.stage++
+			b.g = 1.5 * b.Gate
+			b.expire = e.Core.F + b.Period
+			b.note(e, "切换元素护罩")
+		} else {
+			b.end(e, true)
+		}
+		return back
+	}
+	b.end(e, true)
+	back := b.bank * b.Return
+	b.bank = 0
+	return back
+}
+
+func (b *encounter) hit(e *Enemy, at *info.AttackEvent, d, unit float64, evt glog.Event) float64 {
 	ai := at.Info
 	el, tag := ai.Element, ai.AttackTag
 	f := e.Core.F
-	unit := b.application
-	b.application = 0
 	if b.dead {
 		return 0
+	}
+	if b.duck != nil {
+		return b.duckHit(e, at, d, evt)
 	}
 	if strings.HasPrefix(b.Rule, "dive") {
 		if !ai.SourceIsSim || ai.Abil != "水下交互" {
 			return 0
 		}
+		d = b.HP * b.Return
 		if at.Rule != nil {
-			at.Rule.After = b.HP * b.Return
+			at.Rule.After = d
 		}
-		d = min(b.hp, b.HP*b.Return)
+		d = min(b.hp, d)
 		b.hp -= d
 		if b.hp <= 0 {
 			b.dead = true
@@ -462,10 +977,12 @@ func (b *encounter) hit(e *Enemy, at *info.AttackEvent, d float64, evt glog.Even
 		return d
 	}
 	if d <= 0 {
+		b.applyOnly(e, at, unit)
 		return 0
 	}
 	raw := d
-	if (el == a.Hydro && (b.Rule == "water" || b.Rule == "tulpa")) || (b.immune != a.NoElement && b.immune == el) {
+	ringImmune := b.active && b.Rule == "rings" && el == []a.Element{a.Electro, a.Pyro, a.Hydro}[min(b.stage, 2)]
+	if ringImmune || (el == a.Hydro && (b.Rule == "water" || b.Rule == "tulpa")) || (b.immune != a.NoElement && b.immune == el) {
 		if at.Lab != nil {
 			at.Lab.Immune = true
 		}
@@ -474,61 +991,56 @@ func (b *encounter) hit(e *Enemy, at *info.AttackEvent, d float64, evt glog.Even
 	if b.weakEnd > 0 && b.Rule == "trial" {
 		d *= 1 + .5*float64(b.stacks)
 	}
+	if b.weakEnd > 0 && b.Rule == "waterspout" {
+		d *= 2
+	}
 	if b.Rule == "dodge" && b.stacks > 0 {
 		d *= 3
 		b.stacks = 0
 	}
-	if b.active {
+	if b.Rule == "anchor" {
+		d = b.waveHit(e, at, d, unit, evt)
+	} else if b.active {
 		lunar, star := tag.IsLunar(), tag.IsStellar()
 		ns := slices.Contains(ai.AdditionalTags, t.AttackTagNightsoul)
 		ec := tag == t.AttackTagECDamage || tag == t.AttackTagReactionLunarCharge || tag == t.AttackTagDirectLunarCharged
 		hard := el == a.Geo || ai.StrikeType == t.StrikeTypeBlunt || tag == t.AttackTagPlunge || tag == t.AttackTagOverloadDamage
-		if el != a.Physical && el != a.NoElement {
+		if b.Rule != "dragon" && el >= a.Pyro && el <= a.Geo {
 			b.records[el] += d
 			if b.records[el] > b.records[b.dominant] {
 				b.dominant = el
 			}
 		}
 		shield := false
-		progress := 0.
+		progress := b.elementProgress(el, unit)
+		recoil := 0.
 		bank := d
 		switch b.Rule {
-		case "fire":
-			if el == a.Hydro {
-				progress = unit * 2
-			} else if el == a.Electro || el == a.Cryo {
-				progress = unit * .5
-			}
 		case "ice", "coffin":
 			shield = true
-			if el == a.Pyro {
-				progress = 2 * unit
-			} else if el == a.Electro || hard {
-				progress = math.Max(.5, unit)
-			}
-			if b.Rule == "coffin" && star {
+			if b.Rule == "coffin" && star && b.stage == 0 {
 				b.stage = 1
+				b.absorbed = .15 * b.HP * min(1, b.g/b.Gate)
+				b.g = b.absorbed
+				b.note(e, "星烁转化 · 冰元素屏障")
 			}
-			if b.stage == 1 {
-				progress += d / 35000
+			if b.Rule == "coffin" && b.stage == 1 {
+				b.screenHit(at, evt, d)
+				progress = d
+			} else if hard {
+				progress = max(.5, progress)
 			}
-		case "rings":
+		case "rings", "waterspout", "electro":
 			shield = true
-			if (b.stage == 0 && (el == a.Cryo || el == a.Pyro || el == a.Dendro)) || (b.stage == 1 && el == a.Hydro) || (b.stage == 2 && (el == a.Cryo || el == a.Dendro)) {
-				progress = unit
-			}
-		case "tulpa", "bubble":
+		case "tulpa":
 			shield = true
-			if el == a.Dendro {
-				progress = 2 * unit
-			} else if el == a.Cryo || el == a.Electro {
-				progress = unit
-			} else if el == a.Pyro {
-				progress = .5 * unit
+			progress = d
+		case "skyfire":
+			if tag == t.AttackTagPlunge {
+				progress = 1
 			}
 		case "gravity":
 			if tag == t.AttackTagPlunge {
-				progress = 1
 				b.stage = max(b.stage-1, 0)
 				d *= 1.5
 			}
@@ -538,24 +1050,65 @@ func (b *encounter) hit(e *Enemy, at *info.AttackEvent, d float64, evt glog.Even
 			}
 		case "void":
 			shield = true
-			if el != a.Physical {
+			if el >= a.Pyro && el <= a.Geo {
 				progress = 1
 				if ns {
 					progress = 3
+					bank *= 1.5
 				}
 			}
 		case "lava":
 			if el == a.Pyro {
 				progress = 1
+				if b.stage == 1 {
+					// Two separate losses, each based on the HP then remaining.
+					// Cooling and reheating must not award the halfway loss again.
+					if b.stacks == 0 && b.g-progress <= .5*b.Gate {
+						b.stacks = 1
+						recoil += max(0, b.hp-d) * .15
+					}
+					if b.g-progress <= 0 {
+						recoil += max(0, b.hp-d-recoil) * .15
+					}
+				}
 			} else if el == a.Cryo || el == a.Hydro {
-				progress = -.5
+				b.g += .22 * b.Gate
+				if b.stage == 1 && b.g > b.Gate {
+					b.stage = 0
+					b.g -= b.Gate
+					e.SetAuraDurability(info.ReactionModKeyPyro, 0, 0)
+					b.note(e, "冷却 · 岩之人")
+				}
+				b.g = min(b.g, b.Gate)
+			}
+		case "smolder":
+			if b.stage == 0 {
+				shield = true
+				bank = 0
+				if hard {
+					progress = 1
+				}
+			} else if el == a.Pyro {
+				progress = .7
 			}
 		case "rotor":
 			if el == a.Cryo {
 				progress = 1
 			}
-		case "duck", "hat", "armor", "disc":
-			shield = b.Rule != "armor"
+		case "armor":
+			// Each layer is a separate damage shield, not extra boss HP.
+			// Excess from the breaking hit cannot consume the next layer.
+			shield, progress, bank = true, d, 0
+			if ec {
+				if b.Mode == "W9" || tag == t.AttackTagECDamage {
+					progress *= 7
+				} else {
+					progress *= 3
+				}
+				b.last = f
+			}
+		case "hat", "disc":
+			shield = true
 			progress = d
 			if ec {
 				progress *= 4
@@ -599,70 +1152,72 @@ func (b *encounter) hit(e *Enemy, at *info.AttackEvent, d float64, evt glog.Even
 				progress += 2
 			}
 		case "lion":
-			if el == a.Cryo || el == a.Anemo {
-				progress = 1
-			}
-			if star {
-				progress = 3
-			}
-		case "anchor":
-			if el == a.Electro {
-				progress = 1
+			if b.stage == 0 {
+				shield = true
 				if star {
-					progress = 4
+					progress = max(progress, .4*b.Gate)
+				} else {
+					bank *= b.Return
 				}
-			}
-		case "rush":
-			shield = true
-			progress = d / 30000
-			if el == a.Electro && star {
-				bank *= 2
+			} else if b.expire-f <= 9*60 {
+				if star {
+					progress = b.g
+				} else if unit > 0 && (el == a.Pyro || el == a.Hydro || el == a.Cryo || el == a.Electro) {
+					progress = 1
+				}
 			}
 		case "turtle":
 			if b.stage == 0 {
-				b.g++
+				if b.Mode == "W9" {
+					b.g++
+				} else {
+					b.g += 3
+				}
 				if b.g >= b.Gate {
 					b.g = 32
+					if b.Mode == "W9" {
+						b.g = 16
+					}
 					b.stage = 1
 					b.note(e, "展开雷棘护罩")
 				}
 			} else {
-				if el == a.Pyro || el == a.Cryo || el == a.Dendro {
-					progress = unit
-				}
 				if f-b.last >= 60 {
 					b.hurt(e, .35, a.Electro)
 					b.last = f
 				}
 			}
-		case "electro":
-			shield = true
-			if el == a.Pyro || el == a.Cryo || el == a.Dendro {
-				progress = unit
-			}
 		case "seed":
 			shield = true
-			if tag == t.AttackTagBloom || tag == t.AttackTagBountifulCore || tag == t.AttackTagHyperbloom || tag == t.AttackTagBurgeon {
+			if tag == t.AttackTagBloom || tag == t.AttackTagBountifulCore || tag == t.AttackTagHyperbloom || tag == t.AttackTagBurgeon || tag == t.AttackTagDirectLunarBloom {
 				progress = 1
 			}
 		case "debt", "ghost", "spore", "tree", "aid", "root", "giant", "pot", "puppet":
 			progress = d
 			shield = true
-		case "wolf":
-			shield = true
+		case "wolf", "wolfSpirit":
+			shield = b.Rule == "wolf"
 			if tag == t.AttackTagSwirlPyro || tag == t.AttackTagSwirlElectro {
 				progress = 1
+				if tag == t.AttackTagSwirlPyro {
+					progress = 2
+				}
 			}
-			if el == a.Pyro || el == a.Anemo {
-				bank *= 1.5
+			if shield {
+				b.absorbed += d
+				bank *= b.Return
+				if el != a.Pyro && el != a.Anemo {
+					bank /= 6
+				}
+				if b.absorbed >= 3*b.HP {
+					progress = b.g
+				}
 			}
 		case "array":
 			shield = true
 			if tag == t.AttackTagSuperconductDamage || tag == t.AttackTagDirectStellarConduct {
 				progress = 2
 				bank *= 2
-			} else if el == a.Cryo || el == a.Dendro {
-				progress = unit
 			}
 		case "carve":
 			if star {
@@ -678,24 +1233,12 @@ func (b *encounter) hit(e *Enemy, at *info.AttackEvent, d float64, evt glog.Even
 				b.hurt(e, .45, a.Electro)
 				b.last = f
 			}
-		case "pair":
-			if el == a.Cryo || el == a.Pyro {
-				progress = unit
-			}
-		case "trio":
-			if b.idx == 0 && el == a.Pyro || b.idx == 1 && el == a.Cryo || b.idx == 2 && el == a.Hydro {
-				progress = unit * 2
-			}
 		case "duo":
 			if b.g > 0 {
 				d *= .35
 			}
 		case "dodge":
 			shield = true
-		case "timed":
-			if el == a.Pyro {
-				progress = unit
-			}
 		case "gravitywave":
 			if hard {
 				progress = 1
@@ -709,13 +1252,9 @@ func (b *encounter) hit(e *Enemy, at *info.AttackEvent, d float64, evt glog.Even
 			if hard || ai.PoiseDMG > 0 {
 				progress = 1
 			}
-		case "fly", "dragon", "copper":
+		case "fly", "copper":
 			if ai.HitWeakPoint || ai.StrikeType == t.StrikeTypePierce {
 				progress = 1
-			}
-		case "torch":
-			if el == a.Pyro {
-				progress = unit
 			}
 		case "freeze":
 			if e.GetAuraDurability(info.ReactionModKeyFrozen) > 0 {
@@ -732,16 +1271,10 @@ func (b *encounter) hit(e *Enemy, at *info.AttackEvent, d float64, evt glog.Even
 				progress = 1
 			}
 		case "fungus":
-			if el == a.Hydro || el == a.Electro {
-				progress = unit
-			}
+			b.fungusHit(e, el)
 		case "prism":
 			if tag.IsReaction() || ai.Amped || ai.Catalyzed {
 				progress = 1
-			}
-		case "slash":
-			if el == a.Hydro || el == a.Cryo {
-				progress = unit
 			}
 		case "water":
 			if f-b.last >= 240 {
@@ -749,8 +1282,17 @@ func (b *encounter) hit(e *Enemy, at *info.AttackEvent, d float64, evt glog.Even
 				b.last = f
 			}
 		}
-		b.g = math.Min(b.Gate+32, b.g-progress)
+		consumed := min(b.g, progress)
+		b.g = max(0, b.g-progress)
 		if shield {
+			if i := ai.ActorIndex; i >= 0 && i < len(b.shares) {
+				switch b.Rule {
+				case "rings", "lion", "coffin", "wolf":
+					b.shares[i] += bank
+				case "armor":
+					b.shares[i] += consumed
+				}
+			}
 			if at.Lab != nil {
 				at.Lab.Shielded = true
 			}
@@ -762,15 +1304,36 @@ func (b *encounter) hit(e *Enemy, at *info.AttackEvent, d float64, evt glog.Even
 			}
 			d = 0
 		}
-		if b.g <= 0 && (b.Rule != "turtle" || b.stage != 0) {
-			if b.Rule == "rings" && b.stage < 2 {
-				b.stage++
-				b.g = b.Gate
-				b.note(e, "切换元素护罩")
-			} else {
-				if b.Rule == "rush" {
-					b.Rule = "anchor"
+		b.recoil = recoil
+		if b.g <= 1e-8 && (b.Rule != "turtle" || b.stage != 0) {
+			b.g = 0
+			if b.Rule == "rings" || b.Rule == "lion" || b.Rule == "coffin" || b.Rule == "wolf" {
+				b.recoil = b.breakElemental(e)
+				if b.recoil <= 0 {
+					b.shares = [4]float64{}
 				}
+			} else if b.Rule == "armor" {
+				b.stage++
+				b.recoil = b.HP * b.Return
+				// Six electro particles per layer. Approximate their travel
+				// by 30 frames, then use normal active/off-field ER rules.
+				e.Core.QueueParticle("实验型多重护盾 · 击破", 6, a.Electro, 30)
+				if b.stage < 3 {
+					b.g = b.Gate
+					b.note(e, "击破一层 · 实验型多重护盾")
+				} else {
+					b.end(e, true)
+				}
+			} else if b.stage == 0 && (b.Rule == "lava" || b.Rule == "smolder") {
+				b.stage, b.g = 1, b.Gate
+				if b.Rule == "lava" {
+					e.SetAuraDurability(info.ReactionModKeyPyro, 50, 0)
+					b.note(e, "转化 · 熔焰之龙")
+				} else {
+					b.g = 100
+					b.note(e, "岩盾破除 · 过度燃烧")
+				}
+			} else {
 				if b.Rule == "eye" {
 					b.immune = a.NoElement
 				}
@@ -791,6 +1354,12 @@ func (b *encounter) hit(e *Enemy, at *info.AttackEvent, d float64, evt glog.Even
 	}
 	d = min(d, b.hp)
 	b.hp -= d
+	if b.Rule == "dragon" && b.active && b.hp > 0 {
+		b.dragonHit(e, el, d)
+	}
+	if b.Rule == "coffin" && !b.active && b.stacks == 0 && f >= b.next && b.hp > 0 && b.hp <= .8*b.HP {
+		b.start(e)
+	}
 	if b.hp <= 0 {
 		b.dead = true
 		b.deathFrame = f
@@ -812,15 +1381,29 @@ func (e *Enemy) targetFrame() []any {
 	if b == nil {
 		return row
 	}
+	if b.duck != nil {
+		return b.duckFrame(e, row)
+	}
+	if b.Rule == "anchor" {
+		return b.waveFrame(e, row)
+	}
 	state, until := "常态", b.next
 	if b.dead {
 		state = "已击破"
 		until = 0
 	} else if b.active {
-		state = b.Phase
+		state = b.phaseName()
 		until = b.expire
+		if b.Rule == "bubble" {
+			until = 0
+		}
+	} else if b.Rule == "armor" && b.stage == 3 && b.stacks == 0 {
+		state = "雷矩套件"
 	} else if b.weakEnd > 0 {
 		state = "输出窗口"
+		if b.Rule == "smolder" {
+			state = "虚耗"
+		}
 		until = b.weakEnd
 	}
 	immune := ""

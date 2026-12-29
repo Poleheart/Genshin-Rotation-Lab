@@ -75,7 +75,7 @@ function build(){
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'">'+
     '<title>原神排轴 · 安卓触控指南</title><style>'+styles+'</style></head><body id="top">'+
     '<header><div><a href="#top">原神排轴</a><span>安卓触控指南</span><a href="#list">目录 ☰</a></div></header><main>'+
-    '<div class="hero"><div class="kicker">安卓测试版　/　0.10.0-dev.6</div><h1>先试一条排轴</h1>'+
+    '<div class="hero"><div class="kicker">安卓测试版　/　0.10.0-dev.9</div><h1>先试一条排轴</h1>'+
     '<p>首次打开应用，点底部的<b>开始模拟</b>。点「队员贡献」里的雷电将军，查看她的逐击记录。回到排轴，点行秋的普攻，把次数改成 2 后再模拟，看看这一次伤害差了多少。</p>'+
     '<nav>'+jump('安装与资料','安装与导入')+jump('第一次','第一次模拟')+'<a href="#example">练习 20</a>'+jump('从扫描','快速入队')+jump('武器与圣遗物','查看装备星级')+jump('外观','换主题与排法')+jump('用手指','改次数与插入')+jump('复盘、','个人逐击')+jump('背包','试换装备')+jump('蓝图导入','导入蓝图')+jump('能力','功能对照')+'</nav></div>'+
     '<section id="example"><div class="kicker">练习 20　/　倒下后换人接招</div><h2>为什么战技没放出来？</h2>'+

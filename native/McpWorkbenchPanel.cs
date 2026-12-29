@@ -9,25 +9,24 @@ partial class MainWin {
    ("read_only","只读","查看方案与结果，结束本次工作台授权"),
    ("experiment","试验","仅可操作临时副本"),
    ("collaborate","协作","逐批审阅后应用到当前方案"),
-   ("full","完全同意","允许本次连接连续编辑方案、蓝图副本、模组、布局和首选项，支持试排、定位和优化。方案更改将自动保存。")}){
+   ("full","完全同意","允许连续编辑方案、蓝图副本、模组、布局和首选项，支持试排、定位和优化。方案更改将自动保存。")}){
    bool active=enabled&&(g?.Mode==id||id=="read_only"&&g==null&&mcpDebugId==null&&GrantedDraft==null);
    var button=Btn((active?"✓ ":"")+label,()=>{
     if(workGrant!=g||active&&id!="read_only")return;
-    if(!Mcp.Running&&!Mcp.Start())return;
-    SetWorkMode(id);
+    SelectWorkMode(id);
    },active,hint);
    System.Windows.Automation.AutomationProperties.SetAutomationId(button,"workspace:mcp.mode."+id);
    modes.Children.Add(button);
   }
   host.Children.Add(modes);
   if(!enabled){
-   host.Children.Add(Para("选择一档即可连接。「完全同意」允许连续编辑、自动保存、试排、定位、优化、新建模组与蓝图副本操作。仅连接可信客户端。",Dim));
+   host.Children.Add(Para("点击档位即可连接。会记住你的选择，重启后仍需手动开启连接。「完全同意」允许连续编辑和自动保存，请只连接可信客户端。",Dim));
    return;
   }
   string note=g?.Mode switch{
    "experiment"=>"试排和优化均使用临时副本，当前方案保持原样。",
    "collaborate"=>"已开启试排、优化与定位。修改前在这里审阅差异，每批只需批准一次。",
-   "full"=>"方案自动保存。允许试排、优化和编辑蓝图、模组、布局与首选项。点「只读」一并撤权。",
+   "full"=>"方案自动保存。切换方案、重连和重启都保留「完全同意」。点「只读」撤权，停止连接仅断开服务。",
    _=>WorkModeName=="自定义"?"已启用单项授权，点「只读」可一并收回。":"当前仅可查询。「完全同意」允许连续编辑并自动保存，包含试排、定位和优化。"
   };
   host.Children.Add(Para(note,g?.Mode=="full"?Gold:Dim));

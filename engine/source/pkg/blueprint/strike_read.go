@@ -91,6 +91,11 @@ func (r *strikeRun) emit(stage string, h *strikeHit, arm []CharAction) {
 		defer func() { o.strikeContext, o.hook, o.inputs, o.port.item = old, hook, params, item }()
 		scope := &strikeScope{run: r, stage: stage, hit: h}
 		o.strikeContext = scope
+		// The ordinary output continues the launch sequence. All callback
+		// outputs start a separate effect, even if it deals normal damage.
+		if stage != "then" {
+			defer o.enterStrikeCallback()()
+		}
 		if stage == "before" && h != nil {
 			scope.pending, scope.origin = h.event, b.current
 			defer func() { scope.pending = nil; scope.origin = nil }()

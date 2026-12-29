@@ -31,12 +31,12 @@ final class Environment extends Panel {
         LinearLayout box=card(page);
         lab.addListFocus(section(box,"战斗目标","更换敌人",this::choose));
         box.addView(title(lab.target()));
-        box.addView(note("等级 "+plan().optInt("enemy")+"  ·  "+plan().optInt("targets")+" 个目标  ·  默认抗性 "+plan().optString("res")+"%"));
+        box.addView(note("等级 "+plan().optInt("enemy")+"  ·  "+BossPreset.count(plan())+" 个目标  ·  默认抗性 "+plan().optString("res")+"%"));
         if(monster()){
-            JSONObject m=o(plan(),"monster");
-            box.addView(note(preset().optString("family")+" · "+m.optString("difficulty")+" · "+preset().optString("phase")));
-            box.addView(note(preset().optString("mechanic")));
-            box.addView(item("机制与生命","生命上限 "+rounded(m.optDouble("hp")),"调整",this::mechanics));
+            JSONObject m=BossPreset.monster(plan());
+            box.addView(note(BossPreset.difficulty(preset(),m)));
+            box.addView(note(BossPreset.rule(preset(),m)));
+            box.addView(item("机制与生命",BossPreset.hp(m),"调整",this::mechanics));
             if(hasEncounter(m.optInt("id")))
                 box.addView(button("切换为独立多目标遭遇",()->encounter(m.optInt("id"))));
         }else if(blueprint()){
@@ -91,7 +91,9 @@ final class Environment extends Panel {
         JSONArray monsters=a(catalog(),"monsters");
         for(int i=0;i<monsters.length();i++){
             JSONObject m=at(monsters,i);
-            options.add(new Choice(""+i,m.optString("name"),m.optString("family")+" · "+m.optString("phase"),m.optString("mechanic")));
+            String family=m.optString("family")+(i<29&&o(m,"modes").has("W9")?" / 大世界":"");
+            options.add(new Choice(""+i,m.optString("name"),family+" · "+m.optString("phase")+
+                    (i==9?" · 1 个本体 + 5 只冲鸭机关":""),m.optString("mechanic")));
         }
         pick("更换敌人",options,monster()?o(plan(),"monster").optString("id"):"",key->{
             int id=Integer.parseInt(key);
@@ -101,8 +103,11 @@ final class Environment extends Panel {
             Sheet s=new Sheet(m.optString("name"));
             s.body.addView(note(m.optString("mechanic")));
             for(String difficulty:keys(o(m,"modes"))){
-                JSONObject preset=o(o(m,"modes"),difficulty),enemy=o(preset,"monster");
-                s.option(difficulty+" · 等级 "+preset.optInt("enemy"),"生命上限 "+rounded(enemy.optDouble("hp")),
+                JSONObject preset=o(o(m,"modes"),difficulty),enemy=BossPreset.monster(preset);
+                String mode=difficulty+("W9".equals(difficulty)&&id<29?" · 大世界":"");
+                String subtitle=BossPreset.hp(enemy);
+                if(id==9||id==16)subtitle+="\n"+BossPreset.rule(m,enemy);
+                s.option(mode+" · 等级 "+preset.optInt("enemy"),subtitle,
                         ()->switchEnemy(preset,m.optString("name")));
             }
             s.show();
@@ -117,6 +122,7 @@ final class Environment extends Panel {
         JSONObject p=cloneObj(plan());
         clearTarget(p);
         overlay(p,cloneObj(fields));
+        BossPreset.prepare(p);
         if(p.optInt("hurtEnemy")>p.optInt("targets"))put(p,"hurtEnemy",0);
         Runnable apply=()->lab.checked(p,null);
         if(blueprint()||behavior().has("graph")||plan().has("dummyLayout")||plan().has("dummyAuras")||o(plan(),"interactive").has("placement"))
@@ -287,6 +293,7 @@ final class Environment extends Panel {
         }
     }
     JSONObject defaultSpot(JSONObject plan,int index){
+        if(index>0&&BossPreset.duck(o(plan,"monster")))return BossPreset.spot(plan,index);
         double r=plan.optDouble("radius");
         double x=index==0?0:Math.ceil(index/2d)*(index%2==1?1:-1)*r*2.01;
         return obj("x",x,"y",plan.optDouble("distance"),"radius",r);
@@ -296,13 +303,15 @@ final class Environment extends Panel {
         boolean tracked=lab.track()&&!plan().has("dummyLayout");
         JSONArray spots=tracked?a(o(plan(),"interactive"),"placement"):a(plan(),"dummyLayout");
         JSONArray sceneUnits=a(o(program(),"scene"),"units");
-        Form f=new Form("布置 "+plan().optInt("targets")+" 个目标",obj());
+        boolean duck=BossPreset.duck(o(plan(),"monster"));
+        int count=BossPreset.count(plan());
+        Form f=new Form("布置 "+count+" 个目标",obj());
         f.hint("玩家从 (0, 0) 出发，正前方为正 Y，右侧为正 X。独立坐标优先于默认距离。");
-        for(int i=0;i<plan().optInt("targets");i++){
+        for(int i=0;i<count;i++){
             JSONObject spot=defaultSpot(plan(),i);
             for(JSONObject from:new JSONObject[]{at(sceneUnits,i),at(spots,i)})for(String k:new String[]{"x","y","radius"})
                 if(from.has(k))put(spot,k,from.opt(k));
-            f.group("目标 "+(i+1));
+            f.group(duck?"槽 "+(i+1)+" · "+BossPreset.name(i):"目标 "+(i+1));
             for(String key:new String[]{"x","y","radius"})put(f.data,key+i,spot.opt(key));
             f.number("x"+i,"横坐标 X",-200,200,false);
             f.number("y"+i,"纵坐标 Y",-200,200,false);
@@ -313,6 +322,7 @@ final class Environment extends Panel {
         }));
         f.checked("应用摆位",v->{
             JSONObject p=cloneObj(plan());
+            BossPreset.prepare(p);
             JSONArray list=arr();
             for(int i=0;i<p.optInt("targets");i++){
                 JSONObject next=cloneObj(at(spots,i));
@@ -350,37 +360,44 @@ final class Environment extends Panel {
         JSONObject p=obj("hurtEnemy",0,"hurtPoise",0,"hurtElement","physical");
         overlay(p,plan());
         Form f=new Form("周期环境受击",p);
+        BossPreset.prepare(f.data);
         f.hint("和敌方行动独立。要只看敌人的招式，请将这里的伤害设为 0。");
         f.integer("hurt","每次伤害",0,999999);
         f.number("hurtEvery","间隔 · 秒",.5,60,false);
         f.number("hurtPoise","削韧",0,9999,false);
-        f.integer("hurtEnemy","来源槽 · 0 环境",0,plan().optInt("targets"));
+        f.integer("hurtEnemy","来源槽 · 0 环境",0,BossPreset.count(p));
         f.select("hurtElement","伤害元素",choices(o(catalog(),"elements")));
         f.save("保存环境",lab::apply);
     }
     void mechanics(){
-        JSONObject m=o(plan(),"monster");
+        JSONObject m=BossPreset.monster(plan());
+        boolean duck=BossPreset.duck(m),anchor=BossPreset.anchor(m);
         Form f=new Form(preset().optString("name"),m);
-        f.hint(preset().optString("mechanic"));
-        f.integer("hp","目标生命值",1,999999999);
+        if(duck||anchor)f.group(BossPreset.difficulty(preset(),m));
+        f.hint(BossPreset.rule(preset(),m));
+        if(duck)f.hint("调整本体生命时，沿用默认值的机关会按 "+(BossPreset.world(m)?26:25)+"% 同步。单独设置的生命值保留。");
+        f.integer("hp",duck?"槽 1 · 本体生命值":"目标生命值",1,999999999);
         JSONArray hp=a(m,"targetHP");
         for(int i=1;i<hp.length();i++){
-            put(f.data,"hp"+i,hp.opt(i));f.integer("hp"+i,"目标 "+(i+1)+" 生命值",1,999999999);
+            put(f.data,"hp"+i,hp.opt(i));
+            f.integer("hp"+i,duck?"槽 "+(i+1)+" · "+BossPreset.name(i)+" 生命值":"目标 "+(i+1)+" 生命值",1,999999999);
         }
-        f.number("gate","机制阈值",.1,99999999,false);
+        if(duck)f.group("歼灭与冲撞");
+        f.number("gate",duck?"每只机关干扰阈值":anchor?"豪胆上限":"机制阈值",.1,99999999,false);
         f.number("armor","强化抗性 %",-100,500,false);
         f.number("weak","虚弱减抗 %",0,200,false);
-        f.number("back","反噬比例 %",0,500,false);
-        f.number("start","初次启动 · 秒",0,180,false);
-        f.number("period","机制周期 · 秒",.1,600,false);
-        f.number("window","持续窗口 · 秒",.1,300,false);
+        if(!anchor||!BossPreset.world(m))
+            f.number("back",duck?(BossPreset.world(m)?"单只撞击 · 本体生命 %":"单只撞击 · 机关承伤 %"):"反噬比例 %",0,500,false);
+        f.number("start",duck?"首次歼灭 · 秒":anchor?"首次饮用 · 秒":"初次启动 · 秒",0,180,false);
+        f.number("period",duck?"歼灭持续 · 秒":anchor?"豪胆自然耗尽 · 秒":"机制周期 · 秒",.1,600,false);
+        f.number("window",duck?"瘫痪持续 · 秒":anchor?"饮用间隔 · 秒":"持续窗口 · 秒",.1,300,false);
         f.number("hurt","机制受击基数",0,999999,false);
         f.text("manual","手动交互时刻 · 逗号分隔秒数",390,false);
         f.checked("应用机制",value->{
             JSONArray amounts=a(value,"targetHP");
-            if(amounts.length()>0)set(amounts,0,value.opt("hp"));
+            if(!duck&&amounts.length()>0)set(amounts,0,value.opt("hp"));
             for(int i=1;i<amounts.length();i++)set(amounts,i,value.remove("hp"+i));
-            JSONObject p=cloneObj(plan());put(p,"monster",value);return p;
+            JSONObject p=cloneObj(plan());put(p,"monster",value);BossPreset.prepare(p);return p;
         });
     }
     static String summary(JSONObject document){

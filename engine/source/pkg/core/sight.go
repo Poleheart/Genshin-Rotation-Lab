@@ -60,7 +60,7 @@ func (c *Core) photograph(out *photograph) {
 	clear(out.bodies)
 	out.bodies = out.bodies[:0]
 	for _, t := range c.Combat.Enemies() {
-		if t != nil && t.IsAlive() {
+		if info.Undefeated(t) {
 			out.bodies = append(out.bodies, subject{t.Key(), t, t.Pos()})
 		}
 	}
@@ -216,7 +216,7 @@ func (c *Core) inView(s Scan, proof *spatial.ViewLock) []info.Target {
 	}
 	now := map[info.TargetKey]info.Target{}
 	for _, t := range c.Combat.Enemies() {
-		if t != nil && t.IsAlive() {
+		if info.Undefeated(t) {
 			now[t.Key()] = t
 		}
 	}
@@ -254,7 +254,7 @@ func (c *Core) ViewTargets(s Scan) ([]info.Target, *spatial.Selection) {
 	locked := c.inView(s, proof)
 	if view != nil {
 		for _, v := range c.Combat.Enemies() {
-			if v == nil || !v.IsAlive() {
+			if !info.Undefeated(v) {
 				continue
 			}
 			reason := "filtered"

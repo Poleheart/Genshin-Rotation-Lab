@@ -13,8 +13,32 @@ internal sealed class InteractiveEngine : IDisposable {
  internal bool End=>Head?["end"].Yes()==true;
  internal string Status=>Head?["stop"].Str()??"";
  internal readonly List<Point> Trail=new();
+ internal readonly InteractiveFeedback Feedback=new();
  internal readonly List<J> Hits=new(),Markers=new(),Shots=new(),Answers=new(),EnemyActions=new();
+ internal J NormalAnswer {get;private set;}
+ internal readonly HashSet<string> RequestedNormals=[];
+ // The same input yields several receipts. Only a terminal receipt can mark
+ // an attempt as unexecuted. A cancelled animation already has its own swing.
+ internal readonly List<J> SkippedNormals=new();
+ internal readonly Dictionary<int,int> SkippedPerActor=new();
+ internal readonly HashSet<string> FinishedNormals=[];
  internal readonly Dictionary<string,int> Executed=new();
+ // One entry per actual start. A late hit may correct an older cast, even
+ // after a seek that advanced many actions in one reply.
+ internal readonly Dictionary<(int who,int frame),MainWin.NormalSwing> NormalHistory=new();
+ // Keep the last few actual starts in order. A late arrow only updates
+ // NormalHistory, and never pushes a newer swing out of the live list.
+ internal const int RecentLimit=5;
+ internal readonly Dictionary<int,List<int>> NormalStarts=new();
+ void UpdateNormal(int who,MainWin.NormalSwing s){
+  if(!NormalHistory.ContainsKey((who,s.Frame))){
+   if(!NormalStarts.TryGetValue(who,out var frames))NormalStarts[who]=frames=new(RecentLimit+1);
+   int i=frames.BinarySearch(s.Frame);
+   if(i<0)frames.Insert(~i,s.Frame);
+   if(frames.Count>RecentLimit)frames.RemoveAt(0);
+  }
+  NormalHistory[(who,s.Frame)]=s;
+ }
  internal bool Closed {get;private set;}
  public InteractiveEngine(){
   var launch=StartInfo(Path.Combine(Root,"engine/js/node.exe"),Root,"--max-old-space-size=2048","core/live.cjs");
@@ -52,6 +76,18 @@ internal sealed class InteractiveEngine : IDisposable {
    Head=reply;Frame=reply["frame"].I();sequence=reply["seq"].I();
    foreach(var item in reply["receipts"] as Arr??new Arr()){
     Answers.Add(item.Copy());
+    if(item["key"].Str()=="attack"){
+     NormalAnswer=Answers[^1];
+     string key=item["id"].Str(),status=item["status"].Str();
+     RequestedNormals.Add(key);
+     if(status is "executed" or "expired" or "rejected" or "noop"){
+      if((key==""||FinishedNormals.Add(key))&&status!="executed"){
+       int who=item["who"].I();
+       SkippedNormals.Add(NormalAnswer);
+       SkippedPerActor[who]=SkippedPerActor.GetValueOrDefault(who)+1;
+      }
+     }
+    }
     if(item["status"].Str()=="executed")Executed[item["id"].Str()]=item["frame"].I();
    }
    if(reply["trail"] is Arr path)foreach(var v in path)Trail.Add(new(v["x"].D(),v["y"].D()));
@@ -59,6 +95,9 @@ internal sealed class InteractiveEngine : IDisposable {
     if(m["kind"].Str() is "aim" or "lost" or "pause")LockedSlot=m["slot"].I();
    }
    Add("markers",Markers);Add("hits",Hits);Add("attacks",Shots);Add("enemyActions",EnemyActions);
+   if(reply["normalChanges"] is Arr normals)foreach(var item in normals)
+    if(MainWin.NormalSwing.Read(item) is {} swing)UpdateNormal(item["who"].I(),swing);
+   Feedback.Receive(reply);
    void Add(string key,List<J> rows){if(reply[key] is Arr a)foreach(var row in a)rows.Add(row.Copy());}
   }catch(OperationCanceledException)when(!Closed){
    Dispose();

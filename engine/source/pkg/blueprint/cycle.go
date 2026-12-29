@@ -32,6 +32,7 @@ type cycleState struct {
 	intervals    []Expr
 	limit        int
 	castBound    bool
+	nextNormal   *normalCommand
 }
 
 func (p *CycleSpec) check(key string) error {
@@ -107,6 +108,8 @@ func (x *livingObject) lastPulse() bool {
 // arm can override this one deadline without changing the interval series.
 func (x *livingObject) cyclePulse() {
 	o := x.graph
+	command := x.cycle.nextNormal
+	x.cycle.nextNormal = nil // The pulse consumes the reservation, even if its branch never strikes.
 	x.ticks++
 	defer x.trace("pulse", 0, 0)()
 	x.enter(x.restore, func() {
@@ -119,6 +122,9 @@ func (x *livingObject) cyclePulse() {
 			}
 			x.every = int(d)
 			x.next = o.c.F + x.every
+		}
+		if command != nil {
+			defer o.deliverNormal(command)()
 		}
 		o.actions(x.pulse, o.src)
 	})

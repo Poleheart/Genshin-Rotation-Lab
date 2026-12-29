@@ -539,6 +539,9 @@ func (p *endpoint) capture() func() func() {
 	o := p.program()
 	var layer *layerRef
 	var cells map[string]*sharedCell
+	// A deferred follow-up loses access to the hit, but is still a
+	// follow-up. Never retain the strike scope or its mutable target.
+	triggered := o != nil && o.triggeredStrike()
 	if o != nil {
 		cells = o.shared
 		layer = o.layer
@@ -557,6 +560,10 @@ func (p *endpoint) capture() func() func() {
 		p.index = i
 		var prior *layerRef
 		var prevCells map[string]*sharedCell
+		var leaveCallback func()
+		if triggered {
+			leaveCallback = o.enterStrikeCallback()
+		}
 		if o != nil {
 			prevCells, o.shared = o.shared, cells
 			prior = o.layer
@@ -571,6 +578,9 @@ func (p *endpoint) capture() func() func() {
 			p.gate = oldGate
 			p.item = prev
 			p.index = n
+			if leaveCallback != nil {
+				leaveCallback()
+			}
 			if o != nil {
 				o.layer, o.shared = prior, prevCells
 			}

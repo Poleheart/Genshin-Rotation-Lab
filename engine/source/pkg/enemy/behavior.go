@@ -25,6 +25,7 @@ type behaviorParty struct {
 	dash, burst evadeWindow
 	fields      []*behaviorFieldState
 	serial      int
+	nextDuck    int
 }
 
 func (p *behaviorParty) avoid(who, f int) string {
@@ -41,9 +42,11 @@ func (p *behaviorParty) avoid(who, f int) string {
 type behaviorState struct {
 	focus                    behaviorFocus
 	hatReady                 int
+	volleyAt                 int
 	previous                 castOutcome
 	blocked                  rejected
 	lastBlockedMask          rejected
+	lastApproach             *BehaviorMove
 	blockedText              string
 	nextAura                 map[contactKey]int
 	lastElement              info.HostileElement
@@ -71,6 +74,7 @@ type behaviorCast struct {
 	why                string
 	m                  *BehaviorMove
 	start, stage, part int
+	stop               int // exclusive end of a charge stopped by contact
 	aim, dir, origin   info.Point
 	resolved, locked   bool
 	detached           bool
@@ -82,7 +86,7 @@ func (b *behaviorState) fresh() *behaviorState {
 	if a == nil {
 		a = &behaviorCounters{frame: -1}
 	}
-	return &behaviorState{counters: a, profile: b.profile, party: b.party, slot: b.slot, last: -1, cool: make([]int, len(b.profile.Moves))}
+	return &behaviorState{counters: a, profile: b.profile, party: b.party, slot: b.slot, last: -1, volleyAt: -1, cool: make([]int, len(b.profile.Moves))}
 }
 
 // Only explicitly assigned members participate. A newly spawned decoy,
@@ -105,7 +109,7 @@ func bindBehavior(c *core.Core, settings *BehaviorOptions) error {
 				selected = p
 				break
 			}
-			if p.Slot == 0 && (e.phase == nil || e.phase.body == nil || i == 0) {
+			if p.Slot == 0 && !duckling(e, i) && (e.phase == nil || e.phase.body == nil || i == 0) {
 				selected = p
 			}
 		}
@@ -172,7 +176,7 @@ func (b *behaviorState) idle(reason string) {
 func (b *behaviorState) cancel(e *Enemy, reason string) {
 	if x := b.current; x != nil {
 		b.current = nil
-		if !x.resolved || x.part < x.m.Hits {
+		if !x.resolved || x.part < x.m.Hits && !x.skipFollowUp() {
 			b.note(e, x, "中断", reason, nil)
 		} else {
 			b.note(e, x, "收招完成", reason, nil)
@@ -181,9 +185,36 @@ func (b *behaviorState) cancel(e *Enemy, reason string) {
 	b.idle(reason)
 }
 
+// Encounter clocks run before behavior.tick. A move whose recovery ends on
+// this frame is ready to hand off, even if the next move has no downtime.
+func (b *behaviorState) canStart(e *Enemy) bool {
+	return b != nil && b.ready && e.Core.GraphErr == nil && b.disabled(e) == "" &&
+		(b.current == nil || e.Core.F >= b.current.endFrame()) &&
+		(b.party.settings.Mode != "auto" || e.Core.F >= b.wait)
+}
+
+// Block new actions on [now, now+duration). Cancel immediately so an
+// already locked attack cannot resolve later this frame. Overlapping
+// shorter effects must not shorten the original lockout.
+func (b *behaviorState) stagger(e *Enemy, duration int, reason string) {
+	if b == nil || duration <= 0 {
+		return
+	}
+	if end := e.Core.F + duration; end > b.staggerEnd {
+		if reason == "" {
+			reason = "硬直"
+		}
+		b.staggerEnd, b.staggerReason = end, reason
+	}
+	b.cancel(e, b.staggerReason)
+}
+
 func (b *behaviorState) disabled(e *Enemy) string {
 	if !e.IsAlive() || e.lab != nil && e.lab.dead || e.phase != nil && e.phase.retired {
 		return "已击破"
+	}
+	if duckling(e, b.slot) && !e.lab.active {
+		return "等待召唤"
 	}
 	if e.Core.F < b.staggerEnd {
 		return b.staggerReason
@@ -230,6 +261,11 @@ func (b *behaviorState) tick(e *Enemy) {
 	if f < 0 || f == b.last || c.GraphErr != nil {
 		return
 	}
+	// Dormant slots exist before the summon and still receive combat ticks.
+	// Use the actual arrival frame and position for delay, fixed casts and home.
+	if !b.ready && duckling(e, b.slot) && (!e.IsAlive() || e.lab.dead || !e.lab.active) {
+		return
+	}
 	b.last = f
 	if !b.ready {
 		b.ready = true
@@ -239,10 +275,20 @@ func (b *behaviorState) tick(e *Enemy) {
 		b.wait = f + b.profile.Delay
 	}
 	if reason := b.disabled(e); reason != "" {
+		// While controlled, forget expired lures without acquiring a new
+		// one. A locked cast has its own immutable target for the log.
+		if b.focus.name != "" {
+			if reason == "无目标" || reason == "已击破" || reason == "等待召唤" {
+				b.focus = behaviorFocus{}
+			} else {
+				b.selectFocus(e, false)
+			}
+		}
 		b.cancel(e, reason)
 		return
 	}
-	b.selectFocus(e)
+	b.selectFocus(e, true)
+	auto := b.party.settings.Mode == "auto"
 	if b.current != nil {
 		x := b.current
 		if e.phase != nil && x.stage != e.phase.stage || !b.gate(e, x.m) {
@@ -262,20 +308,27 @@ func (b *behaviorState) tick(e *Enemy) {
 		if !e.IsAlive() || c.GraphErr != nil {
 			return
 		}
+		// A moveEnd graph can immediately put the actor in a rest stage.
+		if auto {
+			if reason := b.disabled(e); reason != "" {
+				b.idle(reason)
+				return
+			}
+		}
 	}
 	p := b.profile
 	target := b.focus.point(c.Combat.Player().Pos())
 	dist := e.Pos().Distance(target)
-	auto := b.party.settings.Mode == "auto"
-	if auto && (dist > p.Sight || p.Leash > 0 && b.home.Distance(target) > p.Leash+p.Far) {
-		if e.Pos().Distance(b.home) > .001 && p.Speed > 0 {
+	homeDist := b.home.Distance(target)
+	if auto && (!p.inPursuitRange(dist, homeDist) || p.Speed > 0 && p.Leash > 0 && e.Pos().Distance(b.home) > p.Leash+walkTolerance) {
+		if e.Pos().Distance(b.home) > walkTolerance && p.Speed > 0 {
 			b.face(e, b.home)
-			b.step(e, b.home, p.Speed/60)
 			b.idle("返回出生点")
 		} else {
 			b.idle("警戒")
 		}
 		b.intent.Reason = "目标超出警戒或活动范围"
+		b.step(e, b.home, p.Speed/60)
 		return
 	}
 	if f < b.wait && auto {
@@ -283,14 +336,17 @@ func (b *behaviorState) tick(e *Enemy) {
 		b.intent.Reason = "等待登场准备结束"
 		return
 	}
-	j := b.choose(e, dist, auto)
+	j, approach := b.choose(e, dist, homeDist, auto)
+	if c.GraphErr != nil {
+		return
+	}
 	if j >= 0 {
 		m := &p.Moves[j]
-		if m.Home && auto && p.Speed > 0 && e.Pos().Distance(b.home) > .001 {
+		if m.Home && auto && p.Speed > 0 && e.Pos().Distance(b.home) > walkTolerance {
 			b.face(e, b.home)
-			b.step(e, b.home, p.Speed/60)
 			b.idle("回到场中")
 			b.intent.Reason = "招式需要先回出生点"
+			b.step(e, b.home, p.Speed/60)
 			return
 		}
 		if auto && b.needTurn(e.Pos(), target, m) {
@@ -321,41 +377,32 @@ func (b *behaviorState) tick(e *Enemy) {
 	b.face(e, target)
 	if !auto {
 		b.idle("等待固定行动")
-		b.explainWait(e)
+		b.explainWait(e, nil)
 		return
 	}
-	if p.Speed > 0 && dist > p.Far+.001 {
-		b.step(e, target, min(p.Speed/60, dist-p.Far))
-		b.idle("接近")
-	} else if p.Speed > 0 && dist < p.Near-.001 {
-		v := b.dir
-		if dist > 1e-9 {
-			v = info.CalcDirection(e.Pos(), target)
-		}
-		b.step(e, e.Pos().Sub(v.Scale(p.Near-dist)), p.Speed/60)
-		b.idle("拉开距离")
-	} else {
-		b.idle("观察")
-	}
-	b.explainWait(e)
+	b.reposition(e, target, dist, homeDist, approach)
 }
 
-func (b *behaviorState) explainWait(e *Enemy) {
+func (b *behaviorState) explainWait(e *Enemy, approach *BehaviorMove) {
 	if !e.Core.Flags.LogDebug && e.Core.Combat.Scene == nil {
 		return
 	}
-	if b.blockedText == "" || b.lastBlockedMask != b.blocked {
+	if b.blockedText == "" || b.lastBlockedMask != b.blocked || b.lastApproach != approach {
 		b.blockedText = b.blocked.text()
-		b.lastBlockedMask = b.blocked
+		if approach != nil {
+			b.blockedText += " · 进入「" + approach.Name + "」起手距离"
+		}
+		b.lastBlockedMask, b.lastApproach = b.blocked, approach
 	}
 	b.intent.Reason = b.blockedText
 }
 
 // Stable rotation breaks ties between equally ranked moves. Waiting and
 // movement never draw from the simulation RNG.
-func (b *behaviorState) choose(e *Enemy, dist float64, auto bool) int {
+func (b *behaviorState) choose(e *Enemy, dist, homeDist float64, auto bool) (int, *BehaviorMove) {
 	f := e.Core.F
-	best, rank := -1, -1
+	best := -1
+	var approach *BehaviorMove
 	b.blocked = 0
 	moves := b.profile.Moves
 	for k := range moves {
@@ -364,6 +411,7 @@ func (b *behaviorState) choose(e *Enemy, dist float64, auto bool) int {
 			j = (b.cursor + k) % len(moves)
 		}
 		m := &moves[j]
+		outOfRange := false
 		if !auto {
 			delta := f - b.born - m.First
 			if delta < 0 || delta > 0 && (m.Every == 0 || delta%m.Every != 0) {
@@ -371,6 +419,10 @@ func (b *behaviorState) choose(e *Enemy, dist float64, auto bool) int {
 				continue
 			}
 		} else {
+			if duckling(e, b.slot) && duckShot(m) && b.volleyAt != f {
+				b.blocked |= awaitingVolley
+				continue
+			}
 			if !b.previous.permits(m, f) {
 				if s := b.previous; s.move != nil && s.move.Node == m.After && m.FollowWindow > 0 && f-s.end >= m.FollowWindow {
 					b.blocked |= expired
@@ -383,18 +435,30 @@ func (b *behaviorState) choose(e *Enemy, dist float64, auto bool) int {
 				b.blocked |= onCooldown
 				continue
 			}
-			if dist < m.Min {
-				b.blocked |= tooNear
-				continue
+			// Home casts must launch from the spawn. Using the
+			// moving actor's range here makes it chase and return forever
+			// when the target is just beyond reach of its spawn.
+			d := dist
+			if m.Home {
+				if b.profile.Speed == 0 && e.Pos().Distance(b.home) > walkTolerance {
+					b.blocked |= needsHome
+					continue
+				}
+				d = homeDist
 			}
-			if dist > m.Max {
-				b.blocked |= tooFar
-				continue
+			if d < m.Min-walkTolerance || d > min(m.Max, b.profile.Sight)+walkTolerance {
+				if d < m.Min {
+					b.blocked |= tooNear
+				} else {
+					b.blocked |= tooFar
+				}
+				if best >= 0 || m.Home || b.profile.Speed == 0 || !b.profile.canReach(m, homeDist) || !outranks(m, approach, true) {
+					continue
+				}
+				outOfRange = true
 			}
 		}
-		// Among equal priorities, a matching follow-up outranks a fresh
-		// starter. Keep the stable cursor order within either class.
-		if m.Priority < rank || m.Priority == rank && (!auto || m.After == "" || moves[best].After != "") {
+		if best >= 0 && !outranks(m, &moves[best], auto) {
 			continue
 		}
 		if !b.gate(e, m) {
@@ -412,8 +476,17 @@ func (b *behaviorState) choose(e *Enemy, dist float64, auto bool) int {
 				if a := e.lab; a != nil {
 					s.stage = a.stage + 1
 					if a.active {
-						s.shield = max(0., a.g)
-						s.entered = a.expire - a.Period
+						if a.Rule == "anchor" {
+							// Courage and expiry can change without restarting
+							// this stage or altering its actual barrier.
+							if a.Mode != "W9" {
+								s.shield = max(0., a.wave.shield)
+							}
+							s.entered = a.wave.entered
+						} else {
+							s.shield = max(0., a.g)
+							s.entered = a.expire - a.Period
+						}
 					}
 				}
 			}
@@ -429,16 +502,27 @@ func (b *behaviorState) choose(e *Enemy, dist float64, auto bool) int {
 			v := s.eval(m.When, phaseHit{before: e.HP()}, f)
 			if !phaseBound(v, -phaseLimit, phaseLimit) {
 				e.Core.GraphErr = fmt.Errorf("敌人招式 %s 的选招条件不是有限值", m.Node)
-				return -1
+				return -1, nil
 			}
 			if v == 0 {
 				b.blocked |= predicateRejected
 				continue
 			}
 		}
-		best, rank = j, m.Priority
+		if outOfRange {
+			approach = m
+		} else {
+			best = j
+		}
 	}
-	return best
+	return best, approach
+}
+
+// A usable attack always beats walking. Within each group prefer a matching
+// follow-up to an equally ranked starter, then keep the stable cursor order.
+func outranks(m, prior *BehaviorMove, auto bool) bool {
+	return prior == nil || m.Priority > prior.Priority ||
+		auto && m.Priority == prior.Priority && m.After != "" && prior.After == ""
 }
 
 func (b *behaviorState) gate(e *Enemy, m *BehaviorMove) bool {
@@ -447,6 +531,10 @@ func (b *behaviorState) gate(e *Enemy, m *BehaviorMove) bool {
 	if x := e.lab; x != nil {
 		active, weak = x.active, x.weakEnd > e.Core.F
 		shield = x.active && x.g > 0 && (x.Rule != "turtle" || x.stage > 0)
+		if x.Rule == "anchor" {
+			// The open-world variant gains resistance without a barrier.
+			shield = x.active && x.Mode != "W9"
+		}
 		stage = x.stage + 1
 	} else if s := e.phase; s != nil {
 		stage = s.stage
@@ -526,9 +614,18 @@ func (b *behaviorState) step(e *Enemy, end info.Point, d float64) {
 		end = pos.Add(info.CalcDirection(pos, end).Scale(d))
 	}
 	if r := b.profile.Leash; r > 0 && end.Distance(b.home) > r {
+		// Forced displacement can put a walker outside the leash. Returning
+		// to the boundary is still subject to its per-frame speed.
 		end = b.home.Add(info.CalcDirection(b.home, end).Scale(r))
+		if b.party.settings.Mode == "auto" && pos.Distance(end) > d {
+			end = pos.Add(info.CalcDirection(pos, end).Scale(d))
+		}
 	}
-	if pos.Distance(end) > 1e-7 && e.Core.Combat.Enemy(b.slot) == e {
+	threshold := 1e-7
+	if b.party.settings.Mode == "auto" {
+		threshold = walkTolerance
+	}
+	if pos.Distance(end) > threshold && e.Core.Combat.Enemy(b.slot) == e {
 		e.Core.Combat.SetEnemyPos(b.slot, end)
 	}
 }

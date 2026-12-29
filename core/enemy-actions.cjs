@@ -12,6 +12,9 @@ const charge=(name,element,reach,width,more={})=>line(name,element,reach,width,{
 const ring=(name,element,reach,width=1.25,more={})=>line(name,element,reach,width,{shape:'ring',windup:61,active:Math.ceil(reach*4),...more})
 const sweep=(name,element,reach,width,angle,more={})=>line(name,element,reach,width,{shape:'sweep',angle,windup:52,active:80,power:1,...more})
 const chain=(hits,gap,more={})=>({hits,gap,reaim:true,...more})
+// Keep references local until final node ids are available. The editor
+// remaps these ids when the imported actions are wired into a blueprint.
+const follow=(after,followOn='any')=>({after,followOn,followWindow:36,priority:3})
 const heavy={power:1.6,windup:76,poise:40}
 const close={speed:3.2,turn:360,near:0,far:2.25}
 const ranged={speed:2.3,turn:300,near:4,far:8}
@@ -19,20 +22,34 @@ const guard={speed:0,turn:240,near:0,far:0}
 const beast={speed:4.6,turn:420,near:0,far:2.6}
 // Editable estimates only. A new cast of the same move shares its interval
 // with the previous cast, but not with a different enemy or with a field.
+const elementalContact={aura:1,auraICD:150,reactive:true}
 function gauge(element){
- return [fire,water,thunder,ice,grass].includes(element)?{aura:1,auraICD:150,reactive:true}:{}
+ return [fire,water,thunder,ice,grass].includes(element)?elementalContact:{}
 }
 function actor(name,slot,style,actions){
  const index=slot||1, node='actor'+index
  const profile={node,name,slot,delay:24+(index-1)*16,sight:34,leash:28,stopOnBreak:true,...style}
- let first=profile.delay
+ // Mutually exclusive forms have independent fixed schedules, all measured
+ // from spawn. A shared move still uses the original single schedule.
+ const separate=actions.every(m=>m.stage>0)
+ const clock=m=>separate?m.stage:0, next=new Map(),period=new Map()
  const moves=actions.map((entry,i)=>{
+  const first=next.get(clock(entry))??profile.delay
   const x={node:node+'_move'+(i+1),first,lock:Math.max(0,entry.windup-17),hits:1,recovery:52,cooldown:180,poise:22,...gauge(entry.element),...entry}
+  if(x.after){
+   const previous=actions.indexOf(x.after)
+   if(previous<0)throw Error('前置招式不属于当前行动主体')
+   x.after=node+'_move'+(previous+1)
+  }
   const n=x.windup+x.active+(x.hits-1)*(x.gap||0)+x.recovery
-  first+=Math.max(n+12,x.cooldown,138)
+  const key=clock(x)
+  // In a form-specific rotation the others may act during a long opener's
+  // cooldown. Its next use must still be at least one cooldown away.
+  next.set(key,first+Math.max(n+12,separate?0:x.cooldown,138))
+  period.set(key,Math.max(period.get(key)||0,x.cooldown,next.get(key)-profile.delay))
   return x
  })
- for(const x of moves)x.every??=first-profile.delay
+ for(const x of moves)x.every??=period.get(clock(x))
  return {...profile,moves}
 }
 function training(name){
@@ -57,37 +74,106 @@ function forEncounter(id,name,scene){
 function encounterMoves(id,name,scene){
  const solo=(style,...moves)=>[actor(name,1,style,moves)]
  switch(id){
- case 0:return solo({...ranged,near:2},
-  arc('尾部横扫',phys,5,215),shot('追踪炮弹',phys,21,1.6,chain(2,81,remote)),
-  site('元素洪流',phys,3,chain(3,29,{...special,windup:86})))
- case 1:return solo(guard,
-  shot('元素弹',phys,21,1.8),ring('元素之环',phys,10,1.3,{gate:'mechanism'}),
-  site('咏唱轰击',phys,2.8,chain(3,34)))
+ case 0:{
+  const ground={stage:1},air={stage:2}
+  const toss=arc('地巡·双挑',phys,5,128,chain(2,32,{...ground,recovery:8,power:.7}))
+  const rush=charge('地巡·冲刺',phys,10.5,3.4,{...ground,min:5.2,recovery:8})
+  const roll=charge('空巡·扎轮碾压',phys,10.5,3.4,{...air,min:5.2,recovery:8})
+  const tail=(name,after,condition)=>pulse(name,phys,5.6,{stage:after.stage,...follow(after,condition),windup:28,power:1.2})
+  return solo({...close,far:3.6,turn:210},
+   toss,tail('地巡·挑后甩尾',toss),rush,tail('地巡·冲刺甩尾',rush,'hit'),
+   line('地巡·刚翼突刺',phys,5.5,3.4,{...ground,min:1.5,windup:84,lock:0,offset:1.5,power:1.4}),
+   roll,tail('空巡·碾压甩尾',roll,'hit'),
+   sweep('空巡·机枪扫射',phys,22,1.8,112,{...air,active:66}),
+   // One contact window per salvo, rather than 28 guaranteed hits.
+   site('空巡·追踪导弹雨',phys,2.1,chain(4,29,{...air,windup:72,power:.46})),
+   // Only an adapted torrent may carry an aura. The engine checks the
+   // actual element at impact before applying it, including for old casts.
+   site('能量洪流',phys,3,chain(3,29,{stage:3,priority:4,max:34,windup:86,cooldown:201,...elementalContact})))
+ }
+ case 1:{
+  // The two roster difficulties open with shields. The unshielded ring
+  // ritual belongs to a different difficulty and is not a fourth attack.
+  const electro={stage:1,gate:'shield'},pyro={stage:2,gate:'shield'},hydro={stage:3,gate:'shield'}
+  return solo({...guard,delay:60},
+   shot('紫电·雷球',thunder,22,1.8,chain(3,48,{...electro,active:36,power:.7})),
+   line('紫电·光束',thunder,22,2.1,{...electro,windup:69,lock:48,power:1.4}),
+   shot('紫电·双枪',thunder,22,2.2,chain(2,46,{...electro,active:32})),
+   site('渊火·火柱',fire,3.6,{...pyro,windup:43}),
+   shot('渊火·连珠火球',fire,22,2.9,chain(4,54,{...pyro,active:42,power:.8})),
+   shot('激流·十字水刃',water,22,2.5,chain(3,42,{...hydro,active:32,power:.65,partPowers:[{part:3,power:1.3}]})),
+   shot('激流·连珠水球',water,22,2.9,chain(4,54,{...hydro,active:42,power:.8})))
+ }
  case 2:return solo(slow,
-  arc('炽热双钳',fire,5.4,158),shot('熔火球',fire,18,2.6,remote),
-  pulse('烈焰砸击',fire,7,{...heavy,...special}))
+  arc('炽热双钳',fire,5.4,158),shot('熔火球',fire,18,2.6,{...remote,gate:'mechanism'}),
+  pulse('烈焰砸击',fire,7,{...heavy,gate:'mechanism'}),
+  pulse('璀璨加冕',fire,16,{...heavy,gate:'mechanism',windup:210,lock:110,cooldown:900,power:2.5}))
  case 3:return solo(guard,
-  ring('低重力冲击',rock,16,1.4,chain(3,76,{...special,power:.9})),
+  ring('低重力冲击',rock,16,1.4,chain(3,76,{...special,power:.9,undodgeable:true})),
   site('落石',rock,2.1,chain(3,27)),pulse('震地',phys,6))
  case 4:return solo({...close,speed:2},
-  arc('水锤拍击',water,5.6,172),line('水枪突刺',water,12,2.8),
-  shot('水矛投掷',water,22,1.8,chain(3,80,remote)),
-  site('半幻人协击',water,2.8,{...special,...heavy}))
+  arc('水锤拍击',water,5.6,172,{gate:'normal'}),line('水枪突刺',water,12,2.8,{gate:'normal'}),
+  shot('水矛投掷',water,22,1.8,chain(3,80,{...remote,gate:'normal'})),
+  site('半幻人协击',water,2.8,chain(2,42,{...special,windup:76,power:.8})))
  case 5:return solo(guard,
   sweep('秘源射线',thunder,21,2.1,98),
   site('蓄能轰炸',thunder,2.7,chain(3,40,special)),shot('闪电弹',thunder,20,1.8))
  case 6:return solo({...slow,turn:330},
   arc('拟态·横挥',phys,5,192),line('拟态·贯穿',phys,14,3.4),
   site('深邃拟态',phys,3.2,chain(2,42,special)))
- case 7:return solo(slow,
-  arc('岩拳挥扫',rock,5.8,142),line('熔流喷发',fire,13,3.5,{...special,active:42}),
-  pulse('热岩重击',fire,6.8,{...heavy,gate:'mechanism'}),site('岩石坠击',rock,2.9,remote))
+ case 7:{
+  const stone={stage:1},molten={stage:2}
+  const punch=arc('岩之人·挥拳',phys,5.8,142,{...stone,recovery:9})
+  const smash=arc('熔焰之龙·双拳',fire,6.3,154,chain(2,39,{...molten,power:.9,recovery:10}))
+  return solo(slow,
+   punch,arc('岩之人·浆倾',fire,5.6,178,{...stone,...follow(punch),windup:31}),
+   site('岩之人·熔岩赤丸',fire,2.4,chain(3,25,{...stone,power:.6})),
+   charge('岩之人·滚石行进',phys,9,3.2,{...stone,min:4,active:54}),
+   site('岩之人·固岩跃击',phys,3.1,{...stone,...remote,...heavy,leap:true}),
+   // The transformed statue holds a static annulus, and the breath's
+   // origin rotates with the ray. Both safe radii are estimates.
+   smash,ring('熔焰之龙·激涌',fire,9,5.5,{...molten,...follow(smash),windup:41,power:1.4}),
+   sweep('熔焰之龙·龙息',fire,15,3.5,360,{...molten,offset:3,active:108,windup:62}),
+   charge('熔焰之龙·轮碾',fire,9,4.2,{...molten,min:3.5,active:54}))
+ }
  case 8:return solo({...guard,turn:185},
   sweep('高压喷流',water,18,2.8,135),site('水弹落点',water,2.3,chain(3,28)),
   ring('动量释放',water,16,2,{...special,...heavy}))
- case 9:return solo(slow,
-  arc('鸭锤',phys,5.2,164),charge('冲鸭',phys,10,3,{min:3.8}),
-  pulse('旋转碾压',phys,4.5,chain(4,29,{...special,power:.68})))
+ case 9:{
+  // Each clock is relative to the actor's own spawn. The two forms have
+  // disjoint gates. In auto, a charge also calls three live ducklings.
+  const behind=()=>({op:'gt',a:{op:'facingError'},b:{op:'literal',value:90}})
+  const armoured={gate:'mechanism',every:600}
+  const ordinary={gate:'normal',every:900}
+  const rapid=charge('歼灭·连拳突进',thunder,12,3.2,{...armoured,first:150,windup:70,active:55,recovery:25,cooldown:320,power:.4})
+  const spin=charge('歼灭·旋臂冲锋',thunder,12,4.4,{...armoured,first:450,windup:62,active:48,recovery:8,cooldown:320,power:.3})
+  const hammer=arc('鸭锤',thunder,5.2,136,{...ordinary,first:24,windup:56,lock:32,recovery:28,power:.8})
+  const slash=pulse('回身横扫',thunder,5.8,{...ordinary,...follow(hammer),when:behind(),first:134,windup:26,recovery:8,power:.6})
+  const hop=pulse('原地弹跳',thunder,5.2,{...ordinary,first:380,windup:42,recovery:5,power:.5})
+  const boss=actor(name,1,{...close,turn:300},[
+   // Six diminishing contact windows approximate the opening flurry. The
+   // dash below has one swept contact, not six separate guaranteed hits.
+   pulse('歼灭·展臂连打',thunder,5.2,chain(6,10,{...armoured,priority:4,first:24,every:0,cooldown:3600,max:34,
+    windup:42,active:5,recovery:6,power:.5,reaim:false,
+    partPowers:[{part:2,power:.4},{part:3,power:.3},{part:4,power:.2},{part:5,power:.1},{part:6,power:.05}]})),
+   rapid,spin,
+   site('歼灭·跃起下砸',thunder,3.5,{...armoured,...follow(spin),first:580,leap:true,windup:50,lock:24,power:1}),
+   arc('歼灭·回身拳',thunder,5.8,176,{...armoured,priority:2,when:behind(),first:315,windup:56,power:.9}),
+   hammer,slash,
+   line('腹部冲拳',thunder,6,2.7,{...ordinary,...follow(slash),first:200,windup:33,power:.7}),
+   hop,site('跃起重压',thunder,3.2,{...ordinary,...follow(hop),first:456,leap:true,windup:50,lock:20,power:.8}),
+   charge('赶步劈砍',thunder,8,2.6,{...ordinary,first:640,min:3.8,windup:56,active:40,power:.75})
+  ])
+  const ducks=Array.from({length:5},(_,i)=>{
+   // Fixed rehearsals alternate two groups of three, with one common
+   // shooter. Auto rotates over the surviving devices instead.
+   const cycle=i===2?300:600
+   return actor('冲鸭机关 '+(i+1),i+2,{speed:2.5,turn:900,near:1.5,far:3,delay:0},[
+    shot('雷弹',thunder,24,1.5,{gate:'mechanism',first:i<3?rapid.first:spin.first,every:cycle,
+     cooldown:60,windup:26,lock:12,active:32,recovery:12,power:.5})])
+  })
+  return [boss,...ducks]
+ }
  case 10:return solo({...beast,far:3.1},
   arc('霜夜扫击',ice,5,153),shot('霜羽',ice,19,1.9,remote),
   site('晦隐追击',ice,2.6,chain(3,32,special)))
@@ -100,15 +186,43 @@ function encounterMoves(id,name,scene){
  case 13:return solo(guard,
   line('瞳光直射',phys,18,3),sweep('开眼扫射',phys,18,2.6,140,{...special,active:88}),
   site('监测落点',phys,2.9))
- case 14:return solo({...beast,turn:300},
-  arc('翼爪',wind,4.8,137),charge('滑翔冲击',wind,12,3.4,remote),
-  sweep('滑翔扫射',wind,20,2.2,113,chain(2,108,special)))
+ case 14:{
+  const call={stage:1,gate:'shield'},flight={stage:2,gate:'mechanism'}
+  // Motion and the six arrows are serialized. Crossing the player on the
+  // way to the far side must not add a seventh damaging contact.
+  const glide=charge('驱风·滑翔',wind,12,3.4,{...flight,max:22,windup:24,active:30,recovery:0,cooldown:840,power:0,poise:0})
+  const arrows=site('驱风·风矢',wind,2.2,chain(6,12,{...flight,...follow(glide),windup:8,recovery:4,power:.45}))
+  const first=sweep('驱风·风束扫射',wind,22,2.2,113,{...flight,...follow(arrows),windup:30,lock:25,active:45,recovery:6})
+  return solo({...beast,turn:300,far:12},
+   ring('唤雷·雷剑冲击波',thunder,16,1.4,chain(4,64,{...call,windup:85,active:54,cooldown:530,power:.8})),
+   pulse('唤雷·旋转斩击',thunder,5.2,call),arc('双爪连击',wind,4.8,137,chain(2,31,call)),
+   site('唤雷·雷球投射',thunder,2.1,chain(5,27,{...call,...remote,power:.55})),
+   site('唤雷·雷剑坠',thunder,3.4,{...call,...remote,...heavy,leap:true}),
+   glide,arrows,first,sweep('驱风·雷束扫射',thunder,22,2.2,113,{...flight,...follow(first),windup:26,lock:17,active:45,recovery:8}),
+   // Only a failed vortex check leaves the lion in the second form and
+   // able to attack. Approximate its return pass with six aim points.
+   site('驱风·烈风弹',wind,2.6,chain(6,52,{stage:2,gate:'normal',max:34,cooldown:720,power:.85})))
+ }
  case 15:return solo(close,
-  arc('护刃横斩',ice,4.4,160),line('游雪斩击',ice,12,2.5),
-  site('冰棺落击',ice,3,{...heavy,...special}))
- case 16:return solo({...close,speed:2.6},
-  arc('挥锚',water,4.6,170),line('浪涛冲击',water,14,3.2),
-  pulse('豪胆重砸',water,6.5,{...special,...heavy}))
+  arc('护刃横斩',ice,4.4,160,{gate:'normal'}),line('游雪斩击',ice,12,2.5,{gate:'normal'}),
+  // An encased boss keeps channelling at its own position even when the
+  // player leaves the storm. Breaking the shell stops the remaining ticks.
+  pulse('冰棺·冰风暴',ice,7,chain(4,48,{gate:'mechanism',max:34,windup:32,recovery:9,reaim:false,power:.65})))
+ case 16:{
+  // The unlocked moveset belongs to full Courage, including the world
+  // variant without a blue shield. Never gate a move on shield HP here.
+  const base={stage:1},rush={stage:2}
+  const spin=arc('奋勇·旋锚连扫',water,6.2,210,chain(8,27,{...rush,cooldown:590,recovery:10,power:.75}))
+  const tail=arc('奋勇·摆尾',water,5.5,160,{...rush,cooldown:310,recovery:15})
+  return solo({...close,speed:2.6},
+   arc('挥锚二连',water,4.6,165,chain(2,33,{...base,power:.75})),
+   arc('上挑',water,4.2,108,{...base,poise:36}),
+   pulse('砸锚冲击',water,4.8,{...base,...heavy}),
+   site('跃锚重砸',water,3.8,{...base,...remote,...heavy,cooldown:360,leap:true}),
+   spin,pulse('奋勇·终结砸锚',water,6.4,{...rush,...follow(spin),...heavy,windup:48}),
+   tail,site('奋勇·飞扑重拳',water,3.6,{...rush,...follow(tail),leap:true,windup:34,active:7,power:1.35}),
+   line('奋勇·水炮',water,22,3.2,{...rush,min:5.5,windup:55,active:21}))
+ }
  case 17:case 48:return solo({...slow,speed:1.1},
   arc('旋尾',phys,3.9,190),charge('缩壳冲撞',phys,9,2.8,{min:3.4}),
   pulse('雷棘放电',thunder,4.5,{gate:'shield',cooldown:id===48?330:445}))
@@ -121,9 +235,20 @@ function encounterMoves(id,name,scene){
  case 20:case 70:return solo({...slow,far:3.5},
   arc('巨钳夹击',phys,5,123),site('岩弹轰击',rock,2.7,chain(id===20?2:3,41)),
   ring('岩壳震击',rock,11,1.3,{gate:'mechanism'}))
- case 21:case 71:return solo(close,
-  arc('火刃连斩',fire,4.1,146,chain(2,29)),charge('突击',fire,9,2.5,remote),
-  line(id===21?'电弧斩':'赤焰斩',id===21?thunder:fire,8.5,2.4,{gate:'shield'}))
+ case 21:case 71:{
+  // Stage 4 is a failed shield interruption. It is never reached by
+  // breaking all three layers, including after the stun has worn off.
+  const veteran=id===21,timeout=(veteran?60:30)*60
+  const discharge={gate:'normal',stage:4,priority:5,first:timeout+1,every:timeout+900,cooldown:1000}
+  const blast=pulse('雷矩轰击',thunder,18,{...discharge,max:34,windup:49,power:2.5,recovery:10})
+  const barrage=site('雷矩·连续落雷',thunder,2.4,chain(10,66,{...discharge,...follow(blast),first:timeout+67,windup:46,power:1.5}))
+  const triple=site('雷矩·三连落雷',thunder,2.4,chain(3,39,{...discharge,windup:36,power:1.1}))
+  return solo(close,
+   arc('火刃连斩',fire,4.1,146,chain(2,29,{every:720})),charge('突击',fire,9,2.5,{...remote,every:720}),
+   line(veteran?'电弧斩':'赤焰斩',veteran?thunder:fire,8.5,2.4,{gate:'shield',every:720}),
+   site('护盾·落雷',thunder,2.2,{gate:'shield',every:720,cooldown:300,power:.8}),
+   ...(veteran?[blast,barrage]:[triple]))
+ }
  case 22:case 69:return solo(ranged,
   line('雷光放射',thunder,14,2.6),site('幽徒协击',thunder,2.4,chain(id===22?2:3,38,special)),
   pulse('执灯人·雷环',thunder,5))
@@ -169,9 +294,16 @@ function encounterMoves(id,name,scene){
  case 35:return solo(guard,
   ring('重力震波',rock,16,1.6,chain(3,75,special)),pulse('震荡',rock,6),
   site('重力落点',phys,2.6,chain(2,30)))
- case 36:return solo({...slow,speed:1.8},
-  arc('浊水横扫',water,5.8,168),line('浊水冲击',water,16,3.6),
-  pulse('浊水重压',water,7,{...heavy,...special}))
+ case 36:{
+  const roll=charge('翻滚突进',phys,8.5,3.4,{min:4,recovery:8})
+  return solo({...slow,speed:1.8},
+   arc('爪击与下砸',phys,5.8,168,chain(3,35,{power:.6,partPowers:[{part:2,power:1},{part:3,power:1.6}]})),
+   // The three lanes cover different targets. Do not debit energy three
+   // times for a character standing on the centre line of one volley.
+   shot('蓄力喷吐',water,21,4.2,{windup:74,active:47,power:.8,cooldown:360}),
+   shot('连续喷吐',water,21,1.9,chain(6,43,{active:36,power:.5,cooldown:620,recovery:124})),
+   roll,pulse('翻滚扫尾',phys,5.2,{...follow(roll),windup:26}))
+ }
  case 37:return [
   actor('移即',1,beast,[arc('龙蜥甩尾',phys,5,195),shot('火弹',fire,18,2.1),charge('烈焰冲锋',fire,10,2.9,remote)]),
   actor('天虞',2,{...ranged,near:3},[site('寒冰爆发',ice,2.5),shot('冰弹',ice,18,2.2),arc('寒爪',ice,4.2,141)])]
@@ -246,7 +378,7 @@ function encounterMoves(id,name,scene){
  case 75:return solo({...close,speed:2.5},
   arc('石拳',rock,4.3,157),shot('火球投掷',fire,17,2.1),pulse('锅边震击',fire,5.2,{...special,...heavy}))
  case 76:return solo({...beast,speed:3.7},
-  arc('爪击',grass,4.2,123),charge('活化猛冲',grass,10,2.8,{gate:'mechanism'}),site('孢子弹',grass,2.8))
+  arc('爪击',grass,4.2,123),charge('活化猛冲',grass,10,2.8,{stage:3,priority:2,recovery:24}),site('孢子弹',grass,2.8))
  case 78:return solo({...slow,speed:2.3},
   site('跳跃落击',phys,2.8),pulse('膨胀冲击',phys,6.5,{...heavy,...special}),shot('虹色光弹',phys,17,2.6))
  case 80:return solo(slow,

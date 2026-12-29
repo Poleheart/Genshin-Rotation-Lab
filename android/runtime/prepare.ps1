@@ -88,7 +88,8 @@ if (!$ScriptsOnly) {
     $stage = Join-Path $out 'goentry'
     [IO.Directory]::CreateDirectory($stage) | Out-Null
     $files = foreach ($item in "$PSScriptRoot/runner.go","$PSScriptRoot/live.go","$source/cmd/gcsim/lab_eval.go",
-            "$source/cmd/gcsim/lab_debug.go","$source/cmd/gcsim/lab_rules.go","$source/cmd/gcsim/lab_live.go") {
+            "$source/cmd/gcsim/lab_debug.go","$source/cmd/gcsim/lab_rules.go","$source/cmd/gcsim/lab_live.go",
+            "$source/cmd/gcsim/lab_live_detail.go","$source/cmd/gcsim/lab_encounter.go") {
         (Copy-Item -LiteralPath $item -Destination $stage -Force -PassThru).FullName
     }
 }

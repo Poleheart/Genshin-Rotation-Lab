@@ -212,9 +212,8 @@ func (c *char) summonLumiUltimate(src int) {
 	c.skillHitNum = 0
 	c.skillSrc = src
 	c.a1OnLumi(src)
-	c.Core.Tasks.Add(func() {
-		c.millionTonHammer()
-	}, skillMillionTonHitmark)
+	// Only the commanded slam belongs to this press, not the later autonomous pulses.
+	c.Core.Tasks.Add(c.BindNormal(c.millionTonHammer), skillMillionTonHitmark)
 	c.Core.Tasks.Add(func() { c.lumiAttackStandard(src) }, skillMillionTonHitmark+180)
 }
 

@@ -237,6 +237,9 @@ func (h *Handler) Exec(t action.Action, k keys.Char, param map[string]int) error
 
 	if t != action.ActionAttack {
 		h.ResetAllNormalCounter()
+		if char.LabNormals != nil {
+			char.ObserveCombo(*h.F, t.String())
+		}
 	}
 
 	// emit movement param
@@ -297,7 +300,17 @@ func (h *Handler) useAbility(
 	}
 	previous, binding := h.motion.pending, h.motion.binding
 	h.motion.pending, h.motion.binding = nil, true
+	// Only the performer's own dispatch may claim this normal. Observers
+	// triggered by OnAttack above (e.g. coordinated attacks) have no claim.
+	var swing *info.NormalAttempt
+	actor := h.ActiveChar()
+	if t == action.ActionAttack && actor.LabNormals != nil {
+		swing = actor.BeginNormal(*h.F)
+	}
 	info, err := f(input)
+	if swing != nil {
+		actor.LabOrigin = nil
+	}
 	travel := h.motion.pending
 	h.motion.pending, h.motion.binding = previous, binding
 	if travel != nil {
@@ -307,6 +320,10 @@ func (h *Handler) useAbility(
 		return err
 	}
 	h.SetActionUsed(h.active, t, &info)
+	if swing != nil {
+		actor.CommitNormal(swing)
+		h.LabSwing = swing
+	}
 	if info.FramePausedOnHitlag == nil {
 		info.FramePausedOnHitlag = h.ActiveChar().FramePausedOnHitlag
 	}

@@ -280,6 +280,14 @@ func BindPhases(c *core.Core) error {
 	if err := activePhases.bind(c); err != nil {
 		return err
 	}
+	for index, target := range c.Combat.Enemies() {
+		if e, ok := target.(*Enemy); ok && e.lab != nil && e.lab.Rule != "duck" {
+			e.lab.bindSlot(index)
+		}
+	}
+	if err := bindDucks(c); err != nil {
+		return err
+	}
 	return bindBehavior(c, installedBehavior)
 }
 func (d *phaseDefinition) bind(c *core.Core) error {

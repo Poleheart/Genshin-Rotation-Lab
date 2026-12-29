@@ -57,7 +57,7 @@ partial class MainWin {
   add(new("enemy.select","选择图鉴敌人","敌人",[WorkInt("id","图鉴编号",0,db["monsters"].AsArray().Count-1,true),
    WorkString("difficulty","难度",8,true,["N5","N6","W9"])],(p,a)=>{
     var profile=db["monsters"][a["id"].I()]["modes"][a["difficulty"].Str()];
-    WorkRequire(profile!=null,"幽境危战选择 N5 或 N6，地方传奇选择 W9");WorkWriteMonster(p,profile);
+    WorkRequire(profile!=null,"这名敌人不支持所选难度，请按图鉴选择 N5、N6 或 W9");WorkWriteMonster(p,profile);
    }));
   add(new("enemy.bind","应用已注册的敌人、遭遇或独立行动方案","敌人",[WorkString("id","敌人蓝图编号",64,true)],(p,a)=>{
    if(!EnemyBook.Registered.TryGetValue(a["id"].Str(),out var pkg)||!EnemyLibrary.Active(pkg))
@@ -76,16 +76,20 @@ partial class MainWin {
     WorkRequire(a.Count>0,"请指定行动模式或受击参数");
     p["enemyBehavior"]??=new Obj();
     foreach(var (key,value) in a)p["enemyBehavior"][key]=value.Copy();
-   },"legacy 沿用原模型，fixed 按固定轴出招，auto 自主走位和选招。伤害基数默认为 2200，0 仍可触发命中事件。独立于环境中的周期受击。"));
+   },"legacy 仅触发机制，fixed 按固定轴出招，auto 自主走位和选招。伤害基数默认为 2200，0 仍可触发命中事件。独立于环境中的周期受击。"));
   add(new("enemy.configure","调整战斗环境","敌人",[
    WorkNumber("enemy","敌人等级"),WorkNumber("targets","目标数"),WorkNumber("radius","目标半径",false,unit:"米"),
    WorkNumber("distance","距离",false,unit:"米"),WorkNumber("res","基础抗性",false,unit:"%"),WorkNumber("freeze","冻结抗性",unit:"%"),
    WorkNumber("pullWeight","牵引重量"),WorkNumber("particles","无色微粒间隔",false,unit:"秒"),WorkNumber("hurt","受击伤害"),
-   WorkNumber("hurtEvery","受击间隔",false,unit:"秒"),WorkNumber("hurtPoise","削韧值",false),WorkInt("hurtEnemy","受击来源，0 为环境",0,5),
+   WorkNumber("hurtEvery","受击间隔",false,unit:"秒"),WorkNumber("hurtPoise","削韧值",false),WorkInt("hurtEnemy","受击来源，0 为环境，6 仅限冲鸭机关",0,6),
    WorkString("hurtElement","受击元素",24,choices:elements),WorkString("petrify","石化",16,choices:["auto","immune","allow"]),
    WorkInt("polestarFrames","极星辉域持续帧",1,10800),WorkInt("polestarPulseFrames","结算间隔帧",1,10800)],
    (p,a)=>{
     WorkRequire(a.Count>0,"至少指定一个环境参数");
+    if(p["monster"]?["id"].I()==9){
+     PrepareBossFields(p);
+     WorkRequire(!a.ContainsKey("targets")||a["targets"].D()==6,"重拳出击鸭固定使用 1 个本体和 5 个机关槽");
+    }
     if(a.Any(kv=>kv.Key is "targets" or "radius" or "distance")){
      WorkRequire(p["enemyBlueprint"]?["program"]?["scene"]==null,"遭遇对象的坐标由遭遇蓝图控制");
      WorkRequire(PlacementOf(p)==null,"已指定独立位置，请用 enemy.layout 调整或清空");
@@ -110,10 +114,11 @@ partial class MainWin {
    WorkNumber("start","首次启动",false,unit:"秒"),WorkNumber("window","输出窗口",false,unit:"秒"),WorkNumber("period","阶段时长",false,unit:"秒"),
    WorkNumber("hurt","反击伤害基数"),WorkString("manual","交互时刻，逗号分隔的秒数",390)],(p,a)=>{
     var monster=p["monster"];WorkRequire(monster!=null&&a.Count>0,"请先选中图鉴敌人并指定机制参数");
+    PrepareBossFields(p);
     foreach(var (key,value) in a)WorkMonsterField(monster,key,value);
    }));
-  add(new("enemy.hp","指定单个目标生命值","敌人",[WorkInt("index","目标",0,4,true),WorkNumber("hp","生命值",required:true)],(p,a)=>{
-   int index=a["index"].I();var m=p["monster"];WorkRequire(m!=null&&index<p["targets"].I(),"请选择图鉴敌人的有效目标");
+  add(new("enemy.hp","指定单个目标生命值","敌人",[WorkInt("index","目标，下标 5 仅限冲鸭机关",0,5,true),WorkNumber("hp","生命值",required:true)],(p,a)=>{
+   PrepareBossFields(p);int index=a["index"].I();var m=p["monster"];WorkRequire(m!=null&&index<p["targets"].I(),"请选择图鉴敌人的有效目标");
    if(index==0)WorkMonsterField(m,"hp",a["hp"]);
    else{WorkRequire(m["targetHP"].At(index)!=null,"当前敌人没有独立生命值设置");m["targetHP"][index]=a["hp"].Copy();}
   }));

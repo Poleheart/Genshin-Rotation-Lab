@@ -16,7 +16,6 @@ sealed partial class AtomicActors {
       var menu=fields.StateMenu(key);
       var value=state??=fields.Actor("motionState");
       var test=g.Op("eq",value,menu,menu.Name+"衔接");
-      if(key=="walk"&&data.Origin=="dual")test=g.Op("and",test,g.Op("not",Has(g,MarchRush)),"狂飙突进行走后仍有前摇");
       if(PartialCombo&&key=="normal")test=g.Op("and",test,g.Op("gt",g.Query("normalIndex"),g.Const(0)),"非末段普攻");
       return conditions[key]=test;
     }

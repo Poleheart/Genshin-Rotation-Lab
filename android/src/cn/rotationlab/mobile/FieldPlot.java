@@ -184,6 +184,19 @@ final class FieldPlot extends View {
             default:return "场上物件";
         }
     }
+    JSONArray targets;
+    static String markerName(JSONArray targets,JSONObject track){
+        if("player".equals(track.optString("kind")))return "我";
+        if(targets!=null){
+            JSONArray t=BossReadout.find(targets,track);
+            if(BossReadout.duck(t)){
+                int slot=at(t,18).optInt("slot");
+                if(slot==1)return "本";
+                if(slot>=2&&slot<=6)return "鸭"+(slot-1);
+            }
+        }
+        return track.optString("id").replaceFirst("^t","");
+    }
     private void marker(Canvas c,JSONObject track,JSONObject step){
         String kind=track.optString("kind");
         int color=color(kind);
@@ -201,8 +214,8 @@ final class FieldPlot extends View {
             fill(color);c.drawPath(triangle,ink);c.restore();
         }
         if(actor){
-            String text="player".equals(kind)?"我":track.optString("id").replaceFirst("^t","");
-            fill(color);ink.setTextAlign(Paint.Align.CENTER);ink.setTextSize(density*11);
+            String text=markerName(targets,track);
+            fill(color);ink.setTextAlign(Paint.Align.CENTER);ink.setTextSize(density*(text.length()>1?9:11));
             c.drawText(text,x,y+4*density,ink);
         }
     }

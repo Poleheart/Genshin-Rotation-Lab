@@ -57,6 +57,10 @@ type HostileReceipt struct {
 }
 
 type AttackEvent struct {
+	Normal *NormalAttempt `json:"-"` // original ordinary attack, independent of the damage tag
+	// A barrier may display damage and trigger on-damage effects while
+	// intercepting the entire hit. Never add it to effective HP damage.
+	BarrierDamage                  float64               `json:"-"`
 	Hostile                        *HostileReceipt       `json:"-"`
 	Lab                            *LabDecision          `json:"-"`
 	ElementRule                    *rules.ElementContact `json:"-"`

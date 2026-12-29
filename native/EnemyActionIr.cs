@@ -38,7 +38,7 @@ static partial class EnemyActions {
     double x=expr["value"].D();
     if(!f.Accepts(x))continue; // Param already emitted a socket diagnostic.
     // Preserve old programs when the optional controls are disabled.
-    if(x==0&&f.Id is ("reactive" or "auraICD" or "reactionBase" or "freezeFrames" or "retarget" or "tauntRange" or "confirmFirst" or "debtPct" or "bleedFrames" or "debtMulti"))continue;
+    if(x==0&&f.Id is ("reactive" or "auraICD" or "reactionBase" or "freezeFrames" or "retarget" or "tauntRange" or "confirmFirst" or "debtPct" or "bleedFrames" or "debtMulti" or "leap"))continue;
     if(field&&f.Id is ("debtPct" or "bleedFrames" or "debtMulti")){
      Warn(n,"生命之契、流失和有契倍率仅用于直接招式，这一项在区域脉冲中无效。",f.Id);
      continue;
@@ -55,8 +55,11 @@ static partial class EnemyActions {
    if(n.Type==Impact){
     if(dst["debtPct"].D()==0&&dst["bleedFrames"].I()>0)
      Error(n,"流失间隔需要本次攻击施加生命之契。请填写生命之契百分比或将流失间隔设为 0。","bleedFrames");
-    if(dst["aura"].D()>0&&dst["element"].Str() is ("physical" or "anemo" or "geo"))
-     Warn(n,"该元素不能直接附着到队员。附着与反应设置不会生效。","aura");
+    if(dst["aura"].D()>0&&dst["element"].Str() is ("physical" or "anemo" or "geo")){
+     if(!field&&dst["element"].Str()=="physical"&&d.Nodes.Any(x=>x.Type==Overlay))
+      Warn(n,"物理伤害不能直接附着。仅当原敌人机制将本次伤害转换为火、水、雷、冰或草元素时，附着与反应设置才会生效。","aura");
+     else Warn(n,"该元素不能直接附着到队员。附着与反应设置不会生效。","aura");
+    }
     if(dst["aura"].D()<=0&&(dst["reactive"].Yes()||dst["auraICD"].I()>0))
      Warn(n,"附着量为 0，受击反应和附着间隔不会生效。","aura");
     if(!dst["reactive"].Yes()&&(dst["reactionBase"].D()>0||dst["freezeFrames"].I()>0))
@@ -139,6 +142,7 @@ static partial class EnemyActions {
       m["field"]=HazardDef(h);
       if(shape is not ("circle" or "site"))Error(n,"留场区域需要自身圆形或锁定落点。","field");
      }
+     if(m["leap"].Yes()&&shape!="site")Error(g,"跃至落点只适用于锁定落点形状。","leap");
      if(m["ram"].Yes()&&shape!="charge")Error(g,"成员碰撞只能由突进触发。","ram");
      if(m["ram"].Yes()&&target.Count>0&&!d.Nodes.Any(x=>x.Type=="sceneLink"))Warn(g,"此遭遇尚未声明碰撞关系。","ram");
      if(shape is "shot" or "charge" or "box" or "sweep" or "ring"&&m["width"].D()<=0)
@@ -158,7 +162,7 @@ static partial class EnemyActions {
     if(list.Count>0)actors.Add(r.Mark(a,actor.Id,"actor"));
    }catch(InvalidDataException ex){Error(current,ex.Message);}
   }
-  if(actors.Count>5)Error(d.Nodes.Last(n=>n.Type==Actor),"每张图最多设置 5 个行动主体。","slot");
+  if(actors.Count>MaxActors)Error(d.Nodes.Last(n=>n.Type==Actor),$"每张图最多设置 {MaxActors} 个行动主体。","slot");
   return actors;
  }
 }

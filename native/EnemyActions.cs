@@ -3,18 +3,19 @@ namespace Rotation;
 // These descriptors drive Shift+A, the canvas, inspector, MCP, compiler and
 // handbook. The ports carry definitions. Only a watch starts an event chain.
 static partial class EnemyActions {
+ internal const int MaxActors=6;
  internal const string Overlay="enemyOverlay", Actor="enemyActor", Patrol="enemyPatrol",
   Move="enemyMoveDef", Follow="enemyFollow", Schedule="enemySchedule", Tempo="enemyTempo", Geometry="enemyGeometry",
   Impact="enemyImpact", HitPower="enemyHitPower", Hazard="enemyHazard", Watch="enemyWatch", Sense="enemySense";
  internal static readonly Dictionary<string,EnemyGraph.Part> Parts=new(){
   [Overlay]=new("独立行动方案","","只覆盖当前对手的行动。保留原生命、护盾、阶段和抗性。与「敌人定义」「遭遇主目标」三选一。"),
   [Patrol]=new("感知与移动","","距离按双方中心计算，单位米。近于下限时后退，远于上限时接近。速度为 0 时原地转向。警戒外返回出生点，活动半径为 0 时不限。自主行为下，诱敌距离内可转向冰莲等诱敌物。0 表示不响应。"),
-  [Actor]=new("行动主体","","把主体接到每个候选招式。指定成员优先于编号。编号从 1 开始，0 用于未指定的首领。倒地可留下一块独立的危险区域。"),
+  [Actor]=new("行动主体","",$"把主体接到每个候选招式。指定成员优先于编号。一张图最多有 {MaxActors} 个行动主体，编号从 1 开始，0 用于未指定的首领。倒地可留下一块独立的危险区域。"),
   [Move]=new("候选招式","","名称会出现在战斗日志。连上主体和各项定义。选招条件在决策时重新采样，留场区域仅供圆形与锁定落点。"),
   [Follow]=new("招式衔接","","把前一招的「招式」接进来，再接到下一招的「衔接」。仅在自主行为中生效。多段按整招汇总，打断优先。被规避要求没有一段命中。有效帧从收招或中断当帧开始，0 表示直到下次出招。"),
   [Schedule]=new("选招规则","","自主模式按感知距离、起手距离、优先级和冷却选招。同级轮转。固定轴按登场首帧与重复帧排程，0 表示只放一次。形态、血线和条件两种模式都生效。"),
   [Tempo]=new("出招时间","","从本次起手计帧。「锁定前换目标」允许起手后转向新诱敌物或在其消失后转回前台。关闭时起手选定，每段重瞄单独生效。锁定帧后不再追踪，前摇结束开始判定。段间隔按两次出伤的开始帧计算，不能短于有效帧。开启首段命中才追击后，首段被规避或落空将直接收招。护盾吸收仍计为命中。"),
-  [Geometry]=new("攻击形状","","距离为半径或前向长度。宽度用于直线、突进、弹道、扫射或环带。角度用于扇形和扫射。前后偏移沿锁定方向计米。突进时才可触发成员碰撞。"),
+  [Geometry]=new("攻击形状","","距离为半径或前向长度。宽度用于直线、突进、弹道、扫射或环带。角度用于扇形和扫射。前后偏移沿锁定方向计米。突进时才可触发成员碰撞。「跃至落点」限锁定落点形状，自主模式下敌人在判定时移至先前锁定的位置，固定行动轴保留原地判定。"),
   [Impact]=new("敌方伤害","","按战斗环境中的敌方攻击基数乘以倍率，进入防御、抗性、护盾与受击结算。附着量用元素量单位，0 为无附着。启用受击反应后按角色身上的附着结算。间隔按同一敌人的招式与受击队员分开计时。剧变基数为 0 时按等级估算，冻结为 0 时使用 60 帧。首段命中按攻击基数施加生命之契，无视护盾，每隔指定帧流失生命直到清契。有契时倍率按命中前状态计算。三项设为 0 关闭，仅对直接攻击生效。"),
   [HitPower]=new("指定段倍率","","将敌方伤害接入，只覆盖某一段直接攻击的倍率。段号从 1 开始。可串联多个不同段号，未指定的段沿用原倍率。按 M 旁路后保留上游伤害。区域和退场脉冲请直接连接敌方伤害。"),
   [Hazard]=new("持续危险区域","","圆形区域留在原落点。招式命中与否都能生成，首次脉冲在一个间隔后。倒地残留从击破帧立即结算第一跳。不会跟随新目标。"),
@@ -53,10 +54,14 @@ static partial class EnemyActions {
  };
  internal static string AuraLabel(J m){
   if(m?["aura"].D() is not >0)return "";
-  return $"　·　附着 {m["aura"]} U"+(m["reactive"].Yes()?"　受击反应":"")+(m["auraICD"].I()>0?$"　间隔 {m["auraICD"]} 帧":"");
+  string label=m["element"].Str()=="physical"?"机制转为可附着元素后附着":"附着";
+  return $"　·　{label} {m["aura"]} U"+(m["reactive"].Yes()?"　受击反应":"")+(m["auraICD"].I()>0?$"　间隔 {m["auraICD"]} 帧":"");
  }
  internal static string HuntLabel(J m){
   string note=m["confirmFirst"].Yes()?"　·　首段命中才追击":"";
+  if(m["leap"].Yes())note+="　·　自主模式跃至落点";
+  if(m["when"] is {} test&&test["op"].Str()=="gt"&&test["a"]?["op"].Str()=="facingError"&&test["b"]?["op"].Str()=="literal")
+   note+=$"　·　朝向偏差大于 {test["b"]["value"]}°";
   if(m["partPowers"] is Arr items)
    note+="　·　"+string.Join("　",items.Select(i=>$"第 {i["part"]} 段 × {i["power"]}"));
   if(m["debtPct"].D()>0)note+=$"　·　生命之契 {m["debtPct"]}%";
@@ -116,7 +121,7 @@ static partial class EnemyActions {
   void Frame(string key,string label,int initial,int min=0,int max=10800)=>Add(key,label,initial,min,max,true);
   switch(n.Type){
    case Actor:
-    Add("slot","成员编号",0,0,5,true);
+    Add("slot","成员编号",0,0,MaxActors,true);
     Frame("delay","登场准备帧",24);Flag("stopOnBreak","机制解除停手",true);
     Add("restStage","停手形态",0,0,9999,true);Frame("interrupt","交互打断帧",0,0,3600);break;
    case Patrol:
@@ -140,7 +145,7 @@ static partial class EnemyActions {
     Menu("shape","形状",ShapeNames,Shapes);
     Add("reach","距离 / 半径",4,.01,400);Add("width","宽度 / 环厚",2,0,200);
     Add("angle","张角 °",120,0,360);Add("offset","前后偏移",0,-100,100);
-    Flag("ram","成员碰撞");break;
+    Flag("ram","成员碰撞");Flag("leap","跃至落点");break;
    case HitPower:
     Add("part","段号",2,1,60,true);Add("power","本段倍率",1,0,100);break;
    case Impact:

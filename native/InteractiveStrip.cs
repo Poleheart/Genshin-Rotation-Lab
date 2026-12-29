@@ -9,6 +9,7 @@ partial class MainWin {
   static readonly string[] Colors=[Blue,Green,"#D3AFFE",Gold];
   internal readonly record struct Picked(int Lane,int Index,int Frame);
   internal Picked? Selection;
+  internal int NormalMarks{get;private set;}
   Picked? drag;
   readonly List<(Rect rect,Picked entry,string hint)> bounds=new();
   int offset,range;
@@ -107,7 +108,29 @@ partial class MainWin {
     }
    }
   }
+  void DrawNormals(DrawingContext dc,InteractiveEngine engine,double y,double width){
+   // Keep these separate from hit ticks. One swing may have no hit, several
+   // targets, or an arrow in flight well after another attack has started.
+   var swings=engine.NormalHistory.Where(p=>p.Key.frame>=offset&&p.Key.frame<=offset+range)
+     .OrderBy(p=>p.Key.frame).ToArray();
+   for(int i=0;i<swings.Length;i++){
+    var (key,s)=swings[i];
+    double x=X(s.Frame),room=(i+1<swings.Length?X(swings[i+1].Key.frame):width)-x;
+    string caption=s.Stamp,full=caption+" "+s.Verdict;
+    if(room>=full.Length*10+4)caption=full;
+    else if(s.Interrupted&&room>=32)caption+=s.Connected?"收":"断";
+    else if(room<caption.Length*7+5)caption=s.Interrupted&&!s.Connected?"断":s.Index.ToString();
+    double size=Math.Clamp(room-2,2,caption.Length*10+4);
+    var rect=new Rect(x,y+1,size,15);
+    dc.DrawRoundedRectangle(Tint(s.Tint,44),null,rect,2,2);
+    dc.DrawLine(PenFor(s.Tint,1.5),new(x,y+2),new(x,y+15));
+    if(size>=12)Ink(dc,caption,x+size/2+1,y+8,s.Tint,10,true,true);
+    bounds.Add((rect,new(3,-1,s.Frame),pane.Card(key.who)+" · "+s.Trace(0)+"\n单击回看起手"));
+    NormalMarks++;
+   }
+  }
   protected override void OnRender(DrawingContext dc){
+   NormalMarks=0;
    double width=ActualWidth;if(width<Start||ActualHeight<4)return;
    dc.DrawRectangle(B("#1D242E"),null,new(new(),RenderSize));
    var plan=Desk.Plan;var engine=Desk.Engine;
@@ -136,7 +159,8 @@ partial class MainWin {
     double h=folded[lane]?Small:H;
     dc.DrawLine(PenFor(Line),new(0,y),new(width,y));
     bool locked=Desk.CutUntil>0&&lane<3&&(Desk.Allowed&(1<<lane))==0;
-    Ink(dc,(folded[lane]?"▸ ":"▾ ")+(locked?(lane==2?"方向":Names[lane])+" · 锁":Names[lane]),7,y+h/2,locked?Dim:Colors[lane],11,true);
+    string title=lane==3&&engine.NormalHistory.Count>0&&!Desk.ReadOnly?"普攻与结算":Names[lane];
+    Ink(dc,(folded[lane]?"▸ ":"▾ ")+(locked?(lane==2?"方向":title)+" · 锁":title),7,y+h/2,locked?Dim:Colors[lane],11,true);
     if(!folded[lane]){
      dc.PushClip(new RectangleGeometry(new Rect(Start,y,width-Start,h)));
      if(lane<3&&!Desk.ReadOnly){
@@ -173,14 +197,18 @@ partial class MainWin {
          lastLabel=left+length+usedWidth+4;
         }
        }
-       bounds.Add((box,new(lane,i,start),$"F{start}  {label}\n双击编辑或拖动修改帧"));
+       string detail=lane==0&&a["key"].Str()=="attack"&&engine.Executed.TryGetValue(a["sid"].Str(),out var began)
+        &&engine.NormalHistory.TryGetValue((a["who"].I(),began),out var swing)?"\n"+swing.Trace(0):"";
+       bounds.Add((box,new(lane,i,start),$"F{start}  {label}{detail}\n双击编辑或拖动修改帧"));
       }
      }else if(lane==3){
+      if(!Desk.ReadOnly&&engine.NormalHistory.Count>0)DrawNormals(dc,engine,y,width);
       var used=new HashSet<int>();
       void Tick(int f,string hint,string c){
        double px=X(f);if(f<offset||f>offset+range||!used.Add((int)px))return;
-       dc.DrawLine(PenFor(c,2,192),new(px,y+8),new(px,y+h-6));
-       bounds.Add((new Rect(px-3,y+2,7,h-4),new(3,-1,f),"F"+f+"   "+hint));
+       double pad=NormalMarks>0?17:2;
+       dc.DrawLine(PenFor(c,2,192),new(px,y+pad+(NormalMarks>0?2:6)),new(px,y+h-4));
+       bounds.Add((new Rect(px-3,y+pad,7,h-pad-2),new(3,-1,f),"F"+f+"   "+hint));
       }
       foreach(var (i,f,_) in views[4].Visible(engine.EnemyActions,TapeIndex.Kind.Marker,offset,offset+range)){
        var a=engine.EnemyActions[i];Tick(f,$"敌人 #{a["slot"]}  {a["name"]} · {a["state"]}",FieldIntent.Color(a["state"].Str()));

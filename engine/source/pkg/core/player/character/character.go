@@ -170,6 +170,10 @@ type CharWrapper struct {
 	StartHP      int
 	StartHPRatio int
 
+	// Only populated in interactive samples. LabOrigin follows a queued strike.
+	LabNormals *NormalHistory
+	LabOrigin  *info.NormalAttempt
+
 	// normal attack counter
 	NormalHitNum      int // how many hits in a normal combo
 	NormalCounter     int

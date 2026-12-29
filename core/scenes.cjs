@@ -89,6 +89,7 @@ function make(api,id,options={},legacy){
  case 37:{
   const pair=['left','right']
   pair.forEach((k,i)=>body(k,names[id][i],hp[i],(i?1:-1)*2,3))
+  scene.units.forEach((u,i)=>{u.baseRes={...api.profiles[id].memberRes[i]}})
   start(stage('双生',1))
   pair.forEach((k,i)=>{
    const other=pair[1-i]
@@ -129,6 +130,7 @@ function make(api,id,options={},legacy){
   if(![0,1,2].includes(first))throw Error('请指定首位敌人')
   const all=[first,...[0,1,2].filter(i=>i!==first)], roster=['leader','extraA','extraB']
   all.forEach((i,j)=>body(roster[j],names[id][i],hp[i],[0,-3,3][j],4,!!j,j?'援军':'首领'))
+  all.forEach((i,j)=>{scene.units[j].baseRes={...api.profiles[id].memberRes[i]}})
   group('extras','援军',roster.slice(1))
   const shield=first===2?op('ward','leader',calc('multiply',.3,read('maxHP','leader')),'hp'):
    ward('leader','hydro',options.units??48,hydro,{stellar:4})
@@ -162,7 +164,10 @@ function program(p){
  if(!g?.scene)return g
  const run=pkg.rehearsal??{}
  if(run.manual!=null&&typeof run.manual!=='boolean'||run.inputs!=null&&!Array.isArray(run.inputs))throw Error('遭遇交互记录无效')
- return {...g,scene:{...g.scene,manual:run.manual===true,inputs:run.inputs??[]}}
+ // Base resistances are emitted as ordinary target lines by config(). They
+ // stay attached to scene members in the plan, not to the phase interpreter.
+ const units=g.scene.units.map(({baseRes,...unit})=>unit)
+ return {...g,scene:{...g.scene,units,manual:run.manual===true,inputs:run.inputs??[]}}
 }
 function bind(api,p,id,options={},rehearsal={}){
  const dest=structuredClone(p)

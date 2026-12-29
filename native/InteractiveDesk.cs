@@ -151,13 +151,13 @@ partial class MainWin {
   internal void Follow(){
    if(!Changed&&!Obsolete&&w.result!=null&&!w.dirty&&w.current!=Frame&&w.planRevision==revision)w.Seek(Frame);
   }
-  internal Task Play(int count=1,string until="",string next="")=>Try(async()=>{
+  internal Task Play(int count=1,string until="",string next="",int? who=null)=>Try(async()=>{
    if(Plan==null||Engine.End){Note="已到末帧";Owner?.Pause();return;}
    Preview=null;
    var active=Engine;
    int end=CutUntil>0?CutUntil-1:MaxFrame;
    if(Frame>=end){Owner?.Pause();Note="已到重录终点，请结束重录。";return;}
-   await active.Advance(Math.Min(count,end-Frame),until,null,next);
+   await active.Advance(Math.Min(count,end-Frame),until,null,next,who);
    if(active!=Engine)return;
    High=Math.Max(Frame,High);HistoryView=Frame<High;Summarize();
    if(!Recording)Follow();
@@ -206,7 +206,15 @@ partial class MainWin {
    if(Plan["cycles"].I()>1)throw new InvalidOperationException("请先在轨道菜单展开循环，或从空白开始录制。");
    var sent=Engine.Answers.Where(r=>r["status"].Str()=="requested").Select(r=>r["id"].Str()).ToHashSet();
    int insert=0;
-   while(insert<dst.Count&&sent.Contains(dst[insert]["sid"].Str()))insert++;
+   // Under load the engine may still be waiting on an earlier action.
+   // A missing "requested" receipt doesn't make an older click a future edit.
+   int when=rows[0]["at"].I(Frame+1);
+   while(insert<dst.Count){
+    var prior=dst[insert];
+    int at=prior["at"].I();
+    if(!sent.Contains(prior["sid"].Str())&&(at<=0||at>when))break;
+    insert++;
+   }
    if(insert<dst.Count)delta["before"]=dst[insert]["sid"].Str();
    foreach(var a in rows)a["zone"]=insert<dst.Count?dst[insert]["zone"].I(1):2;
    return insert;
@@ -228,7 +236,11 @@ partial class MainWin {
    if(token!=serial)return;
    var shot=test.Shots.FirstOrDefault(v=>!v["hostile"].Yes()&&v["actor"].I()==who&&v["source"].I()>=launched&&v["f"].I()>start);
    Preview=shot?.Copy();
-   Note=shot==null?"预览中尚无可显示判定 · 可能在冷却或等待发射":$"副本试算  F{shot["f"]}  {shot["name"]}   ·   未写入";
+   var sid=delta["steps"][0]["sid"].Str();
+   var answer=test.Answers.LastOrDefault(a=>a["id"].Str()==sid);
+   bool blocked=answer?["status"].Str() is "rejected" or "expired" or "waiting" or "noop";
+   Note=blocked&&answer["reason"].Str()!=""?"试算 · "+answer["reason"]+" · 未写入":
+    shot==null?"预览中尚无可显示判定 · 可能在冷却或等待发射":$"副本试算  F{shot["f"]}  {shot["name"]}   ·   未写入";
   });
   Backup? takeStart;
   InteractivePane writer;

@@ -96,8 +96,8 @@ partial class MainWin {
     WorkRequire(g.Pending==null&&g.Mod==null&&!mcpJobs.Values.Any(j=>j.Active),"已有新任务或提案，请先处理","busy");
     return WorkOnce(command,args,g,()=>{
      WorkAtomic(()=>UsePlanData(input));
-     SetWorkMode("read_only");
-     return McpObj(("opened",true),("documentId",WorkDocument),("revision",planRevision),("sessionEnded",true),("title",plan["title"].Copy()));
+     RenewWorkSession(g,McpText(args,"_client"));
+     return McpObj(("opened",true),("documentId",WorkDocument),("revision",planRevision),("sessionEnded",true),("refreshContext",true),("mode",workGrant?.Mode),("title",plan["title"].Copy()));
     });
    }
    if(action=="layoutImport"){

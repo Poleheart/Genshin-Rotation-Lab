@@ -29,6 +29,7 @@ import (
 
 // Options sets out the settings to run the sim by (such as debug mode, etc..)
 type Options struct {
+	OnEncounterEnd   func([]info.Target)
 	InputBatch       *rotation.Batch
 	SpatialPath      string // optional sidecar for a single replay only
 	ResultSaveToPath string // file name (excluding ext) to save the result file; if "" then nothing is saved to file
@@ -110,6 +111,9 @@ func Run(ctx context.Context, opts Options) (*model.SimulationResult, error) {
 // TODO: cfg string should be in the action list instead
 // TODO: need to add a context here to avoid infinite looping
 func RunWithConfig(ctx context.Context, file *ast.File, cfg string, simcfg *info.ActionList, gcsl ast.Node, opts Options, start time.Time) (*model.SimulationResult, error) {
+	if opts.OnEncounterEnd != nil {
+		simcfg.OnEncounterEnd = opts.OnEncounterEnd
+	}
 	if simcfg.Rotation != nil && opts.InputBatch != nil {
 		p := *simcfg.Rotation
 		cfgCopy := *simcfg

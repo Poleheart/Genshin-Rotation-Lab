@@ -45,6 +45,20 @@ func (c *CharWrapper) SetNamedActionGate(k action.Action, key, label string, dur
 	c.AddStatus(key, duration, hitlag)
 }
 
+// LabButtonLock reports both hard restrictions and queueable intervals
+// without performing an input attempt or changing the live queue.
+func (c *CharWrapper) LabButtonLock(k action.Action) string {
+	for _, g := range c.actionLocks[k] {
+		if g.wait && c.StatusDuration(g.key) > 0 {
+			return "动作间隔中"
+		}
+		if !g.wait && c.StatusIsActive(g.key) {
+			return "动作限制 · " + g.label
+		}
+	}
+	return ""
+}
+
 func (c *CharWrapper) ActionReady(k action.Action, p map[string]int) (bool, action.Failure) {
 	for _, lock := range c.actionLocks[k] {
 		// Ready on the exact frame the interval reaches zero, as with a cooldown.

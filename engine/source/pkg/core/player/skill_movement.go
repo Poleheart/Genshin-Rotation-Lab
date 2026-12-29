@@ -73,7 +73,7 @@ func (m *skillMotion) faceForCast(t action.Action) {
 	var nearest info.Target
 	var best float64
 	for _, e := range m.world.Enemies() {
-		if e == nil || !e.IsAlive() {
+		if !info.Undefeated(e) {
 			continue
 		}
 		d := e.Pos().Sub(p.Pos()).MagnitudeSquared()

@@ -66,7 +66,7 @@ final class EnemyOverview extends Panel {
         row.setMinimumHeight(dp(compact?54:61));
         pad(row,5,0);
         String name=enemy.monster()||enemy.blueprint()?lab.target():"木桩";
-        String count=plan().optInt("targets")==1?"单目标":"多目标";
+        String count=BossPreset.duck(o(plan(),"monster"))?"1 + 5":plan().optInt("targets")==1?"单目标":"多目标";
         row.addView(new NavigationIcon(host,2,ACCENT),size(dp(24),dp(24)));
         gap(row,12);
         TextView title=label(name,20,INK,true);
@@ -92,12 +92,14 @@ final class EnemyOverview extends Panel {
 
     private void mechanism(LinearLayout page){
         if(enemy.monster()){
-            JSONObject m=o(plan(),"monster"),preset=enemy.preset();
+            JSONObject m=BossPreset.monster(plan()),preset=enemy.preset();
             LinearLayout info=col();
             pad(info,6,9);
-            info.addView(label(preset.optString("family")+" · "+m.optString("difficulty")+" · "+preset.optString("phase"),15,ACCENT,true));
-            info.addView(note(preset.optString("mechanic")));
-            info.addView(item("机制与生命","生命上限 "+rounded(m.optDouble("hp"))+" · 机制阈值 "+num(m.optDouble("gate")),"调整",enemy::mechanics));
+            info.addView(label(BossPreset.difficulty(preset,m),15,ACCENT,true));
+            info.addView(note(BossPreset.rule(preset,m)));
+            String hp=BossPreset.hp(m);
+            if(!BossPreset.duck(m)&&!BossPreset.anchor(m))hp+=" · 机制阈值 "+num(m.optDouble("gate"));
+            info.addView(item("机制与生命",hp,"调整",enemy::mechanics));
             int id=m.optInt("id",-1);
             if(enemy.hasEncounter(id))
                 info.addView(button("切换为独立多目标遭遇",()->enemy.encounter(id)));
@@ -129,7 +131,7 @@ final class EnemyOverview extends Panel {
     }
 
     private void control(LinearLayout parent,Field field){
-        double value=plan().optDouble(field.key);
+        double value=field==Field.COUNT?BossPreset.count(plan()):plan().optDouble(field.key);
         boolean fixed=field==Field.COUNT&&(enemy.monster()||enemy.scene());
         LinearLayout row=line(),controls=line();
         row.setMinimumHeight(dp(landscape()?52:compact?59:71));

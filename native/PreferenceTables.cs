@@ -113,5 +113,12 @@ internal sealed class PreferenceNumber:TextBlock {
     if(Raw(item??DataContext,field) is not double value)return;
     Text=field=="SourceShare"?PreferenceTables.Percent(value):PreferenceTables.Damage(value,field=="SourceDps"?0:1);
     ToolTip=value.ToString("R",CultureInfo.InvariantCulture);
+    if((item??DataContext) is Hit hit&&hit.Separate){
+     Text=(hit.Kind=="shield"?"盾 ":"机关 ")+PreferenceTables.Damage(hit.DisplayDamage,1);
+     ToolTip=hit.DisplayLabel+"，不计入本体扣血。排序和合计按实际计入的伤害。";
+    }else if((item??DataContext) is MainWin.TargetLine line&&line.Other>0){
+     if(value==0)Text=(line.First.Kind=="duck"?"机关 ":"盾 ")+PreferenceTables.Damage(line.Other,1);
+     ToolTip=$"实际计入 {F(value,1)}　机关承伤 {F(line.Child,1)}　护盾吸收 {F(line.Shield,1)}";
+    }
   }
 }

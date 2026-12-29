@@ -2,6 +2,7 @@ package combat
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 
 	"github.com/genshinsim/gcsim/pkg/core/attributes"
@@ -155,16 +156,19 @@ func (h *Handler) ApplyContacts(a *info.AttackEvent, selection *spatial.Selectio
 			if !v.IsAlive() {
 				continue
 			}
-			a, l := h.attack(v, a, view)
-			total += a
+			dmg, l := h.attack(v, a, view)
+			total += dmg
 			if l {
+				if n := a.Normal; n != nil {
+					n.Hit(*n.Clock, v.Key())
+				}
 				landed = true
 				if remaining > 0 {
 					remaining--
 					if remaining == 0 {
 						if view != nil {
 							for _, other := range targets[i+1:] {
-								if other != nil && other.IsAlive() {
+								if info.Undefeated(other) {
 									view.Record(h.Scene, other, "limit")
 								}
 							}
@@ -174,6 +178,12 @@ func (h *Handler) ApplyContacts(a *info.AttackEvent, selection *spatial.Selectio
 				}
 			}
 		}
+	}
+	if n := a.Normal; n != nil && !landed && !a.Pattern.SkipTargets[info.TargettableEnemy] {
+		// A locked or filtered attack may have no candidates even though
+		// another enemy is alive. Only the whole encounter can prove that
+		// there was no target left when this swing was actually tested.
+		n.Miss(*n.Clock, !slices.ContainsFunc(h.enemies, info.Undefeated))
 	}
 	if h.Debug && !landed && !a.Pattern.SkipTargets[info.TargettableEnemy] && a.Lab != nil {
 		h.LabMisses = append(h.LabMisses, info.LabMiss{Request: a.Lab.Request, Actor: a.Info.ActorIndex, Ability: a.Info.Abil, Node: a.Lab.Node})

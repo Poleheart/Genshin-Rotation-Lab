@@ -26,31 +26,31 @@ partial class MainWin {
  WorkGrant workGrant;
  bool workApplying;
  string WorkDocument=>"rotation:"+planDocument;
- string WorkModeName=>workGrant?.Mode switch{"experiment"=>"试验","collaborate"=>"协作","full"=>"完全同意",_=>GrantedDraft!=null||mcpDebugId!=null?"自定义":"只读"};
+ string WorkModeName=>workGrant!=null?AccessName(workGrant.Mode):GrantedDraft!=null||mcpDebugId!=null?"自定义":"只读";
  void SetWorkMode(string mode){
   WorkRequire(mode is "read_only" or "experiment" or "collaborate" or "full","未知授权档位");
-  if(mode!="read_only"&&!Mcp.Running&&!Mcp.Start())return;
-  // All preset capabilities expire together, including any grant minted by
-  // the compatibility tools. Never inherit a pending review from another level.
-  bool attached=mcpDraft?.Grant!=null;
+  if(mode!="read_only"&&!Mcp.Running){Mcp.Start(mode);return;}
+  IssueWorkGrant(mode,null,mcpDraft?.Grant!=null||mode=="full");
+ }
+ void IssueWorkGrant(string mode,string owner,bool attached,bool publish=true){
   workGrant=null;
   mcpDraft?.Revoke();
   InventoryPreviewRevoke();
-  StopMcpDebug();
+  StopMcpDebug(false);
   if(mode!="read_only"&&Mcp.Running){
-   workGrant=new WorkGrant(mode,planDocument);
+   workGrant=new WorkGrant(mode,planDocument){Owner=owner};
    mcpDebugId=McpId();mcpOptimizeId=McpId();
    if(mode!="experiment")mcpViewId=McpId();
-   if(mcpDraft!=null&&(attached||mode=="full")){
+   if(mcpDraft!=null&&attached){
     mcpDraft.Grant=McpId();mcpDraft.Continuous=mode=="full";
    }
   }
-  if(mcp?.Running==true)mcp.UpdateMode(McpMode);
+  if(publish&&mcp?.Running==true)mcp.UpdateMode(McpMode);
  }
  void WorkPlanChanged(){
   var grant=workGrant;
   if(grant==null||workApplying)return;
-  if(grant.Document!=planDocument){SetWorkMode("read_only");return;}
+  if(grant.Document!=planDocument){RenewWorkSession(grant,grant.Owner);return;}
   grant.Pending=null;grant.Mod=null;grant.Undo.Clear();grant.Redo.Clear();
   mcp?.Notify();
  }

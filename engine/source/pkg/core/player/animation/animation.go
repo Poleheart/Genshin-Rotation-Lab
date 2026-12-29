@@ -9,6 +9,7 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core/action"
 	"github.com/genshinsim/gcsim/pkg/core/event"
 	"github.com/genshinsim/gcsim/pkg/core/glog"
+	"github.com/genshinsim/gcsim/pkg/core/info"
 	"github.com/genshinsim/gcsim/pkg/core/task"
 )
 
@@ -22,6 +23,8 @@ type AnimationHandler struct { //nolint:revive // cannot just name this Handler 
 	started int
 	lastAct action.Action
 	aniEvt  *action.Info
+	// Only set for a successfully executed normal in a detailed interactive sample.
+	LabSwing *info.NormalAttempt
 
 	state       action.AnimationState
 	stateExpiry int
@@ -72,6 +75,14 @@ func (h *AnimationHandler) SetActionUsed(char int, act action.Action, evt *actio
 	if h.aniEvt != nil {
 		if h.aniEvt.OnRemoved != nil {
 			h.aniEvt.OnRemoved(evt.State)
+		}
+		if h.LabSwing != nil {
+			reason := act.String()
+			if act == action.ActionHighPlunge || act == action.ActionLowPlunge {
+				reason = "plunge"
+			}
+			h.LabSwing.Finish(*h.f, reason)
+			h.LabSwing = nil
 		}
 		h.logEnded()
 	}
@@ -154,6 +165,10 @@ func (h *AnimationHandler) CurrentStateStart() int {
 
 func (h *AnimationHandler) Tick() {
 	if a := h.aniEvt; a != nil && a.Tick() && h.aniEvt == a {
+		if h.LabSwing != nil {
+			h.LabSwing.Finish(*h.f, "complete")
+			h.LabSwing = nil
+		}
 		h.logEnded()
 		h.events.Emit(event.OnStateChange, h.state, action.Idle, false)
 		h.state = action.Idle
@@ -198,6 +213,10 @@ func (h *AnimationHandler) removeCurrentAction(a *action.Info) bool {
 	if h.aniEvt != a {
 		return true
 	}
+	if h.LabSwing != nil {
+		h.LabSwing.Finish(*h.f, "fallen")
+		h.LabSwing = nil
+	}
 	h.logEnded()
 	old := h.state
 	h.aniEvt = nil
@@ -232,6 +251,26 @@ func (h *AnimationHandler) RecoveryFrames(next action.Action) int {
 		elapsed = a.NormalizedTimePassed
 	}
 	return max(0, a.CanQueueAfter-int(a.TimePassed), a.Frames(next)-int(elapsed))
+}
+
+// NormalRecoveryFrames predicts the next normal for the HUD. An active
+// channel can be extended tick by tick. Predict its uninterrupted finish and
+// refresh when a real early release arrives. Tick removes the animation at
+// the length boundary (EndOnLastAdvance) or on the following advance.
+func (h *AnimationHandler) NormalRecoveryFrames() int {
+	a := h.aniEvt
+	if a == nil {
+		return 0
+	}
+	untilIdle := a.AnimationLength - int(a.TimePassed)
+	if !a.EndOnLastAdvance {
+		untilIdle++
+	}
+	if a.NormalChainFrame != nil {
+		delay := max(a.CanQueueAfter, a.NormalChainFrame()) - int(a.TimePassed)
+		return max(0, min(untilIdle, delay))
+	}
+	return max(0, min(untilIdle, h.RecoveryFrames(action.ActionAttack)))
 }
 
 func (h *AnimationHandler) HasSkillTravel() bool {

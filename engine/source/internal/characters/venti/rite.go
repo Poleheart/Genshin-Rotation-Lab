@@ -133,7 +133,7 @@ func (c *char) windsunder(ai info.AttackInfo, hitmark, travel int) {
 	}
 	ai.Abil = "Windsunder Arrow (C1)"
 	ai.Mult *= .2
-	c.Core.Tasks.Add(func() {
+	c.Core.Tasks.Add(c.BindNormal(func() {
 		if c.StatusIsActive(homingICD) {
 			return
 		}
@@ -141,5 +141,5 @@ func (c *char) windsunder(ai info.AttackInfo, hitmark, travel int) {
 		for range 2 {
 			c.Core.QueueAttack(ai, combat.NewBoxHit(src, c.Core.Combat.PrimaryTarget(), info.Point{Y: -.5}, .1, 1), 0, travel)
 		}
-	}, hitmark)
+	}), hitmark)
 }

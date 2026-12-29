@@ -38,7 +38,7 @@ public final class EngineBridge {
             "stdin", "config.txt", "blueprints.json", "query.json");
     private static final List<String> OUTPUTS = Arrays.asList(
             "stdout", "stderr", "sample.json", "stats.json", "spatial.json",
-            "sample.json.inputs", "sample.json.trace");
+            "sample.json.inputs", "sample.json.trace", "sample.json.encounter");
 
     private final File engine;
     private final File cache;

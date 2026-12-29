@@ -45,8 +45,7 @@ partial class MainWin {
  void SelectWorkProfile(WorkGrant g,WorkProfile selected){
   WorkRequire(g!=null&&g==workGrant&&mcp.Running,"工作台授权已变化，请关闭后重新选择","permission_denied");
   if(g.Profile!=null){
-   string client=g.Owner;
-   SetWorkMode(g.Mode);workGrant.Owner=client;
+   RenewWorkSession(g,g.Owner);
   }
   workGrant.Profile=selected;mcp.Notify();
  }

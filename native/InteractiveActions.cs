@@ -27,7 +27,7 @@ partial class MainWin {
    Slot=0;Aiming=Aim(Next,"manual",angle);Pending();
   }
   internal void SelectTarget(int slot){
-   if(!Editable)return;
+   if(!Editable||slot>0&&Defeated(slot))return;
    Slot=slot;
    Aiming=Aim(Next,slot>0?"target":"auto",slot:slot);
    if(desk.Recording){PutAim(Aiming);Aiming=null;Slot=0;}
@@ -37,6 +37,8 @@ partial class MainWin {
    desk.Preview=null;Refresh(true);map.Focus();
   }
   internal void SelectAction(string k){
+   if(!Editable||desk.HistoryView||desk.Recording||desk.Engine.End)return;
+   if((desk.Allowed&1)==0){desk.Message("动作轨已锁定 · 可重录"+desk.OpenLanes);return;}
    if(KeyName!=k){arguments="";repeats=k switch{"returnpos"=>60,"wait"=>30,_=>1};}
    KeyName=k;Pending();
   }
@@ -64,6 +66,7 @@ partial class MainWin {
    int frames=cast?Math.Min(1800,Remaining):Math.Max(1,Walk?["duration"].I()??(Aiming?["duration"].I()??0)+1);
    if(Walk?["duration"].I()>Remaining&&desk.CutUntil==0)throw new ArgumentException("行走将超过末帧，最多可行走 "+Remaining+" 帧。");
    var data=Delta();
+   if(KeyName=="attack")SendingNormal(data["steps"][0]);
    await desk.Send(data,frames,cast?"cast":"",cast);
    if(desk.Failure==""){ResetPreview();Refresh(true);map.Focus();}
   }
@@ -71,23 +74,18 @@ partial class MainWin {
   void BuildChoices(){
    if(desk.Plan==null)return;
    body.Children.Clear();
-   var chars=Wrap();
-   for(int i=0;i<(Team as Arr).Count;i++){
-    int idx=i;
-    var b=Tool($"{idx+1}  {Card(idx)}",()=>{Member=idx;KeyName="";arguments="";Pending();},"选择操作队员，单独换人可用「切换角色」");
-    Current(b,Member==idx);b.Foreground=B(Paint(idx));chars.Children.Add(b);
-   }
-   Add(body,Section("队伍"),chars,teamInfo,Section("动作"));
+   BuildParty();
    var actions=Wrap();
    for(int i=0;i<InputTape.Keys.Length;i++){
     string k=InputTape.Keys[i],name=Titles[i];
+    if(k is "attack" or "skill" or "burst")continue;
     var card=w.people.GetValueOrDefault(MemberId(Member));
     var actual=card?["actions"]?[k].Str()??"";
     string key=w.db["actions"]?[k]?[0].Str()??"";
-    var b=Tool(k is "skill" or "burst"?key+"  "+name:k is "swap" or "wait" or "returnpos"?name:key,()=>SelectAction(k),name+(actual==""?"":"   "+actual));
+    var b=Tool(k is "swap" or "wait" or "returnpos"?name:key,()=>SelectAction(k),name+(actual==""?"":"   "+actual));
     Current(b,k==KeyName);actions.Children.Add(b);
    }
-   Add(body,actions,cost);
+   Add(body,actions);
    if(KeyName!=""){
     bool timed=KeyName is "wait" or "returnpos";
     var title=w.people.GetValueOrDefault(MemberId(Member))?["actions"]?[KeyName].Str();
@@ -119,20 +117,28 @@ partial class MainWin {
    }
    if(Aiming!=null)Add(body,AimControls(Aiming));
    else if(Walk==null)Add(body,Words("在画布单击定向，拖线行走，右键选目标。"));
-   RefreshReadout();
   }
   StackPanel AimControls(J g){
    var list=Col();
    void Draw(){
     list.Children.Clear();string mode=g["kind"].Str();
-    Add(list,Labelled("取向",Pick(AimTitles,Math.Max(0,Array.IndexOf(Modes,mode)),i=>{
+    var pool=Targets().ToArray();
+    var options=Enumerable.Range(0,Modes.Length).Where(i=>pool.Length>0||Modes[i]==mode||Modes[i] is "auto" or "manual").ToArray();
+    Add(list,Labelled("取向",Pick(options.Select(i=>AimTitles[i]),Math.Max(0,Array.FindIndex(options,i=>Modes[i]==mode)),index=>{
+     int i=options[index];
      g["kind"]=Modes[i];if(Modes[i]=="target"){g["angle"]=0;g["turn"]=0;g["duration"]=0;}
-     if(Modes[i] is "target" or "relative"){if(g["target"].I()==0)g["target"]=1;Slot=g["target"].I();}else Slot=0;
+     if(Modes[i] is "target" or "relative"){
+      if(pool.Length>0&&!pool.Any(t=>t.slot==g["target"].I())){
+       g["target"]=pool[0].slot;
+       g["instance"]=0;
+      }
+      Slot=g["target"].I();
+     }else Slot=0;
      Draw();map.InvalidateVisual();
     }),58));
     if(mode is "target" or "relative"){
-     var pool=Targets().ToArray();
-     Add(list,Labelled("目标",Pick(pool.Select(t=>TargetName(t.slot,t.body)),Array.FindIndex(pool,v=>v.slot==g["target"].I()),i=>{
+     if(pool.Length==0)Add(list,Words("暂无可锁定的目标。可使用手动定向。",Gold));
+     else Add(list,Labelled("目标",Pick(pool.Select(t=>TargetName(t.slot,t.body)),Array.FindIndex(pool,v=>v.slot==g["target"].I()),i=>{
       var t=pool[i];g["target"]=Slot=t.slot;g["instance"]=0;Draw();map.InvalidateVisual();
      }),58),
       Labelled("失效",Pick(LossTitles,Math.Max(0,Array.IndexOf(OnLoss,g["loss"].Str())),i=>g["loss"]=OnLoss[i]),58));
@@ -169,20 +175,18 @@ partial class MainWin {
    }
    Add(info,Words(sightWarning==""?"取景与击发 · 实验参数待校准":sightWarning,Gold));
   }
+  TextBlock timeReadout;
+  void RefreshClock(InteractiveEngine e){
+   if(timeReadout!=null&&e?.Head?["row"] is J row)
+    timeReadout.Text=$"F{e.Frame}    {e.Frame/60d:0.0000} 秒\n累计伤害  {row[5].D():N1}";
+  }
   void RefreshReadout(){
    var e=desk.Engine;
    if(e?.Head?["row"] is not J row)return;
-   teamInfo.Text=$"前台  {Card(row[0].I())}    体力 {row[1].D():0.#}";
-   var unit=row[6].At(Member);
-   var ready=e.Head["ready"]?[KeyName=="swap"?"swap"+Member:KeyName];
-   cost.Text=$"能量 {unit?.At(2).D():0.#} / {unit?.At(3).D():0.#}  ·  战技 {unit?.At(4).I()}f  爆发 {unit?.At(5).I()}f";
-   if(unit.At(15)?["无法战斗"].I()==1)cost.Text+="\n已倒下，复苏前将跳过该队员的动作";
-   else if(ready!=null)cost.Text+="\n"+(ready["block"].Str()==""?"可接招":ready["block"]+"  "+ready["frames"]+"f");
-   prompt.Text=desk.Obsolete?"主方案已变更，请另存草稿后打开副本":
-    desk.HistoryView?$"回看中，可返回 F{desk.High} 续录或局部重录":e.End?"已到末帧，可在「设置」延长时长":
-    desk.CutUntil>0&&Next>=desk.CutUntil?"已到重录终点":$"当前  {e.Head["state"]}\n下一次输入  F{Next}";
    if(ActualWidth<2)return;
-   var info=Col(Section("当前帧"),Words($"F{e.Frame}    {e.Frame/60d:0.0000} 秒\n累计伤害  {row[5].D():N1}",White));
+   timeReadout=Words("",White);
+   RefreshClock(e);
+   var info=Col(Section("当前帧"),timeReadout);
    if(row[6] is Arr party){
      var down=Enumerable.Range(0,party.Count).Where(i=>party[i].At(15)?["无法战斗"].I()==1).ToList();
      if(down.Count>0)Add(info,Words(string.Join("、",down.Select(i=>Card(i)))+" · 无法战斗"+(down.Count==party.Count?"，无人可上场":down.Contains(row[0].I())?"，请切换队员":""),Gold));
@@ -195,14 +199,31 @@ partial class MainWin {
     if(scene["clocks"] is Obj clocks&&clocks.Count>0)Add(info,Words(string.Join("   ",clocks.Where(c=>c.Value.I()>0).OrderBy(c=>c.Value.I()).Take(3).Select(c=>c.Key+" "+c.Value+" 帧"))));
     if(scene["links"] is Obj links)foreach(var (_,link) in links)if(link["open"].Yes())Add(info,Words("开放 · "+link["name"],Gold));
    }
-   Add(info,Section("目标  ·  点选锁定"));
-   foreach(var (slot,b) in Targets()){
+   AddNormalReadout(info);
+   var targets=Targets(includeDefeated:true).ToArray();
+   int alive=targets.Count(t=>!Defeated(t.slot));
+   Add(info,Section(alive==0?"目标  ·  暂无可锁定目标":alive==targets.Length?"目标  ·  点选锁定":$"目标  ·  可锁定 {alive} / {targets.Length}"));
+   foreach(var (slot,b) in targets){
+    if(Defeated(slot)){
+     Add(info,Words(TargetName(slot,b)+"   ·   已击破",Dim));
+     continue;
+    }
     var position=TapeCanvas.Pos(TapeCanvas.Body(b));int number=slot;
     var pick=Tool($"{TargetName(slot,b)}   距前台 {(position-map.Player).Length:0.0} m",()=>SelectTarget(number),$"实例 {Instance(b)}  ·  X {position.X:0.##}   Y {position.Y:0.##}");
     pick.IsEnabled=Editable;pick.HorizontalContentAlignment=HorizontalAlignment.Left;
     Current(pick,ShownTarget==slot||ShownTarget==0&&TapeCanvas.Body(b)["primary"].Yes());
     Add(info,pick);
-    if(EnemyAt(slot).At(18) is Obj meta){
+    var target=EnemyAt(slot);
+    if(EncounterReadout.Special(target)){
+     pick.ToolTip=pick.ToolTip+"\n"+EncounterReadout.Details(target,false);
+     if(EncounterReadout.Anchor(target)){
+      var s=target[18];
+      Add(info,Words($"{target[4]}   生命 {F(target[2].D())}",Blue));
+      if(s["shieldMax"].D()>0)Add(info,Words($"蓝盾 {F(s["shield"].D())}   待反噬 {F(target[8].D())}",Gold));
+      if(s["stunned"].I()>0)Add(info,Words($"雷击麻痹剩余 {s["stunned"]} 帧",Gold));
+      else if(s["stun"].D()>0)Add(info,Words($"麻痹积累 {s["stun"].D():0.##} / {s["stunMax"]}"));
+     }else if(slot==1)Add(info,Words($"{target[4]}   本体 {F(target[2].D())}   撞击 {F(target[18]["feedback"].D())}",Blue));
+    }else if(target.At(18) is Obj meta){
      string ceiling=meta["height"].D()>0?"   触达 ≥ "+meta["height"].D().ToString("0.##")+" m":"";
      pick.ToolTip=pick.ToolTip+$"\n第 {meta["generation"]} 次登场{ceiling}\n生命值 {EnemyAt(slot)[2].D():N1} / {EnemyAt(slot)[12].D():N1}";
      if(ShownTarget==slot)Add(info,Words($"实例 #{Instance(b)}   第 {meta["generation"]} 次{ceiling}"));
@@ -242,13 +263,17 @@ partial class MainWin {
    if(e.Answers.Count>0){
     Add(info,Section("最近输入回执"));
     foreach(var ans in e.Answers.TakeLast(3).Reverse()){
-     string label=ans["status"].Str() switch{"requested"=>"请求","queued"=>"入队","waiting"=>"等待","executed"=>"施放","noop"=>"忽略","expired"=>"已过期","swap"=>"换人","rejected"=>"未执行",_=>ans["status"].Str()};
+     string label=ReceiptLabel(ans["status"].Str());
      Add(info,Link(ans["frame"].I(),label+" · "+InputTape.Title(ans["key"].Str()),White));
      if(ans["reason"].Str()!="")Add(info,Words(ans["reason"].Str(),Gold));
     }
    }
    Add(info,Section("逐击记录"));
-   foreach(var h in e.Hits.TakeLast(6).Reverse())Add(info,Link(h[0].I(),$"#{h[5]}  {h[2]}  {h[6].D():N0}",Green));
+   foreach(var h in e.Hits.TakeLast(6).Reverse()){
+    var line=Link(h[0].I(),ContactLine(h),h.At(8)?["kind"].Str() switch{"duck" or "shield"=>Blue,"feedback"=>Gold,_=>Green});
+    var dealer=h[1].I(-1);string who=dealer>=0&&dealer<Team.AsArray().Count?Card(dealer)+" · ":"";
+    line.ToolTip=$"{who}{h[2]}　计入总伤 {F(h[6].D(),1)}";Add(info,line);
+   }
    if(e.Markers.Count>0){
     Add(info,Section("事件与受阻原因"));
     foreach(var m in e.Markers.TakeLast(6).Reverse())Add(info,Link(m["frame"].I(),(m["instance"].I()>0?"#"+m["instance"]+"  ":m["slot"].I()>0?"目标 "+m["slot"]+"  ":"")+m["text"],m["kind"].Str() is "blocked" or "interrupted" or "pause" or "interval" or "duplicate" or "refused" or "height"?Gold:Dim));

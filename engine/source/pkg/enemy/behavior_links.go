@@ -40,17 +40,39 @@ func (b *behaviorState) strength(e *Enemy) float64 {
 func (b *behaviorState) element(e *Enemy, m *BehaviorMove) a.Element {
 	if x := e.lab; x != nil && m.Element == a.Physical {
 		switch x.Rule {
-		case "dragon", "copper":
+		case "dragon":
+			// Only the next energy torrent inherits the previous adaptation.
+			// The dragon's ground and flight attacks stay physical.
+			if m.Stage == 3 && x.adapted != a.NoElement {
+				return x.adapted
+			}
+		case "copper":
 			if x.immune != a.NoElement {
 				return x.immune
-			}
-		case "rings":
-			if x.active {
-				return []a.Element{a.Electro, a.Pyro, a.Hydro}[min(x.stage, 2)]
 			}
 		}
 	}
 	return m.Element
+}
+
+func moltenAttack(e *Enemy, m *BehaviorMove) bool {
+	return e.lab != nil && e.lab.Rule == "lava" && m.Stage == 2 && m.Element == a.Pyro
+}
+
+// A charge that connects leads straight into the drake's tail spin. Identify
+// the authored follow-up by the edge, since an edited graph may rename nodes.
+// Other charges (including the multi-hit hunt) keep their full travel.
+func (b *behaviorState) stopOnContact(e *Enemy, m *BehaviorMove) bool {
+	if m.Shape != "charge" || m.Hits != 1 || e.lab == nil || e.lab.Rule != "dragon" || b.party.settings.Mode != "auto" {
+		return false
+	}
+	for i := range b.profile.Moves {
+		next := &b.profile.Moves[i]
+		if next.After == m.Node && next.FollowOn == "hit" {
+			return true
+		}
+	}
+	return false
 }
 
 func (b *behaviorState) onAvoid(e *Enemy, reason string) {
@@ -104,6 +126,23 @@ func (b *behaviorState) signal(e *Enemy, x *behaviorCast, state string, r *info.
 		}
 		b.callback = prior
 	}
+	if encounter := e.lab; encounter != nil && !encounter.dead {
+		if encounter.Rule == "duck" && b.slot == 0 && encounter.active && event == "moveStart" &&
+			x.m.Gate == "mechanism" && x.m.Shape == "charge" && x.m.Element == a.Electro && b.party.settings.Mode == "auto" {
+			b.orderVolley(e)
+		}
+		if encounter.Rule == "dragon" && event == "moveEnd" && x.m.Stage == 3 {
+			encounter.finishTorrent(e)
+		}
+		if encounter.Rule == "bubble" && event == "moveHit" && r != nil && r.Amount > 0 && x.m.Shape == "shot" && x.m.Element == a.Hydro {
+			switch x.m.Hits {
+			case 1: // simultaneous spread, one contact per character
+				b.siphonHit(e, x, r.Actor, 30, .15, 150)
+			case 6: // successive projectiles, each has its own contact
+				b.siphonHit(e, x, r.Actor, 20, .15, 150)
+			}
+		}
+	}
 	if a := e.lab; a != nil && a.active && event == "moveHit" && r != nil && r.Amount > 0 {
 		switch a.Rule {
 		case "reflect":
@@ -123,6 +162,34 @@ func (b *behaviorState) signal(e *Enemy, x *behaviorCast, state string, r *info.
 			}
 		}
 	}
+}
+
+// The field uses the same energy shortfall rule as the water orbs, but
+// never changes the result or chain of the actor's current cast.
+func (b *behaviorState) siphon(e *Enemy, who int, name string, cost, ratio, flat float64) {
+	m := BehaviorMove{Node: b.profile.Node, Name: name, Element: a.Hydro}
+	x := behaviorCast{start: e.Core.F, part: 1, m: &m, aim: e.Core.Combat.Player().Pos()}
+	b.siphonHit(e, &x, who, cost, ratio, flat)
+}
+
+func (b *behaviorState) siphonHit(e *Enemy, x *behaviorCast, who int, cost, ratio, flat float64) {
+	p := e.Core.Player
+	if b.party.settings.Damage <= 0 || who < 0 || who >= len(p.Chars()) || p.Fallen(who) {
+		return
+	}
+	char := p.ByIndex(who)
+	paid := min(cost, max(0., char.Energy))
+	if paid > 0 {
+		// Losing energy to an enemy must not trigger burst-cost effects.
+		char.AddEnergy(x.m.Name, -paid)
+	}
+	if paid >= cost || p.Fallen(who) || char.CurrentHP() <= 0 {
+		return
+	}
+	loss := (ratio*char.MaxHP() + flat) * (1 - paid/cost)
+	r := &info.HostileReceipt{Actor: who, Amount: loss}
+	r.Lost = p.Drain(info.DrainInfo{ActorIndex: who, Abil: x.m.Name, Amount: loss})
+	b.note(e, x, "生命流失", "元素能量不足", r)
 }
 
 // Event attacks do not replace an unrelated wind-up. Retaliation checks the
@@ -167,5 +234,7 @@ func (b *behaviorState) failed(e *Enemy, rule string) {
 		b.reaction(e, "霆斥 · 蓄力完成", a.Electro, 22, 4, false)
 	case "giant":
 		b.reaction(e, "超能爆击", a.Electro, 12, 2.5, false)
+	case "coffin":
+		b.reaction(e, "冰棺未破 · 冰剑反击", a.Cryo, 16, 2, false)
 	}
 }

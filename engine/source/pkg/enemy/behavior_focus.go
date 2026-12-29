@@ -28,7 +28,7 @@ const catHat = "怪笑猫猫帽"
 // The first entry into range acquires a lure, proximity is not required to
 // retain it. Equal distances are ordered by built-in type and instance, never
 // registration order in a map. Only live, recognised skills are candidates.
-func (b *behaviorState) selectFocus(e *Enemy) {
+func (b *behaviorState) selectFocus(e *Enemy, acquire bool) {
 	r := b.profile.TauntRange
 	if r <= 0 || b.party.settings.Mode != "auto" {
 		return
@@ -39,7 +39,12 @@ func (b *behaviorState) selectFocus(e *Enemy) {
 	held := false
 	var best float64
 	add := func(v behaviorFocus) {
-		if held {
+		if held || !acquire && !b.focus.same(v) {
+			return
+		}
+		// A lure cannot keep the actor stuck in "return home" while the
+		// player is still in plain sight. A locked cast keeps its own focus.
+		if !b.profile.inPursuitRange(e.Pos().Distance(v.pos), b.home.Distance(v.pos)) {
 			return
 		}
 		if b.focus.same(v) {

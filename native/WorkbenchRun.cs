@@ -84,8 +84,8 @@ partial class MainWin {
   var events=data["events"].AsArray();
   int actions=events.Count(e=>e[2].Str()=="草露与幻戏"&&e[3].Str().StartsWith("施放幻戏"));
   int regular=events.Count(e=>e[2].Str()=="草露与幻戏"&&e[3].Str().StartsWith("普通重击"));
-  return McpObj(("enemySummary",data["enemySummary"]?.Copy()),("neferSpecial",actions),("neferRegular",regular),("neferSpecialRatio",actions+regular==0?null:(J)((double)actions/(actions+regular))),
-   ("note","幻戏、逐击、帧与事件来自单次样本。伤害构成、能量与等待为整批统计。"));
+  return McpObj(("enemySummary",data["enemySummary"]?.Copy()),("enemyBatch",data["enemyBatch"]?.Copy()),("enemyDefeat",data["enemyDefeat"]?.Copy()),("duckSample",data["duckSample"]?.Copy()),("neferSpecial",actions),("neferRegular",regular),("neferSpecialRatio",actions+regular==0?null:(J)((double)actions/(actions+regular))),
+   ("note","幻戏、逐击、帧、事件、enemyDefeat 与 duckSample 来自回放样本。enemyBatch 按整批统计击破次数与成功用时（单位帧），伤害构成、能量与等待为整批统计。"));
  }
  Obj ReadWorkReport(Obj args){
   var job=McpRunFrom(args);var data=job?.Data??result;var names=job?.Names??chart.Names;

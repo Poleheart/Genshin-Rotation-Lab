@@ -103,7 +103,7 @@ function explain(p,r,hits,events,display){
     if(v.kind==='aura')a.applications=(a.applications||0)+1
     else a.hits++
    }
-   v.state=v.immune?'免疫':v.shielded||v.absorbed>0?'护盾吸收':v.suppressed==='rules'?'附着被规则拦截':v.suppressed?'附着冷却':
+   v.state=v.duckDamage!=null?'冲鸭机关承伤':v.immune?'免疫':v.shielded||v.absorbed>0?'护盾吸收':v.suppressed==='rules'?'附着被规则拦截':v.suppressed?'附着冷却':
     v.kind==='aura'?(v.applied>0?'仅附着':'未附着'):v.applied>0?'伤害与附着':v.intended>0?'未附着':'仅伤害'
   }
   contacts.push(v)
@@ -120,7 +120,7 @@ function explain(p,r,hits,events,display){
    if(!d)return
    const {ability,element,...facts}=d
    push({...facts,frame,event,actor,index,kind:'damage',target:a.target,label:h[2],element:h[3],reaction:h[4],crit:h[5],damage:h[7],
-     settled:a.lab_strike?.row?.[0]??frame,launched:a.source_frame,absorbed:a.shield_absorbed||undefined,phase:a.phase_at_hit||a.phase_label,
+     settled:a.lab_strike?.row?.[0]??frame,launched:a.source_frame,absorbed:a.shield_absorbed||undefined,...(a.duck_damage!=null?{duckDamage:a.duck_damage}:{}),phase:a.phase_at_hit||a.phase_label,
      modifiers:a.lab_contributions})
   }else if(d&&l.msg.startsWith('蓝图命中 · ')){
    const miss=a.target<0

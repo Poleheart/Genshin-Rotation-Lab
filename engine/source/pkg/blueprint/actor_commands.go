@@ -299,6 +299,12 @@ func (o *abilityOverride) actorValue(k string) float64 {
 		return float64(o.talentIndex("burst") + 1)
 	case "normalIndex":
 		return float64(w.NormalCounter)
+	case "ownerDashing":
+		return num(o.c.Player.Active() == w.Index() && o.c.Player.CurrentState() == action.DashState)
+	case "ownerCastingBurst":
+		return num(o.c.Player.Active() == w.Index() && o.c.Player.CurrentState() == action.BurstState)
+	case "ownerCastingSkill":
+		return num(o.c.Player.Active() == w.Index() && o.c.Player.CurrentState() == action.SkillState)
 	case "normalState":
 		if o.c.Player.CurrentState() == action.NormalAttackState {
 			return 1

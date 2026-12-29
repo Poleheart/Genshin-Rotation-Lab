@@ -60,7 +60,7 @@ final class Optimization extends Panel {
         f.integer("from","区间起点",0,end());f.integer("to","终点 / 固定帧",0,end());
         if(lab.enemy.mode()>0){
             put(f.data,"target",1);
-            f.integer("target","敌人指标 · 目标编号",1,plan().optInt("targets",1));
+            f.integer("target","敌人指标 · 目标编号",1,BossPreset.count(plan()));
         }
         f.text("filter","逐击来源或反应关键词 · 可留空",80,false);
         f.group("副词条范围");
@@ -100,7 +100,9 @@ final class Optimization extends Panel {
                             "min",k==slot?d.optDouble("min"+i,0):0,"max",k==slot?d.optDouble("max"+i,99999):99999));
                 }
                 if(vars.length()==0)throw new IllegalArgumentException("请至少开放一条副词条。");
-                pieces.put(obj("who",who,"slot",k,"vars",vars));
+                JSONObject setting=obj("who",who,"slot",k,"vars",vars);
+                lab.ranks.pin(catalog(),actor(who),at(a(actor(who),"pieces"),k),setting);
+                pieces.put(setting);
             }
             JSONObject settings=obj("goals",arr(target),"pieces",pieces,"budget",d.optInt("budget"),
                     "samples",d.optInt("samples"),"verify",d.optInt("verify"),"seed",d.optInt("seed"));

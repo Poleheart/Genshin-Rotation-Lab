@@ -1,8 +1,8 @@
 # 原神排轴 · 安卓触控版
 
-[手机使用手册](../docs/使用/安卓触控版.md) · [构建与签名](tooling/README.md) · [离线图标](art/README.md) · [下载](https://github.com/Poleheart/Genshin-Rotation-Lab/releases/tag/v0.10.0)
+[手机使用手册](../docs/使用/安卓触控版.md) · [构建与签名](tooling/README.md) · [离线图标](art/README.md) · [下载](https://github.com/Poleheart/Genshin-Rotation-Lab/releases/tag/v0.10.1)
 
-当前版本为 `0.10.0-dev.6` 测试版，包名 `cn.rotationlab.mobile`。支持 64 位 ARM 和 x86_64，最低 Android 8.0，目标 API 35。需要系统具有可用的 WebView 组件。界面用 Android 原生控件绘制，计算和文件交换可离线进行。
+当前版本为 `0.10.0-dev.9` 测试版，包名 `cn.rotationlab.mobile`。支持 64 位 ARM 和 x86_64，最低 Android 8.0，目标 API 35。需要系统具有可用的 WebView 组件。界面用 Android 原生控件绘制，计算和文件交换可离线进行。
 
 队伍和工具共用[按 UID 分开的练度与背包](账号与练度.md)。点角色头像入队，拖动作抓手可排序、跨区和移动多步。战斗时间轴及记录列表支持[全屏、双指操作和元素配色](全屏表格.md)。[蓝图](蓝图导入与只读.md)在桌面编辑，手机负责导入、查看和运行。
 

@@ -34,7 +34,7 @@ function catalog(){
  let people=Object.entries(chars).map(([id,c])=>({id,name:c.name,el:c.el,type:c.type,info:api.actorMeta(id),alias:api.rosterAliases[id]||'',kind:api.actorKind(id),default:api.member(id),talents:[0,1,2].map(i=>api.cnTalentFull(id,i)),cons:Array.from({length:6},(_,i)=>api.cnTalent(id,i+8)),actions:Object.fromEntries(Object.keys(actions).filter(k=>k==='wait'||k==='swap'||k==='returnpos'||c.a.includes(k)).map(k=>[k,cnAction(id,k)])),params:Object.fromEntries(Object.entries(c.p).map(([k,v])=>[k,v.map(parameterHint)])),
    argumentKeys:Object.fromEntries(Object.entries(c.p).map(([k,v])=>[k,Object.fromEntries(v.map(key=>[key,api.cnParameter(key)]))]))}));
  const book=require('./enemy-actions.cjs')
- const monsters=api.enemies.map((e,i)=>({...e,...api.profiles[i],actors:book.forEncounter(i,e.name),modes:Object.fromEntries((i<29?['N5','N6']:['W9']).map(mode=>{let p={};api.chooseMonster(p,i,mode);return [mode,p]}))}));
+ const monsters=api.enemies.map((e,i)=>({...e,...api.profiles[i],actors:book.forEncounter(i,e.name),modes:Object.fromEntries((i>=29?['W9']:api.profiles[i].w9?['N5','N6','W9']:['N5','N6']).map(mode=>{let p={};api.chooseMonster(p,i,mode);return [mode,p]}))}));
  return {elements,reactions:{...api.reactions,stellarswirl:'星扩散',stellarconduct:'星超导'},types,stats,sets,setStars:require('./rolls.cjs').setStars,mains,parts,subKeys,maxMain,weapons,actions,techniques,rounds,people,monsters,presets:[0,1,2,3,4,5,6].map(i=>api.preset(i)).concat(calibrationPlans())};
 }
 const seedRx=/^(?:dendro core |blueprint dendro core|bountiful core |nefer seeds? of deceit |hyperbloom triggered|burgeon triggered)/;
@@ -46,11 +46,18 @@ function result(p,sample,out,manifest,series=false){
  const details=(obj)=>obj.filter(([,v])=>v!=null&&v!=='').map(([k,v])=>k+'  '+v).join('\n');
  const ruleHits=[],coverage=Object.create(null),diagnostics=[];
  const declared=new Set([...(manifest?.steps||[]),...(manifest?.native||[])])
- const instances=p.enemyBlueprint?Object.create(null):null;
+ const duck=p.monster?.id===9
+ const instances=p.enemyBlueprint||duck?Object.create(null):null;
  const hits=r.hits.map((h,index)=>{let a=h.logs,i=h.char_index;
   if(instances&&a.phase_generation>0&&!instances[a.target])instances[a.target]={
     name:a.phase_name,role:a.phase_role,owner:a.phase_owner,slot:a.phase_slot,generation:a.phase_generation
   };
+  const kind=a.duck_damage!=null?'duck':a.encounter_feedback?'feedback':a.display_damage!=null?'shield':''
+  const extra=kind?{kind,display:a.display_damage??a.damage,slot:a.duck_slot,wave:a.duck_wave,x:a.contact_x,y:a.contact_y}:null
+  if(duck&&!instances[a.target]){
+   const slot=a.duck_slot||1
+   instances[a.target]={name:slot>1?'冲鸭机关 '+(slot-1):'重拳出击鸭',role:slot>1?'机关':'首领',owner:slot>1?1:0,slot,generation:a.duck_wave||0}
+  }
   const route=a.rule_trace?.kind||a.rule_path
   if(route){
    coverage[route]=(coverage[route]||0)+1
@@ -64,7 +71,7 @@ function result(p,sample,out,manifest,series=false){
    const record=a.rule_trace;delete a.rule_trace;
    ruleHits.push({...record,index,label:cnEvent(r,h),character:name(i)});
   }
-  return [h.frame,i,cnEvent(r,h),display.cnEle(a.ele,true),cnHitRx(h),a.crit,a.target,a.damage,details(cnData(h).concat(h.calc?cnData({logs:h.calc,phaseFormula:!!a.phase_role}):[],api.cnMods(ids[i],a)))]});
+  return [h.frame,i,a.encounter_feedback?h.msg:cnEvent(r,h),display.cnEle(a.ele,true),cnHitRx(h),a.crit,a.target,a.damage,details(cnData(h).concat(h.calc?cnData({logs:h.calc,phaseFormula:!!a.phase_role}):[],api.cnMods(ids[i],a))),...(extra?[extra]:[])]});
  // Each raw event keeps its index for replay. A core can be changed by
  // another actor in the birth frame. Link by core key, never by clock alone.
  const coreBirths=new Map(),pickups=[]
@@ -87,6 +94,24 @@ function result(p,sample,out,manifest,series=false){
   if(l.msg==='particle'&&a.is_active)pickups.push([l.frame,l.char_index,n.split('　')[0].split(' × ')[0],a.ele,a.count]);
   let ext=['damage','calc','snapshot','debug','icd','hitlag'].includes(l.event)?'':details(cnData(l));
   if(l.event==='damage')ext='目标 '+a.target+'　'+display.cnEle(a.ele,true)+'伤害 '+a.damage.toFixed(2)+'　'+cnHitRx(l);
+  if(l.event==='damage'&&a.display_damage!=null){
+   const target=a.duck_damage!=null?'机关 '+(a.duck_slot-1)+' · 承伤 ':'护盾吸收 '
+   ext='目标 '+a.target+'　'+target+a.display_damage.toFixed(1)+'　计入本体 '+a.damage.toFixed(1)+'　'+cnHitRx(l)
+  }
+  if(l.event==='damage'&&a.encounter_feedback){n=l.msg;ext='目标 '+a.target+'　机制扣血 '+a.damage.toFixed(1)+'　按贡献分摊'}
+  if(l.event==='enemy'&&p.monster?.id===16&&a.hp!=null){
+   const bar=a.barrier_hp>0?'蓝盾 '+Math.round(a.barrier_hp)+'　待反噬 '+Math.round(a.pending_backlash||0):''
+   return [l.frame,l.char_index,'怪物阶段',l.msg,[
+    '目标 '+a.target+' · 首领 · 浪涛锚定者','生命 '+a.hp+'　豪胆 '+(+a.gauge.toFixed(2))+' / '+(a.courage_max||600),bar
+   ].filter(Boolean).join('\n')]
+  }
+  if(l.event==='enemy'&&duck&&a.hp!=null){
+   const slot=a.duck_slot??(a.target>1?2:1), main=slot===1
+   return [l.frame,l.char_index,'怪物阶段',l.msg,[
+    '目标 '+a.target+' · '+(main?'首领 · 重拳出击鸭':'机关 · 冲鸭机关 '+(slot-1)),
+    '生命 '+a.hp+(a.duck_wave?'　第 '+a.duck_wave+' 波':'')+(a.active?(main?'　待处理 '+a.gauge+' 只':'　还需感电 '+a.gauge+' 次'):'')
+   ].join('\n')]
+  }
   if(l.event==='enemy'&&a.phase_role){
     const fmt=x=>+x.toFixed(3);
     return [l.frame,l.char_index,'怪物阶段',l.msg,[
@@ -135,7 +160,7 @@ function result(p,sample,out,manifest,series=false){
    if(a[15])for(const [el,key] of ownAuraElements)if(a[15][key]>0){
     const sum=selfAuraFrames[j];sum[el]=(sum[el]||0)+1;
    }
-   return a.slice(0,14).concat(last[j],a[15]||null);
+   return a.slice(0,14).concat(last[j],a[15]||null,...(a[17]?[null,a[17]]:[]));
   });
   return [x.active,api.cnFrameAction(r,x)+(x.chargeReason?'（'+x.chargeReason+'）':''),x.since,x.stamina,x.swap,x.damage,x.total,u,x.targets.map(t=>[t[0],(t[1]||[]).map(display.cnAura).join('、'),...t.slice(2,6),t[6]?display.cnEle(t[6],true):'',...t.slice(7)]),x.shields.map(s=>[api.cnShield(s[0]),...s.slice(1)]),x.stellar,...(x.motion?.length?[x.motion]:[])];
  });
@@ -147,7 +172,24 @@ function result(p,sample,out,manifest,series=false){
   key:t[0],role:t[9],name:t[10],owner:t[15],hp:t[2],maxHP:t[12],state:t[4],shield:t[3],absorbed:t[16],damage:t[17]
  })):null;
  if(instances)for(const t of enemySample||[])if(!instances[t.key])instances[t.key]={name:t.name,role:t.role,owner:t.owner};
- return {...behavior,why:require('./why.cjs').explain(p,r,hits,events,display),...elementTools.report(p,r.events,sample.seed),...(series?{series:require('./series.cjs').collect(r,display,ruleHits)}:{}),...(enemySample?{enemySample,enemyInstances:instances,...require(`./scenes.cjs`).summary(p,frames,r.duration)}:{}),...(p.rules&&p.rules.mode!=='native'?{ruleHits,ruleRun:{
+ const encounterInfo={}
+ if(p.monster&&frames.length){
+  const done=t=>t.length>0&&(duck?t[0][2]===0:t.every(row=>row[2]===0))
+  const last=frames.at(-1)[8]
+  if(done(last)){
+   // Look backwards so a temporary KO (e.g. a reviving pair) is never
+   // reported as the end of this encounter.
+   let f=frames.length-1
+   while(f>0&&done(frames[f-1][8]))f--
+   encounterInfo.enemyDefeat={frame:f,seconds:f/60}
+  }
+  if(duck){
+   encounterInfo.enemyInstances=instances
+   const x=last[0]?.[18]
+   if(x?.duck)encounterInfo.duckSample={direct:x.direct,feedback:x.feedback,childDamage:x.childDamage,waves:x.wave,live:x.live}
+  }
+ }
+ return {...encounterInfo,...behavior,why:require('./why.cjs').explain(p,r,hits,events,display),...elementTools.report(p,r.events,sample.seed),...(series?{series:require('./series.cjs').collect(r,display,ruleHits)}:{}),...(enemySample?{enemySample,enemyInstances:instances,...require(`./scenes.cjs`).summary(p,frames,r.duration)}:{}),...(p.rules&&p.rules.mode!=='native'?{ruleHits,ruleRun:{
     manifest,coverage,diagnostics,trace:!!p.rules.trace,
     hash:p.rules.package.hash,id:p.rules.package.source.id,revision:p.rules.package.source.revision,
     mode:p.rules.mode,steps:p.rules.steps,seed:sample.seed,batchSeed:p.fixedSeed??null,sample:p.fixedSeed?1:null,
@@ -179,7 +221,8 @@ function ruleTools(request){
  return JSON.parse(t.stdout)
 }
 function execute(q){
- if(q.cmd==='capabilities')return {format:'rotationlab/bridge',contract:1,version:'10O.1',runtime:process.versions.node,
+ if(q.cmd==='capabilities')return {format:'rotationlab/bridge',contract:1,version:'17H.1',runtime:process.versions.node,
+  features:['enemy-encounter','interactive-feedback','normal-history','normal-forms','normal-targets'],
   commands:['catalog','run','debug','rules','replay','inventory','track','check','release-proof','enemy-behavior']}
  if(q.cmd==='replay')return require('./replay.cjs').handle(api,execute,q)
  if(q.cmd==='inventory')return require('./inventory.cjs').handle(q)
@@ -253,6 +296,13 @@ function execute(q){
   const read=k=>JSON.parse(fs.readFileSync(path.join(dir,k+'.json'),'utf8'));
   const sample=read('sample'),out=read('stats'),raw=sample.logs
   const report=result(p,sample,out,manifest,q.series===true)
+  const victories=path.join(dir,'sample.json.encounter')
+  if(p.monster&&fs.existsSync(victories)){
+   const summary=JSON.parse(fs.readFileSync(victories,'utf8'))
+   if(summary.samples!==p.iterations||!Number.isInteger(summary.defeats)||summary.defeats<0||summary.defeats>summary.samples||
+      summary.defeats>0&&!(Number.isFinite(summary.median)&&summary.median>=0&&Number.isFinite(summary.mean)))throw Error('击破统计与本次模拟不符')
+   report.enemyBatch=summary
+  }
   const interactive=p.interactive?.enabled!==false&&p.interactive
   if(interactive||p.enemyBlueprint?.program?.scene)report.markers=raw.filter(e=>e.msg==='lab.marker').map(e=>e.logs.marker)
   if(interactive){

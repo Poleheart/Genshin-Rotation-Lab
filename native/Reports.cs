@@ -98,7 +98,10 @@ partial class MainWin {
   var d=result;changing=true;
   chart.Names=d["ids"].AsArray().Select(i=>Name(i.Str())).ToArray();chart.Colors=d["ids"].AsArray().Select(i=>ColorOf(i.Str())).ToArray();
   chart.Total=d["frames"].AsArray().Count-1;
-  chart.Hits=d["hits"].AsArray().Select((h,i)=>new Hit(h[0].I(),h[1].I(),Who(h[1].I()),h[2].Str(),h[3].Str(),h[4].Str(),h[5].Yes(),h[6].I(),h[7].D(),h[8].Str(),i)).ToArray();
+  chart.Hits=d["hits"].AsArray().Select((h,i)=>new Hit(h[0].I(),h[1].I(),Who(h[1].I()),h[2].Str(),h[3].Str(),h[4].Str(),h[5].Yes(),h[6].I(),h[7].D(),h[8].Str(),i){
+   Kind=h.At(9)?["kind"].Str()??"",DisplayDamage=h.At(9)?["display"].D(h[7].D())??h[7].D()
+  }).ToArray();
+  chart.DefeatFrame=d["enemyDefeat"]?["frame"].I()??-1;
   events=d["events"].AsArray().Select((e,i)=>new Item(e[0].I(),Who(e[1].I()),e[2].Str(),e[3].Str(),e[4].Str(),Actor:e[1].I(),Index:i)).ToArray();
   chart.Seeds=events.Where(e=>e.Kind=="草种子").ToArray();
   chart.Stars=events.Where(e=>e.Kind=="星烁反应").ToArray();
@@ -121,7 +124,7 @@ partial class MainWin {
       string prefix="#"+fields[0][3..].Trim()+" "+fields[1]+" · ";
       return x with{Who=prefix[..^3],Desc=x.Desc.StartsWith(prefix)?x.Desc[prefix.Length..]:x.Desc,Info=fields[2]+"　"+string.Join("　",lines.Skip(1))};
     }
-    if(fields?.Length==3&&(fields[1] is "首领" or "增援"||result?["encounter"]!=null)){
+    if(fields?.Length==3&&(fields[1] is "首领" or "增援" or "机关"||result?["encounter"]!=null)){
       return x with{Who=fields[1]+head[2..].Split('·')[0].TrimEnd(),Info=fields[2]+"　"+string.Join("　",lines.Skip(1))};
     }
     return x with{Who=head??x.Who,Info=x.Info.Replace("\n","  ")};
@@ -219,7 +222,7 @@ partial class MainWin {
       (t[5].D()>0?$"　无敌 {t[5]} 帧":"")+(t[11].Yes()?$"　位置 ({t[13].D():0.##}, {t[14].D():0.##})　"+(t[1].Str()==""?"无附着":t[1].Str()):"")+
       $"　累计扣血 {F(t[17].D(),1)}　吸收 {F(t[16].D(),1)}";
  }
- string Targets(J a)=>string.Join("\n",a.AsArray().Select(t=>t.At(9)!=null?PhaseTarget(t):"目标 "+t[0]+"   "+(t[1].Str()==""?"无附着":t[1].Str())+(t.At(2)!=null&&t[2].Str()!=""?$"   生命 {F(t[2].D())}  {t.At(4)}   阶段计量 {t.At(3)}  剩余 {t.At(5)} 帧":"")+(t.At(6).Str().Length>0?"   免疫"+t[6]:"")));
+ string Targets(J a)=>string.Join("\n",a.AsArray().Where(EncounterReadout.Visible).Select(t=>EncounterReadout.Special(t)?EncounterReadout.Details(t):t.At(9)!=null?PhaseTarget(t):"目标 "+t[0]+"   "+(t[1].Str()==""?"无附着":t[1].Str())+(t.At(2)!=null&&t[2].Str()!=""?$"   生命 {F(t[2].D())}  {t.At(4)}   阶段计量 {t.At(3)}  剩余 {t.At(5)} 帧":"")+(t.At(6).Str().Length>0?"   免疫"+t[6]:"")));
  string FrameTargets(J x){
    var readout=Targets(x[8]);
   foreach(var t in x[8].AsArray())if(t.At(19) is Arr {Count:>=24} m){
@@ -283,7 +286,7 @@ partial class MainWin {
     var btn=Btn("",()=>InspectHit(hit));btn.Background=B("#283342");
     var line=T("",White,13);BattleColors.AddName(line.Inlines,hit.Who,true);
     BattleColors.Highlight(line.Inlines,$"   {hit.Skill}   {hit.Reaction}   ");
-    line.Inlines.Add(PreferenceTheme.Ink(PreferenceTables.Damage(hit.Damage,1),Green));
+    line.Inlines.Add(PreferenceTheme.Ink(hit.DisplayLabel,hit.Separate?Blue:hit.Kind=="feedback"?Gold:Green));
     btn.Content=line;box.Children.Add(btn);
   }
   var notes=FrameEvents(current).OrderByDescending(e=>e.Kind=="草种子"||e.Kind=="星烁反应").ToArray();
@@ -316,11 +319,23 @@ partial class MainWin {
   yield return new object[]{"帧","秒","角色","动作","体力","切换冷却","当帧伤害","累计伤害","目标","护盾","星烁反应"}.Concat(chart.Names.SelectMany(n=>attributes.Append("专属资源").Select(k=>n+" "+k)));
   int f=0;foreach(var x in result["frames"].AsArray())yield return new object[]{f,f++/60d,Who(x[0].I()),x[1],x[3],x[4],x[5],x[6],FrameTargets(x),Shields(x[9]),Stars(x)}.Concat(x[7].AsArray().SelectMany(u=>u.AsArray().Take(14).Cast<object>().Append(Resources(u))));
  }
+ IEnumerable<IEnumerable<object>> HitRows(){
+   var labels=new object[]{"帧","秒","角色","来源","元素","反应","暴击","目标","伤害"};
+   bool extra=chart.Hits.Any(h=>h.Kind!="");
+   yield return extra?labels.Concat(["结算类别","机关承伤","护盾吸收"]):labels;
+   foreach(var h in chart.Hits){
+    var cells=new object[]{h.Frame,h.Time,h.Who,h.Skill,h.Element,h.Reaction,h.Crit,h.Target,h.Damage};
+    yield return extra?cells.Concat([h.Category,h.Kind=="duck"?h.DisplayDamage:0,h.Kind=="shield"?h.DisplayDamage:0]):cells;
+   }
+ }
  string TextReport(){
    var summary=new StringBuilder();
    summary.AppendLine("原神排轴　·　"+actual["title"].Str());
    summary.AppendLine($"时长 {result["seconds"]} 秒　　模拟 {result["iterations"]} 次");
    summary.AppendLine((result["iterations"].I()>1?"平均":"")+$"总伤害 {result["total"]}　　平均每秒伤害 {result["dps"]}");
+   if(VictoryNotes(result) is {Length:>0} victory)summary.AppendLine(victory);
+   if(result["duckSample"] is {} duck)summary.AppendLine($"本次回放　重拳出击鸭直伤 {F(duck["direct"].D(),1)}　撞击返伤 {F(duck["feedback"].D(),1)}　另计机关承伤 {F(duck["childDamage"].D(),1)}");
+   if(chart.Hits.Any(h=>h.Kind=="shield"))summary.AppendLine($"本次回放　护盾吸收 {F(chart.Hits.Where(h=>h.Kind=="shield").Sum(h=>h.DisplayDamage),1)}　机制返伤 {F(chart.Hits.Where(h=>h.Kind=="feedback").Sum(h=>h.Damage),1)}");
    if(result["enemySummary"]!=null)summary.AppendLine("敌人行动　"+EnemySummary(result));
    for(int i=0;i<chart.Names.Length;i++)summary.AppendLine($"{chart.Names[i]}　　每秒伤害 {result["teams"][i]}");
    if(result["inputBatch"] is J batch)summary.AppendLine(InputTitle(batch)).AppendLine(InputText(batch));
@@ -330,6 +345,6 @@ partial class MainWin {
  void Export(){
    if(result==null)return;var d=Dialog(this,"导出上一次模拟",490,468);
    void SaveCsv(string label,IEnumerable<IEnumerable<object>> rows){d.Close();WriteFile("CSV 数据|*.csv",actual["title"]+"-"+label+".csv",Csv(rows));}
-   d.Content=Block(Col(T("导出  /  "+actual["title"],White,16,true),Btn("模拟摘要（文本）",()=>{d.Close();WriteFile("文本报告|*.txt",actual["title"]+"-摘要.txt",TextReport());}),Btn("当前帧 JSON",()=>{d.Close();ExportFrame();}),Btn("全部帧 CSV",()=>SaveCsv("逐帧",FrameRows())),Btn("逐击明细 CSV",()=>SaveCsv("逐击",chart.Hits.Select(h=>new object[]{h.Frame,h.Time,h.Who,h.Skill,h.Element,h.Reaction,h.Crit,h.Target,h.Damage}).Prepend(["帧","秒","角色","来源","元素","反应","暴击","目标","伤害"]))),Btn("目标伤害 CSV",()=>SaveCsv("目标伤害",TargetRows())),Btn("战斗日志 CSV",()=>SaveCsv("日志",events.Select(e=>new object[]{e.Frame,e.Who,e.Kind,e.Desc,e.Info}).Prepend(["帧","角色","事件","说明","详情"]))),Btn("草种子事件 CSV",()=>SaveCsv("草种子",chart.Seeds.Select(e=>new object[]{e.Frame,e.Who,e.Desc}).Prepend(["帧","角色","说明"]))),Btn("引擎配置",async()=>{d.Close();WriteFile("配置|*.txt","config.txt",(await Bridge("config",actual)).Str());})),PanelBg,16);d.ShowDialog();
+   d.Content=Block(Col(T("导出  /  "+actual["title"],White,16,true),Btn("模拟摘要（文本）",()=>{d.Close();WriteFile("文本报告|*.txt",actual["title"]+"-摘要.txt",TextReport());}),Btn("当前帧 JSON",()=>{d.Close();ExportFrame();}),Btn("全部帧 CSV",()=>SaveCsv("逐帧",FrameRows())),Btn("逐击明细 CSV",()=>SaveCsv("逐击",HitRows())),Btn("目标伤害 CSV",()=>SaveCsv("目标伤害",TargetRows())),Btn("战斗日志 CSV",()=>SaveCsv("日志",events.Select(e=>new object[]{e.Frame,e.Who,e.Kind,e.Desc,e.Info}).Prepend(["帧","角色","事件","说明","详情"]))),Btn("草种子事件 CSV",()=>SaveCsv("草种子",chart.Seeds.Select(e=>new object[]{e.Frame,e.Who,e.Desc}).Prepend(["帧","角色","说明"]))),Btn("引擎配置",async()=>{d.Close();WriteFile("配置|*.txt","config.txt",(await Bridge("config",actual)).Str());})),PanelBg,16);d.ShowDialog();
  }
 }

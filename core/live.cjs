@@ -69,9 +69,18 @@ function translate(p,b){
   if(!shot.hostile)shot.name=api.cnSource(p.team[shot.actor]?.id,shot.name)
   shot.element=api.cnEle(shot.element,true)
  }
- for(const h of b.hits||[]){
-  h[2]=api.cnSource(p.team[h[1]]?.id,h[2])
-  h[3]=api.cnEle(h[3],true)
+ if(b.hits?.length){
+  const display=require('./element-rules.cjs').view(api,p)
+  for(const h of b.hits){
+   const meta=h[8]
+   if(meta){
+    const reaction=display.cnHitRx({logs:{amp:meta.amp,cata:meta.cata,'attack-tag':meta.tag,abil:h[2]}})
+    if(reaction&&reaction!=='—')meta.reaction=reaction
+    delete meta.amp;delete meta.cata;delete meta.tag
+   }
+   if(meta?.kind!=='feedback')h[2]=api.cnSource(p.team[h[1]]?.id,h[2])
+   h[3]=display.cnEle(h[3],true)
+  }
  }
  return b
 }

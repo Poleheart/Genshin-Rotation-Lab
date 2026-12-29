@@ -680,6 +680,10 @@ func (o *abilityOverride) objectAction(a CharAction, src int) {
 				old := x.nextPulse() - o.c.F
 				x.cancelPulse()
 				x.next = o.c.F + int(n)
+				if x.cycle != nil {
+					// A new schedule replaces the command as well as the deadline.
+					x.cycle.nextNormal = o.normalForCycle(x)
+				}
 				x.trace("retime", old, int(n))()
 				x.arm()
 			} else {

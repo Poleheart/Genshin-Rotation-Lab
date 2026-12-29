@@ -43,6 +43,7 @@ final class ReviewOverview extends Panel {
         summary(page);
         if(batch)page.addView(note("秒伤、总伤害和队员贡献为 "+result.optInt("iterations")+" 次平均值。命中、逐秒伤害、逐击、战场和曲线来自同一次样本。"));
         if(a(result,"warnings").length()>0)add(page,warn(String.join("、",strings(a(result,"warnings")))),space(8));
+        new BossReport(review).show(page);
         review.combat.overview(page);
         divider(page);
         members(page);

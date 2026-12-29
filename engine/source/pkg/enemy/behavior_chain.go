@@ -131,13 +131,15 @@ const (
 	phaseRejected
 	hpRejected
 	predicateRejected
+	needsHome
+	awaitingVolley
 )
 
 func (v rejected) text() string {
 	if v == 0 {
 		return "无可用招式"
 	}
-	names := [...]string{"未到固定帧", "前招或结果不符", "已过衔接窗口", "冷却中", "距离过近", "距离过远", "形态或机制不符", "未到生命阈值", "选招条件不满足"}
+	names := [...]string{"未到固定帧", "前招或结果不符", "已过衔接窗口", "冷却中", "距离过近", "距离过远", "形态或机制不符", "未到生命阈值", "选招条件不满足", "无法移动回出生点", "等待重拳出击鸭冲锋齐射"}
 	var s []string
 	for i, label := range names {
 		if v&(1<<i) != 0 {

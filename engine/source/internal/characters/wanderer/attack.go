@@ -165,11 +165,11 @@ func (c *char) WindfavoredAttack(p map[string]int) (action.Info, error) {
 			if p["point_blank"] == 1 {
 				release = windup + attackReleaseE[2][0]
 			}
-			c.Core.Tasks.Add(func() {
+			c.Core.Tasks.Add(c.BindNormal(func() {
 				if c.StatusIsActive(skillKey) {
 					c.Core.QueueAttack(ai, pattern, 0, travel, c.makeA4CB(), c.makeA1ElectroCB(), c.makeC6Callback(), c.particleCB)
 				}
-			}, release)
+			}), release)
 			continue
 		}
 		c.Core.QueueAttack(

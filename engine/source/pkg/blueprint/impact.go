@@ -96,6 +96,7 @@ type seriesKey struct {
 }
 type auraSeries struct{ end, hits int }
 type impactState struct {
+	labNormal                                *info.NormalAttempt
 	labRequest                                int
 	path                                      *core.SkillPath
 	modID, flights                            int
@@ -249,7 +250,7 @@ func (o *abilityOverride) candidates(p *Submission) []info.Target {
 		if p.Targets != nil && !member(filter, object{t: t}) {
 			continue
 		}
-		if t == nil || !t.IsAlive() || seen[t.Key()] {
+		if !info.Undefeated(t) || seen[t.Key()] {
 			continue
 		}
 		if ok, _ := t.AttackWillLand(shape); !p.SetOnly && !ok {
@@ -349,7 +350,7 @@ func (o *abilityOverride) resolveContacts(p *Submission, state *impactState, tar
 		o.impactLog(state.cast, "未命中", info.InvalidTargetKey, 0, 0, 0)
 	}
 	for _, t := range targets {
-		if !t.IsAlive() {
+		if !info.Undefeated(t) {
 			continue
 		}
 		key := t.Key()

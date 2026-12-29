@@ -4,13 +4,15 @@ const profiles=[
   "n5": 6004430,
   "n6": 13909263,
   "source": "https://alioth.wiki/gi/stygian?id=3",
-  "resNote": "主伤害元素抗性额外+200个百分点；核心不能击破清抗"
+  "resNote": "每损失 25% 生命重选抗性，主伤害元素抗性额外提高 200 个百分点。核心不能击破清抗。",
+  "mechanismSource": "https://www.taptap.cn/moment/717367370431074285"
  },
  {
   "n5": 5213725,
   "n6": 10902915,
   "source": "https://alioth.wiki/gi/stygian?id=5",
-  "resNote": "雷12→火18→水18单位元素护罩轮换"
+  "resNote": "雷12→火18→水18单位元素护罩轮换",
+  "mechanismSource": "https://wikiwiki.jp/genshinwiki/敵/深罪の浸礼者"
  },
  {
   "n5": 8552749,
@@ -28,7 +30,8 @@ const profiles=[
   "n5": 7658830,
   "n6": 17095623,
   "source": "https://alioth.wiki/gi/stygian?id=9",
-  "resNote": "全抗10% → 全抗210%"
+  "resNote": "全抗 10%，水元素免疫。半幻人吸收后的狂暴加抗尚未独立建模。",
+  "mechanismSource": "https://www.bilibili.com/video/BV1DGJBz4ERD/"
  },
  {
   "n5": 8121788,
@@ -46,7 +49,8 @@ const profiles=[
   "n5": 5690636,
   "n6": 11183933,
   "source": "https://alioth.wiki/gi/stygian?id=1",
-  "resNote": "全抗200% → 火200%、全抗45% → 全抗10%"
+  "resNote": "岩之人全抗 200%，熔焰之龙火抗 200%、其余 45%，瘫痪时全抗 10%。",
+  "mechanismSource": "https://www.taptap.cn/moment/686932800439323373"
  },
  {
   "n5": 7606010,
@@ -57,8 +61,12 @@ const profiles=[
  {
   "n5": 13114774,
   "n6": 25925714,
+  "w9": 1645248,
+  "worldSource": "https://wiki.biligame.com/ys/重拳出击鸭",
+  "mechanismSource": "https://baike.mihoyo.com/ys/obc/content/506098/detail?bbs_presentation_style=no_header&header_bar_hide_back=1",
+  "memberSource": ["https://wikiwiki.jp/genshinwiki/敵/ボコボコダック","https://news.17173.com/content/03082026/105814214.shtml"],
   "source": "https://alioth.wiki/gi/stygian?id=11",
-  "resNote": "全抗210% → 全抗-50%、雷-110% → 雷-50%"
+  "resNote": "幽境开启全装甲时本体全抗 210%，冲鸭机关全抗 10%。瘫痪时本体全抗 -50%、雷抗 -110%，起身后雷抗 -50%。大世界歼灭时本体全抗 80%，小鸭雷抗 10%、其他 150%。"
  },
  {
   "n5": 7246473,
@@ -76,7 +84,8 @@ const profiles=[
   "n5": 10253199,
   "n6": 20950073,
   "source": "https://alioth.wiki/gi/stygian?id=8",
-  "resNote": "全抗10% → 全抗70%"
+  "resNote": "基础全抗 10%，光茧未解除时额外岩抗 60 个百分点。",
+  "res": {}
  },
  {
   "n5": 13402598,
@@ -88,16 +97,22 @@ const profiles=[
   "n5": 10748445,
   "n6": 23349702,
   "source": "https://alioth.wiki/gi/stygian?id=11",
-  "resNote": "雷/风50% → 全抗-60%、冰/风-120%"
+  "resNote": "雷/风50% → 全抗-60%、冰/风-120%",
+  "mechanismSource": "https://www.18183.com/yuanshen/202608/9009289.html"
  },
  {
   "n5": 10335042,
   "n6": 21871490,
   "source": "https://alioth.wiki/gi/stygian?id=12",
-  "resNote": "全抗10% → 全抗-40%"
+  "mechanismSource": "https://alioth.wiki/gi/stygian",
+  "resNote": "全抗10% → 全抗-40%",
+  "res": {}
  },
  {
   "n5": 15310194,
+  "w9": 1767118,
+  "res": {"hydro":70,"electro":-10},
+  "mechanismSource": "https://www.stygian.moe/boss/shark",
   "n6": 33517380,
   "source": "https://alioth.wiki/gi/stygian?id=13",
   "resNote": "奋勇期间雷抗10%，其他抗性提高60%"
@@ -130,7 +145,9 @@ const profiles=[
   "n5": 9232639,
   "n6": 17195518,
   "source": "https://alioth.wiki/gi/stygian?id=6",
-  "resNote": "全抗70%、雷10% → 全抗-40% → 雷-50%"
+  "resNote": "护盾期雷抗 10%，其他 70%。瘫痪时雷抗 -100%，其他 -40%。起身后雷抗 -50%。",
+  "res": {},
+  "mechanismSource": "https://wiki.biligame.com/ys/历经百战的火刃突击队员·决死武装"
  },
  {
   "n5": 3307214,
@@ -154,7 +171,9 @@ const profiles=[
   "n5": 9996869,
   "n6": 20201855,
   "source": "https://alioth.wiki/gi/stygian?id=9",
-  "resNote": "风50% → 风-20%、全抗-60%"
+  "mechanismSource": "https://alioth.wiki/gi/stygian",
+  "resNote": "风50% → 风-20%、全抗-60%",
+  "res": {"anemo": 50}
  },
  {
   "n5": 8268035,
@@ -292,14 +311,15 @@ const profiles=[
   ],
   "res": {
    "pyro": 10,
-   "hydro": 90,
-   "anemo": 70,
-   "electro": 160,
+   "hydro": 70,
+   "anemo": 10,
+   "electro": 10,
    "dendro": 10,
-   "cryo": 90,
+   "cryo": 10,
    "geo": 10,
-   "physical": 90
+   "physical": 30
   },
+  "resNote": "常态水抗 70%、物抗 30%、其他 10%。带盾时水抗 150%、物抗 110%、其他 90%。",
   "source": "https://wiki.biligame.com/ys/西尼阿斯"
  },
  {
@@ -308,7 +328,7 @@ const profiles=[
    2912698
   ],
   "res": {
-   "pyro": 70,
+   "pyro": 10,
    "hydro": 10,
    "anemo": 10,
    "electro": 10,
@@ -317,6 +337,9 @@ const profiles=[
    "geo": 50,
    "physical": 30
   },
+  "memberRes": [{"pyro": 70}, {"cryo": 70}],
+  "resNote": "移即火抗 70%，天虞冰抗 70%。两者岩抗 50%，物抗 30%。",
+  "memberSource": "https://wiki.biligame.com/ys/赤璋巡岳府君·天虞",
   "source": "https://wiki.biligame.com/ys/赤璋巡岳府君·移即"
  },
  {
@@ -497,6 +520,7 @@ const profiles=[
    "geo": 10,
    "physical": 50
   },
+  "mechanismSource": "https://www.miyoushe.com/ys/article/67193931",
   "source": "https://wiki.biligame.com/ys/科西霍"
  },
  {
@@ -582,16 +606,8 @@ const profiles=[
   "hp": [
    4265457
   ],
-  "res": {
-   "pyro": 310,
-   "hydro": 310,
-   "anemo": 310,
-   "electro": 310,
-   "dendro": 310,
-   "cryo": 310,
-   "geo": 310,
-   "physical": 310
-  },
+  "res": {},
+  "resNote": "岩盾存在时全抗 310%，免受伤害。破盾后全抗 70%，虚耗时全抗 10%。",
   "source": "https://wiki.biligame.com/ys/微末"
  },
  {
@@ -841,7 +857,8 @@ const profiles=[
    "geo": 10,
    "physical": -20
   },
-  "source": "https://wiki.biligame.com/ys/拉斯科尔尼科夫"
+  "source": "https://wiki.biligame.com/ys/拉斯科尔尼科夫",
+  "mechanismSource": "https://brandanime.com/genshin-impact-nod-krai-valiant-chronicles-complete-guide/"
  },
  {
   "hp": [
@@ -903,7 +920,9 @@ const profiles=[
    5374476
   ],
   "res": {},
-  "source": "https://wiki.biligame.com/ys/「摩诃婆苏提婆耶弗太子」"
+  "source": "https://wiki.biligame.com/ys/「摩诃婆苏提婆耶弗太子」",
+  "mechanismSource": "https://alioth.wiki/gi/monster/26120501?lv=103",
+  "resNote": "枯焦时所有抗性提高 120 个百分点。解除后恢复基础抗性。"
  },
  {
   "hp": [
@@ -953,7 +972,10 @@ const profiles=[
    3838912,
    4752938
   ],
-  "res": {},
+  "res": {"anemo": 10, "dendro": 10, "hydro": 10},
+  "memberRes": [{"anemo": 50}, {"dendro": 50}, {"hydro": 50}],
+  "memberSource": ["https://alioth.wiki/gi/monster/25133001?lv=103", "https://alioth.wiki/gi/monster/25133101?lv=103", "https://alioth.wiki/gi/monster/25132901?lv=103"],
+  "resNote": "瓦尔瓦拉风抗 50%，斯塔夫罗金草抗 50%，维尔霍文斯基水抗 50%。抗性随成员轮换。",
   "source": "https://wiki.biligame.com/ys/喧闹兽众·瓦尔瓦拉"
  },
  {

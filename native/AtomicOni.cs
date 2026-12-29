@@ -56,7 +56,7 @@ sealed partial class AtomicActors {
     var next=root.Choose(root.Op("eq",index,root.Const(3)),root.Const(1),root.Op("add",index,root.Const(2)));
     root.Wire(root.Entry("普攻前恢复连段","preAttack"),Seq(root,If(root,keep,"延续段数",load),root.Write(OniLast,next)));
     var ev=Watch(root,"animation","动作切换");
-    var before=root.Op("or",f.StateIs(ev,"prevState","normal"),f.StateIs(ev,"prevState","skill"));
+    var before=KeepsSavedNormal(root);
     var to=root.Op("or",f.StateIs(ev,"nextState","dash"),f.StateIs(ev,"nextState","skill"));
     var reset=If(root,AllTrue(root,to,root.Op("not",before)),"连段中断",root.Set(OniLast,1));
     var clear=If(root,root.Op("not",f.StateIs(ev,"nextState","charge")),"重击连斩结束",

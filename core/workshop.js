@@ -25,14 +25,14 @@ function techniqueSteps(p,i){
 }
 function defaultMonster(i,difficulty='N6'){
  const e=enemies[i],db=profiles[i],world=i>=29;
- const mode=world?'W9':difficulty==='N5'?'N5':'N6';
+ const mode=world||db.w9&&difficulty==='W9'?'W9':difficulty==='N5'?'N5':'N6';
  const hp=world?db.hp[0]:db[mode.toLowerCase()];
- const tuned={6:{gate:150,weak:60},10:{gate:50,armor:120},11:{gate:Math.round(.45*hp),weak:70},18:{gate:24},20:{gate:6},23:{gate:Math.round(.225*hp)},16:{start:10,window:40},2:{armor:150}};
- return {id:i,difficulty:mode,hp,targetHP:world?[...db.hp]:[hp],gate:e.gate,armor:e.armor,weak:e.weak,back:e.back,start:e.start,period:e.period,window:e.window,manual:e.manual,hurt:0,...tuned[i]};
+ const tuned={4:{gate:Math.round(.0885*hp)},11:{gate:Math.round(.45*hp),weak:70},21:{gate:Math.round(.045*hp)},71:{gate:Math.round(.06*hp)},23:{gate:Math.round(.225*hp)},2:{armor:150}};
+ return {id:i,difficulty:mode,hp,targetHP:world?[...db.hp]:[hp],gate:e.gate,armor:e.armor,weak:e.weak,back:e.back,start:e.start,period:e.period,window:e.window,manual:e.manual,hurt:0,...tuned[i],...(i===9?duckSettings(mode,hp):{})};
 }
 function validateMonster(m){
   if(!m)return;
-  if(m.targetHP&&(!Array.isArray(m.targetHP)||m.targetHP.length>5||m.targetHP.some(v=>!Number.isSafeInteger(v)||v<1||v>999999999)))throw Error('目标生命值无效');
+  if(m.targetHP&&(!Array.isArray(m.targetHP)||m.targetHP.length>(m.id===9?6:5)||m.targetHP.some(v=>!Number.isSafeInteger(v)||v<1||v>999999999)))throw Error('目标生命值无效');
   if(!Number.isInteger(m.id)||!enemies[m.id])throw Error('怪物编号无效');
   for(let [k,min,max] of [['hp',1,999999999],['gate',.1,99999999],['armor',-100,500],['weak',0,200],['back',0,500],['start',0,180],['period',.1,600],['window',.1,300],['hurt',0,999999]]){
     if(!Number.isFinite(m[k])||m[k]<min||m[k]>max)throw Error('怪物参数越界 · '+min+' ～ '+max);
@@ -40,8 +40,9 @@ function validateMonster(m){
   if(typeof m.manual!=='string'||m.manual.length>390||m.manual.trim()&&!/^\s*\d+(\.\d+)?(\s*[,，]\s*\d+(\.\d+)?)*\s*$/.test(m.manual))throw Error('交互时间请用逗号分隔的秒数');
 }
 function monsterConfig(m,env={}){
+  m=bossConfig(m);
   let e=enemies[m.id];
-  return '#lab '+JSON.stringify({...env,Name:e.name,Phase:e.phase,Rule:e.rule,HP:m.hp,TargetHP:m.targetHP,Gate:m.gate,Armor:m.armor/100,Weak:m.weak/100,Return:m.back/100,Hurt:m.hurt,Start:Math.round(m.start*60),Period:Math.round(m.period*60),Window:Math.round(m.window*60),Manual:m.manual.trim()?m.manual.split(/[,，]/).map(x=>Math.round(+x*60)).filter(v=>v>=0&&v<=maxPlanSeconds*60).sort((a,b)=>a-b):[]});
+  return '#lab '+JSON.stringify({...env,Name:e.name,Phase:e.phase,Rule:e.rule,Mode:m.id>=29||profiles[m.id].w9&&m.difficulty==="W9"?"W9":m.difficulty==="N5"?"N5":"N6",HP:m.hp,TargetHP:m.targetHP,Gate:m.gate,Armor:m.armor/100,Weak:m.weak/100,Return:m.back/100,Hurt:m.hurt,Start:Math.round(m.start*60),Period:Math.round(m.period*60),Window:Math.round(m.window*60),Manual:m.manual.trim()?m.manual.split(/[,，]/).map(x=>Math.round(+x*60)).filter(v=>v>=0&&v<=maxPlanSeconds*60).sort((a,b)=>a-b):[]});
 }
 function chooseMonster(p,i,difficulty){
   delete p.enemyBlueprint;
@@ -49,15 +50,15 @@ function chooseMonster(p,i,difficulty){
   delete p.dummyLayout;
   if(p.interactive)delete p.interactive.placement;
   if(i<0){delete p.monster;p.targets=1;p.res=10;p.overrides={};p.freeze=0;p.enemy=100;return}
-  p.monster=defaultMonster(i,difficulty);p.targets=enemies[i].targets;p.res=10;p.enemy=i<29?(difficulty==="N5"?105:110):103;
+  p.monster=defaultMonster(i,difficulty);p.targets=enemies[i].targets;p.res=10;p.enemy=p.monster.difficulty==="W9"?103:p.monster.difficulty==="N5"?105:110;
   const r=archetypes[i][2];p.freeze=100*(r.freeze||0);p.overrides={};
   for(let k in elements)if(r[k]!=null&&r[k]!==.1)p.overrides[k]=Math.round(100*r[k]);
   if([17,48].includes(i))p.overrides.physical=50;
-  if(i>=29&&Object.keys(profiles[i].res).length)p.overrides=Object.fromEntries(Object.entries(profiles[i].res).filter(([,v])=>v!==10));
+  if(profiles[i].res&&(i<29||Object.keys(profiles[i].res).length))p.overrides=Object.fromEntries(Object.entries(profiles[i].res).filter(([,v])=>v!==10));
   if(i===17)p.overrides.electro=70;
   if(i===23)p.overrides.cryo=70;
   if(i===27)p.overrides.anemo=50;
   if(i===3)p.overrides.geo=70;
   if(i===14)p.overrides.anemo=p.overrides.electro=50;
-  if(p.targets>1){p.radius=1;p.distance=1.6}
+  if(p.targets>1&&i!==9){p.radius=1;p.distance=1.6}
 }

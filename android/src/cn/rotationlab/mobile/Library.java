@@ -19,7 +19,8 @@ final class Library extends Panel {
     static final String[] TRACKS={
             "双桩走位与定向","桑多涅分离目标","那维莱特逐目标间隔","四台机关逐个击破","漏掉第 4 台",
             "纳西妲长按取景","恰斯卡击发锁定","希格雯逐段转向","蓝图水流扫动","蓝图逐目标记录","蓝图取景名单","那维莱特直射与自然收招",
-            "利亚姆走位与闪避","同场开盾对照","战羊与铁爪引导冲撞","蓝图远近选招","闪避后追雷","冰莲诱敌与范围判定","以索忒 · 猎杀与生命之契","倒下后换人接招"
+            "利亚姆走位与闪避","同场开盾对照","战羊与铁爪引导冲撞","蓝图远近选招","闪避后追雷","冰莲诱敌与范围判定","以索忒 · 猎杀与生命之契","倒下后换人接招",
+            "重拳出击鸭 · 一击六个目标","五只冲鸭机关 · 撞击与瘫痪","浪涛锚定者 · 蓝盾与反噬","凯亚 · 普攻命中与重置","宵宫 · 冲刺后的箭","荒泷一斗 · 冲刺保留连段"
     };
     String summary(JSONObject value) {
         List<String> names=new ArrayList<>();
@@ -152,11 +153,17 @@ final class Library extends Panel {
                     hint="检查 F120 未执行的战技，试着提前到 F60";
                 }
             }
+            if(c.key.equals("track-21.json")){extra+=" 鸭子 机关 群攻 干扰 小鸭";hint="F52 一次战技，分清本体与五只小鸭";}
+            if(c.key.equals("track-22.json")){extra+=" 重拳出击鸭 机关 撞回 返伤 瘫痪";hint="F588 击破五只小鸭，F622 撞回后瘫痪";}
+            if(c.key.equals("track-23.json")){extra+=" 护盾 豪胆 免疫 喝水 反噬";hint="F841 先削盾，F3132 再反噬";}
+            if(c.key.equals("track-24.json")){extra+=" 普攻 段数 冲刺 中断 重置";hint="F31 命中后冲刺收招，F50 从第一段开始";}
+            if(c.key.equals("track-25.json")){extra+=" 普攻 弓箭 延迟 飞行 中断 命中 取消";hint="F53 冲刺，F63 第二段的箭才命中";}
+            if(c.key.equals("track-26.json")){extra+=" 普攻 段数 冲刺 闪避 保留";hint="F24 冲刺，F43 接第二段";}
             grouped.add(new Choice(c.key,c.label,category+" · "+hint,extra,category));
         }
         return grouped;
     }
     static String trackGroup(String key){
-        return key.matches("track-(1[3-9]|20)[.]json")?"敌人":"交互";
+        return key.matches("track-(1[3-9]|2[0-3])[.]json")?"敌人":"交互";
     }
 }

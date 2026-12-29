@@ -44,6 +44,27 @@ partial class MainWin {
  }
  void ChangeBenchmark()=>RecordBaseline(baselineSample!=null);
  string BenchmarkText()=>baselineSample==null?"锁定基准":"取消基准";
+ // Keep sample time separate from the distribution of completed runs.
+ // In particular a capped total divided by the requested duration is still DPS.
+ static string VictoryLabel(J data){
+   var batch=data?["enemyBatch"];
+   if(batch?["samples"].I()>1)return $"击破 {batch["defeats"]}/{batch["samples"]}"+
+    (batch["median"]==null?"":$"  ·  中位 {batch["median"].D()/60:0.00} 秒");
+   if(data?["enemyDefeat"] is {} end)return $"样本击破 {end["seconds"].D():0.00} 秒";
+   return batch!=null?"未击破":"";
+ }
+ static string VictoryNotes(J data){
+   var lines=new List<string>();
+   if(data?["enemyDefeat"] is {} end)
+    lines.Add($"回放样本在 F{end["frame"]}（{end["seconds"].D():0.000} 秒）击破。之后仍保留排轴，已击破的目标不再承伤。");
+   else if(data?["enemyBatch"]!=null)lines.Add("本条回放样本结束时仍有存活目标。");
+   if(data?["enemyBatch"] is {} b){
+     lines.Add($"击破 {b["defeats"]} / {b["samples"]} 次（{b["defeats"].D()/Math.Max(1,b["samples"].D()):0.##%}）。");
+     if(b["median"]!=null)lines.Add($"仅统计击破样本　中位 {b["median"].D()/60:0.00} 秒　平均 {b["mean"].D()/60:0.00} 秒　最快 {b["fastest"].D()/60:0.00} 秒　最慢 {b["slowest"].D()/60:0.00} 秒");
+   }
+   if(lines.Count>0)lines.Add($"每秒伤害按完整的 {data["seconds"]} 秒计算。");
+   return string.Join("\n",lines);
+ }
  void Metrics(){
    metrics.Children.Clear();metricGroups.Clear();
    resultDetails.IsEnabled=result!=null;
@@ -60,6 +81,16 @@ partial class MainWin {
    }
    if(recording!=null)Add(FlatTool($"调试 · 样本 {recording.Sample}",()=>OpenDebug(),"sample.debug",recording.Identity));
    Add(Row(T(result["iterations"].I()>1?"平均总伤害":"总伤害",Dim,12),T(PreferenceTables.Damage(result["total"].D()),White,13,true),T(result["seconds"].Str()+" 秒",Dim,12)));
+   if(VictoryLabel(result) is {Length:>0} label){
+     var mark=T(label,result["enemyDefeat"]==null?Gold:Green,12,true);
+     mark.ToolTip=VictoryNotes(result);
+     if(result["enemyDefeat"] is {} end){
+       mark.Cursor=Cursors.Hand;
+       mark.ToolTip+="\n单击跳转到本条回放的击破帧。";
+       mark.MouseLeftButtonDown+=(_,e)=>{Seek(end["frame"].I());e.Handled=true;};
+     }
+     Add(mark);
+   }
    if(baseline>0)Add(T("对比 "+(d/baseline-1).ToString("+0.0%;-0.0%;0%"),Gold));
    var members=Row(ToolRule(9));
    for(int j=0;j<chart.Names.Length;j++){
@@ -83,6 +114,17 @@ partial class MainWin {
    Add("平均每秒伤害",PreferenceTables.Damage(d),Green);
    Add(result["iterations"].I()>1?"平均总伤害":"总伤害",PreferenceTables.Damage(result["total"].D()));
    Add("模拟时长",result["seconds"].Str()+" 秒");
+   if(result["enemyBatch"] is {} stats){
+    Add("完成击破",$"{stats["defeats"]} / {stats["samples"]} 次",Green);
+    if(stats["median"]!=null){
+     Add("击破中位 / 平均",$"{stats["median"].D()/60:0.00} / {stats["mean"].D()/60:0.00} 秒");
+     Add("最快 / 最慢",$"{stats["fastest"].D()/60:0.00} / {stats["slowest"].D()/60:0.00} 秒");
+    }
+    panel.Children.Add(Para("时间只统计击破样本。每秒伤害按完整模拟时长计算。",Dim));
+   }
+   if(result["enemyDefeat"] is {} end)
+     panel.Children.Add(FlatTool($"定位样本击破 · {end["seconds"].D():0.00} 秒  F{end["frame"]}",()=>{HideWorkspacePopup();Seek(end["frame"].I());},"sample.defeat"));
+   else if(result["enemyBatch"]!=null)Add("回放样本","未击破",Gold);
    if(actual?["rules"] is J binding&&binding["mode"].Str()!="native")Add("战斗规则",TitleOf(binding),Gold);
    panel.Children.Add(MenuSeparator());
    for(int j=0;j<chart.Names.Length;j++){

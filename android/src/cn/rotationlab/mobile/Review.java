@@ -133,6 +133,7 @@ final class Review extends Panel {
         hero.addView(label("种子 "+str(lab.snapshot,"fixedSeed",str(o(r,"trace"),"batchSeed","随机"))+"  ·  详情样本 "+hits().length()+" 击",13,0xffb5dcd5,false));
         if(n>1)page.addView(note("秒伤、总伤害与贡献取全批均值。下方逐击、战场和曲线使用同一次样本。"));
         if(a(r,"warnings").length()>0)add(page,warn(String.join("、",strings(a(r,"warnings")))),space(8));
+        new BossReport(this).show(page);
         combat.overview(page);
         LinearLayout contribution=card(page);
         section(contribution,"队员贡献","伤害来源",this::sources);
@@ -220,8 +221,8 @@ final class Review extends Panel {
             int index=i;
             JSONArray h=row(hits(),i);
             int actor=h.optInt(1,-1);
-            String value=rounded(h.optDouble(7))+(h.optBoolean(5)?" *":"");
-            LinearLayout line=item("F"+h.optInt(0)+" · "+str(h,2),who(actor)+" · "+str(h,3)+" · "+str(h,4),
+            String value=rounded(BossReadout.display(h))+(h.optBoolean(5)?" *":"");
+            LinearLayout line=item("F"+h.optInt(0)+" · "+str(h,2),who(actor)+" · "+str(h,3)+" · "+str(h,4)+BossReadout.impact(h),
                     value,()->hit(index));
             color(line,actor);
             Elements.amount(line,value,element(actor));
@@ -300,10 +301,10 @@ final class Review extends Panel {
         String heading=(owner>=0?who(owner)+" · ":"")+"逐击伤害";
         ResultTable table=new ResultTable(lab,heading,list.length(),i->{
             JSONArray h=row(list,i);int actor=h.optInt(1,-1);
-            return new Choice(""+i,"F"+h.optInt(0)+" · "+str(h,2)+"  "+rounded(h.optDouble(7)),
-                    who(actor)+" · "+str(h,3)+" · "+str(h,4)+" · 目标 "+str(h,6)+(h.optBoolean(5)?" · 暴击":""))
+            return new Choice(""+i,"F"+h.optInt(0)+" · "+str(h,2)+"  "+rounded(BossReadout.display(h)),
+                    who(actor)+" · "+str(h,3)+" · "+str(h,4)+" · 目标 "+str(h,6)+BossReadout.impact(h)+(h.optBoolean(5)?" · 暴击":""))
                     .colored(who(actor),element(actor));
-        },(i,leave)->hit(i,()->{leave.run();leaveActor.run();})).amount(i->rounded(row(list,i).optDouble(7)));
+        },(i,leave)->hit(i,()->{leave.run();leaveActor.run();})).amount(i->rounded(BossReadout.display(row(list,i))));
         // The attacker index belongs to the simulated team. A repeated name,
         // an off-field attack or a different damage element cannot reassign it.
         if(owner>=0)table.include(i->row(list,i).optInt(1,-1)==owner);
@@ -318,7 +319,12 @@ final class Review extends Panel {
         int actor=h.optInt(1,-1);
         TextView info=note(who(actor)+" · "+str(h,3)+" · "+str(h,4));
         color(info,actor);
-        add(s.body,label(num(h.optDouble(7)),27,ink(actor),true),info,fixed(str(h,8)));
+        add(s.body,label(num(BossReadout.display(h)),27,ink(actor),true),info);
+        if(!BossReadout.label(h).isEmpty()){
+            pair(s.body,"结算类型",BossReadout.label(h));
+            pair(s.body,"计入总伤",num(h.optDouble(7)));
+        }
+        s.body.addView(fixed(str(h,8)));
         boolean[] navigating={false};
         s.dialog.setOnDismissListener(d->{if(!navigating[0]&&frame==at)frame=prior;});
         java.util.function.IntConsumer jump=page->{
@@ -452,12 +458,22 @@ final class Review extends Panel {
         return "\""+v.replace("\"","\"\"")+"\"";
     }
     void exportHits(){
-        StringBuilder out=new StringBuilder("\uFEFF帧,角色,来源,元素,反应,暴击,目标,伤害\r\n");
+        boolean extra=false;
+        for(int i=0;i<hits().length();i++)if(row(hits(),i).optJSONObject(9)!=null){extra=true;break;}
+        StringBuilder out=new StringBuilder("\uFEFF帧,角色,来源,元素,反应,暴击,目标,伤害");
+        if(extra)out.append(",结算类型,显示值,槽位,轮数");
+        out.append("\r\n");
         for(int i=0;i<hits().length();i++){
             JSONArray h=row(hits(),i);
             out.append(h.optInt(0)).append(',').append(csv(who(h.optInt(1)))).append(',').append(csv(str(h,2))).append(',')
                     .append(csv(str(h,3))).append(',').append(csv(str(h,4))).append(',').append(h.optBoolean(5)?"是":"否")
-                    .append(',').append(h.optInt(6)).append(',').append(str(h,7)).append("\r\n");
+                    .append(',').append(h.optInt(6)).append(',').append(str(h,7));
+            if(extra){
+                JSONObject meta=at(h,9);
+                out.append(',').append(csv(BossReadout.label(h))).append(',').append(str(meta,"display",str(h,7)))
+                        .append(',').append(str(meta,"slot","")).append(',').append(str(meta,"wave",""));
+            }
+            out.append("\r\n");
         }
         host.export(lab.snapshot.optString("title")+"-逐击.csv",out.toString());
     }

@@ -66,7 +66,7 @@ partial class MainWin {
    if(!desk.Recording){
     if(key==Key.Left)Go(desk.Frame-1);
     if(key==Key.Right)Run(()=>desk.Play());
-    if(!Editable)return;
+    if(!Editable||desk.HistoryView)return;
     if(key==Key.Enter)ConfirmNow();
     else if(key is >=Key.D1 and <=Key.D4&&key-Key.D1<Team.AsArray().Count){Member=key-Key.D1;SelectAction("swap");}
     else if(key==bindings["战技"])SelectAction("skill");
@@ -80,8 +80,10 @@ partial class MainWin {
    }
    if(!writing||!held.Add(key))return;
    if(IsMotion(key)){Motion();return;}
+   if((desk.Allowed&1)==0&&key!=bindings["冲刺"])return;
    if(key is >=Key.D1 and <=Key.D4){
     if(key-Key.D1>=Team.AsArray().Count)return;
+    if(attack>=0){attack=-1;map.Cancel();}
     active=key-Key.D1;press=attack=-1;QueueKey("swap");
    }else if(key==bindings["战技"]){
     StartSkillPress();
@@ -131,8 +133,17 @@ partial class MainWin {
    if(guide.Limit>0)delta=Math.Clamp(delta,-guide.Limit,guide.Limit);
    return (guide.Reach(age),sightCentre+delta,guide.Width);
   }
-  internal void AttackDown(){if(writing)attack=NextInput;}
-  internal void AttackUp(){if(writing&&attack>=0)Release("attack",attack);attack=-1;}
+  internal void AttackDown(){
+   if(!writing)return;
+   attack=NextInput;
+   NormalChanged();
+  }
+  internal void AttackUp(){
+   if(!writing||attack<0)return;
+   int down=attack;attack=-1;
+   Release("attack",down);
+   NormalChanged();
+  }
   internal Obj Paired(string key,int down,int up,int member){
    bool charged=up-down>=Threshold;
    string param="";
@@ -151,6 +162,7 @@ partial class MainWin {
   void Release(string key,int down){
    var row=Paired(key,down,Math.Max(down,NextInput),active);
    Sample(0,row);
+   if(row["key"].Str()=="attack")SendingNormal(row);
   }
   void Motion(){
    var v=VectorOfKeys();int at=NextInput;
@@ -210,6 +222,7 @@ partial class MainWin {
   }
   internal void Pause(){
    if(!playing)return;
+   CancelUnsentNormal();
    timer.Stop();clock.Stop();playing=false;
    bool save=writing;writing=false;
    held.Clear();sampled.Clear();attack=press=-1;

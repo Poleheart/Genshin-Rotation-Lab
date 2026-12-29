@@ -3,7 +3,7 @@ namespace Rotation;
 sealed partial class AtomicActors {
   const string Vigil="夜巡",VigilStorm="破夜的明焰",VigilGift="契令的酬偿",VigilTwo="长夜中谨守的明誓",
     VigilSix="决意的余响",VigilThorn="流涌之刃",VigilIllusion="明烛之影",VigilLimit="明烛之影 · 剩余次数",
-    VigilPower="夜巡 · 双暴",VigilParticle="夜巡 · 产球间隔";
+    VigilPower="夜巡 · 双暴",VigilParticle="夜巡 · 产球间隔",VigilChain="上一段普攻为驰猎";
   static BlueprintNode VigilDebt(SkillCanvas g)=>new AtomicEffects(g).Actor("hpDebt");
   static BlueprintNode VigilFull(SkillCanvas g)=>g.Op("ge",VigilDebt(g),g.Query("hp"),"生命之契达到生命值上限");
   static BlueprintNode VigilParticleDrop(SkillCanvas g)=>g.Cmd("skillParticle","夜巡命中生成雷元素微粒",VigilParticle,1,
@@ -98,6 +98,12 @@ sealed partial class AtomicActors {
   void VigilCast(SkillCanvas g,BlueprintNode motion,CastData p){
     FlagInputs(g,VigilSix);
     g.Resource(VigilLimit,6);
+    // The pistol and sword have separate counters. Read the actual status
+    // at the next input so hitlag and leaving the field cannot race a timer.
+    g.Resource(VigilChain,1);
+    var reset=If(g,AllTrue(g,Is(g,VigilChain),g.Op("not",Has(g,Vigil))),"夜巡结束后重新起剑",
+      g.Cmd("skillSetNormal","恢复常态第一段",fallback:1));
+    g.Wire(g.Entry("普攻前检查夜巡","preAttack"),Seq(g,reset,g.Write(VigilChain,g.Choose(Has(g,Vigil),g.Const(1),g.Const(0)))));
     var mode=Has(g,Vigil);
     g.Data(mode,motion,"followup");g.Data(mode,motion,"keepCooldown");
     var after=new Dictionary<string,int>{{"attack",24},{"skill",24},{"burst",24},{"dash",25},{"jump",25},{"swap",42}};

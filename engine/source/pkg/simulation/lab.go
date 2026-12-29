@@ -131,6 +131,13 @@ func (s *Simulation) labFrame() {
 			}
 			row = append(row, captions)
 		}
+		if s.FrameBoundary != nil || s.inputs != nil && s.LabFrames == nil {
+			for len(row) < 17 {
+				row = append(row, nil)
+			}
+			p.ByIndex(i).ObserveCombo(c.F, "timeout")
+			row = append(row, s.ButtonState(i))
+		}
 		team = append(team, row)
 	}
 	for _, e := range c.Combat.Enemies() {

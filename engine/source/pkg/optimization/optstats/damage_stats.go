@@ -19,7 +19,7 @@ func OptimizerDmgStat(core *core.Core) (CollectorCustomStats[CustomDamageStatsBu
 		ExpectedDmgCumu: make([]float64, len(core.Player.Chars())),
 	}
 
-	core.Events.Subscribe(event.OnEnemyDamage, func(args ...any) {
+	core.Events.Subscribe(event.OnDamageRecorded, func(args ...any) {
 		target := args[0].(info.Target)
 		attack := args[1].(*info.AttackEvent)
 		damage := args[2].(float64)

@@ -215,7 +215,7 @@ function equipmentItems(p,sourceMap,parameterSource){
 // dormant row per boss, activated only by the running phase graph.
 function enemySlots(p){
   const book=p.enemyBlueprint;
-  if(book==null)return p.targets;
+  if(book==null)return p.monster?.id===9?6:p.targets;
   const g=book.program;
   if(p.monster!=null)throw Error('敌人蓝图和原生敌人不能同时启用');
   if(g?.version!==1||typeof g.id!=='string'||!g.id||!g.name||!Number.isFinite(g.hp)||g.hp<1||g.hp>999999999||
@@ -256,7 +256,7 @@ function validate(p){
   if(p.polestarPulseFrames!=null)num(p.polestarPulseFrames,1,10800,'极星辉域结算间隔帧');
   if(p.polestarFrames!=null)num(p.polestarFrames,1,10800,'极星辉域持续帧');
   num(p.team.length,1,4,'队伍人数');num(p.duration,1,maxPlanSeconds,'时长',false);num(p.iterations,1,1000,'模拟次数');num(p.cycles,1,200,'循环');num(p.delay,1,120,'切人帧数');
-  num(p.targets,1,5,'目标数量');num(p.enemy,1,200,'敌人等级');num(p.res,-200,500,'抗性',false);num(p.freeze,0,100,'冻结抗性');
+  num(p.targets,1,p.monster?.id===9?6:5,'目标数量');num(p.enemy,1,200,'敌人等级');num(p.res,-200,500,'抗性',false);num(p.freeze,0,100,'冻结抗性');
   num(p.radius,0.1,10,'半径',false);num(p.distance,0,20,'距离',false);num(p.particles,0,60,'产球间隔',false);num(p.hurt,0,999999,'受伤值');num(p.hurtEvery,0.5,60,'受伤间隔',false);num(p.hurtPoise??0,0,9999,'削韧值',false);
   num(p.hurtEnemy??0,0,p.targets,'周期受击来源');num(p.pullWeight??0,0,10000,'牵引重量');
   check(typeof (p.hurtElement??'physical')==='string'&&Object.hasOwn(elements,p.hurtElement??'physical'),'受击伤害类型无效');
@@ -343,13 +343,23 @@ function config(p){
     if(customPieces)lines.push(id+' add set="labblueprintset" count='+customPieces+';')
     lines.push(id+' add stats '+Object.entries(values).map(([k,v])=>k+'='+rounded(flat.includes(k)?v:v/100)).join(' ')+';');
   }
-  let res=Object.entries(p.overrides).map(([k,v])=>k+'='+rounded(v/100)).join(' ');
   const slots=enemySlots(p);
   const immune=p.petrifyImmune??(p.monster?.id<29||!!p.enemyBlueprint);
   for(let i=0;i<slots;i++){
-    const spot=p.dummyLayout?.[i]??(track?require('./interactive.cjs').placement(p,i):null)??p.enemyBlueprint?.program?.scene?.units?.[i];
+    // Per-member defaults precede user edits. A group-wide elemental override
+    // remains explicit even if the default for one member happens to match it.
+    const member=p.monster?profiles[p.monster.id].memberRes?.[i]:p.enemyBlueprint?.program?.scene?.units?.[i]?.baseRes;
+    if(member!==undefined&&(!member||Object.getPrototypeOf(member)!==Object.prototype||
+      Object.entries(member).some(([k,v])=>!Object.hasOwn(elements,k)||!Number.isFinite(v)||v< -200||v>500)))
+      throw Error('目标 '+(i+1)+' 抗性无效');
+    // UI values are absolute percentages. GCSL adds each per-element
+    // modifier to resist=, so pass only the delta (including negative deltas).
+    const res=Object.entries(member?{...member,...p.overrides}:p.overrides).map(([k,v])=>k+'='+rounded((v-p.res)/100)).join(' ');
+    const main=p.monster?.id===9&&i&&track?require('./interactive.cjs').placement(p,0):null;
+    const spot=p.dummyLayout?.[i]??(track?require('./interactive.cjs').placement(p,i):null)??p.enemyBlueprint?.program?.scene?.units?.[i]??
+      (p.monster?.id===9&&i?duckPosition(i,main?.x??0,main?.y??p.distance,main?.radius??p.radius):null);
     let x=spot?.x??(i?Math.ceil(i/2)*(i%2?1:-1)*p.radius*2.01:0);
-    lines.push('target lvl='+p.enemy+' resist='+rounded(p.res/100)+' '+res+' freeze_resist='+rounded(p.freeze/100)+ (p.pullWeight?' pull_weight='+p.pullWeight:'')+(immune?' petrify_immune=1':'')+' radius='+(spot?.radius??p.radius)+' pos='+rounded(x)+','+rounded(spot?.y??p.distance)+';');
+    lines.push('target lvl='+p.enemy+' resist='+rounded(p.res/100)+' '+res+' freeze_resist='+rounded(p.freeze/100)+ (p.pullWeight&&!(p.monster?.id===9&&i)?' pull_weight='+p.pullWeight:'')+(immune?' petrify_immune=1':'')+' radius='+(spot?.radius??p.radius)+' pos='+rounded(x)+','+rounded(spot?.y??p.distance)+';');
   }
   if(p.particles){let f=Math.max(1,Math.round(p.particles*60));lines.push('energy every interval='+f+','+(f+1)+' amount=1;')}
   if(p.hurt){let f=Math.round(p.hurtEvery*60);lines.push('hurt every interval='+f+','+(f+1)+' amount='+p.hurt+','+p.hurt+' element='+(p.hurtElement??'physical')+(p.hurtEnemy?' enemy_slot='+p.hurtEnemy:'')+(p.hurtPoise?' poise='+p.hurtPoise:'')+';')}

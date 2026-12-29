@@ -18,6 +18,9 @@ func (x *behaviorCast) skipFollowUp() bool {
 }
 
 func (x *behaviorCast) endFrame() int {
+	if x.stop > 0 {
+		return x.stop
+	}
 	if x.skipFollowUp() {
 		return x.start + x.m.Windup + x.m.Active + x.m.Recovery
 	}
@@ -57,6 +60,14 @@ func (b *behaviorState) advance(e *Enemy, x *behaviorCast) {
 		aim := x.focus.point(target.Pos())
 		b.face(e, aim)
 		x.dir, x.aim, x.origin = b.dir, aim, e.Pos()
+		if m.Leap && b.party.settings.Mode == "auto" {
+			// Freeze the final landing point, including the authored offset
+			// and leash, for the warning, strike and movement alike.
+			x.aim = aim.Add(x.dir.Scale(m.Offset))
+			if r := b.profile.Leash; r > 0 && x.aim.Distance(b.home) > r {
+				x.aim = b.home.Add(info.CalcDirection(b.home, x.aim).Scale(r))
+			}
+		}
 		if f >= lock {
 			x.locked = true
 			b.note(e, x, "锁定", "", nil)
@@ -78,6 +89,11 @@ func (b *behaviorState) advance(e *Enemy, x *behaviorCast) {
 	elapsed := f - strike
 	previous := e.Pos()
 	volume, inner := x.geometry(e, elapsed)
+	// A charge or leap emits OnTargetMoved during geometry. A handler can remove
+	// this actor or interrupt the cast before a hit or warning is recorded.
+	if e.behavior != b || !e.IsAlive() || b.current != x {
+		return
+	}
 	b.intent.Inner = inner
 	if e.Core.Combat.Scene != nil {
 		shape := spatial.Geometry(volume)
@@ -85,9 +101,6 @@ func (b *behaviorState) advance(e *Enemy, x *behaviorCast) {
 		b.volume = &shape
 	}
 	if elapsed < 0 {
-		return
-	}
-	if e.behavior != b || !e.IsAlive() || b.current != x {
 		return
 	}
 	b.intent.State = "判定中"
@@ -126,6 +139,12 @@ func (b *behaviorState) advance(e *Enemy, x *behaviorCast) {
 		b.onAvoid(e, reason)
 		return
 	}
+	if b.stopOnContact(e, m) {
+		// Finish this frame's swept contact before handing off to the next
+		// decision. A miss or dodge still travels the full locked path.
+		x.stop = f + 1
+		b.intent.End = x.stop
+	}
 	b.impact(e, x, pattern)
 }
 
@@ -135,6 +154,12 @@ func (x *behaviorCast) geometry(e *Enemy, elapsed int) (info.Shape, float64) {
 	origin := e.Pos()
 	if m.Shape == "site" {
 		origin = x.aim
+		if m.Leap && e.behavior.party.settings.Mode == "auto" {
+			if elapsed == 0 {
+				e.behavior.step(e, origin, e.Pos().Distance(origin))
+			}
+			return info.NewCircle(origin, m.Reach, dir, 360), 0
+		}
 	}
 	if m.Shape == "shot" || m.Shape == "charge" {
 		origin = x.origin
@@ -155,12 +180,18 @@ func (x *behaviorCast) geometry(e *Enemy, elapsed int) (info.Shape, float64) {
 			angle = -angle
 		}
 		d := dir.Rotate(info.DegreesToDirection(angle))
+		if moltenAttack(e, m) && m.Angle == 360 {
+			// The origin of the dragon's breath rotates with its mouth.
+			origin = e.Pos().Add(d.Scale(m.Offset))
+		}
 		if elapsed >= 0 {
 			e.behavior.dir = d
 		}
 		return info.NewRectangle(origin, m.Width, m.Reach, d), 0
 	case "ring":
-		if elapsed < 0 {
+		if elapsed < 0 || moltenAttack(e, m) && m.After != "" {
+			// The follow-up after the two slams is a stationary annulus.
+			// Its centre stays hollow from the first active frame.
 			return info.NewCircle(origin, m.Reach, dir, 360), max(0, m.Reach-m.Width)
 		}
 		r := m.Reach * fraction
@@ -168,16 +199,28 @@ func (x *behaviorCast) geometry(e *Enemy, elapsed int) (info.Shape, float64) {
 	case "shot", "charge":
 		// The near edge is the previous position. Check the entire travelled
 		// interval, even if a single frame crosses the player's whole hitbox.
+		autoCharge := m.Shape == "charge" && e.behavior.party.settings.Mode == "auto"
+		reach := m.Reach
+		if autoCharge {
+			reach = e.behavior.chargeReach(x.origin, dir, reach)
+		}
 		if elapsed < 0 {
-			return info.NewRectangle(origin, m.Width, m.Reach, dir), 0
+			return info.NewRectangle(origin, m.Width, reach, dir), 0
 		}
 		delta := m.Reach / float64(m.Active)
 		a := origin.Add(dir.Scale(delta * float64(elapsed)))
 		if m.Shape == "charge" {
 			from := e.Pos()
-			e.behavior.step(e, x.origin.Add(dir.Scale(m.Reach*fraction)), delta)
+			e.behavior.step(e, x.origin.Add(dir.Scale(min(reach, m.Reach*fraction))), delta)
 			a = from.Add(dir.Scale(m.Offset))
 			delta = from.Distance(e.Pos())
+			if autoCharge {
+				// A push or pull during the charge can change the actual path.
+				if delta > 0 {
+					dir = info.CalcDirection(from, e.Pos())
+				}
+				return info.NewRectangle(a, m.Width, delta, dir), 0
+			}
 		}
 		return info.NewRectangle(a, m.Width, max(.01, delta), dir), 0
 	}

@@ -23,7 +23,7 @@ import (
 
 // Keep the desktop and optimizer on the same PCG stream. Aggregate in
 // sample order, and replay the first member of this batch for the timeline.
-func labSeededRun(filename string, seed uint64, batch *rotation.Batch) (*model.SimulationResult, error) {
+func labSeededRun(filename string, seed uint64, batch *rotation.Batch, onEnd func([]info.Target)) (*model.SimulationResult, error) {
 	text, err := simulator.ReadConfig(filename)
 	if err != nil {
 		return nil, err
@@ -38,6 +38,7 @@ func labSeededRun(filename string, seed uint64, batch *rotation.Batch) (*model.S
 		return nil, fmt.Errorf("种子模式允许 1 到 1000 个样本")
 	}
 	cfg.Settings.NumberOfWorkers = 1
+	cfg.OnEncounterEnd = onEnd
 	if cfg.Rotation != nil {
 		cfg.Rotation.Batch = batch
 	}
@@ -138,7 +139,7 @@ func labEvaluate(filename string) error {
 			c.Rules.Save = true
 		}
 		if query.Hits {
-			c.Events.Subscribe(event.OnEnemyDamage, func(args ...any) {
+			c.Events.Subscribe(event.OnDamageRecorded, func(args ...any) {
 				atk := args[1].(*info.AttackEvent)
 				hit := atk.MeasureHit(c.F, args[0].(info.Target), args[2].(float64), args[3].(bool))
 				traces[i].Contacts = append(traces[i].Contacts, hit.Contact)

@@ -71,6 +71,7 @@ final class Replay extends Panel {
         final boolean editable;
         final Sheet sheet=new Sheet("回放 · 仅查看");
         final TextView play=primary("播放",this::toggle),current=label("",15,INK,true),detail=note("");
+        final TextView phase=label("",14,ACCENT,true);
         final SeekBar slider=new SeekBar(host);
         final FieldPlot plot;
         int frame,origin;
@@ -109,11 +110,20 @@ final class Replay extends Panel {
             sheet.body.addView(slider,size(-1,dp(48)));
             add(sheet.body,rowButtons(button("上一项",()->move(false)),play,button("下一项",()->move(true))),
                     rowButtons(soft("−1 帧",()->select(frame-1)),soft("定位",this::locate),soft("+1 帧",()->select(frame+1))),detail);
+            if(BossReadout.special(row(row(row(frames,frame),8),0))){
+                phase.setMinimumHeight(dp(48));
+                clickable(phase,this::mechanics);
+                sheet.body.addView(phase);
+            }
             if(enemyActions.length()>0)sheet.body.addView(button("敌方判定与受击反应 · "+enemyActions.length()+" 项",this::enemies));
             if(scene.has("cut"))sheet.body.addView(warn("战场数据截断于 F"+scene.optInt("cut")));
             sheet.body.addView(note("匿名记录仅包含战场和逐击等可回看信息。关闭此处不更改当前排轴。"));
             if(editable)sheet.submit("验证可重演输入",()->{stop();resume(archive);});
             seek(frame);sheet.show();
+        }
+        void mechanics(){
+            stop();
+            BossReport.mechanics(Replay.this,frame,row(row(frames,frame),8),null);
         }
         void enemies(){
             stop();
@@ -153,14 +163,15 @@ final class Replay extends Panel {
         }
         void seek(int value){
             frame=clamp(value,0,end);
-            plot.frame=frame;plot.invalidate();slider.setProgress(frame);
             JSONArray data=row(frames,frame);
+            plot.frame=frame;plot.targets=row(data,8);plot.invalidate();slider.setProgress(frame);
             current.setText("F"+frame+" / "+end+"   ·   队员 "+(data.optInt(0)+1)+"   ·   "+str(data,1));
+            if(phase.getParent()!=null)phase.setText(BossReadout.summary(row(row(data,8),0)));
             List<String> lines=new ArrayList<>();
             if(incoming.containsKey(frame))for(int i:incoming.get(frame))lines.add(Review.receipt(at(enemyActions,i)));
             if(outgoing.containsKey(frame))for(int i:outgoing.get(frame)){
                 JSONArray h=row(hits,i);
-                if(h.optInt(0)==frame)lines.add(str(h,2)+" · "+str(h,3)+" · "+str(h,4)+"   "+num(h.optDouble(7)));
+                if(h.optInt(0)==frame)lines.add(str(h,2)+" · "+str(h,3)+" · "+str(h,4)+"   "+num(BossReadout.display(h))+BossReadout.impact(h));
             }
             detail.setText(lines.isEmpty()?"本帧无命中 · 全程 "+hits.length()+" 击":String.join("\n",lines));
         }

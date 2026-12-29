@@ -102,18 +102,23 @@ func run() error {
 }
 
 func simulate(seed uint64, track, spatial, trace bool) error {
-	opts := simulator.Options{ConfigPath: config}
+	var encounter encounterBatch
+	opts := simulator.Options{ConfigPath: config, OnEncounterEnd: encounter.observe}
 	if track {
 		opts.InputBatch = &rotation.Batch{}
 	}
 	var result *model.SimulationResult
 	var err error
 	if seed != 0 {
-		result, err = labSeededRun(config, seed, opts.InputBatch)
+		result, err = labSeededRun(config, seed, opts.InputBatch, opts.OnEncounterEnd)
 	} else {
 		result, err = simulator.Run(context.Background(), opts)
 	}
 	if err != nil {
+		return err
+	}
+	opts.OnEncounterEnd = nil
+	if err = encounter.save(sampleFile+".encounter"); err != nil {
 		return err
 	}
 	if batch := opts.InputBatch; batch != nil {

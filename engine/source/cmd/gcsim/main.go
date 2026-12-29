@@ -208,16 +208,26 @@ can be viewed in the browser via "go tool pprof -http=localhost:3000 mem.prof" (
 	var hash string
 
 	if !opt.norun {
+		var encounter encounterBatch
+		if opt.sample != "" {
+			simopt.OnEncounterEnd = encounter.observe
+		}
 		if *labTrack && opt.sample != "" {
 			simopt.InputBatch = &rotation.Batch{}
 		}
 		if *labSeed != 0 {
-			res, err = labSeededRun(opt.config, *labSeed, simopt.InputBatch)
+			res, err = labSeededRun(opt.config, *labSeed, simopt.InputBatch, simopt.OnEncounterEnd)
 		} else {
 			res, err = simulator.Run(context.Background(), simopt)
 		}
 		if err != nil {
 			return err
+		}
+		if simopt.OnEncounterEnd != nil {
+			simopt.OnEncounterEnd = nil
+			if err = encounter.save(opt.sample + ".encounter"); err != nil {
+				return err
+			}
 		}
 		if b := simopt.InputBatch; b != nil {
 			payload, err := json.Marshal(b.Totals())

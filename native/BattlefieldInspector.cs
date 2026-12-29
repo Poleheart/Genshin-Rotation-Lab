@@ -87,7 +87,27 @@ partial class MainWin {
          if(row.At(2).Str()!=""&&(row.At(9)==null||row.At(12).D()>0))
            LineItem("生命值",F(row[2].D())+(row.At(12).D()>0?" / "+F(row[12].D()):""));
          else if(row.At(9)==null)LineItem("生命值","不限");
-         if(row.At(3).D()>0)LineItem(row.At(9)!=null?"护盾":"阶段计量",F(row[3].D(),2));
+         if(EncounterReadout.Anchor(row)){
+           var state=row[18];
+           LineItem("当前豪胆",$"{row[3].D():0.##} / {state["cap"]}");
+           if(state["shieldMax"].D()>0){
+             LineItem("蓝盾余量",F(state["shield"].D())+" / "+F(state["shieldMax"].D()),ink:Blue);
+             LineItem("待反噬",F(row[8].D(),1),tip:"解除急袭时从本体生命值扣除，击打蓝盾时不会提前计入总伤。");
+           }
+           if(state["stunned"].I()>0)LineItem("麻痹剩余",state["stunned"]+" 帧");
+           else if(state["stunMax"].D()>0)LineItem("麻痹积累",$"{state["stun"].D():0.##} / {state["stunMax"]}");
+           if(state["interference"].Yes())LineItem("饮用干扰","星烁");
+         }else if(EncounterReadout.Duck(row)){
+           var state=row[18];
+           if(state["slot"].I()==1){
+             LineItem("冲鸭机关",$"在场 {state["live"]} / 5　冲撞中 {state["pending"]}");
+             LineItem("累计撞击",F(state["feedback"].D(),1));
+           }else{
+             LineItem("干扰进度",$"{state["charged"]} / {state["needed"]}");
+             LineItem("本轮承伤",F(state["recorded"].D(),1));
+             if(state["collisionIn"].I()>0)LineItem("即将撞回",state["collisionIn"]+" 帧");
+           }
+         }else if(row.At(3).D()>0)LineItem(row.At(9)!=null?"护盾":"阶段计量",F(row[3].D(),2));
          if(row.At(6).Str()!="")LineItem("免疫",row[6].Str());
          if(scene.Row(f).At(11) is Arr motion&&motion.FirstOrDefault(m=>m[0].I()==t.Key) is {} body){
            LineItem("重量",body[3].I()>0?body[3].Str():"固定");
@@ -196,7 +216,7 @@ partial class MainWin {
        foreach(var test in a.Tests){
          var hit=scene.Damage(test);
          string where=scene.Caption(test.Id,a.F);
-         string state=hit==null?test.Label:F(hit.Damage,1)+(hit.Crit?" ✦":"");
+         string state=hit==null?test.Label:hit.DisplayLabel+(hit.Crit?" ✦":"");
          var m=scene.Measure(a,test);
          string tip="判定位置 "+Coord(test.Center)+"\n"+m.Explain();
          if(a.Selection?.Checks?.FirstOrDefault(x=>x.Key==test.Key) is {} picked&&picked.Center!=test.Center)

@@ -77,6 +77,12 @@ const base=[
   ['元素战技冷却','帧'],['元素爆发冷却','帧'],['元素战技可用次数','次'],['生命之契','生命值'],
   ['攻击力','攻击力'],['防御力','防御力'],['元素精通','元素精通'],['元素充能效率','%'],['暴击率','%'],['暴击伤害','%']
 ]
+const hudValues={charges:'当前战技可用次数',maxCharges:'战技次数上限',nextCharge:'下次恢复战技剩余帧',burstCD:'爆发实际冷却帧',
+  burstCost:'爆发资源门槛',value:'爆发资源当前值',limit:'爆发资源上限'}
+const duckValues={live:'冲鸭机关在场数量',feedback:'累计撞击返伤',direct:'直接承伤',charged:'已积累干扰',needed:'干扰上限',wave:'歼灭轮次',
+  childDamage:'累计机关承伤',collisionIn:'撞击倒计时帧',pending:'正在冲撞的机关数',since:'召出帧',recorded:'本轮机关承伤'}
+const anchorValues={shield:'蓝盾剩余吸收量',shieldMax:'蓝盾初始吸收量',cap:'豪胆上限',stun:'麻痹积累',stunMax:'麻痹阈值',
+  drinkIn:'下次饮用剩余帧',drinking:'本次饮用剩余帧',stunned:'麻痹剩余帧'}
 const enemyCols=['编号','附着','剩余生命值','阶段计量','阶段','阶段剩余帧','免疫','阶段编号','累计计量','类型','名称','在场','生命值上限','横坐标','纵坐标','所属目标','护盾累计吸收量','累计扣血']
 const extras={generation:'生成代次',slot:'位置编号',x:'横坐标',y:'纵坐标',weight:'牵引重量',hp:'生命值',
   counters:'计数器',live:'在场增援数',taken:'受到伤害修正',transitions:'阶段切换次数',
@@ -160,6 +166,25 @@ function frames(c,r,api,strikes){
         }
         step(m[0],f,end);step(m[1],f,1);step(m[2],f,end<0?-1:Math.max(0,end-f))
       }
+      if(a[17]){
+        const buttons=a[17],field=(k,label,u)=>c.extra(['hud',i,k],'role','交互技能状态',label,u,i)
+        for(const [k,title] of Object.entries(hudValues)){
+          const u=k==='maxCharges'?'次':unitOf(title)
+          step(field(k,title,u),f,buttons[k])
+        }
+        step(field('ignoreEnergy','爆发免资源限制','开关'),f,+buttons.ignoreEnergy)
+        const n=buttons.normal
+        if(n){
+          const write=(key,name,u,v)=>step(c.extra(['normal',i,key],'role','交互普攻',name,u,i),f,v)
+          write('count','普攻累计出手次数','次',n.count)
+          write('next','下次普攻段位','段',n.next)
+          write('max','普攻总段数','段',n.max)
+          write('recovery','接普攻剩余动作帧','帧',n.recovery)
+          write('index','最近普攻段位','段',n.last?.index||0)
+          write('hits','最近普攻已命中次数','次',n.last?.hits||0)
+          write('targets','最近普攻已命中目标数','个',n.last?.targets||0)
+        }
+      }
       for(const [k,v]of Object.entries(a[15]||{})){
         if(!numeric(v))continue
         if(!p.resources.has(k))p.resources.set(k,c.frame([6,i,15,k],'role','角色资源与状态',k,unitOf(k),i))
@@ -168,8 +193,10 @@ function frames(c,r,api,strikes){
     }
     for(const [j,row]of x.targets.entries()){
       const scene=r.plan.enemyBlueprint?.program?.scene
-      const target=scene?sceneLabels(scene,j,[]).group:(r.plan.enemyBlueprint?(j<r.plan.targets?'首领 ':'增援 '):'敌人 ')+(j+1)
-      const label=k=>r.plan.enemyBlueprint&&k===3?'护盾剩余吸收量':r.plan.enemyBlueprint&&k===5?'无敌剩余帧':enemyCols[k]
+      const duck=row[18]?.duck===true,anchor=row[18]?.drinkIn!=null&&row[18]?.cap!=null
+      const target=duck?row[10]:anchor?'浪涛锚定者 '+(j+1):scene?sceneLabels(scene,j,[]).group:(r.plan.enemyBlueprint?(j<r.plan.targets?'首领 ':'增援 '):'敌人 ')+(j+1)
+      const label=k=>duck&&k===3?(j?'剩余干扰量':'在场机关数'):duck&&k===8?'本轮记录伤害':
+        anchor&&k===3?'当前豪胆':anchor&&k===8?'待结算反噬':r.plan.enemyBlueprint&&k===3?'护盾剩余吸收量':r.plan.enemyBlueprint&&k===5?'无敌剩余帧':enemyCols[k]
       leaves(row,[],(path,v)=>{
         if(path[0]===19&&actionMetrics[path[1]]){
           const [title,unit]=actionMetrics[path[1]]
@@ -179,9 +206,11 @@ function frames(c,r,api,strikes){
         const name=scene?sceneLabels(scene,j,path).label:path.length===1?label(path[0])||'状态 '+path[0]:path.slice(1).map(n=>extras[n]||n).join(' · ')
         const [family,seat]=path.slice(1)
         const actor=family==='controls'||family==='permits'
-        const caption=actor?'队员 '+(seat+1)+' · '+(family==='controls'?'控制剩余帧':'临时爆发剩余帧'):name
+        const special=path[0]===18&&(duck?duckValues[family]:anchor?anchorValues[family]:null)
+        const caption=special|| (actor?'队员 '+(seat+1)+' · '+(family==='controls'?'控制剩余帧':'临时爆发剩余帧'):name)
         step(c.frame([7,j,...path],'enemy',target,caption,family==='taken'?'比例':unitOf(caption)),f,v)
       })
+      if(anchor)step(c.extra(['anchor',j,'interference'],'enemy',target,'已受星烁干扰','开关'),f,+!!row[18].interference)
       if(scene&&row[18]){
         const meta=row[18]
         for(const k of ['broken','defeated','armor'])step(c.extra(['scene',j,k],'enemy',target,sceneLabels(scene,j,[18,k]).label,'开关'),f,+!!meta[k])
@@ -309,6 +338,8 @@ const journal={
   previous_hp_debt:'原生命之契',damage_grp_mult:'伤害组倍率',avg_crit_dmg_react:'反应后期望伤害',dmg_if_crit_react:'反应后暴击伤害',
   dmg_if_crit:'暴击伤害值',atk_per:'攻击力加成',def_per:'防御力加成',hp_per:'生命值加成',em_bonus:'元素精通加成',
   ignore_def:'无视防御力',def_adj:'防御调整值',react_bonus:'反应加成',react_mult:'反应倍率',phase_slot:'目标槽位',
+  display_damage:'画面数值',duck_damage:'机关承伤',duck_slot:'冲鸭机关槽位',duck_wave:'歼灭轮次',contact_x:'命中横坐标',contact_y:'命中纵坐标',
+  barrier_hp:'蓝盾剩余吸收量',pending_backlash:'待结算反噬',courage_max:'豪胆上限',
   hp_before:'扣血前生命值',hp_lost:'实际扣血',phase_generation:'生成代次',phase_owner:'所属目标',shield_absorbed:'护盾吸收量',
   field_id:'领域编号',field_frames:'领域剩余帧',core_id:'草原核编号',object_value:'效果值',object_before:'效果原值',object_instance:'实例编号',
   object_member:'成员编号',stam_post:'剩余体力',swap_cd_post:'切换角色冷却',srcX:'来源横坐标',srcY:'来源纵坐标',
@@ -376,7 +407,7 @@ function records(c,r,api,ruleHits){
   // is additive. For a measurement such as attack power show its final value.
   function record(type,actor,frame,k,v){
     if(!numeric(v)||frame<0||frame>c.end)return
-    const sum=k==='damage'||k==='hp_lost'||k==='shield_absorbed'||type==='heal'&&['base amount','final amount','overheal','received amount'].includes(k)
+    const sum=k==='damage'||k==='display_damage'||k==='duck_damage'||k==='hp_lost'||k==='shield_absorbed'||type==='heal'&&['base amount','final amount','overheal','received amount'].includes(k)
     const group=type==='self'?'自身受到伤害':type==='rules'?'战斗规则':api.eventNames[type]||type
     const name=recordName(type,k,api),u=recordUnit(type,k,name)
     const t=c.get(key('e',[type,actor,k]),'log',group,name,u,actor,'pulse',k+' · '+(sum?'同帧合计':'同帧取末次'))

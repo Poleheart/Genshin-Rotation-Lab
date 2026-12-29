@@ -22,7 +22,7 @@ partial class MainWin {
   readonly RowDefinition tracks=new();
   readonly StackPanel body=new();
   readonly TextBlock frame=T("F0",Green,13,true),state=T("",Blue,12,true),position=T("",Dim,11);
-  readonly TextBlock banner=T("",White,12),prompt=Para(""),teamInfo=T("",Dim,11),cost=Para("");
+  readonly TextBlock banner=T("",White,12),prompt=Para(""),teamInfo=Para("");
   readonly WrapPanel command=Wrap(),tools=Wrap();
   readonly Border footer=Block(null,"#252C35");
   readonly Button play,back,forward,nextHit,readyAction,nextEvent,apply,take,undo,redo,confirm,trial,finish,saveDraft,returnToTip,settings;
@@ -75,17 +75,17 @@ partial class MainWin {
    settings=Tool("设置",Options,"修改草稿时长、固定种子、走位和判定参数");
    finish=Tool("结束重录",FinishSection,"保留本次重录。Ctrl + Z 可撤销整段改动。",true);
    var rate=Pick(["0.25×","0.5×","1×"],2,k=>Speed=new[]{.25,.5,1d}[k],74);rate.ToolTip="模拟推进速度";
-   readyAction=Tool("可接招",()=>Run(()=>desk.Play(Math.Max(Remaining,1),"ready",KeyName)),"到所选动作可接招，未选时到任一动作可接招");
+   readyAction=Tool("可接招",()=>Run(()=>desk.Play(Math.Max(Remaining,1),"ready",KeyName,Member)),"前台队员等到动作可接招，后台队员等到可以切换上场");
    nextEvent=Tool("下个事件",()=>Run(()=>desk.Play(Math.Max(Remaining,1),"event")));
    Add(command,Tool("方案 ▾",Menu),state,frame,saveDraft,returnToTip,back,forward,readyAction,nextHit,nextEvent,play,rate,undo,redo,take,finish,apply);
    Add(tools,Tool("动作",()=>{leftState=first.Width.Value>0?-1:1;ArrangePane();}),
-       Tool("适配",map.Fit),Tool("轨道",()=>{showTracks=!showTracks;ArrangePane();}),Tool("详情",()=>{rightState=last.Width.Value>0?-1:1;ArrangePane();}));
+       Tool("适配",map.Fit),FeedbackTool(),Tool("轨道",()=>{showTracks=!showTracks;ArrangePane();}),Tool("详情",()=>{rightState=last.Width.Value>0?-1:1;ArrangePane();}));
    var toolbar=Docked(command,right:tools);toolbar.Margin=M(4,4);
-   Put(this,Block(toolbar,"#252D37"),0,0,3);Put(this,map,1,1);
+   Put(this,Block(Col(toolbar,compactHud),"#252D37"),0,0,3);Put(this,map,1,1);
    Put(this,choices,1);Put(this,details,1,2);
    trial=Tool("试算",PreviewNow,"只在独立副本上预测，不推进当前帧");
    confirm=Tool("确认",ConfirmNow,"将选择的操作写入草稿    Enter",true);
-   choices.Child=Docked(Scroll(body),bottom:Block(Col(prompt,Wrap(trial,confirm,Tool("取消",CancelPreview,"取消预览    Esc"))),"#2B3440",4));
+   SetupHud();
    Put(this,strip,2,0,3);
    banner.TextTrimming=TextTrimming.CharacterEllipsis;
    footer.Child=Docked(banner,left:position,right:Wrap(Tool("轨道编辑 ▾",TrackMenu),Tool("遭遇",Encounter,"对象与指定交互"),settings));Put(this,footer,3,0,3);
@@ -123,6 +123,8 @@ partial class MainWin {
    tracks.Height=new GridLength(showTracks&&(!tiny||!l&&!r)?Math.Min(ActualHeight*.38,strip.Desired):0);
    position.Visibility=width>800?Visibility.Visible:Visibility.Collapsed;
    tools.Visibility=width>=345?Visibility.Visible:Visibility.Collapsed;
+   compactHud.Visibility=(!l||width<345)&&ActualHeight>=260?Visibility.Visible:Visibility.Collapsed;
+   compactName.Visibility=width>=430?Visibility.Visible:Visibility.Collapsed;
    map.InvalidateVisual();strip.InvalidateVisual();
   }
   void Welcome(){
@@ -156,22 +158,46 @@ partial class MainWin {
   internal void Coordinate(Point p,Vector v,bool drag){
    position.Text=drag?$"路径 {v.Length:0.00} 米  ·  {TapeCanvas.Angle(v):0.#}°":$"X {p.X:0.00}   Y {p.Y:0.00}   ·   {TapeCanvas.Angle(v):0.#}°";
   }
-  internal IEnumerable<(int slot,J body)> Targets(){
+  // Timed encounters keep their statistics slots after a defeat, including
+  // paired enemies that can revive. Test the current frame, not a cached key.
+  internal bool Defeated(int slot){
+   var row=EnemyAt(slot);
+   return row.At(4).Str()=="已击破"&&row.At(2).D(-1)==0;
+  }
+  internal IEnumerable<(int slot,J body)> Targets(bool includeDefeated=false){
    int i=0;
    foreach(var b in desk.Engine?.Head?["bodies"] as Arr??new Arr())if(b["kind"].Str()=="enemy"){
-    i++;yield return (b["slot"].I(i),b);
+    int slot=b["slot"].I(++i);
+    if(includeDefeated||!Defeated(slot))yield return (slot,b);
    }
   }
+  internal string NativeName(J monster)=>w.db["monsters"].At(monster["id"].I())?["name"].Str()??"目标";
   internal string TargetName(int slot,J b){
    string label=b["name"].Str();
-   if(label=="")label=desk.Plan["monster"]?["name"].Str()??"木桩";
+   if(EncounterReadout.Duck(EnemyAt(slot)))label=EnemyAt(slot)[10].Str();
+   else if(EncounterReadout.Anchor(EnemyAt(slot)))label="浪涛锚定者";
+   else if(label=="")label=desk.Plan["monster"] is {} monster?NativeName(monster):"木桩";
    return slot+"  "+label;
   }
   internal J EnemyAt(int slot)=>desk.Engine?.Head?["row"].At(7).At(slot-1);
+  internal static string ContactLine(J h){
+   var extra=h.At(8);
+   string label=extra?["kind"].Str() switch{
+    "duck"=>"机关承伤","shield"=>"削盾","feedback"=>extra["wave"].I()>0?"撞击返伤":"反噬",_=>""
+   };
+   double value=label==""?h[6].D():extra["display"].D(h[6].D());
+   string title=label==""?h[2].Str():label;
+   return $"#{h[5]}  {title}  {F(value,value>0&&value<1?2:0)}";
+  }
   internal string TargetState(int slot){
+   if(Defeated(slot))return "已击破";
    var enemy=EnemyAt(slot);var meta=enemy.At(18);
    string aura=desk.Engine?.Head?["auras"].At(slot-1).Str()??"";
    if(meta==null)return aura;
+   if(EncounterReadout.Special(enemy)){
+    string state=EncounterReadout.Compact(enemy);
+    return aura==""?state:state+" · "+aura;
+   }
    string ward=meta["ward"].Str() switch{
     "hydro"=>"水","dendro"=>"草","cryo"=>"冰","electro"=>"雷","pyro"=>"火","anemo"=>"风","geo"=>"岩",_=>""};
    string shield=enemy[3].D()>0?$"{ward}{(meta["armor"].Yes()?"甲":"盾")} {enemy[3].D():0.##}":
@@ -183,11 +209,12 @@ partial class MainWin {
    bool ready=desk.Plan!=null&&desk.Engine?.Head!=null;
    welcome.Visibility=ready?Visibility.Collapsed:Visibility.Visible;
    if(!ready){
-    wasReady=false;painted=-1;headerState="";
+    wasReady=false;painted=-1;headerState="";hudParty=null;
+    sendingNormal=null;cancelledNormal=null;NormalLine=null;
     Welcome();return;
    }
    if(!wasReady){ResetPreview();wasReady=true;full=true;Member=desk.Engine.Head["row"][0].I();strip.Reset();}
-   if(Member>=(Team as Arr)?.Count)Member=0;
+   if(FollowHudMember())full=true;
    int frameNow=desk.Frame;
    string current=desk.Obsolete?"主方案已变更 · 只读":!IsOwner?"跟随":desk.Recording?(writing?"正在录制":"回放"):desk.Busy?"重算中":desk.ReadOnly||desk.HistoryView?"回放":desk.CutUntil>0?"局部重录":"暂停编排";
    state.MaxWidth=225;state.ToolTip=desk.Plan["title"].Str()+"\n"+string.Join("、",Team.AsArray().Select((_,i)=>Card(i)))+"\n顶部结果属于主方案，应用后才重新模拟。";state.Text=current+(desk.Changed?" · "+desk.Plan["title"]+" *":"");state.Foreground=B(desk.Recording?"#FF9785":desk.Obsolete?Gold:Blue);
@@ -204,7 +231,8 @@ partial class MainWin {
    finish.Visibility=IsOwner&&cutting?Visibility.Visible:Visibility.Collapsed;
    finish.IsEnabled=Editable&&!desk.Busy&&!desk.Recording;
    apply.IsEnabled=Editable&&desk.Changed&&!desk.Recording&&!cutting;
-   choices.IsEnabled=Editable&&!desk.Recording&&!desk.Busy;
+   body.IsEnabled=Editable&&!desk.Recording&&!desk.Busy&&!desk.HistoryView;
+   editButtons.IsEnabled=body.IsEnabled;
    back.IsEnabled=IsOwner&&!desk.Recording&&!desk.Busy&&frameNow>0;
    forward.IsEnabled=nextHit.IsEnabled=readyAction.IsEnabled=nextEvent.IsEnabled=IsOwner&&!desk.Engine.End&&!desk.Recording&&Remaining>0;
    trial.IsEnabled=!desk.Engine.End&&KeyName!=""&&Editable&&!desk.HistoryView;
@@ -218,8 +246,16 @@ partial class MainWin {
    if(cutting&&desk.Failure=="")text=$"F{desk.CutFrom}–{desk.CutUntil-1} · 可重录{desk.OpenLanes}   "+text;
    banner.Text=text;banner.ToolTip=text;banner.Foreground=B(desk.Failure!=""||desk.Obsolete?Gold:Dim);
    if(full||headerState!=IsOwner.ToString()){BuildChoices();headerState=IsOwner.ToString();}
-   if(full||painted!=frameNow&&(!desk.Recording||frameNow-painted>=6||frameNow<painted)){
+   RefreshHud();
+   RefreshNormal();
+   bool newSwing=shownSwings!=CurrentSwings()||normalReadoutHeader==null&&reviewMode<0&&
+    desk.Engine.SkippedPerActor.GetValueOrDefault(shownNormal)>0;
+   if(full||newSwing||painted!=frameNow&&(!desk.Recording||frameNow-painted>=6||frameNow<painted)){
     painted=frameNow;RefreshReadout();
+   }else{
+    RefreshClock(desk.Engine);
+    // Keep the two totals on the exact same frame without rebuilding the pane on every click.
+    if(normalReadoutHeader!=null)normalReadoutHeader.Text=NormalSummary();
    }
    map.InvalidateVisual();strip.InvalidateVisual();
   }

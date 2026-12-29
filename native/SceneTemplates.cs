@@ -40,6 +40,14 @@ static partial class SceneGraph {
    node.Key=u["id"].Str();node.Value=u["hp"].D();node.OffsetX=u["x"].D();node.OffsetY=u["y"].D();
    node.Overrides["radius"]=u["radius"].D();node.Overrides["height"]=u["height"].D();
    node.Overrides["role"]=Math.Max(0,Array.IndexOf(Roles,u["role"].Str()));
+   if(u["baseRes"] is Obj resistances){
+    foreach(var (key,value) in resistances){
+     double resistance=value.D(double.NaN);
+     if(!ResistanceIds.Contains(key)||!double.IsFinite(resistance)||resistance is < -200 or > 500)
+      throw new InvalidDataException(node.Name+" 的基础抗性无效。");
+     node.Overrides[ResistancePrefix+key]=resistance;
+    }
+   }
    if(count>0)node.Overrides["reserve"]=u["reserve"].Yes()?1:0;
    symbols.Add(node.Key,node);count++;
   }

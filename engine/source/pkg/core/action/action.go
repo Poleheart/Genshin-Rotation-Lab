@@ -11,8 +11,11 @@ import (
 
 // TODO: add a sync.Pool here to save some memory allocs
 type Info struct {
-	Aim                 *AimWindow            `json:"-"`
-	Frames              func(next Action) int `json:"-"`
+	Aim    *AimWindow            `json:"-"`
+	Frames func(next Action) int `json:"-"`
+	// Optional HUD prediction for channels whose Frames callback only knows
+	// about the next tick. Never consulted by CanUse or the input queue.
+	NormalChainFrame    func() int `json:"-"`
 	AnimationLength     int
 	CanQueueAfter       int
 	Segmented           bool

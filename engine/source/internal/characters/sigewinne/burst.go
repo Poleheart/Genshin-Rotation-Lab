@@ -78,9 +78,10 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 		Frames: func(next action.Action) int {
 			return chargeBurstDur + c.tickAnimLength + endLag[next]
 		},
-		AnimationLength: chargeBurstDur + c.burstMaxDuration,
-		CanQueueAfter:   chargeBurstDur,
-		State:           action.BurstState,
+		NormalChainFrame: func() int { return chargeBurstDur + finish + endLag[action.ActionAttack] },
+		AnimationLength:  chargeBurstDur + c.burstMaxDuration,
+		CanQueueAfter:    chargeBurstDur,
+		State:            action.BurstState,
 		OnRemoved: func(next action.AnimationState) {
 			// need to calculate correct swap cd in case of early cancel
 			switch next {

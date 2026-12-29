@@ -253,7 +253,7 @@ final class Inversion extends Panel {
         return options;
     }
     static int targetSlots(JSONObject plan){
-        int targets=plan.optInt("targets",1),reinforcements=0;
+        int targets=BossPreset.count(plan),reinforcements=0;
         JSONObject program=o(o(plan,"enemyBlueprint"),"program");
         if(program.has("scene"))return targets;
         JSONArray events=a(program,"events");

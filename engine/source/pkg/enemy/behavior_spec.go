@@ -98,6 +98,7 @@ type BehaviorMove struct {
 	FollowOn     string             `json:"followOn,omitempty"`
 	FollowWindow int                `json:"followWindow,omitempty"`
 	Ram          bool               `json:"ram,omitempty"`
+	Leap         bool               `json:"leap,omitempty"` // move the actor onto the locked site on impact in auto mode
 	Field        *BehaviorField     `json:"field,omitempty"`
 	Node         string             `json:"node"`
 	Name         string             `json:"name"`
@@ -169,12 +170,18 @@ func ValidateBehavior(opts *BehaviorOptions, graph *PhaseProgram) error {
 	if len(opts.Profiles) == 0 {
 		return fmt.Errorf("没有可用的敌人行为定义")
 	}
-	return validateProfiles(opts.Profiles)
+	// Native encounters can include a boss and five summoned ducklings.
+	return validateProfileSlots(opts.Profiles, devices+1)
 }
 
+// The existing phase graph contract still has five authored slots.
 func validateProfiles(profiles []BehaviorProfile) error {
-	if len(profiles) > 5 {
-		return fmt.Errorf("敌人行动配置最多 5 组")
+	return validateProfileSlots(profiles, 5)
+}
+
+func validateProfileSlots(profiles []BehaviorProfile, limit int) error {
+	if len(profiles) > limit {
+		return fmt.Errorf("敌人行动配置最多 %d 组", limit)
 	}
 	slots := map[int]bool{}
 	nodes := map[string]bool{}
@@ -188,7 +195,7 @@ func validateProfiles(profiles []BehaviorProfile) error {
 	budget := 2048
 	for i := range profiles {
 		p := &profiles[i]
-		if !unique(p.Node) || !validPhaseName(p.Name) || p.Slot < 0 || p.Slot > 5 || slots[p.Slot] {
+		if !unique(p.Node) || !validPhaseName(p.Name) || p.Slot < 0 || p.Slot > limit || slots[p.Slot] {
 			return fmt.Errorf("敌人行为 %q 的名称、编号或成员槽重复或无效", p.Node)
 		}
 		if !p.Defeat.valid() {
@@ -227,6 +234,9 @@ func validateProfiles(profiles []BehaviorProfile) error {
 			}
 			if m.Ram && m.Shape != "charge" {
 				return fmt.Errorf("敌人招式 %s 需要突进形状才能触发成员碰撞", m.Node)
+			}
+			if m.Leap && m.Shape != "site" {
+				return fmt.Errorf("敌人招式 %s 需要锁定落点形状才能跳跃至落点", m.Node)
 			}
 			if !m.Field.valid() || m.Field != nil && m.Shape != "site" && m.Shape != "circle" {
 				return fmt.Errorf("敌人招式 %s 的留场区域参数无效，或未使用圆形、锁定落点", m.Node)

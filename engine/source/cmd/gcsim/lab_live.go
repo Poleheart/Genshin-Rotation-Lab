@@ -13,6 +13,7 @@ import (
 
 	"github.com/genshinsim/gcsim/pkg/core/action"
 	"github.com/genshinsim/gcsim/pkg/core/glog"
+	"github.com/genshinsim/gcsim/pkg/core/info"
 	"github.com/genshinsim/gcsim/pkg/core/rotation"
 	"github.com/genshinsim/gcsim/pkg/core/spatial"
 	"github.com/genshinsim/gcsim/pkg/gcs/ast"
@@ -41,32 +42,56 @@ type liveAvailability struct {
 	Block  string `json:"block,omitempty"`
 }
 type liveReply struct {
-	EnemyActions []any                       `json:"enemyActions,omitempty"`
-	InputCounts  *rotation.Counts            `json:"inputCounts,omitempty"`
-	Markers      []rotation.Marker           `json:"markers,omitempty"`
-	ID           string                      `json:"id"`
-	Seq          int                         `json:"seq"`
-	Seed         string                      `json:"seed"`
-	Frame        int                         `json:"frame"`
-	End          bool                        `json:"end"`
-	Error        string                      `json:"error,omitempty"`
-	Stop         string                      `json:"stop,omitempty"`
-	Row          []any                       `json:"row"`
-	Rows         [][]any                     `json:"rows,omitempty"`
-	Ready        map[string]liveAvailability `json:"ready"`
-	Receipts     []simulation.Receipt        `json:"receipts,omitempty"`
-	Hits         [][]any                     `json:"hits,omitempty"`
-	Bodies       []spatial.Track             `json:"bodies,omitempty"`
-	Attacks      []*spatial.Attack           `json:"attacks,omitempty"`
-	Trail        []spatial.Pose              `json:"trail,omitempty"`
+	EnemyActions  []any                       `json:"enemyActions,omitempty"`
+	InputCounts   *rotation.Counts            `json:"inputCounts,omitempty"`
+	Markers       []rotation.Marker           `json:"markers,omitempty"`
+	ID            string                      `json:"id"`
+	Seq           int                         `json:"seq"`
+	Seed          string                      `json:"seed"`
+	Frame         int                         `json:"frame"`
+	End           bool                        `json:"end"`
+	Error         string                      `json:"error,omitempty"`
+	Stop          string                      `json:"stop,omitempty"`
+	Row           []any                       `json:"row"`
+	Rows          [][]any                     `json:"rows,omitempty"`
+	Ready         map[string]liveAvailability `json:"ready"`
+	NormalChanges []liveNormalChange          `json:"normalChanges,omitempty"`
+	Receipts      []simulation.Receipt        `json:"receipts,omitempty"`
+	Heals         []liveHeal                  `json:"heals,omitempty"`
+	Hits          [][]any                     `json:"hits,omitempty"`
+	Bodies        []spatial.Track             `json:"bodies,omitempty"`
+	Attacks       []*spatial.Attack           `json:"attacks,omitempty"`
+	Trail         []spatial.Pose              `json:"trail,omitempty"`
 }
+
+// A checkpoint can span many swings. Keep a single up-to-date record per
+// changed input, including older projectiles which land after two newer casts.
+type liveNormalChange struct {
+	Who int `json:"who"`
+	*info.NormalSwing
+}
+
 type liveSession struct {
+	normalIndex                        map[[2]int]int
 	read                               *bufio.Scanner
 	out                                *json.Encoder
 	id                                 string
 	seq, stopAt, lastLog, hits, attack int
 	req                                liveRequest
 	reply                              liveReply
+}
+
+func (l *liveSession) observeNormal(who int, v *info.NormalSwing) {
+	key := [2]int{who, v.Frame}
+	if index, ok := l.normalIndex[key]; ok {
+		l.reply.NormalChanges[index].NormalSwing = v
+		return
+	}
+	if l.normalIndex == nil {
+		l.normalIndex = make(map[[2]int]int)
+	}
+	l.normalIndex[key] = len(l.reply.NormalChanges)
+	l.reply.NormalChanges = append(l.reply.NormalChanges, liveNormalChange{Who: who, NormalSwing: v})
 }
 
 func labLive(config string, batch uint64, id string, in io.Reader, out io.Writer) error {
@@ -158,29 +183,30 @@ func (l *liveSession) handleInput(s *simulation.Simulation) error {
 func availability(s *simulation.Simulation, k action.Action, who int) liveAvailability {
 	p := s.C.Player
 	block := s.InputStatus(k, who)
-	c := p.ActiveChar()
-	frames := p.RecoveryFrames(k)
+	frames := 0
+	if k == action.ActionAttack {
+		frames = p.NormalRecoveryFrames()
+	} else {
+		frames = p.RecoveryFrames(k)
+	}
 	switch k {
 	case action.ActionSwap:
 		if who != p.Active() {
 			frames = max(frames, p.SwapCD)
 		}
 	case action.ActionSkill:
-		if cd := c.Cooldown(k); cd > 0 && c.Charges(k) <= 0 {
-			frames = max(frames, cd)
-			if block == "" {
-				block = "战技冷却中"
-			}
+		v := s.ButtonState(who)
+		if v.Charges < 1 || v.SkillBlock != "" {
+			frames = max(frames, v.NextCharge)
+		}
+		if block == "" {
+			block = v.SkillBlock
 		}
 	case action.ActionBurst:
-		if cd := c.Cooldown(k); cd > 0 {
-			frames = max(frames, cd)
-			if block == "" {
-				block = "爆发冷却中"
-			}
-		}
-		if !s.C.Flags.IgnoreBurstEnergy && c.Energy < c.EnergyMax {
-			block = "元素能量不足"
+		v := s.ButtonState(who)
+		frames = max(frames, v.BurstCD)
+		if block == "" {
+			block = v.BurstBlock
 		}
 	case action.ActionDash:
 		if p.DashLockout && p.DashCDExpirationFrame > s.C.F {
@@ -220,6 +246,13 @@ func (l *liveSession) boundary(s *simulation.Simulation, row []any, done bool) e
 	if scene.Cut != nil || scene.Invalid != 0 {
 		return fmt.Errorf("F%d 战场记录达到上限或几何无效，请缩短录制", c.F)
 	}
+	if c.F == 0 {
+		for i, u := range c.Player.Chars() {
+			if u.LabNormals != nil {
+				u.LabNormals.OnChange = func(v *info.NormalSwing) { l.observeNormal(i, v) }
+			}
+		}
+	}
 	b := &l.reply
 	l.lastLog = c.Log.(*glog.Ctrl).DrainFrame(l.lastLog, func(e *glog.LogEvent) {
 		if move, ok := e.Logs["enemyAction"]; ok {
@@ -238,10 +271,18 @@ func (l *liveSession) boundary(s *simulation.Simulation, row []any, done bool) e
 				}
 			}
 		}
+		if e.Event == glog.LogHealEvent {
+			before, ok := e.Logs["previous_hp"].(float64)
+			after, valid := e.Logs["current_hp"].(float64)
+			if ok && valid && after > before {
+				pos := c.Combat.Player().Pos()
+				b.Heals = append(b.Heals, liveHeal{e.Frame, e.CharIndex, after - before, pos.X, pos.Y})
+			}
+		}
 		if e.Event.String() == "damage" {
 			l.hits++
 			a := e.Logs
-			b.Hits = append(b.Hits, []any{e.Frame, e.CharIndex, e.Msg, a["ele"], a["crit"], a["target"], a["damage"], l.hits})
+			b.Hits = append(b.Hits, []any{e.Frame, e.CharIndex, e.Msg, a["ele"], a["crit"], a["target"], a["damage"], l.hits, liveHitDetail(a)})
 		}
 	})
 	if l.req.Detail {
@@ -307,6 +348,7 @@ func (l *liveSession) boundary(s *simulation.Simulation, row []any, done bool) e
 	if err := l.out.Encode(b); err != nil {
 		return err
 	}
+	clear(l.normalIndex)
 	l.reply = liveReply{}
 	if done {
 		return nil

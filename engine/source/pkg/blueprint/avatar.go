@@ -241,6 +241,9 @@ func validateAvatars(list []Avatar) error {
 							return fmt.Errorf("%s %s 下次普攻段超出已有 %d 段", a.Name, key, a.Normals)
 						}
 					}
+					if key != "attack1" && (motion.Inputs.has("hintNormal") || motion.Inputs.has("hintCount")) {
+						return fmt.Errorf("%s %s 连段提示仅从普通攻击第一段读取", a.Name, key)
+					}
 					if key != "attack1" && motion.Inputs.has("keepNormal") {
 						return fmt.Errorf("%s %s 保留普攻段数条件仅从第一段读取", a.Name, key)
 					}
@@ -630,6 +633,9 @@ func (a *customActor) Attack(p map[string]int) (action.Info, error) {
 	}
 	a.NormalCounter = index
 	a.notify("preAttack", p)
+	if a.LabOrigin != nil && !a.normalHints().has("hintNormal") && a.LabOrigin.Swing.Max >= a.NormalCounter+1 {
+		a.LabOrigin.Swing.Index = a.NormalCounter + 1
+	}
 	return a.perform(p, "attack"+strconv.Itoa(a.NormalCounter+1), action.NormalAttackState, attacks.AttackTagNormal, a.TalentLvlAttack()), nil
 }
 func (a *customActor) Walk(p map[string]int) (action.Info, error) {
@@ -778,6 +784,9 @@ func (a *customActor) perform(p map[string]int, slot string, state action.Animat
 	}
 	if o := a.graphs[slot]; o != nil {
 		settings := o.sampleMotion(&m, p)
+		if state == action.NormalAttackState && a.LabOrigin != nil {
+			defer o.beginNormalRelay(settings != nil && settings.normalAsSkill)()
+		}
 		result.AnimationLength = m.Frames
 		result.OnRemoved = o.beginMove(m, p)
 		if settings != nil {
@@ -845,6 +854,7 @@ func (o *abilityOverride) beginMove(m Move, p map[string]int) func(action.Animat
 	o.impact = &impactState{applications: o.impact.applications, cast: o.impact.cast}
 	o.impact.begin()
 	o.impact.labRequest = o.c.LabRequest
+	o.impact.labNormal = o.owner.LabOrigin
 	clock := o.prepareClock(m, p)
 	o.enterRealm()
 	o.lifecycle("begin")

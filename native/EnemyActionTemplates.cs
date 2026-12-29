@@ -70,6 +70,36 @@ static partial class EnemyActions {
    Link(impact,"impact",hazard,"impact");
    Link(hazard,"field",consumer,socket);
   }
+  // A copied selection predicate must remain a live check, including a
+  // read of the angle at the end of a previous attack. Keep the readout,
+  // threshold and comparison separately editable in the generated graph.
+  void Condition(J condition,BlueprintNode move,double row){
+   BlueprintNode sense=null;
+   void Wire(J expr,BlueprintNode dst,string port,int depth){
+    if(depth>32||d.Nodes.Count>=512||expr is not Obj)
+     throw new InvalidDataException(move.Name+" · 选招条件不完整或超出蓝图容量。");
+    string op=expr["op"].Str();
+    if(Readouts.ContainsKey(op)){
+     sense??=Add(Sense,"读取交战状态",0,row);
+     Link(sense,op,dst,port);
+     return;
+    }
+    if(op=="literal"){
+     var number=Add("constant","选招阈值",0,row+548);
+     number.Value=expr["value"].D();
+     Link(number,"value",dst,port);
+     return;
+    }
+    string type=op switch{"lte"=>"le","gte"=>"ge","neq"=>"ne",_=>op};
+    if(!EnemyGraph.MathTypes.Contains(type)||type is "input" or "constant" or "formulaGroup")
+     throw new InvalidDataException(move.Name+" · 不能复制该选招条件「"+op+"」。");
+    var calc=Add(type,Blueprint.Title(type),346,row+depth*156);
+    Wire(expr["a"],calc,"a",depth+1);
+    Wire(expr["b"],calc,"b",depth+1);
+    Link(calc,"value",dst,port);
+   }
+   Wire(condition,move,"when",0);
+  }
   foreach(var a in list){
    int begin=d.Nodes.Count;
    string name=a["name"].Str();
@@ -114,7 +144,8 @@ static partial class EnemyActions {
     }
     Link(power,"impact",move,"impact");
     if(m["field"]!=null)Area(m["field"],move,"field",right+332,row+691);
-    if(sample){
+    if(m["when"] is {} condition)Condition(condition,move,row);
+    else if(sample){
      if(row==0&&d.Nodes[0].Type!="enemyOverlay"){
       var watch=Add(Watch,"横扫命中",output+344,row+130);watch.Overrides["on"]=2;
       var counter=Add("enemyAdd","记录横扫命中",output+684,row+130);counter.Key="横扫命中";

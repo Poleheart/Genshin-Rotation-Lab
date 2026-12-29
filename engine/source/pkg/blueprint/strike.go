@@ -74,6 +74,48 @@ func (o *abilityOverride) strikeState() *impactState {
 	return o.impact
 }
 
+// Callback programs may share their creator's cast, ICD and counters. They
+// do not share its input. This also covers the hit and damage event adapters.
+func (o *abilityOverride) triggeredStrike() bool {
+	return o.labTriggered || o.hook != nil && o.hook.attack != nil ||
+		o.port != nil && o.port.msg != nil && o.port.msg.attack != nil
+}
+
+func (o *abilityOverride) enterStrikeCallback() func() {
+	before := o.labTriggered
+	o.labTriggered = true
+	// A synchronous callback can also enqueue a legacy or native hit. Keep
+	// Core.labInput from filling in the outer dispatch's normal again.
+	owner := o.owner
+	origin := owner.LabOrigin
+	owner.LabOrigin = nil
+	return func() {
+		o.labTriggered = before
+		owner.LabOrigin = origin
+	}
+}
+
+// Freeze ownership once, after sampling the attacker and damage type. The
+// flight may land after another input, a recast or a character swap.
+func (r *strikeRun) normalAttempt() *info.NormalAttempt {
+	o, ai := r.o, &r.ae.Info
+	if !r.p.damaging() || r.p.Role == "follow" || ai.ActorIndex != o.owner.Index() || o.triggeredStrike() {
+		return nil
+	}
+	if command := o.commandedNormal(); command != nil {
+		return command
+	}
+	if r.obj != nil || r.state == nil || r.state.labNormal == nil {
+		return nil
+	}
+	// IsDeployable also controls hitlag on real projectiles and on the
+	// converted hit of a normal. A separate deployed spell has no such owner.
+	if ai.IsDeployable && ai.AttackTag != attacks.AttackTagNormal && ai.AttackTag != attacks.AttackTagDirectStellarConduct {
+		return nil
+	}
+	return r.state.labNormal
+}
+
 func (o *abilityOverride) strike(a CharAction) {
 	b := bus(o.c)
 	if !b.charge(&message{name: "发射攻击", depth: b.attackDepth, node: a.Node}, a.Node) {
@@ -209,6 +251,7 @@ func (o *abilityOverride) strike(a CharAction) {
 		}
 	}
 	r.ae.Info = ai
+	r.ae.Normal = r.normalAttempt()
 	r.ae.ModAttack = r.id
 	r.ae.ModPayload = p.payload
 	if r.obj == nil && r.state != nil && (!r.state.ended || r.parent != nil && r.parent.run.castOwner == r.state) {
@@ -388,7 +431,7 @@ func (r *strikeRun) selectTargets() []info.Target {
 	targets := make([]info.Target, 0, 4)
 	seen := map[info.TargetKey]bool{}
 	for _, t := range r.o.c.Combat.Enemies() {
-		if t == nil || !t.IsAlive() || seen[t.Key()] {
+		if !info.Undefeated(t) || seen[t.Key()] {
 			continue
 		}
 		if ap.Selected != nil && ap.Selected[t.Key()] != t {
@@ -459,6 +502,9 @@ func (r *strikeRun) selectTargets() []info.Target {
 // A single attack owns all orbital contacts. Its ready and complete arms
 // fire only once. Contact, application and settlement remain per target.
 func (r *strikeRun) beginImpact() {
+	if r.ae.Normal == nil && r.o.owner.LabOrigin != nil {
+		defer r.o.enterStrikeCallback()()
+	}
 	if m := r.p.Window; m != nil {
 		area := r.p.Area
 		var live func() bool
@@ -525,7 +571,7 @@ func (r *strikeRun) resolve() {
 	// the same key cannot inherit a projectile in flight.
 	current := map[info.TargetKey]info.Target{}
 	for _, t := range r.o.c.Combat.Enemies() {
-		if t != nil && t.IsAlive() {
+		if info.Undefeated(t) {
 			current[t.Key()] = t
 		}
 	}
@@ -562,7 +608,7 @@ func (r *strikeRun) resolve() {
 			view.Locked = r.locked != nil
 		}
 		for _, t := range live {
-			if t.IsAlive() {
+			if info.Undefeated(t) {
 				view.Record(scene, t, "aura")
 				r.applyOnly(t)
 			}

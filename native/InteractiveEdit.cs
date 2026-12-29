@@ -14,14 +14,38 @@ partial class MainWin {
    }
    pop.IsOpen=true;
   }
+  internal static string ExerciseGroup(string file){
+   var number=Path.GetFileNameWithoutExtension(file).Split(' ')[0];
+   if(!int.TryParse(number,out var n))return "其他练习";
+   return n switch {
+    24 or 25 or 26=>"普攻与连段",
+    4 or 5 or 21 or 22 or 23=>"首领机制",
+    1 or 2 or 3 or 6 or 7 or 8 or 12=>"走位与瞄准",
+    9 or 10 or 11 or 16=>"蓝图",
+    >=13 and <=20=>"敌人行动",
+    _=>"其他练习"
+   };
+  }
   void Exercises(){
+   Pause();
    var here=Path.Combine(Root,"examples","交互排轴");
-   var items=new List<(string,Action,bool)>();
-   if(Directory.Exists(here))foreach(var file in Directory.EnumerateFiles(here,"*.json").Order()){
-    items.Add((Path.GetFileNameWithoutExtension(file),()=>Begin(J.Parse(File.ReadAllText(file,Encoding.UTF8)),false,true),true));
+   var pop=new ContextMenu{PlacementTarget=this,Placement=PlacementMode.MousePoint};
+   var groups=new[]{"普攻与连段","首领机制","走位与瞄准","敌人行动","蓝图","其他练习"};
+   if(Directory.Exists(here))foreach(var group in Directory.EnumerateFiles(here,"*.json")
+       .Order().GroupBy(ExerciseGroup).OrderBy(g=>Array.IndexOf(groups,g.Key))){
+    var menu=new MenuItem{Header=group.Key};
+    foreach(var file in group){
+     var item=new MenuItem{Header=Path.GetFileNameWithoutExtension(file)};
+     item.Click+=(_,_)=>{try{Begin(J.Parse(File.ReadAllText(file,Encoding.UTF8)),false,true);}catch(Exception e){desk.Message(e.Message,true);}};
+     menu.Items.Add(item);
+    }
+    pop.Items.Add(menu);
    }
-   items.Add(("从本机方案打开副本…",LoadCopy,true));
-   Popup(items.ToArray());
+   if(pop.Items.Count>0)pop.Items.Add(new Separator());
+   var local=new MenuItem{Header="从本机方案打开副本…"};
+   local.Click+=(_,_)=>{try{LoadCopy();}catch(Exception e){desk.Message(e.Message,true);}};
+   pop.Items.Add(local);
+   pop.IsOpen=true;
   }
   void LoadCopy(){
    var pick=new Microsoft.Win32.OpenFileDialog{Title="在交互排轴中打开为副本",Filter="排轴方案|*.json"};
@@ -45,6 +69,7 @@ partial class MainWin {
    var selected=strip.Selection;
    bool edit=Editable&&!desk.Busy;bool general=edit&&desk.CutUntil==0;
    Popup(("跳至指定帧…",JumpTo,IsOwner),("编辑选中片段…",()=>EditEntry(selected.Value),general&&selected?.Lane<3),
+    ("全队普攻记录…",()=>ReviewNormals(0),IsOwner&&desk.Engine?.NormalHistory.Count>0),
     ("删除选中片段",()=>RemoveEntry(selected.Value),general&&selected?.Lane<3),
     ("局部重录…",CutSection,general),("结束重录",FinishSection,edit&&desk.CutUntil>0),
     ("展开循环副本…",Unroll,general&&desk.Plan["cycles"].I()>1),

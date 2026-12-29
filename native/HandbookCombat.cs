@@ -11,20 +11,20 @@ static partial class Handbook {
   internal static string EnemyKey(J row)=>"enemy/"+row["rule"].Str()+"/"+row["name"].Str();
   static IEnumerable<GuidePage> EnemyCards(J data){
     foreach(var row in data["monsters"].AsArray()){
-      bool local=row["modes"]["W9"]!=null;
+      bool local=row["modes"]["N5"]==null;
       string family=row["family"].Str();
       var card=new GuidePage(EnemyKey(row),row["name"].Str(),"敌人与反应",row["mechanic"].Str(),
-        row["rule"].Str()+" "+family+(local?" 地方传奇 W9":" 幽境危战 N5 N6"),
+        row["rule"].Str()+" "+family+(local?" 地方传奇 W9":" 幽境危战 N5 N6"+(row["modes"]["W9"]!=null?" 大世界 W9":"")),
         "敌人预设  /  "+family+"  /  近似模型"){Reference=row["source"].Str(),Related=["doc/敌人行动/0","node/enemyProfile"]};
       card.Add("阶段",row["phase"].Str());
       foreach(var (difficulty,config) in row["modes"].Pairs()){
         var profile=config["monster"];
         string mode=difficulty switch{"N5"=>"N5 无畏","N6"=>"N6 绝境","W9"=>"世界等级 9",_=>difficulty};
-        string hp=string.Join(" / ",profile["targetHP"].AsArray().Select(x=>x.D().ToString("N0",System.Globalization.CultureInfo.InvariantCulture)));
+        string hp=EncounterReadout.HpLabel(profile);
         string res=string.Join("　",config["overrides"].Pairs().Select(p=>data["elements"][p.Key]+" "+p.Value+"%"));
-        card.Add(mode,"等级 "+config["enemy"]+"　"+config["targets"]+" 个目标　初始生命值 "+hp+
+        card.Add(mode,"等级 "+config["enemy"]+"　"+(profile["id"].I()==9?"":config["targets"]+" 个目标　")+hp+
           "\n基础抗性 "+config["res"]+"%"+(res==""?"":"　覆盖项　"+res)+
-          "\n阶段阈值 "+profile["gate"]+"　持续 "+profile["period"]+" 秒　窗口 "+profile["window"]+" 秒",
+          "\n"+EncounterReadout.RuleLabel(profile),
           difficulty,"预设参数");
       }
       foreach(var a in row["actors"] as Arr??new Arr()){
@@ -43,6 +43,11 @@ static partial class Handbook {
        card.Files.Add("examples/交互排轴/13 利亚姆走位与闪避.json");
        card.Files.Add("examples/交互排轴/14 同场开盾对照.json");
        card.Files.Add("examples/交互排轴/18 冰莲诱敌与范围判定.json");
+      }
+      if(row["rule"].Str()=="anchor")card.Files.Add("examples/交互排轴/23 浪涛锚定者 · 蓝盾与反噬.json");
+      if(row["rule"].Str()=="duck"){
+       card.Files.Add("examples/交互排轴/21 重拳出击鸭 · 一击六个目标.json");
+       card.Files.Add("examples/交互排轴/22 五只冲鸭机关 · 撞击与瘫痪.json");
       }
       if(row["name"].Str()=="战羊与铁爪")card.Files.Add("examples/交互排轴/15 战羊与铁爪引导冲撞.json");
       card.Add("阶段抗性资料",row["resNote"].Str());

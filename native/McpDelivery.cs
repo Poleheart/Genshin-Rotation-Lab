@@ -16,7 +16,7 @@ partial class MainWin {
   Mcp.Notify();
  }
  static Obj McpOptimizerSettings(Obj args,J frozen){
-  if(frozen["duration"].D()>60||frozen["targets"].I()>5||frozen["cycles"].I()>12)throw new McpException("budget_exceeded","请先生成 60 秒、5 个目标、12 个循环以内的临时运行");
+  if(frozen["duration"].D()>60||frozen["targets"].I()>(frozen["monster"]?["id"].I()==9?6:5)||frozen["cycles"].I()>12)throw new McpException("budget_exceeded","请先生成 60 秒、5 个目标、12 个循环以内的临时运行");
   int frame=McpEditCommands.Int(args,"frame",0,(int)Math.Floor(frozen["duration"].D()*60));
   int samples=TrialInt(args,"samples",1,1,2),verify=TrialInt(args,"verify",samples,samples,4);
   var goal=McpText(args,"metric","cumulativeDamage");

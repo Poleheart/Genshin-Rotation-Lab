@@ -10,7 +10,7 @@ function options(plan){
  if(graph!=null){
   const a=graph.program
   if(graph.format!=='genshin-rotation/enemy'||graph.version!==1||a?.version!==1||a.overlay!==true||
-    !Array.isArray(a.behaviors)||a.behaviors.length>5||a.scene||a.events||!a.name||!a.id||
+    !Array.isArray(a.behaviors)||a.behaviors.length>(plan.monster?.id===9?6:5)||a.scene||a.events||!a.name||!a.id||
     graph.source!=null&&(graph.source.kind!=='enemy'||graph.source.id!==a.id||graph.source.name!==a.name))
     throw Error('敌人行动方案与源图不一致，请重新应用')
   if(plan.enemyBlueprint?.program?.behaviors!=null)throw Error('此敌人已内嵌行动节点，请直接编辑其蓝图，或先移除独立行动方案')
@@ -42,7 +42,12 @@ function program(api,plan){
  const data=profiles(api,plan)
  if(['graph','overlay'].includes(data.source)&&Array.isArray(data.profiles)&&data.profiles.length===0)return null
  if(!data.profiles?.length)throw Error('当前敌人缺少行为定义')
- if(data.profiles.some(p=>!p||p.slot>plan.targets))throw Error('敌人行为指定了不存在的成员槽，请更改行动主体的成员编号或移除独立方案')
+ for(const actor of data.profiles)for(const move of actor?.moves||[]){
+  if(move.leap!=null&&(typeof move.leap!=='boolean'||move.leap&&move.shape!=='site'))
+   throw Error('跃至落点仅适用于落点攻击')
+ }
+ const targets=plan.monster?.id===9?6:plan.targets
+ if(data.profiles.some(p=>!p||p.slot>targets))throw Error('敌人行为指定了不存在的成员槽，请更改行动主体的成员编号或移除独立方案')
  return data.source==='graph'?x:{...x,profiles:data.profiles}
 }
 function preview(api,plan){

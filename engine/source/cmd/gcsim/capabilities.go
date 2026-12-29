@@ -17,7 +17,7 @@ func writeLabCapabilities() error {
 		}
 	})
 	return json.NewEncoder(os.Stdout).Encode(map[string]any{
-		"format": "rotationlab/engine", "contract": 1, "version": "10O.1", "flags": flags,
-		"features": []string{"enemy-behavior", "enemy-incoming", "enemy-chain", "enemy-lure", "enemy-hunt", "enemy-part-power", "enemy-defeat"},
+		"format": "rotationlab/engine", "contract": 1, "version": "17H.1", "flags": flags,
+		"features": []string{"enemy-behavior", "enemy-incoming", "enemy-chain", "enemy-lure", "enemy-hunt", "enemy-part-power", "enemy-defeat", "enemy-encounter", "interactive-feedback", "normal-history", "normal-forms", "normal-targets"},
 	})
 }

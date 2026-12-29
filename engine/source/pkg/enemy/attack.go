@@ -26,9 +26,10 @@ var particleIDToElement = []attributes.Element{
 }
 
 func (e *Enemy) HandleAttack(atk *info.AttackEvent) float64 {
-	if e.phase != nil && !e.IsAlive() {
+	if e.phase != nil && !e.IsAlive() || e.lab != nil && e.lab.dead {
 		return 0
 	}
+	atk.BarrierDamage = 0
 	if e.behavior != nil && e.behavior.current != nil {
 		defer e.behavior.check(e)
 	}
@@ -76,7 +77,7 @@ func (e *Enemy) HandleAttack(atk *info.AttackEvent) float64 {
 	if e.Core.Flags.LogDebug {
 		logged = &damageLogValues{}
 		evt.Write("lab_detail", atk.Lab)
-		evt.Write("target", e.Key()).
+		evt.Write("target", e.Key()).Write("contact_x", e.Pos().X).Write("contact_y", e.Pos().Y).
 			Write("attack-tag", atk.Info.AttackTag).
 			Write("ele", atk.ElementID()).
 			Write("damage", &logged.dmg).
@@ -102,7 +103,7 @@ func (e *Enemy) HandleAttack(atk *info.AttackEvent) float64 {
 	if e.phase != nil && e.phase.body != nil {
 		probe = e.phase.body.observe(atk)
 	}
-	dmg, crit := e.attack(atk, evt, grpMult)
+	dmg, crit, applied := e.attack(atk, evt, grpMult)
 	if probe != nil {
 		probe.close()
 	}
@@ -160,7 +161,7 @@ func (e *Enemy) HandleAttack(atk *info.AttackEvent) float64 {
 		// Lab encounters own a separate HP pool and resolve it at hit time.
 		// The normal gcsim target remains a timer even for a finite boss.
 		hp := e.lab.hp
-		dmg = e.lab.hit(e, atk, dmg, evt)
+		dmg = e.lab.hit(e, atk, dmg, applied, evt)
 		labBefore, labAfter = hp, e.lab.hp
 		// Only the first crossing kills the current life. A timed target can
 		// still receive later packets, or revive and be defeated again.
@@ -185,6 +186,7 @@ func (e *Enemy) HandleAttack(atk *info.AttackEvent) float64 {
 		}
 	}
 	// delay damage event to end of the frame
+	device := e.lab != nil && e.lab.duck != nil && e.lab.idx > 0
 	e.Core.Combat.Tasks.Add(func() {
 		// Resolve the target before applying damage. The killing hit
 		// still counts, whereas a deferred call on a removed target cannot
@@ -230,21 +232,35 @@ func (e *Enemy) HandleAttack(atk *info.AttackEvent) float64 {
 			}
 			t.Put(line)
 		}
-		e.Core.Combat.TotalDamage += actualDmg
+		// A device is a real combat target. Its hits, reactions and callbacks
+		// are intact, but only direct boss HP loss and subsequent collisions
+		// contribute to the boss damage ledger.
+		recorded := actualDmg
+		if device {
+			recorded = 0
+		}
+		e.Core.Combat.TotalDamage += recorded
 		// The existing log entry is on the contact clock. Store the exact
 		// settlement alongside it, without emitting another event or polling stats.
 		if logged != nil {
-			evt.Write("lab_strike", atk.MeasureHit(e.Core.F, e, actualDmg, crit))
+			evt.Write("lab_strike", atk.MeasureHit(e.Core.F, e, recorded, crit))
 			if row != nil && len(row.Contributions) > 0 {
 				evt.Write("lab_contributions", row.Contributions)
 			}
 		}
-		e.Core.Combat.Events.Emit(event.OnEnemyDamage, e, atk, actualDmg, crit)
+		e.Core.Combat.Events.Emit(event.OnDamageRecorded, e, atk, recorded, crit)
+		// Damage dealt to a barrier can trigger Favonius/Sacrificial, etc.
+		// It is explicitly separate from HP lost and from a later backlash.
+		contactDmg := actualDmg
+		if atk.BarrierDamage > 0 {
+			contactDmg = atk.BarrierDamage
+		}
+		e.Core.Combat.Events.Emit(event.OnEnemyDamage, e, atk, contactDmg, crit)
 		// callbacks
 		cb := info.AttackCB{
 			Target:      e,
 			AttackEvent: atk,
-			Damage:      actualDmg,
+			Damage:      contactDmg,
 			IsCrit:      crit,
 		}
 		for _, f := range atk.Callbacks {
@@ -255,6 +271,9 @@ func (e *Enemy) HandleAttack(atk *info.AttackEvent) float64 {
 	// the log event points at these fields, so setting them here updates the log
 	if logged != nil {
 		logged.dmg = dmg
+		if device {
+			logged.dmg = 0
+		}
 		logged.crit = crit
 		if atk.Info.Amped {
 			logged.amp = string(atk.Info.AmpType)
@@ -262,6 +281,11 @@ func (e *Enemy) HandleAttack(atk *info.AttackEvent) float64 {
 		if atk.Info.Catalyzed {
 			logged.cata = string(atk.Info.CatalyzedType)
 		}
+	}
+	// Both the original hit and its HP delta are final at this point. A
+	// backlash must not be attributed to the last direct hit or crit twice.
+	if e.lab != nil && e.lab.recoil > 0 {
+		e.lab.payBack(e, atk.Info.ActorIndex)
 	}
 	return dmg
 }
@@ -283,7 +307,7 @@ func (e *Enemy) loggedAuras() []string {
 	return e.ActiveAuraString()
 }
 
-func (e *Enemy) attack(atk *info.AttackEvent, evt glog.Event, grpMult float64) (float64, bool) {
+func (e *Enemy) attack(atk *info.AttackEvent, evt glog.Event, grpMult float64) (float64, bool, float64) {
 	// if target is frozen prior to attack landing, set impulse to 0
 	// let the break freeze attack to trigger actual impulse
 	if e.Petrified() || e.GetAuraDurability(info.ReactionModKeyFrozen) > info.ZeroDur {
@@ -296,7 +320,7 @@ func (e *Enemy) attack(atk *info.AttackEvent, evt glog.Event, grpMult float64) (
 		e.ShatterCheck(atk)
 	}
 
-	e.resolveApplication(atk)
+	applied := e.resolveApplication(atk)
 
 	damage, isCrit := e.calc(atk, evt, grpMult)
 
@@ -335,7 +359,7 @@ func (e *Enemy) attack(atk *info.AttackEvent, evt glog.Event, grpMult float64) (
 		)
 	}
 
-	return damage, isCrit
+	return damage, isCrit, applied
 }
 
 func (e *Enemy) tryHPDropParticle() (float64, attributes.Element) {
@@ -377,7 +401,7 @@ func (e *Enemy) tryHPDropParticle() (float64, attributes.Element) {
 
 func (e *Enemy) applyDamage(atk *info.AttackEvent, damage float64) float64 {
 	// The phase graph already settled this hit, including a possible death.
-	if e.phase != nil && !e.IsAlive() {
+	if (e.phase != nil || e.lab != nil && e.lab.duck != nil) && !e.IsAlive() {
 		return damage
 	}
 	if e.dummy != nil && e.dummy.Fixed {
@@ -427,6 +451,9 @@ func (e *Enemy) applyDamage(atk *info.AttackEvent, damage float64) float64 {
 // ApplyElementOnly uses the same aura and reaction path as a hit, without a
 // damage event, crit roll, damage modifiers, hit callbacks or HP bookkeeping.
 func (e *Enemy) ApplyElementOnly(atk *info.AttackEvent) {
+	if e.lab != nil && e.lab.dead {
+		return
+	}
 	if e.phase != nil && !e.IsAlive() {
 		return
 	}
@@ -437,7 +464,10 @@ func (e *Enemy) ApplyElementOnly(atk *info.AttackEvent) {
 	if e.phase != nil && e.phase.body != nil {
 		probe = e.phase.body.observe(atk)
 	}
-	e.resolveApplication(atk)
+	applied := e.resolveApplication(atk)
+	if e.lab != nil && applied > 0 {
+		e.lab.applyOnly(e, atk, applied)
+	}
 	if probe != nil {
 		probe.close()
 		e.phase.body.resolve(0, probe)
@@ -452,7 +482,9 @@ func (e *Enemy) ApplyElementOnly(atk *info.AttackEvent) {
 	}, 0)
 }
 
-func (e *Enemy) resolveApplication(atk *info.AttackEvent) {
+// Return the gauge applied by this particular attack. React can synchronously
+// emit another hit, so the amount must never be stored on the shared enemy.
+func (e *Enemy) resolveApplication(atk *info.AttackEvent) float64 {
 	checkBurningICD := func() {
 		// special global ICD for Burning DMG
 		if atk.Info.ICDTag != attacks.ICDTagBurningDamage {
@@ -490,18 +522,12 @@ func (e *Enemy) resolveApplication(atk *info.AttackEvent) {
 		if atk.Info.Durability > 0 && atk.Info.Element != attributes.Physical {
 			existing := e.loggedAuras()
 			applied := atk.Info.Durability
-			if e.lab != nil {
-				e.lab.application = float64(applied) / 25
-			}
 			e.React(atk)
 			if atk.ElementRule != nil && atk.ElementRule.Blocked {
 				if atk.Lab != nil {
 					atk.Lab.Suppressed = "rules"
 				}
-				if e.lab != nil {
-					e.lab.application = 0
-				}
-				return
+				return 0
 			}
 			if e.phase != nil && e.phase.body != nil {
 				if p := e.phase.body.probe; p != nil && p.a == atk {
@@ -530,6 +556,8 @@ func (e *Enemy) resolveApplication(atk *info.AttackEvent) {
 					Write("existing", existing).
 					Write("after", e.ActiveAuraString())
 			}
+			return float64(applied) / 25
 		}
 	}
+	return 0
 }

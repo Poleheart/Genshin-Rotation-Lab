@@ -142,7 +142,8 @@ sealed partial class AtomicActors {
   static void LionNormal(SkillCanvas g,BlueprintNode motion,StepData step){
     g.Resource(LionCount,36);
     LionTiming(g,motion,step.Length,step.Queue);
-    g.Data(g.Choose(LionBoxing(g),g.Const(1),g.Const(0)),motion,"nextNormal");
+    var keep=g.Op("add",g.Query("normalIndex"),g.Const(1),"炎咆连打不推进普通攻击");
+    g.Data(g.Choose(LionBoxing(g),keep,g.Const(0)),motion,"nextNormal");
     g.Chain(g.Entry("普通攻击输入","begin"),g.Test(LionBoxing(g),"炽鬃之狮期间"),LionHasten(g));
   }
   BlueprintNode LionBlow(SkillCanvas g,bool kick){
@@ -173,7 +174,8 @@ sealed partial class AtomicActors {
     var gate=Status(g,LionCD,1);g.Data(g.Get(LionWait),gate,"duration");
     var early=If(g,AllTrue(g,Same(g,LionPending,2),Is(g,LionTimeLeft)),"提前焚落踢先恢复净焰剑狱",
       Steps(g,gate,LionPlace(g,g.Get(LionTimeLeft))));
-    var finisher=Seq(g,early,Steps(g,g.Set(LionPending,0),LionBlow(g,true),Stop(),LionRestore(g)));
+    // Close the kick window before an input later in the impact frame.
+    var finisher=Seq(g,early,Steps(g,g.Set(LionPending,0),Status(g,LionKicks,0),LionBlow(g,true),Stop(),LionRestore(g)));
     var last=Slot(g,LionClock,g.N("skillRetime","最后一拳后转为焚落踢"));
     g.Data(g.Const(46),last,"duration");
     var more=Steps(g,punch,If(g,Has(g,LionTime),"炽鬃之狮仍在持续",g.Add(LionCount,1),

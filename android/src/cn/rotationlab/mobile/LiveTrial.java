@@ -20,6 +20,9 @@ final class LiveTrial extends Panel {
     private boolean enemyStops;
     private Sheet sheet;
     private final FieldPlot.Camera camera=new FieldPlot.Camera();
+    private final LiveFeedback feedback=new LiveFeedback();
+    private final LiveNormal.Inputs normalInputs=new LiveNormal.Inputs();
+    private boolean showNumbers=true;
 
     LiveTrial(Lab lab) { super(lab); }
 
@@ -31,6 +34,42 @@ final class LiveTrial extends Panel {
         submit(start,arr(),future::clear);
     }
 
+    private TextView receipt(JSONArray hit,boolean detail){
+        int dealer=hit.optInt(1,-1);
+        JSONObject actor=at(a(source,"team"),dealer);
+        String from=actor.length()==0?"机制":lab.name(actor);
+        String damage=LiveFeedback.quantity(LiveFeedback.displayed(hit));
+        JSONObject meta=at(hit,8);
+        int key=hit.optInt(5),slot=meta.optInt("slot",0);
+        String target="目标 "+(slot>0?slot:key);
+        if(detail&&slot>0&&key!=slot)target+="（实例 "+key+"）";
+        String msg=(detail?"":"F"+hit.optInt(0)+"  ")+from+" · "+hit.optString(2)+" · "+target+
+                LiveFeedback.hitLabel(hit)+(detail&&hit.optBoolean(4)?" · 暴击":"")+" · "+damage;
+        TextView view=label(msg,14,INK,true);
+        if(actor.length()>0){
+            String element=lab.actorElement(actor);
+            view.setText(Elements.tint(view.getText()," · "+damage,element));
+            Elements.tone(view,from,element);
+        }
+        return view;
+    }
+    private void hitBreakdown(JSONArray hits,int from){
+        Sheet detail=new Sheet("命中明细 · F"+row(hits,from).optInt(0));
+        double total=0;
+        for(int i=from;i<hits.length();i++)total+=row(hits,i).optDouble(6,0);
+        add(detail.body,note("同帧 "+(hits.length()-from)+" 击    计入总伤 "+LiveFeedback.quantity(total)));
+        for(int i=from;i<hits.length();i++){
+            JSONArray hit=row(hits,i);
+            divider(detail.body);
+            detail.body.addView(receipt(hit,true));
+            String kind=at(hit,8).optString("kind");
+            String text="计入总伤 "+LiveFeedback.quantity(hit.optDouble(6,0));
+            if("duck".equals(kind))text+=" · 小鸭撞回时才结算返伤";
+            else if("shield".equals(kind))text+=" · 本次由护盾吸收";
+            detail.body.addView(note(text));
+        }
+        detail.show();
+    }
     private int frame() { return last.optInt("frame"); }
     private boolean finished() { return last.optBoolean("end"); }
     private boolean interactive() {
@@ -47,6 +86,8 @@ final class LiveTrial extends Panel {
                 throw new IllegalArgumentException("试演没有返回完整停点。");
             source = plan;
             last = reply;
+            normalInputs.accept(proposed,last);
+            feedback.receive(last);
             events = a(response,"events");
             enemyStops = response.optBoolean("supportsEnemy") &&
                     !"legacy".equals(o(source,"enemyBehavior").optString("mode","legacy"));
@@ -120,17 +161,37 @@ final class LiveTrial extends Panel {
         JSONArray row=a(last,"row"), bodies=a(last,"bodies");
         int who=row.optInt(0);
         JSONArray actor=row(row(row,6),who);
-        add(body,label(reason(last.optString("stop"))+"   ·   "+seconds(frame())+"   ·   "+name(who),16,INK,true),
-                note(last.optString("state")+"\n生命 "+rounded(actor.optDouble(0))+
-                        "    能量 "+num(actor.optDouble(2))+"    体力 "+num(row.optDouble(1))),space(7));
+        LiveFeedbackHud hud=new LiveFeedbackHud(lab,source,last);
+        add(body,label(reason(last.optString("stop"))+"   ·   "+seconds(frame())+"   ·   前台 "+name(who),16,INK,true),
+                note(last.optString("state")+"  ·  生命 "+rounded(actor.optDouble(0))+
+                        "    体力 "+num(row.optDouble(1))),space(4));
         String down=unavailable(row);
         if(!down.isEmpty())body.addView(warn(down));
+        new LiveNormalHud(lab,source).trial(body,last,normalInputs,
+                !finished()&&interactive()&&!source.optBoolean("custom")?this::tapNormal:null);
         FieldPlot field=new FieldPlot(host,obj("tracks",bodies,"attacks",a(last,"attacks")),frame(),camera);
+        JSONArray targets=row(row,7),boss=row(targets,0);
+        field.targets=targets;
         field.picked=this::inspectTrack;
         field.groupPicked=group->field.choose(this,group,t->str(t,"name",FieldPlot.kindName(t)));
+        if(showNumbers)field.setForeground(new LiveFeedbackOverlay(field,feedback));
         sheet.addPlot(field,186);
-        add(body,rowButtons(soft("缩小",()->field.scaleBy(.75f)),soft("居中",field::recenter),
-                soft("放大",()->field.scaleBy(1.333f))));
+        TextView toggle=soft(showNumbers?"隐藏飘字":"显示飘字",null);
+        clickable(toggle,()->{
+            showNumbers=!showNumbers;
+            toggle.setText(showNumbers?"隐藏飘字":"显示飘字");
+            field.setForeground(showNumbers?new LiveFeedbackOverlay(field,feedback):null);
+        });
+        body.addView(hud.active());
+        if(BossReadout.special(boss)){
+            TextView state=label(BossReadout.heading(boss)+" · "+compact(boss.optDouble(2))+"   机制 ›\n"+
+                    BossReadout.brief(boss),14,INK,true);
+            state.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            state.setMinHeight(dp(48));
+            clickable(state,this::bossDetails);
+            body.addView(state);
+        }
+        body.addView(rowButtons(soft("全队状态",hud::party),toggle));
         for(int i=0;i<bodies.length();i++){
             JSONObject track=at(bodies,i), pose=FieldPlot.atFrame(track,frame());
             if(pose==null)continue;
@@ -148,12 +209,23 @@ final class LiveTrial extends Panel {
         JSONArray hits=a(last,"hits"), enemy=a(last,"enemyActions");
         if(hits.length()>0) {
             JSONArray hit=row(hits,hits.length()-1);
-            String damage=rounded(hit.optDouble(6));
-            TextView amount=label("F"+hit.optInt(0)+"  "+hit.optString(2)+" · 目标 "+hit.optInt(5)+
-                    " · "+damage,14,INK,true);
-            int dealer=hit.optInt(1,-1);
-            amount.setText(Elements.tint(amount.getText()," · "+damage,lab.actorElement(at(a(source,"team"),dealer))));
+            int first=hits.length()-1;
+            while(first>0&&row(hits,first-1).optInt(0)==hit.optInt(0))first--;
+            final int offset=first;
+            int count=hits.length()-first;
+            TextView amount=receipt(hit,false);
+            String more=count>1?"   同帧 "+count+" 击  ›":"  ›";
+            amount.append(more);
+            amount.setMinHeight(dp(48));
+            amount.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            clickable(amount,()->hitBreakdown(hits,offset));
             body.addView(amount);
+        }
+        JSONArray heals=a(last,"heals");
+        if(heals.length()>0){
+            JSONObject h=at(heals,heals.length()-1);
+            add(body,label("F"+h.optInt("frame")+"  "+name(h.optInt("actor"))+" · 治疗 +"+
+                    LiveFeedback.quantity(h.optDouble("amount",0)),14,PRIMARY,true));
         }
         if(enemy.length()>0) {
             JSONObject e=highlight(enemy);
@@ -164,6 +236,8 @@ final class LiveTrial extends Panel {
                     (e.optDouble("absorbed",0)>0?" · 吸收 "+num(e.optDouble("absorbed")):"")+
                     (e.optDouble("lost",0)>0?" · 扣血 "+num(e.optDouble("lost")):""),14,ERROR,true));
         }
+        body.addView(rowButtons(soft("缩小",()->field.scaleBy(.75f)),soft("居中",field::recenter),
+                soft("放大",()->field.scaleBy(1.333f))));
         showFeedback(body);
         gap(body,6);
         if (!finished()) {
@@ -220,6 +294,7 @@ final class LiveTrial extends Panel {
         }
         if(a(delta,"steps").length()>0){
             JSONObject step=appended;
+            if("attack".equals(step.optString("key")))return;
             for(int i=receipts.length()-1;i>=0;i--){
                 JSONObject r=at(receipts,i);
                 if(!r.optString("id").equals(step.optString("sid")))continue;
@@ -299,6 +374,15 @@ final class LiveTrial extends Panel {
         });
     }
 
+    private void tapNormal(){
+        int steps=a(source,"steps").length();
+        for(int i=0;i<requests.length();i++)steps+=a(o(at(requests,i),"append"),"steps").length();
+        if(steps>=300)
+            throw new IllegalArgumentException("方案已达 300 步，无法再添加动作。");
+        JSONObject step=obj("who",a(last,"row").optInt(0),"key","attack","times",1,"params","",
+                "zone",2,"sid",Rotation.uid(),"at",frame()+1,"buffer",-1);
+        advance(obj("frames",1,"append",obj("steps",arr(step),"before","")));
+    }
     private void actionTrial() {
         int who=a(last,"row").optInt(0);
         JSONObject current=withInputs(source,requests);
@@ -396,6 +480,9 @@ final class LiveTrial extends Panel {
         int dt=event-frame();
         return "F"+event+(dt==0?" · 当前帧":" · "+Math.abs(dt)+(dt>0?" 帧后":" 帧前"));
     }
+    private void bossDetails(){
+        BossReport.mechanics(this,frame(),row(a(last,"row"),7),a(last,"auras"));
+    }
     private void inspectTrack(JSONObject track) {
         JSONObject pose=FieldPlot.atFrame(track,frame());
         if(pose==null){toast("当前停点没有这个对象。");return;}
@@ -429,12 +516,16 @@ final class LiveTrial extends Panel {
             if(intent.has("end"))pair(p,"判定结束",when(intent.optInt("end")));
         }
         FieldGeometry.area(this,p,area,intent.optDouble("inner",0));
-        int slot=track.optInt("slot")-1;
+        JSONArray targets=row(state,7);
+        int slot=track.optInt("slot",targets.length()==1?1:0)-1;
         if("enemy".equals(kind)&&slot>=0){
-            JSONArray target=row(row(state,7),slot),metrics=row(target,19);
+            JSONArray target=BossReadout.find(targets,track),metrics=row(target,19);
             divider(p);
-            if(!target.isNull(2))pair(p,"目标生命",num(target.optDouble(2)));
-            if(!str(target,4).isEmpty())pair(p,"阶段",str(target,4));
+            if(BossReadout.special(target))p.addView(note(BossReadout.details(target)));
+            else{
+                if(!target.isNull(2))pair(p,"目标生命",num(target.optDouble(2)));
+                if(!str(target,4).isEmpty())pair(p,"阶段",str(target,4));
+            }
             String aura=str(a(last,"auras"),slot);
             if(!aura.isEmpty())pair(p,"元素附着",aura);
             if(metrics.length()>0){
@@ -502,25 +593,33 @@ final class LiveTrial extends Panel {
         return hint;
     }
     private void combatEvents(int start){
-        JSONArray hits=a(last,"hits"),enemies=a(last,"enemyActions");
-        int total=hits.length()+enemies.length();
+        JSONArray hits=a(last,"hits"),enemies=a(last,"enemyActions"),heals=a(last,"heals");
+        int total=hits.length()+enemies.length()+heals.length();
         Sheet s=new Sheet("本段记录 · "+total+" 条");
-        if(total==0)add(s.body,note("本次推进没有命中或敌人行动。"));
-        int i=0,j=0;
+        if(total==0)add(s.body,note("本次推进没有命中、治疗或敌人行动。"));
+        int i=0,j=0,k=0;
         int limit=Math.min(start+40,total);
         for(int n=0;n<limit;n++){
-            JSONObject entry=at(enemies,j);
+            JSONObject entry=at(enemies,j),heal=at(heals,k);
             JSONArray h=row(hits,i);
-            boolean ours=j>=enemies.length()||i<hits.length()&&h.optInt(0)<=entry.optInt("frame");
-            if(ours)i++;else j++;
+            int foeFrame=entry.optInt("frame",Integer.MAX_VALUE);
+            int healFrame=heal.optInt("frame",Integer.MAX_VALUE);
+            boolean ours=i<hits.length()&&h.optInt(0)<=Math.min(foeFrame,healFrame);
+            boolean healed=!ours&&k<heals.length()&&healFrame<=foeFrame;
+            if(ours)i++;else if(healed)k++;else j++;
             if(n<start)continue;
             if(ours){
                 String text="F"+h.optInt(0)+" · "+name(h.optInt(1))+" · "+str(h,2);
-                String hint="目标 "+h.optInt(5)+" · "+str(h,3)+(h.optBoolean(4)?" · 暴击":"");
-                String amount=num(h.optDouble(6));
+                String hint="目标 "+h.optInt(5)+" · "+str(h,3)+LiveFeedback.hitLabel(h)+(h.optBoolean(4)?" · 暴击":"");
+                double display=LiveFeedback.displayed(h);
+                if(display!=h.optDouble(6,0))hint+="\n计入总伤 "+num(h.optDouble(6,0));
+                String amount=LiveFeedback.quantity(display);
                 LinearLayout hit=item(text,hint,amount,null);
                 Elements.amount(hit,amount,lab.actorElement(at(a(source,"team"),h.optInt(1,-1))));
                 s.body.addView(hit);
+            }else if(healed){
+                String text="F"+healFrame+" · "+name(heal.optInt("actor"));
+                add(s.body,item(text,"实际治疗","+"+LiveFeedback.quantity(heal.optDouble("amount",0)),null));
             }else{
                 String text="F"+entry.optInt("frame")+" · 敌人 "+entry.optInt("slot")+" · "+entry.optString("name");
                 add(s.body,item(text,received(entry),"",null));
@@ -530,7 +629,7 @@ final class LiveTrial extends Panel {
         }
         if(start>0)flex(s.footer,button("上一页",()->{s.close();combatEvents(start-40);}));
         if(limit<total)flex(s.footer,button("下一页",()->{s.close();combatEvents(limit);}));
-        add(s.body,soft("查看原始记录",()->details("本段记录",pretty(obj("命中",hits,"敌人行动",enemies)))));
+        add(s.body,soft("查看原始记录",()->details("本段记录",pretty(obj("命中",hits,"治疗",heals,"敌人行动",enemies)))));
         s.show();
     }
     private void inspect() {
@@ -538,17 +637,23 @@ final class LiveTrial extends Panel {
         JSONObject ready=o(last,"ready");
         JSONArray data=a(last,"row");
         boolean down=defeated(data,data.optInt(0));
+        LiveFeedbackHud.Unit unit=new LiveFeedbackHud.Unit(row(row(data,6),data.optInt(0)),source.optBoolean("ignore"));
         String names=unavailable(data);
         if(!names.isEmpty()){s.body.addView(warn(names));Elements.team(s.body,lab,a(source,"team"));}
+        if(LiveNormal.member(row(data,6),data.optInt(0))!=null||normalInputs.latest()!=null)
+            s.option("普攻记录","本次出手、命中、收招与连段变化",()->
+                    new LiveNormalHud(lab,source).details(row(data,6),data.optInt(0),frame(),o(ready,"attack"),normalInputs,finished()));
         for(String action:new String[]{"attack","skill","burst","charge","dash","jump"}){
             JSONObject info=o(ready,action);
             if(info.length()==0)continue;
-            String block=str(info,"block","");
-            int delay=info.optInt("frames");
-            pair(s.body,lab.actionName(actor(data.optInt(0)),action),
-                    down?"无法战斗":block.isEmpty()?(delay>0?delay+" 帧后可用":"当前可用"):block);
+            boolean skill="skill".equals(action);
+            String block=skill||"burst".equals(action)?unit.status(skill,true,info):LiveFeedbackHud.lock(info);
+            String name=skill&&!"战技".equals(unit.skill)?unit.skill:lab.actionName(actor(data.optInt(0)),action);
+            pair(s.body,name,down?"无法战斗":block.isEmpty()?"当前可用":block);
         }
-        s.option("本段命中与敌人行动","我方 "+a(last,"hits").length()+" 次，敌方 "+a(last,"enemyActions").length()+" 条",
+        int heals=a(last,"heals").length();
+        s.option(heals>0?"本段命中、治疗与敌人行动":"本段命中与敌人行动","我方 "+a(last,"hits").length()+" 次，敌方 "+a(last,"enemyActions").length()+" 条"+
+                (heals>0?"，治疗 "+heals+" 次":""),
                 ()->combatEvents(0));
         s.option("输入回执与标记","本段最近的动作与标记各 150 条",()->{
             StringBuilder lines=new StringBuilder();

@@ -79,15 +79,24 @@ function movie(r){
  }
  spatial.attacks=list(s.attacks).map(a=>({f:int(a.f,0,end),actor:int(a.actor,-1,3),...fields(a,'source origin','hostile aura locked'),
   name:name(a.name),element:word(a.element,elements,'—'),shape:shape(a.shape)||{kind:'none'},checks:tests(a.checks),selection:select(a.selection)}))
- const hits=list(r.hits).map(h=>[int(h[0],0,end),int(h[1],-1,3),name(h[2]),word(h[3],elements,'—'),word(h[4],reactions,'—'),!!h[5],int(h[6],-1),num(h[7])])
+ const hits=list(r.hits).map(h=>{
+  const row=[int(h[0],0,end),int(h[1],-1,3),name(h[2]),word(h[3],elements,'—'),word(h[4],reactions,'—'),!!h[5],int(h[6],-1),num(h[7])]
+  // No private breakdown/skill text or custom metadata in a shared clip.
+  if(h[9]!=null)row.push(null,{kind:choose(h[9].kind,['duck','shield','feedback']),display:num(h[9].display)})
+  return row
+ })
+ const bossPhases=tokens('常态 待命 已击破 过载瘫痪 干扰中 失控冲撞 已撞击 撤回 歼灭鸭 全装甲歼灭鸭 奋勇 奋勇状态·急袭 饮用·小口 饮用·豪饮 雷击麻痹 倒地硬直 豪胆未满')
  const target=(t,i)=>{
   const o=t[18]??{}
   const meta=fields(o,'slot generation height shaved wave stage since feedback healed','armor defeated broken')
+  const wave=o.cap!=null&&o.drinkIn!=null
+  if(o.duck===true)Object.assign(meta,fields(o,'live pending direct childDamage charged needed recorded collisionIn','duck'))
+  if(wave)Object.assign(meta,fields(o,'cap drinkIn drinking shieldMax shield stunned stun stunMax','interference'))
   const hp=typeof t[2]==='number'?num(t[2]):null
   // Keep only recognised element names and gauge values, never a custom label.
   const aura=typeof t[1]==='string'?Array.from(t[1].matchAll(/(水元素|火元素|冰元素|雷元素|风元素|岩元素|草元素|冻结|激化|燃烧) (\d{1,3}(?:\.\d{1,4})?) U/g),m=>m[1]+' '+Number(m[2])+' U').join(' '):''
   const n=k=>typeof t[k]==='number'?num(t[k]):0
-  return [n(0),aura,hp,n(3),'',n(5),'',n(7),0,'','目标 '+(i+1),t[11]!==false,n(12),n(13),n(14),n(15),n(16),n(17),meta]
+  return [n(0),aura,hp,n(3),wave||o.duck===true?word(t[4],bossPhases):'',n(5),'',n(7),wave?n(8):0,'','目标 '+(i+1),t[11]!==false,n(12),n(13),n(14),n(15),n(16),n(17),meta]
  }
  const tasks=tokens('普通攻击 重击 元素战技 元素爆发 下落攻击 瞄准射击 走路 行走 跳跃 闪避 冲刺 切换角色 待机 等待 回位 受击')
  const frames=list(r.frames,36001).map(f=>[int(f[0],0,3),word(String(f[1]).split('·')[0],tasks,'动作'),null,null,null,null,null,null,list(f[8]||[],256).map(target)])
@@ -186,11 +195,23 @@ function sceneReference(api,pkg){
  }
  throw Error('敌人蓝图未匹配到随包遭遇，不能携带源图')
 }
-function params(s,keys,where){
+// StoryArguments and ActionArguments expose these native parameters in the
+// desktop editor, outside the character catalog. Keep their actor/action
+// scopes and bounds here, including the measured timings of exercise 22.
+const nativeParams={
+ 'anastasya/-':{quick:[0,1]},
+ 'danica/-':{quick:[0,1],link_travel:[0,120],particle_delay:[0,600],electro_res_delay:[0,600]},
+ 'odette/skill':{miss:[0,1]},
+ 'alyosha/burst':{first:[2,600],follow:[1,600]}
+}
+function params(s,keys,where,scope){
  if(!s)return ''
+ const allowed=nativeParams[scope]??{}
  return s.split(',').map(pair=>{
-  const [k,v]=pair.split('=')
-  check(keys.includes(k)&&/^-?\d{1,7}$/.test(v),where+'含未登记的参数或过长数值')
+  const [k,v,...tail]=pair.split('=')
+  const range=Object.hasOwn(allowed,k)?allowed[k]:null
+  check((keys.includes(k)||range)&&/^-?\d{1,7}$/.test(v),where+'含未登记的参数或过长数值')
+  if(range)check(tail.length===0&&Number(v)>=range[0]&&Number(v)<=range[1],where+'参数 '+k+' 超出允许范围')
   return k+'='+Number(v)
  }).join(',')
 }
@@ -210,7 +231,7 @@ function clean(api,src){
   const m=src.monster
   check(typeof m.manual==='string'&&m.manual.length<391&&/^[\s,，.\d]*$/.test(m.manual)&&!/\d{9}/.test(m.manual),'敌人交互帧含未知格式')
   out.monster={...fields(m,monsterKeys,'',{difficulty:['N5','N6','W9']}),manual:m.manual.trim().replace(/\s+/g,'')}
-  if(m.targetHP)out.monster.targetHP=list(m.targetHP,5).map(num)
+  if(m.targetHP)out.monster.targetHP=list(m.targetHP,m.id===9?6:5).map(num)
  }
  if(src.dummyAuras)out.dummyAuras=list(src.dummyAuras,5).map(u=>fields(u,'units','fixed',{element:['','hydro','pyro','cryo','electro','dendro']}))
  const scene=src.enemyBlueprint?sceneReference(api,src.enemyBlueprint):undefined
@@ -230,19 +251,19 @@ function clean(api,src){
     subs:list(a.subs,4).map(([k,v])=>[!k?'':choose(k,api.subKeys),num(v)])}
   })
   return {id,...(exampleId?{exampleId}:{}),weapon:c.weapon,...fields(c,'level cap wl wcap refine cons hp energy'),
-   talents:list(c.talents,3).map(num),pieces,params:params(c.params,api.chars[id]?.p?.['-']??[],who),wp:''}
+   talents:list(c.talents,3).map(num),pieces,params:params(c.params,api.chars[id]?.p?.['-']??[],who,id+'/-'),wp:''}
  })
  const ref=new Map()
  out.steps=list(src.steps,300).map((a,i)=>{
   const sid='a'+i;ref.set(a.sid??('row_'+i),sid)
   const key=choose(a.key,Object.keys(api.actions))
   const keys=api.chars[out.team[a.who]?.id]?.p?.[key]??[]
-  return {sid,key,...fields(a,'who times zone at press release buffer','dashAfter lateDash'),params:params(a.params,[...keys,'hold','f','ticks','short','spin','beams','buffer','late_dash','travel','frames','retreat_cm','collision','c6','force_c6'],'第 '+(i+1)+' 步')}
+  return {sid,key,...fields(a,'who times zone at press release buffer','dashAfter lateDash'),params:params(a.params,[...keys,'hold','f','ticks','short','spin','beams','buffer','late_dash','travel','frames','retreat_cm','collision','c6','force_c6'],'第 '+(i+1)+' 步',out.team[a.who]?.id+'/'+key)}
  })
  const t=src.interactive,track=out.interactive={version:1,enabled:true,...fields(t,'initial cycleFrames')}
  if(t.sweep)track.sweep=fields(t.sweep,'beam fire overdrive width length waterInterval','originalOffset perWave waterFinish',{mode:['sample','swept','original']})
  if(t.sight)track.sight=fields(t.sight,'markRadius markAngle volleyRadius volleyAngle','volley',{mark:['','swept','sample'],stream:['','dynamic','fixed']})
- if(t.placement)track.placement=list(t.placement,5).map(u=>u&&fields(u,'x y radius'))
+ if(t.placement)track.placement=list(t.placement,out.monster?.id===9?6:5).map(u=>u&&fields(u,'x y radius'))
  for(const k of ['moves','aims'])track[k]=list(t[k]??[],100000).map((g,i)=>{
   const entry={id:k+i,...fields(g,'at offset duration speed x y angle turn limit target instance','',
    {kind:k==='moves'?['move','stop']:['auto','manual','relative','target'],mode:['walk','dash'],loss:['hold','pause','skip','nearest']})}
