@@ -179,4 +179,73 @@ function space(plan,s,api){
  const note=inferred&&found.possible.length!==1?(found.possible.length?'初始条数有多解，按较少条数':'原件不能精确还原，按最低初始条数'):'';
  return {size,draw,ranges,meta:{title,star,level,initial,total,size,note:note+((!s.star&&candidates.length>1)?' 主词条有多种星级，请核对':'')}};
 }
-module.exports={allowedStars,setStars,space,levels,rolls,values};
+// The plan stores what the player sees. Recover a *complete* legal piece
+// for evaluation only. Individual nearest rolls may spend too many upgrades.
+function settlePiece(p,mod,visitGroup){
+ const rows=[[p.main,p.value],...p.subs.filter(([k])=>k)].map(([key,input])=>({key,input,value:input}));
+ const keep=mode=>({mode,rows});
+ if(p.literalStats===true)return keep('literal');
+ const found=levels(p,mod).filter(l=>l.possible.length&&
+   (p.star==null||p.star===l.star)&&(p.rarity==null||p.rarity===l.star)&&
+   (p.level==null||p.level===l.level));
+ if(found.length!==1)return keep(found.length?'unclear':'custom');
+ const {star,level,possible}=found[0],t=values[star],gains=Math.floor(level/4);
+ const main=(t.main[p.main]||t.main.elemental)[level];
+ const subs=rows.slice(1),maxRolls=Math.max(...possible)+gains-subs.length+1;
+ const options=subs.map(({key,input})=>{
+   const choices=[];
+   for(let n=1;n<=maxRolls;n++){
+     const sums=rolls(star,key,n,true).map(r=>Math.round(r.value*100))
+       .filter(v=>match(input,v/100)||match(input,show(key,v)));
+     if(!sums.length)continue;
+     const distance=v=>Math.abs(v-Math.round(input*100));
+     sums.sort((a,b)=>distance(a)-distance(b)||a-b);
+     // Measure in hundredths of a displayed unit, for flat and percent stats.
+     choices.push({n,sums,cost:distance(sums[0])*(flat.has(key)?1:10)});
+   }
+   return choices;
+ });
+ const candidates=subs.map(()=>new Set()),picked=[];
+ let best=null;
+ function visit(i,left,cost){
+   if(i===subs.length){
+     if(left!==0)return;
+     if(visitGroup)visitGroup(picked.map(x=>x.sums));
+     for(let j=0;j<i;j++)for(const v of picked[j].sums)candidates[j].add(v);
+     if(!best||cost<best.cost)best={cost,values:picked.map(c=>c.sums[0]/100)};
+     return;
+   }
+   for(const choice of options[i]){
+     if(choice.n>left-(subs.length-i-1))continue;
+     picked[i]=choice;
+     visit(i+1,left-choice.n,cost+choice.cost);
+   }
+ }
+ for(const initial of possible)visit(0,initial+gains,0);
+ if(!best)return keep('custom');
+ rows[0].value=main;
+ for(let i=0;i<subs.length;i++){
+   subs[i].value=best.values[i];
+   if(candidates[i].size>1)subs[i].candidates=[...candidates[i]].sort((a,b)=>a-b).map(c=>c/100);
+ }
+ return {mode:subs.some(x=>x.candidates)?'estimate':'resolved',star,level,rows};
+}
+function inspectPiece(p,mod,stats){
+ if(mod)check(Number.isInteger(mod.minStar)&&Number.isInteger(mod.star)&&mod.minStar>0&&mod.minStar<=mod.star&&mod.star<=5,'套装星级范围无效');
+ check(p&&typeof p.main==='string'&&Object.hasOwn(stats,p.main)&&Number.isFinite(p.value)&&
+   Array.isArray(p.subs)&&p.subs.length===4&&p.subs.every(r=>Array.isArray(r)&&typeof r[0]==='string'&&
+     (!r[0]||Object.hasOwn(values[5].rolls,r[0]))&&Number.isFinite(r[1])),'请核对圣遗物的主词条和四行副词条。');
+ const result=settlePiece(p,mod);
+ const label={literal:'已关闭档位还原，按录入值计算。',custom:'自定义配装或强化次数不符，整件按录入值计算。',
+   unclear:'无法确定唯一的星级和强化等级，整件按录入值计算。',
+   resolved:'整件符合强化规则，以下为模拟采用的数值。',
+   estimate:'部分词条有多种可能，采用最接近录入值的合法组合估算。'};
+ const text=result.rows.map(({key,input,value,candidates})=>{
+   const unit=flat.has(key)?'':'%';
+   const list=candidates?'  （可取 '+candidates.map(n=>n+unit).join('、')+'）':'';
+   return stats[key].replace(/ %$/,'')+'　'+input+unit+(match(input,value)?'':' → '+value+unit)+list;
+ });
+ const title=result.star?result.star+' 星 +'+result.level+'　':'';
+ return {...result,summary:title+label[result.mode]+'\n\n'+text.join('\n')};
+}
+module.exports={allowedStars,setStars,space,levels,rolls,values,settlePiece,inspectPiece};

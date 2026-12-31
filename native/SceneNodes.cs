@@ -13,7 +13,7 @@ static partial class SceneGraph {
  internal static readonly string[] BaseElements=["hydro","pyro","cryo","electro","dendro"];
  internal static readonly string[] Interactions=["","cut","ram","use"];
  internal static readonly string[] Ways=["仅分组","切断连线","引导碰撞","局部打断"];
- static readonly string[] Roles=["敌人","首领","机关","援军","部件","弱点"];
+ static readonly string[] Roles=["敌人","首领","机关","援军","部件","弱点","木桩"];
  static readonly Dictionary<string,string> Status=new(){
   ["hp"]="当前生命值",["maxHP"]="生命值上限",["shield"]="剩余护盾",["resist"]="抗性修正",["height"]="最低触达高度",
   ["generation"]="登场代次",["instance"]="本次实例",["index"]="对象槽位",["unitAge"]="登场帧数"};
@@ -24,8 +24,8 @@ static partial class SceneGraph {
   ["shaved"]="元素削盾量",["wasFrozen"]="此前冻结",["reacted"]="触发反应",["manual"]="人工指定"};
  static readonly Dictionary<string,string> Clock=new(){["frame"]="战斗帧",["wave"]="波次",["stage"]="阶段编号",["stageAge"]="阶段帧数"};
  internal static readonly Dictionary<string,EnemyGraph.Part> Parts=new(){
-  ["sceneMain"]=new("遭遇主目标","","每场一个主目标，位于 1 号槽。可与「声明对象」「建立关系」组合。原有单体敌人请继续使用「敌人定义」。"),
-  ["sceneUnit"]=new("声明对象","","每个对象单独保存生命、护盾和附着。固定编号不随改名改变。预留对象须等到登场后才能命中。"),
+  ["sceneMain"]=new("遭遇主目标","","每场一个主目标，位于 1 号槽。可与「声明对象」「建立关系」组合。击破产球为可选演练规则，命中击破后 100 帧拾取无元素微粒。"),
+  ["sceneUnit"]=new("声明对象","","每个对象单独保存生命、护盾和附着。预留对象须等到登场后才能命中。击破产球只计直接扣血击破，100 帧后拾取。"),
   ["sceneReach"]=new("攻击触达高度","","单位为米，按攻击分类设置。属于空间近似参数。没有节点时各类按 1.5 米计。"),
   ["sceneLink"]=new("建立关系","","用对象引用定义成员。每种交互对已开启的关系生效一次。选「仅分组」可用于批量设置或统计。"),
   ["scenePick"]=new("选取遭遇对象","","右栏按名称选取，按编号保存。单体引用与集合、关系分开。可从组内读取其他组声明的对象。"),
@@ -120,6 +120,8 @@ static partial class SceneGraph {
    a.Add(new("y","纵坐标",()=>n.OffsetY,v=>n.OffsetY=v,-100,100));
    Field("radius","碰撞半径",1,.1,10);Field("height","触达高度");Field("role","身份",n.Type=="sceneMain"?1:0,choices:Roles);
    if(n.Type=="sceneUnit")Field("reserve","预留槽",choices:["关","开"],flag:true);
+   a.Add(new("defeatParticles","击破产球（无元素）",()=>n.Overrides?.GetValueOrDefault("defeatParticles")??0,
+    v=>(n.Overrides??=[])["defeatParticles"]=v,0,100,true));
    // Keep older scenes sparse. An omitted element inherits the environment.
    for(int i=0;i<ResistanceIds.Length;i++){
     var key=ResistancePrefix+ResistanceIds[i];

@@ -83,6 +83,10 @@ sealed class SceneCompiler {
       switch(field.Id){
        case "role":p["role"]=field.Choices[(int)x];break;
        case "reserve":p["reserve"]=x==1;break;
+       case "defeatParticles":
+        if(!field.Accepts(x))Error(n,"击破产球应为 0 到 100 的整数。",field.Id);
+        else if(x>0)p[field.Id]=(int)x;
+        break;
        default:p[field.Id=="value"?"hp":field.Id]=x;break;
       }
      }

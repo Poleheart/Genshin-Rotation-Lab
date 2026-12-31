@@ -40,6 +40,13 @@ func (p *behaviorParty) avoid(who, f int) string {
 // state is per instance. A respawn inherits only definitions and the party
 // clock, not an old projectile, the previous lock or the old cooldowns.
 type behaviorState struct {
+	commands                 *commandBoard
+	guard                    *guardState
+	tracking                 *targetTrack
+	orders                   *[2]targetOrder
+	probe                    *choiceProbe
+	memory                   *actionMemory
+	strategy                 *selectionState
 	focus                    behaviorFocus
 	hatReady                 int
 	volleyAt                 int
@@ -69,6 +76,9 @@ type behaviorState struct {
 }
 
 type behaviorCast struct {
+	rawAim             info.Point
+	aimSlot            int
+	newAim             bool
 	focus              behaviorFocus
 	result             castOutcome
 	why                string
@@ -86,7 +96,13 @@ func (b *behaviorState) fresh() *behaviorState {
 	if a == nil {
 		a = &behaviorCounters{frame: -1}
 	}
-	return &behaviorState{counters: a, profile: b.profile, party: b.party, slot: b.slot, last: -1, volleyAt: -1, cool: make([]int, len(b.profile.Moves))}
+	state := &behaviorState{counters: a, profile: b.profile, party: b.party, slot: b.slot, last: -1, volleyAt: -1, cool: make([]int, len(b.profile.Moves))}
+	state.initMemory()
+	state.initStrategy(b)
+	state.initPoise()
+	state.initTargeting()
+	state.initCommands()
+	return state
 }
 
 // Only explicitly assigned members participate. A newly spawned decoy,
@@ -174,6 +190,20 @@ func (b *behaviorState) idle(reason string) {
 }
 
 func (b *behaviorState) cancel(e *Enemy, reason string) {
+	b.probe = nil
+	if b.commands != nil {
+		b.commands.reset(e.behaviorStage(), e.Core.F+1)
+	}
+	if b.tracking != nil {
+		b.tracking.seen = false
+		b.tracking.reason = ""
+	}
+	if b.orders != nil {
+		b.orders[0].frame, b.orders[1].frame = -1, -1
+	}
+	if b.memory != nil {
+		b.memory.target.valid = false
+	}
 	if x := b.current; x != nil {
 		b.current = nil
 		if !x.resolved || x.part < x.m.Hits && !x.skipFollowUp() {
@@ -197,6 +227,12 @@ func (b *behaviorState) canStart(e *Enemy) bool {
 // already locked attack cannot resolve later this frame. Overlapping
 // shorter effects must not shorten the original lockout.
 func (b *behaviorState) stagger(e *Enemy, duration int, reason string) {
+	b.forceStagger(e, duration, reason, reason)
+}
+
+// Keep the original collision receipt distinct from its idle caption.
+// Several controls on one frame must not shorten the longest one.
+func (b *behaviorState) forceStagger(e *Enemy, duration int, reason, receipt string) {
 	if b == nil || duration <= 0 {
 		return
 	}
@@ -205,8 +241,13 @@ func (b *behaviorState) stagger(e *Enemy, duration int, reason string) {
 			reason = "硬直"
 		}
 		b.staggerEnd, b.staggerReason = end, reason
+	} else {
+		receipt = b.staggerReason
 	}
-	b.cancel(e, b.staggerReason)
+	if receipt == "" {
+		receipt = b.staggerReason
+	}
+	b.cancel(e, receipt)
 }
 
 func (b *behaviorState) disabled(e *Enemy) string {
@@ -218,6 +259,9 @@ func (b *behaviorState) disabled(e *Enemy) string {
 	}
 	if e.Core.F < b.staggerEnd {
 		return b.staggerReason
+	}
+	if g := b.guard; g != nil && e.Core.F < g.brokenUntil && g.stage == e.behaviorStage() {
+		return "破韧硬直"
 	}
 	if e.Petrified() {
 		return "石化"
@@ -274,6 +318,11 @@ func (b *behaviorState) tick(e *Enemy) {
 		b.dir = info.CalcDirection(b.home, c.Combat.Player().Pos())
 		b.wait = f + b.profile.Delay
 	}
+	b.memory.enterStage(e, f)
+	b.alignCommands(e)
+	if b.guard != nil {
+		b.updatePoise(e)
+	}
 	if reason := b.disabled(e); reason != "" {
 		// While controlled, forget expired lures without acquiring a new
 		// one. A locked cast has its own immutable target for the log.
@@ -287,7 +336,9 @@ func (b *behaviorState) tick(e *Enemy) {
 		b.cancel(e, reason)
 		return
 	}
-	b.selectFocus(e, true)
+	commanded := b.selectFocus(e, true)
+	b.observeTarget(e, commanded)
+	b.trackMemory(e)
 	auto := b.party.settings.Mode == "auto"
 	if b.current != nil {
 		x := b.current
@@ -297,6 +348,11 @@ func (b *behaviorState) tick(e *Enemy) {
 		}
 		if f < x.endFrame() {
 			b.advance(e, x)
+			if b.tracking != nil && b.tracking.changed && b.current == x && c.GraphErr == nil {
+				target := b.focus.point(c.Combat.Player().Pos())
+				b.observeChoices(e, e.Pos().Distance(target), b.home.Distance(target))
+				b.recordChoice(e, "目标变化", x.m)
+			}
 			return
 		}
 		b.current = nil
@@ -310,6 +366,10 @@ func (b *behaviorState) tick(e *Enemy) {
 		}
 		// A moveEnd graph can immediately put the actor in a rest stage.
 		if auto {
+			b.alignCommands(e)
+			if b.memory.enterStage(e, f) {
+				b.trackMemory(e)
+			}
 			if reason := b.disabled(e); reason != "" {
 				b.idle(reason)
 				return
@@ -320,7 +380,10 @@ func (b *behaviorState) tick(e *Enemy) {
 	target := b.focus.point(c.Combat.Player().Pos())
 	dist := e.Pos().Distance(target)
 	homeDist := b.home.Distance(target)
-	if auto && (!p.inPursuitRange(dist, homeDist) || p.Speed > 0 && p.Leash > 0 && e.Pos().Distance(b.home) > p.Leash+walkTolerance) {
+	if auto {
+		b.observeChoices(e, dist, homeDist)
+	}
+	if auto && !b.canPursue(e, dist, homeDist) {
 		if e.Pos().Distance(b.home) > walkTolerance && p.Speed > 0 {
 			b.face(e, b.home)
 			b.idle("返回出生点")
@@ -328,12 +391,22 @@ func (b *behaviorState) tick(e *Enemy) {
 			b.idle("警戒")
 		}
 		b.intent.Reason = "目标超出警戒或活动范围"
+		b.recordChoice(e, b.intent.State, nil)
 		b.step(e, b.home, p.Speed/60)
 		return
 	}
 	if f < b.wait && auto {
 		b.idle("准备")
 		b.intent.Reason = "等待登场准备结束"
+		b.recordChoice(e, b.intent.State, nil)
+		return
+	}
+	if b.tracking != nil && !b.tracking.confirmed(f) {
+		b.face(e, target)
+		b.idle("重新索敌")
+		b.intent.X, b.intent.Y = target.X, target.Y
+		b.intent.Reason = "等待重新确认目标"
+		b.recordChoice(e, b.intent.State, nil)
 		return
 	}
 	j, approach := b.choose(e, dist, homeDist, auto)
@@ -346,6 +419,7 @@ func (b *behaviorState) tick(e *Enemy) {
 			b.face(e, b.home)
 			b.idle("回到场中")
 			b.intent.Reason = "招式需要先回出生点"
+			b.recordChoice(e, b.intent.State, m)
 			b.step(e, b.home, p.Speed/60)
 			return
 		}
@@ -354,11 +428,23 @@ func (b *behaviorState) tick(e *Enemy) {
 			b.idle("转身")
 			b.intent.X, b.intent.Y = target.X, target.Y
 			b.intent.Reason = "当前朝向无法在锁定前对准目标，先转身再选招"
+			b.recordChoice(e, b.intent.State, m)
 			return
 		}
 		x := &behaviorCast{m: m, start: f, part: 1, origin: e.Pos(), aim: target, focus: b.focus}
+		if b.tracking != nil {
+			x.rawAim, x.aimSlot = target, b.tracking.actor+1
+		}
 		if e.phase != nil {
 			x.stage = e.phase.stage
+		}
+		b.recordChoice(e, "起手", m)
+		if auto && m.Command != nil {
+			sent, _ := b.response(e, m.Command)
+			b.commands.used[m.Command.Move] = sent + 1
+		}
+		if b.strategy != nil {
+			b.strategy.serial++
 		}
 		b.current = x
 		b.cool[j] = f + m.Cooldown
@@ -370,6 +456,9 @@ func (b *behaviorState) tick(e *Enemy) {
 		b.note(e, x, "起手", x.why, nil)
 		if b.current != x || c.GraphErr != nil || !b.check(e) {
 			return
+		}
+		if b.commands != nil {
+			b.publishCommand(m, f)
 		}
 		b.advance(e, x)
 		return
@@ -397,42 +486,60 @@ func (b *behaviorState) explainWait(e *Enemy, approach *BehaviorMove) {
 	b.intent.Reason = b.blockedText
 }
 
-// Stable rotation breaks ties between equally ranked moves. Waiting and
-// movement never draw from the simulation RNG.
+// Cursor rotation is the default. Explicit strategy profiles collect the
+// entire ready tier before picking. Neither path consumes the combat RNG.
 func (b *behaviorState) choose(e *Enemy, dist, homeDist float64, auto bool) (int, *BehaviorMove) {
 	f := e.Core.F
 	best := -1
+	var ready uint32
 	var approach *BehaviorMove
 	b.blocked = 0
+	if b.probe != nil {
+		b.probe.considered = true
+	}
 	moves := b.profile.Moves
 	for k := range moves {
 		j := k
 		if auto {
-			j = (b.cursor + k) % len(moves)
+			j = b.candidateIndex(k)
 		}
 		m := &moves[j]
 		outOfRange := false
 		if !auto {
 			delta := f - b.born - m.First
 			if delta < 0 || delta > 0 && (m.Every == 0 || delta%m.Every != 0) {
-				b.blocked |= offSchedule
+				b.reject(j, offSchedule)
 				continue
 			}
 		} else {
 			if duckling(e, b.slot) && duckShot(m) && b.volleyAt != f {
-				b.blocked |= awaitingVolley
+				b.reject(j, awaitingVolley)
 				continue
+			}
+			if m.Command != nil {
+				if _, reason := b.response(e, m.Command); reason != 0 {
+					b.reject(j, reason)
+					continue
+				}
 			}
 			if !b.previous.permits(m, f) {
 				if s := b.previous; s.move != nil && s.move.Node == m.After && m.FollowWindow > 0 && f-s.end >= m.FollowWindow {
-					b.blocked |= expired
+					b.reject(j, expired)
 				} else {
-					b.blocked |= wrongPredecessor
+					b.reject(j, wrongPredecessor)
 				}
 				continue
 			}
 			if f < b.cool[j] {
-				b.blocked |= onCooldown
+				b.reject(j, onCooldown)
+				continue
+			}
+			if s := m.Strategy; s != nil && s.AvoidRepeat && b.memory.run == m {
+				b.reject(j, repeatedChoice)
+				continue
+			}
+			if reason := b.memory.test(m, f, nil); reason != 0 {
+				b.reject(j, reason)
 				continue
 			}
 			// Home casts must launch from the spawn. Using the
@@ -441,35 +548,42 @@ func (b *behaviorState) choose(e *Enemy, dist, homeDist float64, auto bool) (int
 			d := dist
 			if m.Home {
 				if b.profile.Speed == 0 && e.Pos().Distance(b.home) > walkTolerance {
-					b.blocked |= needsHome
+					b.reject(j, needsHome)
 					continue
 				}
 				d = homeDist
 			}
 			if d < m.Min-walkTolerance || d > min(m.Max, b.profile.Sight)+walkTolerance {
 				if d < m.Min {
-					b.blocked |= tooNear
+					b.reject(j, tooNear)
 				} else {
-					b.blocked |= tooFar
+					b.reject(j, tooFar)
 				}
-				if best >= 0 || m.Home || b.profile.Speed == 0 || !b.profile.canReach(m, homeDist) || !outranks(m, approach, true) {
+				if best >= 0 || m.Home || b.profile.Speed == 0 || !b.profile.canReach(m, homeDist) || !policyAbove(m, approach) {
 					continue
 				}
 				outOfRange = true
 			}
 		}
 		if best >= 0 && !outranks(m, &moves[best], auto) {
+			if b.probe != nil {
+				b.probe.current.skipped |= 1 << j
+			}
 			continue
 		}
 		if !b.gate(e, m) {
-			b.blocked |= phaseRejected
+			b.reject(j, phaseRejected)
 			continue
 		}
 		if m.HPBelow > 0 && (e.MaxHP() <= 0 || e.HP()*100 >= e.MaxHP()*m.HPBelow) {
-			b.blocked |= hpRejected
+			b.reject(j, hpRejected)
 			continue
 		}
-		if m.When != nil {
+		var filter *PhaseValue
+		if b.strategy != nil && m.Strategy != nil {
+			filter = m.Strategy.Filter
+		}
+		if m.When != nil || filter != nil {
 			s := e.phase
 			if s == nil {
 				s = &phaseState{boss: e, index: b.slot, stage: 1, hp: e.HP(), maxHP: e.MaxHP()}
@@ -499,21 +613,40 @@ func (b *behaviorState) choose(e *Enemy, dist, homeDist float64, auto bool) (int
 				local.counters = s.body.scene.counters
 				s = &local
 			}
-			v := s.eval(m.When, phaseHit{before: e.HP()}, f)
-			if !phaseBound(v, -phaseLimit, phaseLimit) {
-				e.Core.GraphErr = fmt.Errorf("敌人招式 %s 的选招条件不是有限值", m.Node)
-				return -1, nil
+			if m.When != nil {
+				v := s.eval(m.When, phaseHit{before: e.HP()}, f)
+				if !phaseBound(v, -phaseLimit, phaseLimit) {
+					e.Core.GraphErr = fmt.Errorf("敌人招式 %s 的选招条件不是有限值", m.Node)
+					return -1, nil
+				}
+				if v == 0 {
+					b.reject(j, predicateRejected)
+					continue
+				}
 			}
-			if v == 0 {
-				b.blocked |= predicateRejected
-				continue
+			if filter != nil {
+				h := b.history(m, f)
+				v := s.eval(filter, phaseHit{before: e.HP(), history: &h}, f)
+				if !phaseBound(v, -phaseLimit, phaseLimit) {
+					e.Core.GraphErr = fmt.Errorf("敌人招式 %s 的策略条件不是有限值", m.Node)
+					return -1, nil
+				}
+				if v == 0 {
+					b.reject(j, strategyRejected)
+					continue
+				}
 			}
 		}
 		if outOfRange {
 			approach = m
+		} else if b.strategy != nil {
+			ready |= 1 << j
 		} else {
 			best = j
 		}
+	}
+	if b.strategy != nil {
+		best = b.pick(e, ready)
 	}
 	return best, approach
 }
@@ -525,9 +658,19 @@ func outranks(m, prior *BehaviorMove, auto bool) bool {
 		auto && m.Priority == prior.Priority && m.After != "" && prior.After == ""
 }
 
+func (e *Enemy) behaviorStage() int {
+	if e.lab != nil {
+		return e.lab.stage + 1
+	}
+	if e.phase != nil {
+		return e.phase.stage
+	}
+	return 1
+}
+
 func (b *behaviorState) gate(e *Enemy, m *BehaviorMove) bool {
 	active, weak, shield := false, false, false
-	stage := 1
+	stage := e.behaviorStage()
 	if x := e.lab; x != nil {
 		active, weak = x.active, x.weakEnd > e.Core.F
 		shield = x.active && x.g > 0 && (x.Rule != "turtle" || x.stage > 0)
@@ -535,9 +678,7 @@ func (b *behaviorState) gate(e *Enemy, m *BehaviorMove) bool {
 			// The open-world variant gains resistance without a barrier.
 			shield = x.active && x.Mode != "W9"
 		}
-		stage = x.stage + 1
 	} else if s := e.phase; s != nil {
-		stage = s.stage
 		shield = s.shield > 0
 		active = shield || stage > 1
 		weak = b.profile.RestStage > 0 && stage == b.profile.RestStage

@@ -39,6 +39,12 @@
 
 在试验模式下用 `run_workbench`，把 `comparison` 设为 `{"example":"rotation","gap":{"index":11},"samples":3,"seed":7741}`，可独立试算刻晴短轴的六种补招。去掉 `example` 改测当前排轴。用 `get_job` 查看等待、起手、命中差异与候选命令。详见[试排用法](../docs/使用/MCP本机助手.md#让助手试排一处等待)。
 
+## 只给一个分析目标
+
+已打开排轴并授权「试验」或更高档位时，调用 `analyze_rotation`，唯一必填字段是 `goal`。连接多个实例时再指定 `instanceId`。例如 `{"goal":"前21步第一段裁灭后首枪容错"}`、`{"goal":"零能量，120秒内达到55万DPS，保留第三枪"}`、`{"goal":"浪涛锚定者 N5 实战对照"}`。
+
+返回后先读 `summary.advice`、`summary.notes` 和 `stale`。返回查询参数时沿用原任务，避免重复试算。用户在已授权的桌面「录像转排轴」点「供 MCP 分析」后，传 `{"goal":"用录像反向校准"}` 即可。也可显式传入 `events` 和另一次战斗的 `validationEvents`。读取 `summary.video.inspect` 定位疑点，在 `calibration` 区分命中、画面数字和相邻节奏。本机服务不接受录像路径。参阅 [按一句目标分析](../docs/使用/MCP本机助手.md#按一句目标分析)。
+
 ## 交给助手复盘
 
 先在桌面选「完全同意」和交付文件夹。完成 `run_workbench` 后，`workbench_file` 的 `gapReview` 可保存空档试排，`differenceReview` 可保存两次模拟的逐秒对照。报告为本地 HTML，自动隐藏自定义名称。[查看参数与示例](../docs/使用/MCP本机助手.md#离线复盘报告)。

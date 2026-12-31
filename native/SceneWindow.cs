@@ -141,6 +141,7 @@ partial class MainWin {
    int i=0;
    foreach(var u in units){
     var s=$"{++i}   {u["name"]}"+(u["reserve"].Yes()?" · 待命":"");
+    if(u["defeatParticles"].I()>0)s+=" · 击破产球 "+u["defeatParticles"];
     Line(s,u["hp"].D().ToString("N0"),$"({u["x"].D():0.##}, {u["y"].D():0.##})",u["height"].D().ToString("0.##")+" m",u["reserve"].Yes()?Dim:White,i);
    }
    if(info!=null){

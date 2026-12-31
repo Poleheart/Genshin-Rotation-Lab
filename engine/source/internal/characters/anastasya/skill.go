@@ -25,6 +25,19 @@ const (
 func (c *char) ice(name string, tag attacks.AttackTag, rate float64) info.AttackInfo {
 	return info.AttackInfo{ActorIndex: c.Index(), Abil: name, AttackTag: tag, Element: attributes.Cryo, Mult: rate, Durability: 25, IgnoreInfusion: true, ICDTag: attacks.ICDTagNone, StrikeType: attacks.StrikeTypeSlash}
 }
+
+// launch is used by attacks created inside frame callbacks. Their source
+// action is known before their stats are. Pass the request explicitly so
+// reactions and simultaneous attacks cannot inherit the wrong input.
+func (c *char) launch(request int, hit info.AttackInfo, area info.AttackPattern, flight int) {
+	attack := info.AttackEvent{Info: hit, Pattern: area, SourceFrame: c.Core.F}
+	if request != 0 {
+		attack.Lab = &info.LabDecision{Request: request}
+	}
+	attack.Snapshot = c.Snapshot(&attack.Info)
+	c.Core.QueueAttackEvent(&attack, flight)
+}
+
 func (c *char) particle(a info.AttackCB) {
 	const key = "anastasya-particle"
 	if a.Target.Type() != info.TargettableEnemy || c.StatusIsActive(key) {
@@ -47,7 +60,7 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 			c.finalArrow(true)
 			return animation(action.SkillState, length), nil
 		}
-		return c.judgment(p["release"] - 1), nil
+		return c.judgment(p["release"]-1, p["verdict2_hit"]), nil
 	}
 	f := c.Core.F
 	t, duration := tapHit, 33
@@ -119,7 +132,7 @@ func (c *char) triumph(extra bool) {
 	}
 	c.Core.QueueAttack(h, combat.NewCircleHitOnTarget(c.Core.Combat.Player(), nil, 7), triumphHit, triumphHit)
 }
-func (c *char) judgment(target int) action.Info {
+func (c *char) judgment(target, secondHit int) action.Info {
 	if target < 0 || c.available&(1<<target) == 0 {
 		for target = 0; target < info.MaxChars; target++ {
 			if c.available&(1<<target) != 0 {
@@ -151,7 +164,14 @@ func (c *char) judgment(target int) action.Info {
 		hit := c.ice("苍星圣敕·裁灭 · 二段", attacks.AttackTagElementalArt, 0)
 		c.stellar(&hit, verdict2Conduct[r], verdict2Swirl[r], true)
 		hit.Mult *= c.boost()
-		c.Core.QueueAttack(hit, area, 23, 23)
+		// Per-cast calibration. The HUD after a spear sequence suggests a
+		// later contact. A direct verdict chain has its own reference and
+		// keeps the original timing unless the user opts in on this action.
+		if secondHit <= 0 {
+			secondHit = 23
+		}
+		secondHit = min(secondHit, 600)
+		c.Core.QueueAttack(hit, area, secondHit, secondHit)
 		length = 36
 		if c.quick {
 			length = 39
@@ -165,7 +185,27 @@ func (c *char) judgment(target int) action.Info {
 		c.releaseUntil = 0
 		c.Core.Tasks.Add(func() { c.resumeGlory() }, length)
 	}
-	return animation(action.SkillState, length)
+	return judgmentAnimation(c.verdict, length, c.earlyVerdict)
+}
+
+// The rapid rotation can start a normal during recovery. A visible skill
+// icon alone does not prove another verdict or a swap can start then.
+// Leave the attack tasks, protection and the end of Glory on their clocks.
+func judgmentAnimation(stage, length int, early bool) action.Info {
+	result := animation(action.SkillState, length)
+	if !early {
+		return result
+	}
+	normal := min(length, [...]int{0, 42, 39, 105}[stage])
+	result.CanQueueAfter = normal
+	base := result.Frames
+	result.Frames = func(next action.Action) int {
+		if next == action.ActionAttack {
+			return normal
+		}
+		return base(next)
+	}
+	return result
 }
 func (c *char) finalArrow(extra bool) {
 	// Retain the target and the current boon until the arrow lands.
@@ -175,6 +215,9 @@ func (c *char) finalArrow(extra bool) {
 	if extra && c.quick {
 		delay = 80
 	}
+	// This arrow constructs its stats on impact. Retain only the triggering
+	// input here, without inheriting another action at impact time.
+	request := c.Core.LabRequest
 	c.Core.Tasks.Add(func() {
 		hit := c.ice("苍星圣敕·裁灭 · 三段", attacks.AttackTagElementalArt, 0)
 		c.stellar(&hit, verdict3Conduct[r], verdict3Swirl[r], true)
@@ -185,6 +228,6 @@ func (c *char) finalArrow(extra bool) {
 			c.fullMedalShot = c.sealed == 0
 			defer func() { c.fullMedalShot = false }()
 		}
-		c.Core.QueueAttack(hit, area, 0, 0)
+		c.launch(request, hit, area, 0)
 	}, delay)
 }

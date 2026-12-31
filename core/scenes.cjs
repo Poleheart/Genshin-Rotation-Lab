@@ -201,7 +201,10 @@ function summary(p,frames,seconds){
   return {slot:i+1,name:t[10],key:t[0],damage:t[17],absorbed:t[16],hp:t[2],maxHP:t[12],shield:t[3],alive:t[11],...data}
  })
  const d=Math.max(seconds||p.duration,1/60)
- return {encounter:{main,extra,feedback,shaved,absorbed,primaryDPS:main/d,fieldDPS:(main+extra)/d,seconds:d,members}}
+ const waves=require('./encounter-waves.cjs')
+ const frame=waves.isCourse(p)?waves.finalDefeat(frames):null
+ return {encounter:{main,extra,feedback,shaved,absorbed,primaryDPS:main/d,fieldDPS:(main+extra)/d,seconds:d,members},
+  ...(frame!=null?{enemyDefeat:{frame,seconds:frame/60}}:{})}
 }
 // Shared labels for a frame in the optimizer and the corresponding curve.
 // The array index is a stable slot. A combat instance can change on respawn.

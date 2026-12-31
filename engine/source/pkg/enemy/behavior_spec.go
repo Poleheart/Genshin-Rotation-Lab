@@ -12,31 +12,40 @@ import (
 // BehaviorOptions is omitted entirely for old plans. Profiles are supplied by
 // the encounter adapter or by an enemy graph, never merged by matching names.
 type BehaviorOptions struct {
-	Mode        string            `json:"mode"`
-	Damage      float64           `json:"damage"`
-	DashStart   int               `json:"dashStart"`
-	DashFrames  int               `json:"dashFrames"`
-	BurstFrames int               `json:"burstFrames"`
-	Profiles    []BehaviorProfile `json:"profiles,omitempty"`
+	OmitDecisions bool              `json:"omitDecisions,omitempty"`
+	Mode          string            `json:"mode"`
+	Damage        float64           `json:"damage"`
+	DashStart     int               `json:"dashStart"`
+	DashFrames    int               `json:"dashFrames"`
+	BurstFrames   int               `json:"burstFrames"`
+	Profiles      []BehaviorProfile `json:"profiles,omitempty"`
 }
 
 type BehaviorProfile struct {
-	TauntRange  float64        `json:"tauntRange,omitempty"`
-	Node        string         `json:"node"`
-	Name        string         `json:"name"`
-	Slot        int            `json:"slot,omitempty"` // 1-based. 0 is a shared default for primary targets only.
-	Speed       float64        `json:"speed"`          // m/s
-	Turn        float64        `json:"turn"`           // degrees/s
-	Near        float64        `json:"near"`
-	Far         float64        `json:"far"`
-	Sight       float64        `json:"sight"`
-	Leash       float64        `json:"leash"`
-	Delay       int            `json:"delay"`
-	StopOnBreak bool           `json:"stopOnBreak,omitempty"`
-	Interrupt   int            `json:"interrupt,omitempty"`
-	RestStage   int            `json:"restStage,omitempty"`
-	Defeat      *BehaviorField `json:"defeat,omitempty"`
-	Moves       []BehaviorMove `json:"moves"`
+	PoiseLimit      float64        `json:"poiseLimit,omitempty"`
+	PoiseDelay      int            `json:"poiseDelay,omitempty"`
+	PoiseRegen      float64        `json:"poiseRegen,omitempty"`
+	PoiseBreak      int            `json:"poiseBreak,omitempty"`
+	SightMargin     float64        `json:"sightMargin,omitempty"`
+	MoveMargin      float64        `json:"moveMargin,omitempty"`
+	ReacquireFrames int            `json:"reacquireFrames,omitempty"`
+	TargetLeader    int            `json:"targetLeader,omitempty"`
+	TauntRange      float64        `json:"tauntRange,omitempty"`
+	Node            string         `json:"node"`
+	Name            string         `json:"name"`
+	Slot            int            `json:"slot,omitempty"` // 1-based. 0 is a shared default for primary targets only.
+	Speed           float64        `json:"speed"`          // m/s
+	Turn            float64        `json:"turn"`           // degrees/s
+	Near            float64        `json:"near"`
+	Far             float64        `json:"far"`
+	Sight           float64        `json:"sight"`
+	Leash           float64        `json:"leash"`
+	Delay           int            `json:"delay"`
+	StopOnBreak     bool           `json:"stopOnBreak,omitempty"`
+	Interrupt       int            `json:"interrupt,omitempty"`
+	RestStage       int            `json:"restStage,omitempty"`
+	Defeat          *BehaviorField `json:"defeat,omitempty"`
+	Moves           []BehaviorMove `json:"moves"`
 }
 
 // A detached field retains its source instance, position and damage scale.
@@ -88,6 +97,9 @@ func (m *BehaviorMove) partPower(part int) float64 {
 }
 
 type BehaviorMove struct {
+	Command      *BehaviorCommand   `json:"command,omitempty"`
+	ArmorFrames  int                `json:"armorFrames,omitempty"`
+	Strategy     *BehaviorStrategy  `json:"strategy,omitempty"`
 	PartPowers   []BehaviorPower    `json:"partPowers,omitempty"`
 	ConfirmFirst bool               `json:"confirmFirst,omitempty"`
 	DebtPct      float64            `json:"debtPct,omitempty"`
@@ -97,6 +109,10 @@ type BehaviorMove struct {
 	After        string             `json:"after,omitempty"`
 	FollowOn     string             `json:"followOn,omitempty"`
 	FollowWindow int                `json:"followWindow,omitempty"`
+	FocusFrames  int                `json:"focusFrames,omitempty"`
+	RestFrames   int                `json:"restFrames,omitempty"`
+	StreakLimit  int                `json:"streakLimit,omitempty"`
+	StreakFrames int                `json:"streakFrames,omitempty"`
 	Ram          bool               `json:"ram,omitempty"`
 	Leap         bool               `json:"leap,omitempty"` // move the actor onto the locked site on impact in auto mode
 	Field        *BehaviorField     `json:"field,omitempty"`
@@ -210,11 +226,23 @@ func validateProfileSlots(profiles []BehaviorProfile, limit int) error {
 		if !phaseBound(p.TauntRange, 0, 100) {
 			return fmt.Errorf("敌人行为 %s 的诱敌距离应为 0 到 100 米", p.Node)
 		}
+		if err := p.validateTargeting(profiles, limit); err != nil {
+			return err
+		}
 		if err := validateFollows(p); err != nil {
+			return err
+		}
+		if err := p.validateStrategy(&budget); err != nil {
+			return err
+		}
+		if err := p.validatePoise(); err != nil {
 			return err
 		}
 		for j := range p.Moves {
 			m := &p.Moves[j]
+			if err := m.validateMemory(); err != nil {
+				return err
+			}
 			if !unique(m.Node) || !validPhaseName(m.Name) || m.Element < attributes.Pyro || m.Element > attributes.Physical {
 				return fmt.Errorf("敌人招式 %q 的名称、编号或元素无效", m.Node)
 			}
@@ -274,5 +302,5 @@ func validateProfileSlots(profiles []BehaviorProfile, limit int) error {
 			}
 		}
 	}
-	return nil
+	return validateCommands(profiles)
 }

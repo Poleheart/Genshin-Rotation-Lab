@@ -63,6 +63,10 @@ func validPhaseName(s string) bool {
 }
 func phaseBound(x, low, high float64) bool { return x >= low && x <= high }
 func (v *PhaseValue) check(depth int, budget *int) bool {
+	return v.checkScope(depth, budget, false)
+}
+
+func (v *PhaseValue) checkScope(depth int, budget *int, strategy bool) bool {
 	if v == nil || v.Ref != "" || depth > 32 || *budget <= 0 {
 		return false
 	}
@@ -73,13 +77,18 @@ func (v *PhaseValue) check(depth int, budget *int) bool {
 	if v.Key != "" {
 		return false
 	}
+	if strategy && v.A == nil && v.B == nil && v.Value == 0 {
+		if _, ok := (candidateHistory{}).read(v.Op); ok {
+			return true
+		}
+	}
 	switch v.Op {
 	case "literal":
 		return v.A == nil && v.B == nil && phaseBound(v.Value, -phaseLimit, phaseLimit)
 	case "distance", "taunted", "focusDistance", "homeDistance", "facingError", "moveAge", "movePart", "moveLost", "moveAbsorbed", "moveConnected", "moveDodged", "moveMissed", "moveAura", "moveReacted", "moveAmplify", "moveExtra", "moveFreeze", "moveICD", "enemyX", "enemyY", "targetX", "targetY", "targetHP", "targetMaxHP", "targetSlot", "hp", "maxHP", "shield", "before", "lost", "absorbed", "arkhe", "frame", "stage", "index", "stageAge", "live", "taken", "transitions", "unitAge", "party":
 		return v.A == nil && v.B == nil && v.Value == 0
 	case "add", "multiply", "subtract", "divide", "min", "max", "gt", "gte", "lt", "lte", "eq", "neq":
-		return v.Value == 0 && v.A.check(depth+1, budget) && v.B.check(depth+1, budget)
+		return v.Value == 0 && v.A.checkScope(depth+1, budget, strategy) && v.B.checkScope(depth+1, budget, strategy)
 	}
 	return false
 }

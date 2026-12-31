@@ -203,7 +203,21 @@ final class Team extends Panel {
         f.integer("hp","起始生命 %",1,100);
         f.integer("energy","起始能量 · -1 满能量",-1,200);
         EditText params=f.text("params","角色参数",399,false);
-        parameters(f,params,()->a(o(p,"params"),"-"));
+        JSONArray actorOptions=arr();
+        JSONArray defaults=a(o(p,"params"),"-");
+        for(int j=0;j<defaults.length();j++)actorOptions.put(defaults.opt(j));
+        String id=c.optString("id");
+        String moves=c.has("avatar")?String.valueOf(p.opt("moves")):"";
+        if("anastasya".equals(id)||"danica".equals(id)||moves.contains("\"startArg.quick\"")){
+            actorOptions.put("快速衔接 · 开启 quick=1");
+            actorOptions.put("快速衔接 · 关闭 quick=0");
+        }
+        if("anastasya".equals(id)||moves.contains("\"startArg.early_verdict\"")){
+            actorOptions.put("裁灭提前接普攻 · 试验 early_verdict=1");
+            actorOptions.put("裁灭提前接普攻 · 关闭 early_verdict=0");
+            f.hint("裁灭提前接普攻与快速衔接可分别开启。复现旧木桩录像时保留原参数。");
+        }
+        parameters(f,params,()->actorOptions);
         f.checked("应用角色设置",value->{
             caps(value,"level","cap",100);
             JSONArray ts=a(value,"talents");
@@ -276,6 +290,7 @@ final class Team extends Panel {
         Sheet s=new Sheet(name(i)+" · 圣遗物");
         QuickRoster.tint(s.heading,name(i),lab.actorElement(actor));
         s.body.addView(note(sets(actor)));
+        s.body.addView(soft("核对开局面板",()->new PanelCalibration(lab,i).open()));
         for(int k=0;k<5;k++){
             int slot=k;
             JSONObject piece=at(a(actor,"pieces"),k);

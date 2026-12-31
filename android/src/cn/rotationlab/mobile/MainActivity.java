@@ -118,7 +118,7 @@ public class MainActivity extends Activity {
                 ()->createFile(name+"原件-待修复.json",store::copyDamaged));
     }
     private void createFile(String suggested,DocumentWriter writer) {
-        String mime=suggested.endsWith(".json")?"application/json":suggested.endsWith(".csv")?"text/csv":"text/plain";
+        String mime=suggested.endsWith(".json")?"application/json":suggested.endsWith(".csv")?"text/csv":suggested.endsWith(".xml")?"application/xml":"text/plain";
         Intent save=new Intent(Intent.ACTION_CREATE_DOCUMENT).setType(mime).addCategory(Intent.CATEGORY_OPENABLE)
                 .putExtra(Intent.EXTRA_TITLE,suggested.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]","_"));
         exportData=writer;

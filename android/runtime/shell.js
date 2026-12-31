@@ -247,9 +247,9 @@
     }
     return require('./inventory-budget.cjs').pay(q.state,[{cost:q.cost,xp:[]}],q.options)
   }
-  const optimizer = ['levels','fields','bounds','optimize','fit-catalog','fit-measure','fit']
+  const optimizer = ['panel-calibrate','levels','fields','bounds','optimize','fit-catalog','fit-measure','fit']
   const commands = ['capabilities','catalog','config','run','check','debug','manifest','rules','track','live',
-    'enemy-behavior','scene','tech','replay','inventory','avatarMember','mobile-character',
+    'enemy-behavior','artifact-stats','macro-source','macro','macro-probe','macro-compare','scene','tech','replay','inventory','avatarMember','mobile-character',
     'import','element-compare','release-proof','mobile-budget',...optimizer]
   async function submit(q) {
     if (!q || !commands.includes(q.cmd)) throw Error('安卓离线版不支持此操作')

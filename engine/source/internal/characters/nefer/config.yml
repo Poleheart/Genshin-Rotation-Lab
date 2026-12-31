@@ -83,6 +83,7 @@ abilities:
       hold: 0 for tap, 1 to 150 frames for Slither. Omit for automatic dew wait.
       late_dash: Wait for the second personal hit before dashing.
       buffer: Overlap charge startup with the preceding late dash.
+      continue_hold: Replay experiment only. Set to 1 to overlap charge windup with the previous skill when Phantasm is ready.
     hitbox:
       - name: CA
         shape: Circle

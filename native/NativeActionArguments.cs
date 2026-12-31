@@ -47,7 +47,8 @@ static partial class ActionArguments {
       new("ticks",3,"指定衡平推裁在第几段后取消，后接战技、爆发、冲刺或跳跃。",Min:1)];
     if(member=="nefer"&&key=="charge")return [
       new("hold",60,"有草露时直接发动幻戏。0 立即释放，留空最多等待 150 帧。",Min:0,Max:150),
-      Toggle("early_cancel","1 主动省略本体第二击和六命终幕。")];
+      Toggle("early_cancel","1 主动省略本体第二击和六命终幕。"),
+      Toggle("continue_hold","录像试验。仅在攻击键持续按住、上一招是战技且已有草露时用 1。假设本步的 20 帧蓄力与战技重合，保留战技接招限制。留空沿用常规时序。")];
     if(member=="beidou"&&key=="skill")return [
       new("counter",2,"按实际受击自动判定时留空或填 −1。填 0 至 2 指定反击档位。",Min:-1,Max:2),
       new("hold",60,"基础格挡之外的长按帧数，最多 180 帧。",Min:0,Max:180)];

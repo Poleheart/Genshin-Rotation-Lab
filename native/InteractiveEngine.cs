@@ -14,7 +14,7 @@ internal sealed class InteractiveEngine : IDisposable {
  internal string Status=>Head?["stop"].Str()??"";
  internal readonly List<Point> Trail=new();
  internal readonly InteractiveFeedback Feedback=new();
- internal readonly List<J> Hits=new(),Markers=new(),Shots=new(),Answers=new(),EnemyActions=new();
+ internal readonly List<J> Hits=new(),Markers=new(),Shots=new(),Answers=new(),EnemyActions=new(),EnemyDecisions=new();
  internal J NormalAnswer {get;private set;}
  internal readonly HashSet<string> RequestedNormals=[];
  // The same input yields several receipts. Only a terminal receipt can mark
@@ -94,7 +94,7 @@ internal sealed class InteractiveEngine : IDisposable {
    if(reply["markers"] is Arr changes)foreach(var m in changes){
     if(m["kind"].Str() is "aim" or "lost" or "pause")LockedSlot=m["slot"].I();
    }
-   Add("markers",Markers);Add("hits",Hits);Add("attacks",Shots);Add("enemyActions",EnemyActions);
+   Add("markers",Markers);Add("hits",Hits);Add("attacks",Shots);Add("enemyActions",EnemyActions);Add("enemyDecisions",EnemyDecisions);
    if(reply["normalChanges"] is Arr normals)foreach(var item in normals)
     if(MainWin.NormalSwing.Read(item) is {} swing)UpdateNormal(item["who"].I(),swing);
    Feedback.Receive(reply);

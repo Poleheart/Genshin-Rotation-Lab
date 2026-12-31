@@ -5,16 +5,21 @@ namespace Rotation;
 static partial class EnemyActions {
  internal const int MaxActors=6;
  internal const string Overlay="enemyOverlay", Actor="enemyActor", Patrol="enemyPatrol",
-  Move="enemyMoveDef", Follow="enemyFollow", Schedule="enemySchedule", Tempo="enemyTempo", Geometry="enemyGeometry",
+  Strategy="enemyStrategy", History="enemyChoiceHistory", Command="enemyCommand",
+  Move="enemyMoveDef", Follow="enemyFollow", Memory="enemyMemory", Schedule="enemySchedule", Tempo="enemyTempo", Geometry="enemyGeometry",
   Impact="enemyImpact", HitPower="enemyHitPower", Hazard="enemyHazard", Watch="enemyWatch", Sense="enemySense";
  internal static readonly Dictionary<string,EnemyGraph.Part> Parts=new(){
   [Overlay]=new("独立行动方案","","只覆盖当前对手的行动。保留原生命、护盾、阶段和抗性。与「敌人定义」「遭遇主目标」三选一。"),
-  [Patrol]=new("感知与移动","","距离按双方中心计算，单位米。近于下限时后退，远于上限时接近。速度为 0 时原地转向。警戒外返回出生点，活动半径为 0 时不限。自主行为下，诱敌距离内可转向冰莲等诱敌物。0 表示不响应。"),
-  [Actor]=new("行动主体","",$"把主体接到每个候选招式。指定成员优先于编号。一张图最多有 {MaxActors} 个行动主体，编号从 1 开始，0 用于未指定的首领。倒地可留下一块独立的危险区域。"),
+  [Patrol]=new("感知与移动","","距离按双方中心计算，单位米。移动速度为 0 时原地转向，活动半径为 0 时不限。自主模式下，诱敌距离为 0 时忽略诱敌物。已发现的目标可多追一段脱战余量。等招时超过移动余量才重新靠近或后退，进入保持距离即停。换目标或重新发现后，等待指定帧再行动。首次发现只用登场准备帧。"),
+  [Actor]=new("行动主体","",$"把主体接到每个候选招式。指定成员优先于编号。一张图最多有 {MaxActors} 个行动主体，编号从 1 开始，0 用于未指定的首领。倒地可留下一块独立的危险区域。自主模式下可跟随另一名独立索敌成员上一帧的目标。双方都要指定编号，目标失效或超出自身感知时自行索敌。韧性默认关闭。设置韧性上限和破韧硬直后，有削韧值的有效攻击可以打断该成员，已开始的冷却继续计时。"),
+  [Memory]=new("招式记忆","","连接候选招式的「记忆」。自主模式下可要求注视同一目标达到指定时间，限制连续起手次数，或从本招上次收招、中断起等待。连续上限与连续记忆帧应成对设置，其他项为 0 时关闭。各成员各招分别计时，离场或切换阶段后清空。"),
   [Move]=new("候选招式","","名称会出现在战斗日志。连上主体和各项定义。选招条件在决策时重新采样，留场区域仅供圆形与锁定落点。"),
   [Follow]=new("招式衔接","","把前一招的「招式」接进来，再接到下一招的「衔接」。仅在自主行为中生效。多段按整招汇总，打断优先。被规避要求没有一段命中。有效帧从收招或中断当帧开始，0 表示直到下次出招。"),
-  [Schedule]=new("选招规则","","自主模式按感知距离、起手距离、优先级和冷却选招。同级轮转。固定轴按登场首帧与重复帧排程，0 表示只放一次。形态、血线和条件两种模式都生效。"),
-  [Tempo]=new("出招时间","","从本次起手计帧。「锁定前换目标」允许起手后转向新诱敌物或在其消失后转回前台。关闭时起手选定，每段重瞄单独生效。锁定帧后不再追踪，前摇结束开始判定。段间隔按两次出伤的开始帧计算，不能短于有效帧。开启首段命中才追击后，首段被规避或落空将直接收招。护盾吸收仍计为命中。"),
+  [Command]=new("协同响应","","将指挥成员的一招接到这里，再接到另一名成员候选招式的「衔接」。双方都要有明确的成员编号。仅在自主模式中生效。自指挥招式实际起手算起，延迟至少 1 帧，在响应窗口内按自身距离、转向与冷却选招。每名成员只能响应同一指令一次。离场、切阶段或被强制打断会清除指令。"),
+  [Schedule]=new("选招规则","","自主模式按感知距离、起手距离、优先级和冷却选招。默认同级轮转，接入「候选策略」可按权重选择。固定轴按登场首帧与重复帧排程，0 表示只放一次。形态、血线和选招条件两种模式都生效。"),
+  [Strategy]=new("候选策略","","接在「选招规则」与「候选招式」之间。仅自主模式生效。策略条件为假时只淘汰这一招。常规招式按优先级、同级接招、同级权重依次筛选，未接策略的常规招式权重为 1。每个启用策略的主体需有且仅有一招独立兜底，只有常规招式全都不可用才尝试，仍需满足距离、转向和冷却。禁止连用会阻止重复上一招，收招与中断都计入。"),
+  [History]=new("读取选招记忆","","只读本成员、本阶段，在「候选策略」的策略条件中使用。前招指刚收招或刚中断的招式。未出过招时，对应间隔为 −1，连续次数为 0。目标更换会重新统计保持帧。切换阶段或重新登场清空记忆。"),
+  [Tempo]=new("出招时间","","从本次起手计帧。「锁定前换目标」允许起手后转向新诱敌物或在其消失后转回前台。关闭时起手选定，每段重瞄单独生效。锁定帧后不再追踪，前摇结束开始判定。段间隔按两次出伤的开始帧计算，不能短于有效帧。开启首段命中才追击后，首段被规避或落空将直接收招。护盾吸收仍计为命中。霸体帧从起手算起，仅阻止削韧，仍会受伤或被机制强制打断。"),
   [Geometry]=new("攻击形状","","距离为半径或前向长度。宽度用于直线、突进、弹道、扫射或环带。角度用于扇形和扫射。前后偏移沿锁定方向计米。突进时才可触发成员碰撞。「跃至落点」限锁定落点形状，自主模式下敌人在判定时移至先前锁定的位置，固定行动轴保留原地判定。"),
   [Impact]=new("敌方伤害","","按战斗环境中的敌方攻击基数乘以倍率，进入防御、抗性、护盾与受击结算。附着量用元素量单位，0 为无附着。启用受击反应后按角色身上的附着结算。间隔按同一敌人的招式与受击队员分开计时。剧变基数为 0 时按等级估算，冻结为 0 时使用 60 帧。首段命中按攻击基数施加生命之契，无视护盾，每隔指定帧流失生命直到清契。有契时倍率按命中前状态计算。三项设为 0 关闭，仅对直接攻击生效。"),
   [HitPower]=new("指定段倍率","","将敌方伤害接入，只覆盖某一段直接攻击的倍率。段号从 1 开始。可串联多个不同段号，未指定的段沿用原倍率。按 M 旁路后保留上游伤害。区域和退场脉冲请直接连接敌方伤害。"),
@@ -41,6 +46,11 @@ static partial class EnemyActions {
   Gates=["any","normal","mechanism","shield","clear","weak"],
   Events=["moveStart","moveLock","moveHit","moveMiss","moveEvade","moveCancel","moveEnd"];
  internal static readonly string[] EventLabels=["起手时","锁定时","命中时","落空时","规避时","被中断时","收招完成时"];
+ internal static readonly Dictionary<string,string> ChoiceReadouts=new(){
+  ["choiceHeld"]="目标保持帧",["choiceLastAge"]="距前招结束帧",["choiceAge"]="距本招结束帧",["choiceStreak"]="本招连续次数",
+  ["choiceUsed"]="本招已用过",["choiceSame"]="前招是本招",["choiceHit"]="前招命中",["choiceEvade"]="前招被规避",
+  ["choiceMiss"]="前招全部落空",["choiceCancel"]="前招被打断"
+ };
  internal static readonly Dictionary<string,string> Readouts=new(){
   ["distance"]="与前台距离",["homeDistance"]="离出生点距离",["facingError"]="朝向偏差 °",
   ["enemyX"]="自身 X",["enemyY"]="自身 Y",["targetX"]="前台 X",["targetY"]="前台 Y",
@@ -89,14 +99,16 @@ static partial class EnemyActions {
  }
  internal static bool Has(string type)=>type!=null&&Parts.ContainsKey(type);
  internal static string Color(string t)=>t switch{
-  Actor or Overlay or Patrol=>"#63D3BD",Sense=>"#79BBEE",Watch or Tempo=>"#E9BC69",
-  Impact or HitPower or Hazard=>"#F09B77",Move=>"#BEA1F7",Follow=>"#DB9ED6",_=>"#80B2E7"};
+  Actor or Overlay or Patrol=>"#63D3BD",Sense or History=>"#79BBEE",Watch or Tempo=>"#E9BC69",Strategy=>"#A7ACFF",
+  Impact or HitPower or Hazard=>"#F09B77",Move=>"#BEA1F7",Follow or Command=>"#DB9ED6",Memory=>"#86C4A4",_=>"#80B2E7"};
  internal static (PortDef[],PortDef[]) Ports(string t)=>t switch{
   Overlay=>([],[]),
   Patrol=>([],[new("patrol","移动",PortType.EnemyPatrol)]),
   Actor=>([new("member","遭遇成员",PortType.ObjectRef),new("patrol","移动",PortType.EnemyPatrol,true),
            new("defeat","击破残留",PortType.EnemyHazard)],[new("actor","主体",PortType.EnemyActor)]),
   Schedule=>([],[new("schedule","规则",PortType.EnemySchedule)]),
+  Strategy=>([new("rule","选招规则",PortType.EnemySchedule,true),new("filter","策略条件",PortType.Boolean)],[new("schedule","策略",PortType.EnemySchedule)]),
+  History=>([],ChoiceReadouts.Select(p=>new PortDef(p.Key,p.Value,p.Key is "choiceHeld" or "choiceLastAge" or "choiceAge" or "choiceStreak"?PortType.Number:PortType.Boolean)).ToArray()),
   Tempo=>([],[new("tempo","时间",PortType.EnemyTempo)]),
   Geometry=>([],[new("geometry","形状",PortType.EnemyGeometry)]),
   Impact=>([],[new("impact","伤害",PortType.EnemyImpact)]),
@@ -105,8 +117,10 @@ static partial class EnemyActions {
   Move=>([new("actor","主体",PortType.EnemyActor,true),new("schedule","选招",PortType.EnemySchedule,true),
           new("when","选招条件",PortType.Boolean),new("tempo","时间",PortType.EnemyTempo,true),
           new("geometry","形状",PortType.EnemyGeometry,true),new("impact","伤害",PortType.EnemyImpact,true),
-          new("field","留场区域",PortType.EnemyHazard),new("after","衔接",PortType.EnemyFollow)],[new("move","招式",PortType.EnemyMove)]),
+          new("field","留场区域",PortType.EnemyHazard),new("after","衔接",PortType.EnemyFollow),new("memory","记忆",PortType.EnemyMemory)],[new("move","招式",PortType.EnemyMove)]),
+  Memory=>([],[new("memory","记忆",PortType.EnemyMemory)]),
   Follow=>([new("move","前置招式",PortType.EnemyMove,true)],[new("follow","衔接",PortType.EnemyFollow)]),
+  Command=>([new("move","指挥招式",PortType.EnemyMove,true)],[new("follow","协同衔接",PortType.EnemyFollow)]),
   Watch=>([new("move","筛选招式",PortType.EnemyMove)],[new("then","触发",PortType.Exec)]),
   Sense=>([],Readouts.Select(p=>new PortDef(p.Key,p.Value,p.Key is "moveConnected" or "moveDodged" or "moveMissed" or "moveReacted"?PortType.Boolean:PortType.Number)).ToArray()),
   _=>([],[])
@@ -123,12 +137,20 @@ static partial class EnemyActions {
    case Actor:
     Add("slot","成员编号",0,0,MaxActors,true);
     Frame("delay","登场准备帧",24);Flag("stopOnBreak","机制解除停手",true);
-    Add("restStage","停手形态",0,0,9999,true);Frame("interrupt","交互打断帧",0,0,3600);break;
+    Add("restStage","停手形态",0,0,9999,true);Frame("interrupt","交互打断帧",0,0,3600);
+    Add("targetLeader","跟随索敌的成员编号",0,0,MaxActors,true);
+    Add("poiseLimit","韧性上限",0,0,100000);Frame("poiseBreak","破韧硬直帧",0,0,3600);
+    Add("poiseRegen","每秒恢复韧性",0,0,100000);Frame("poiseDelay","恢复延迟帧",0);break;
    case Patrol:
     Add("speed","移动速度 m/s",3,0,60);Add("turn","转速 °/s",360,1,3600);
     Add("near","保持距离下限",0,0,200);Add("far","保持距离上限",2.5,0,200);
     Add("sight","警戒距离",30,.1,400);Add("leash","活动半径",24,0,400);
-    Add("tauntRange","诱敌距离",0,0,100);break;
+    Add("tauntRange","诱敌距离",0,0,100);
+    Add("sightMargin","脱战余量 m",0,0,100);Add("moveMargin","移动余量 m",0,0,100);
+    Frame("reacquireFrames","重新索敌帧",0);break;
+   case Strategy:
+    Add("weight","同级权重",1,1,10000,true);
+    Flag("avoidRepeat","禁止连用");Flag("fallback","仅作兜底");break;
    case Schedule:
     Add("min","起手最短距离",0,0,400);Add("max","起手最远距离",4,.01,400);
     Add("priority","优先级",0,0,9999,true);Frame("cooldown","冷却帧",180);
@@ -140,7 +162,7 @@ static partial class EnemyActions {
     Frame("windup","前摇帧",48,0,3600);Frame("lock","锁定帧",28,0,3600);
     Frame("active","有效帧",5,1,3600);Add("hits","段数",1,1,60,true);
     Frame("gap","段间隔帧",0,0,3600);Flag("reaim","每段重瞄");Flag("retarget","锁定前换目标");Frame("recovery","收招帧",54);
-    Flag("confirmFirst","首段命中才追击");break;
+    Flag("confirmFirst","首段命中才追击");Frame("armorFrames","起手霸体帧",0);break;
    case Geometry:
     Menu("shape","形状",ShapeNames,Shapes);
     Add("reach","距离 / 半径",4,.01,400);Add("width","宽度 / 环厚",2,0,200);
@@ -158,7 +180,11 @@ static partial class EnemyActions {
     Add("debtMulti","有契时倍率",0,0,100);break;
    case Hazard:
     Add("radius","半径",3,.01,400);Frame("interval","间隔帧",60,1,3600);Add("count","脉冲次数",4,1,120,true);break;
+   case Memory:
+    Frame("focusFrames","目标保持帧",0);Frame("restFrames","收招后间隔帧",0);
+    Add("streakLimit","连续上限",0,0,60,true);Frame("streakFrames","连续记忆帧",0);break;
    case Follow:Menu("followOn","前招结果",OutcomeLabels,Outcomes);Frame("followWindow","有效帧",0);break;
+   case Command:Frame("delay","响应延迟帧",8,1);Frame("window","响应窗口帧",18,1);break;
    case Watch:Menu("on","触发时机",EventLabels,Events);break;
   }
   return list;

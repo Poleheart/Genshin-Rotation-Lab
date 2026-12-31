@@ -44,7 +44,11 @@ func (b *behaviorState) advance(e *Enemy, x *behaviorCast) {
 		}
 		if m.Reaim {
 			x.locked = false
-			x.focus = b.focus
+			if b.tracking == nil {
+				x.focus = b.focus
+			} else {
+				x.newAim = true
+			}
 		}
 	}
 	lock := x.start + m.Lock
@@ -54,10 +58,7 @@ func (b *behaviorState) advance(e *Enemy, x *behaviorCast) {
 	if !x.locked {
 		// A locked telegraph never bends to a newly spawned lure. A move
 		// without retarget keeps the original lure's last point if it expires.
-		if m.Retarget || b.focus.same(x.focus) {
-			x.focus = b.focus
-		}
-		aim := x.focus.point(target.Pos())
+		aim := b.sampleAim(e, x)
 		b.face(e, aim)
 		x.dir, x.aim, x.origin = b.dir, aim, e.Pos()
 		if m.Leap && b.party.settings.Mode == "auto" {
@@ -294,6 +295,7 @@ func (b *behaviorState) impact(e *Enemy, x *behaviorCast, pattern info.AttackPat
 
 // Log only transitions, never one event per movement frame.
 type moveLog struct {
+	AimSlot        int                  `json:"aimSlot,omitempty"`
 	HitPower       *float64             `json:"hitPower,omitempty"`
 	DebtBefore     float64              `json:"debtBefore,omitempty"`
 	DebtAfter      float64              `json:"debtAfter,omitempty"`
@@ -330,7 +332,7 @@ func (b *behaviorState) note(e *Enemy, x *behaviorCast, state, why string, r *in
 	if c.Flags.LogDebug {
 		aim := x.aim
 
-		item := moveLog{Focus: x.focus.name, Frame: c.F, Slot: b.slot + 1, Target: int(e.Key()), Actor: c.Player.Active(), Enemy: b.profile.Name, Node: x.m.Node, Name: x.m.Name,
+		item := moveLog{AimSlot: x.aimSlot, Focus: x.focus.name, Frame: c.F, Slot: b.slot + 1, Target: int(e.Key()), Actor: c.Player.Active(), Enemy: b.profile.Name, Node: x.m.Node, Name: x.m.Name,
 			State: state, Why: why, Start: x.start, Part: x.part, Element: b.element(e, x.m).String(),
 			X: e.Pos().X, Y: e.Pos().Y, AimX: aim.X, AimY: aim.Y}
 		if x.detached {
@@ -348,6 +350,7 @@ func (b *behaviorState) note(e *Enemy, x *behaviorCast, state, why string, r *in
 			if state == "生命流失" {
 				item.Element = "none"
 				item.Focus = ""
+				item.AimSlot = 0
 			}
 			item.Damage, item.Absorbed, item.Lost = r.Amount, r.Absorbed, r.Lost
 		}

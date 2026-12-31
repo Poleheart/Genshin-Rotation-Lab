@@ -19,6 +19,9 @@ Object.assign(DB.character,{
       "swap"
     ],
     "p": {
+      "attack": [
+        "restart_gap"
+      ],
       "low_plunge": [
         "collision"
       ],
@@ -27,7 +30,8 @@ Object.assign(DB.character,{
       ],
       "skill": [
         "hold",
-        "special"
+        "special",
+        "verdict2_hit"
       ],
       "aim": [
         "hold",
@@ -203,7 +207,8 @@ Object.assign(DB.character,{
     "p": {
       "charge": [
         "hold",
-        "early_cancel"
+        "early_cancel",
+        "continue_hold"
       ],
       "skill": [
         "rush_cm"

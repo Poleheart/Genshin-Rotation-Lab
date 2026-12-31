@@ -239,6 +239,8 @@ partial class MainWin {
     var next=Tool("下次敌方行动",()=>Run(()=>desk.Play(Math.Max(Remaining,1),"enemy")),"前进至敌人起手、锁定、判定或收招的帧");
     next.IsEnabled=IsOwner&&!e.End&&!desk.Recording&&Remaining>0;
     Add(info,Section("敌人行动"),next);
+    if(e.EnemyDecisions.LastOrDefault() is {} decision)
+      Add(info,Tool($"选招 F{decision["frame"].I()}　"+EnemyChoice.Title(decision),()=>EnemyChoice.Detail(w,decision,Card).ShowDialog(),EnemyChoice.Short(decision,Card)));
     foreach(var a in e.EnemyActions.TakeLast(3).Reverse()){
      Add(info,Link(a["frame"].I(),$"#{a["slot"]}  {a["name"]} · {a["state"]}"+(a["focus"].Str()!=""?" · 瞄准 "+a["focus"]:""),FieldIntent.Color(a["state"].Str())));
      if(a["state"].Str()=="生命流失")Add(info,Words("流失者　"+Card(a["actor"].I())));

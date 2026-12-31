@@ -1,0 +1,1960 @@
+{
+  "version": 1,
+  "title": "两波木桩与击破回能",
+  "duration": 6,
+  "iterations": 1,
+  "delay": 12,
+  "cycles": 1,
+  "ignore": false,
+  "hitlag": true,
+  "simulateDisplacement": true,
+  "particles": 0,
+  "hurt": 500,
+  "hurtEvery": 1,
+  "hurtPoise": 0,
+  "hurtElement": "physical",
+  "hurtEnemy": 0,
+  "pullWeight": 0,
+  "enemy": 100,
+  "res": 10,
+  "overrides": {},
+  "targets": 2,
+  "radius": 2,
+  "distance": 2.4,
+  "freeze": 0,
+  "script": "",
+  "custom": false,
+  "team": [
+    {
+      "id": "raidenshogun",
+      "weapon": "engulfinglightning",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 0,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": 0,
+      "pieces": [
+        {
+          "set": "emblemofseveredfate",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "er",
+          "value": 51.8,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "electro%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": ""
+    },
+    {
+      "id": "xingqiu",
+      "weapon": "sacrificialsword",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 5,
+      "cons": 6,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "emblemofseveredfate",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "hydro%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": ""
+    },
+    {
+      "id": "bennett",
+      "weapon": "sapwoodblade",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 5,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "noblesseoblige",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "noblesseoblige",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "noblesseoblige",
+          "main": "er",
+          "value": 51.8,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "noblesseoblige",
+          "main": "hp%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "heal",
+          "value": 35.9,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": ""
+    },
+    {
+      "id": "xiangling",
+      "weapon": "thecatch",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 5,
+      "cons": 6,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "emblemofseveredfate",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "em",
+          "value": 187,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "pyro%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": ""
+    }
+  ],
+  "steps": [
+    {
+      "who": 0,
+      "key": "skill",
+      "times": 1,
+      "params": ""
+    },
+    {
+      "who": 1,
+      "key": "burst",
+      "times": 1,
+      "params": ""
+    },
+    {
+      "who": 1,
+      "key": "attack",
+      "times": 1,
+      "params": ""
+    },
+    {
+      "who": 1,
+      "key": "skill",
+      "times": 1,
+      "params": ""
+    },
+    {
+      "who": 2,
+      "key": "burst",
+      "times": 1,
+      "params": ""
+    },
+    {
+      "who": 2,
+      "key": "skill",
+      "times": 1,
+      "params": ""
+    },
+    {
+      "who": 3,
+      "key": "burst",
+      "times": 1,
+      "params": ""
+    },
+    {
+      "who": 3,
+      "key": "skill",
+      "times": 1,
+      "params": ""
+    },
+    {
+      "who": 0,
+      "key": "burst",
+      "times": 1,
+      "params": ""
+    },
+    {
+      "who": 0,
+      "key": "attack",
+      "times": 3,
+      "params": ""
+    },
+    {
+      "who": 0,
+      "key": "charge",
+      "times": 1,
+      "params": ""
+    },
+    {
+      "who": 0,
+      "key": "attack",
+      "times": 3,
+      "params": ""
+    },
+    {
+      "who": 0,
+      "key": "charge",
+      "times": 1,
+      "params": ""
+    },
+    {
+      "who": 0,
+      "key": "attack",
+      "times": 3,
+      "params": ""
+    },
+    {
+      "who": 0,
+      "key": "charge",
+      "times": 1,
+      "params": ""
+    },
+    {
+      "who": 0,
+      "key": "attack",
+      "times": 1,
+      "params": ""
+    },
+    {
+      "who": 0,
+      "key": "charge",
+      "times": 1,
+      "params": ""
+    },
+    {
+      "who": 2,
+      "key": "skill",
+      "times": 1,
+      "params": ""
+    },
+    {
+      "who": 3,
+      "key": "attack",
+      "times": 2,
+      "params": ""
+    }
+  ],
+  "fixedSeed": 74581,
+  "enemyBehavior": {
+    "mode": "legacy"
+  },
+  "enemyBlueprint": {
+    "format": "genshin-rotation/enemy",
+    "version": 1,
+    "revision": 1,
+    "source": {
+      "enemy": {
+        "tags": "多目标  遭遇  近似参数",
+        "environment": {
+          "enemy": 100,
+          "targets": 2,
+          "res": 10,
+          "freeze": 0,
+          "distance": 2.4,
+          "radius": 2,
+          "overrides": {}
+        },
+        "mounts": [
+          {
+            "id": "part_event_1",
+            "name": "遭遇开始",
+            "origin": null,
+            "revision": 0,
+            "enabled": true,
+            "members": [
+              "event_1",
+              "event_1_0",
+              "event_1_1"
+            ]
+          },
+          {
+            "id": "part_event_2",
+            "name": "对象被击破 · 第 1 波木桩",
+            "origin": null,
+            "revision": 0,
+            "enabled": true,
+            "members": [
+              "event_2",
+              "sample3",
+              "event_2_0",
+              "event_2_1"
+            ]
+          },
+          {
+            "id": "part_event_3",
+            "name": "遭遇定时到期 · next_2",
+            "origin": null,
+            "revision": 0,
+            "enabled": true,
+            "members": [
+              "event_3",
+              "event_3_0",
+              "event_3_1",
+              "event_3_2",
+              "sample10"
+            ]
+          },
+          {
+            "id": "part_event_4",
+            "name": "对象被击破 · 第 2 波木桩",
+            "origin": null,
+            "revision": 0,
+            "enabled": true,
+            "members": [
+              "event_4",
+              "sample12",
+              "event_4_0"
+            ]
+          }
+        ]
+      },
+      "format": "genshin-rotation/blueprint",
+      "version": 2,
+      "id": "practice_waves_v1",
+      "name": "2 波木桩",
+      "kind": "enemy",
+      "gear": null,
+      "ability": null,
+      "created": "",
+      "updated": "",
+      "zoom": 1,
+      "panX": 0,
+      "panY": 0,
+      "nodes": [
+        {
+          "id": "body_wave_1",
+          "type": "sceneMain",
+          "name": "第 1 波木桩",
+          "x": 30,
+          "y": 32,
+          "unit": "number",
+          "value": 20000,
+          "exposed": true,
+          "formula": null,
+          "overrides": {
+            "radius": 2,
+            "height": 0,
+            "role": 6,
+            "defeatParticles": 2
+          },
+          "text": "",
+          "note": "",
+          "key": "wave_1",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 2.4
+        },
+        {
+          "id": "body_wave_2",
+          "type": "sceneUnit",
+          "name": "第 2 波木桩",
+          "x": 328,
+          "y": 32,
+          "unit": "number",
+          "value": 20000,
+          "exposed": true,
+          "formula": null,
+          "overrides": {
+            "radius": 2,
+            "height": 0,
+            "role": 6,
+            "defeatParticles": 2,
+            "reserve": 1
+          },
+          "text": "",
+          "note": "",
+          "key": "wave_2",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 2.4
+        },
+        {
+          "id": "event_1",
+          "type": "sceneStart",
+          "name": "遭遇开始",
+          "x": 330,
+          "y": 332,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {},
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "id": "event_1_0",
+          "type": "sceneWave",
+          "name": "开始新一轮",
+          "x": 672,
+          "y": 332,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {},
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "id": "event_1_1",
+          "type": "sceneStage",
+          "name": "第 1 波",
+          "x": 1014,
+          "y": 332,
+          "unit": "number",
+          "value": 1,
+          "exposed": true,
+          "formula": null,
+          "overrides": {},
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "id": "event_2",
+          "type": "sceneDown",
+          "name": "第 1 波木桩",
+          "x": 330,
+          "y": 744,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {},
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "id": "sample3",
+          "type": "scenePick",
+          "name": "第 1 波木桩",
+          "x": 30,
+          "y": 744,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {},
+          "text": "",
+          "note": "",
+          "key": "wave_1",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "id": "event_2_0",
+          "type": "sceneStage",
+          "name": "等待第 2 波",
+          "x": 672,
+          "y": 744,
+          "unit": "number",
+          "value": 4,
+          "exposed": true,
+          "formula": null,
+          "overrides": {},
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "id": "event_2_1",
+          "type": "sceneTimer",
+          "name": "next_2",
+          "x": 1014,
+          "y": 744,
+          "unit": "number",
+          "value": 30,
+          "exposed": true,
+          "formula": null,
+          "overrides": {},
+          "text": "",
+          "note": "",
+          "key": "next_2",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "id": "event_3",
+          "type": "sceneClock",
+          "name": "next_2",
+          "x": 330,
+          "y": 1156,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {},
+          "text": "",
+          "note": "",
+          "key": "next_2",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "id": "event_3_0",
+          "type": "sceneWave",
+          "name": "开始新一轮",
+          "x": 672,
+          "y": 1156,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {},
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "id": "event_3_1",
+          "type": "sceneStage",
+          "name": "第 2 波",
+          "x": 1014,
+          "y": 1156,
+          "unit": "number",
+          "value": 2,
+          "exposed": true,
+          "formula": null,
+          "overrides": {},
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "id": "event_3_2",
+          "type": "sceneAppear",
+          "name": "第 2 波木桩",
+          "x": 1356,
+          "y": 1156,
+          "unit": "number",
+          "value": 100,
+          "exposed": true,
+          "formula": null,
+          "overrides": {},
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "id": "sample10",
+          "type": "scenePick",
+          "name": "第 2 波木桩",
+          "x": 1299,
+          "y": 1346,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {},
+          "text": "",
+          "note": "",
+          "key": "wave_2",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "id": "event_4",
+          "type": "sceneDown",
+          "name": "第 2 波木桩",
+          "x": 330,
+          "y": 1568,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {},
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "id": "sample12",
+          "type": "scenePick",
+          "name": "第 2 波木桩",
+          "x": 30,
+          "y": 1568,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {},
+          "text": "",
+          "note": "",
+          "key": "wave_2",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "id": "event_4_0",
+          "type": "sceneStage",
+          "name": "完成全部波次",
+          "x": 672,
+          "y": 1568,
+          "unit": "number",
+          "value": 3,
+          "exposed": true,
+          "formula": null,
+          "overrides": {},
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        }
+      ],
+      "links": [
+        {
+          "id": "sample1",
+          "from": {
+            "node": "event_1",
+            "port": "then"
+          },
+          "to": {
+            "node": "event_1_0",
+            "port": "in"
+          }
+        },
+        {
+          "id": "sample2",
+          "from": {
+            "node": "event_1_0",
+            "port": "then"
+          },
+          "to": {
+            "node": "event_1_1",
+            "port": "in"
+          }
+        },
+        {
+          "id": "sample4",
+          "from": {
+            "node": "sample3",
+            "port": "ref"
+          },
+          "to": {
+            "node": "event_2",
+            "port": "ref"
+          }
+        },
+        {
+          "id": "sample5",
+          "from": {
+            "node": "event_2",
+            "port": "then"
+          },
+          "to": {
+            "node": "event_2_0",
+            "port": "in"
+          }
+        },
+        {
+          "id": "sample6",
+          "from": {
+            "node": "event_2_0",
+            "port": "then"
+          },
+          "to": {
+            "node": "event_2_1",
+            "port": "in"
+          }
+        },
+        {
+          "id": "sample7",
+          "from": {
+            "node": "event_3",
+            "port": "then"
+          },
+          "to": {
+            "node": "event_3_0",
+            "port": "in"
+          }
+        },
+        {
+          "id": "sample8",
+          "from": {
+            "node": "event_3_0",
+            "port": "then"
+          },
+          "to": {
+            "node": "event_3_1",
+            "port": "in"
+          }
+        },
+        {
+          "id": "sample9",
+          "from": {
+            "node": "event_3_1",
+            "port": "then"
+          },
+          "to": {
+            "node": "event_3_2",
+            "port": "in"
+          }
+        },
+        {
+          "id": "sample11",
+          "from": {
+            "node": "sample10",
+            "port": "ref"
+          },
+          "to": {
+            "node": "event_3_2",
+            "port": "ref"
+          }
+        },
+        {
+          "id": "sample13",
+          "from": {
+            "node": "sample12",
+            "port": "ref"
+          },
+          "to": {
+            "node": "event_4",
+            "port": "ref"
+          }
+        },
+        {
+          "id": "sample14",
+          "from": {
+            "node": "event_4",
+            "port": "then"
+          },
+          "to": {
+            "node": "event_4_0",
+            "port": "in"
+          }
+        }
+      ],
+      "groups": [],
+      "tracks": []
+    },
+    "program": {
+      "version": 1,
+      "id": "practice_waves_v1",
+      "name": "2 波木桩",
+      "hp": 20000,
+      "scene": {
+        "units": [
+          {
+            "node": "body_wave_1",
+            "id": "wave_1",
+            "name": "第 1 波木桩",
+            "hp": 20000,
+            "x": 0,
+            "y": 2.4,
+            "radius": 2,
+            "height": 0,
+            "role": "木桩",
+            "defeatParticles": 2
+          },
+          {
+            "node": "body_wave_2",
+            "id": "wave_2",
+            "name": "第 2 波木桩",
+            "hp": 20000,
+            "x": 0,
+            "y": 2.4,
+            "radius": 2,
+            "height": 0,
+            "role": "木桩",
+            "reserve": true,
+            "defeatParticles": 2
+          }
+        ],
+        "links": []
+      },
+      "events": [
+        {
+          "node": "event_1",
+          "on": "begin",
+          "actions": [
+            {
+              "node": "event_1_0",
+              "op": "wave"
+            },
+            {
+              "node": "event_1_1",
+              "op": "stage",
+              "name": "第 1 波",
+              "value": {
+                "op": "literal",
+                "value": 1
+              }
+            }
+          ]
+        },
+        {
+          "node": "event_2",
+          "on": "down",
+          "actions": [
+            {
+              "node": "event_2_0",
+              "op": "stage",
+              "name": "等待第 2 波",
+              "value": {
+                "op": "literal",
+                "value": 4
+              }
+            },
+            {
+              "node": "event_2_1",
+              "op": "timer",
+              "key": "next_2",
+              "value": {
+                "op": "literal",
+                "value": 30
+              }
+            }
+          ],
+          "ref": "wave_1"
+        },
+        {
+          "node": "event_3",
+          "on": "due",
+          "actions": [
+            {
+              "node": "event_3_0",
+              "op": "wave"
+            },
+            {
+              "node": "event_3_1",
+              "op": "stage",
+              "name": "第 2 波",
+              "value": {
+                "op": "literal",
+                "value": 2
+              }
+            },
+            {
+              "node": "event_3_2",
+              "op": "appear",
+              "ref": "wave_2",
+              "value": {
+                "op": "literal",
+                "value": 100
+              }
+            }
+          ],
+          "tag": "next_2"
+        },
+        {
+          "node": "event_4",
+          "on": "down",
+          "actions": [
+            {
+              "node": "event_4_0",
+              "op": "stage",
+              "name": "完成全部波次",
+              "value": {
+                "op": "literal",
+                "value": 3
+              }
+            }
+          ],
+          "ref": "wave_2"
+        }
+      ]
+    }
+  }
+}

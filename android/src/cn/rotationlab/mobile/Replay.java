@@ -116,6 +116,11 @@ final class Replay extends Panel {
                 sheet.body.addView(phase);
             }
             if(enemyActions.length()>0)sheet.body.addView(button("敌方判定与受击反应 · "+enemyActions.length()+" 项",this::enemies));
+            JSONArray decisions=a(clip,"enemyDecisions");
+            if(decisions.length()>0)sheet.body.addView(button("敌人选招 · "+decisions.length()+" 项",()->{
+                stop();
+                new EnemyChoices(lab,decisions,null,"定位回放",this::select,null).show();
+            }));
             if(scene.has("cut"))sheet.body.addView(warn("战场数据截断于 F"+scene.optInt("cut")));
             sheet.body.addView(note("匿名记录仅包含战场和逐击等可回看信息。关闭此处不更改当前排轴。"));
             if(editable)sheet.submit("验证可重演输入",()->{stop();resume(archive);});

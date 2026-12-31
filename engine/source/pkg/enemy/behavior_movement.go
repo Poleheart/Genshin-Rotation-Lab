@@ -27,14 +27,18 @@ func (b *behaviorState) chargeReach(origin, dir info.Point, reach float64) float
 // The leash limits the actor, not the range of its attacks. A target just
 // beyond the preferred walking distance can still be struck from the edge.
 func (p *BehaviorProfile) inPursuitRange(dist, homeDist float64) bool {
-	if dist > p.Sight+walkTolerance {
+	return p.inTrackingRange(dist, homeDist, 0)
+}
+
+func (p *BehaviorProfile) inTrackingRange(dist, homeDist, margin float64) bool {
+	if dist > p.Sight+margin+walkTolerance {
 		return false
 	}
-	if p.Leash == 0 || homeDist <= p.Leash+p.Far+walkTolerance {
+	if p.Leash == 0 || homeDist <= p.Leash+p.Far+margin+walkTolerance {
 		return true
 	}
 	for i := range p.Moves {
-		if p.canReach(&p.Moves[i], homeDist) {
+		if p.reachOverlaps(&p.Moves[i], homeDist, margin) {
 			return true
 		}
 	}
@@ -44,13 +48,17 @@ func (p *BehaviorProfile) inPursuitRange(dist, homeDist float64) bool {
 // Test for overlap between the move's range and the distances reachable
 // inside the leash. No movement can make a home-only cast reach farther.
 func (p *BehaviorProfile) canReach(m *BehaviorMove, homeDist float64) bool {
+	return p.reachOverlaps(m, homeDist, 0)
+}
+
+func (p *BehaviorProfile) reachOverlaps(m *BehaviorMove, homeDist, margin float64) bool {
 	if m.Home {
-		return homeDist >= m.Min-walkTolerance && homeDist <= min(m.Max, p.Sight)+walkTolerance
+		return homeDist >= m.Min-margin-walkTolerance && homeDist <= min(m.Max, p.Sight)+margin+walkTolerance
 	}
 	if m.Min > p.Sight {
 		return false
 	}
-	return p.Leash == 0 || homeDist-p.Leash <= m.Max+walkTolerance && homeDist+p.Leash >= m.Min-walkTolerance
+	return p.Leash == 0 || homeDist-p.Leash <= m.Max+margin+walkTolerance && homeDist+p.Leash >= m.Min-margin-walkTolerance
 }
 
 // Keep the normal stride toward the preferred band while that band is
@@ -65,9 +73,24 @@ func (b *behaviorState) reposition(e *Enemy, target info.Point, dist, homeDist f
 	if p.Leash > 0 {
 		want = min(max(want, homeDist-p.Leash), homeDist+p.Leash)
 	}
+	// A waiting actor starts a new stride only outside the wider band.
+	// Keep walking in the same direction to the original stop boundary.
+	// A ready move with a stricter reach must still be able to close the
+	// final gap. Leash clipping and the original per-frame speed still apply.
+	if m == nil && b.tracking != nil && p.MoveMargin > 0 && p.Speed > 0 {
+		continuing := b.tracking.since != e.Core.F && (want < dist-walkTolerance && b.intent.State == "接近" ||
+			want > dist+walkTolerance && b.intent.State == "拉开距离")
+		if !continuing && dist <= p.Far+p.MoveMargin+walkTolerance && dist >= p.Near-p.MoveMargin-walkTolerance {
+			b.idle("保持距离")
+			b.intent.Reason = "未越过重新移动边界"
+			b.recordChoice(e, b.intent.State, nil)
+			return
+		}
+	}
 	if p.Speed == 0 || math.Abs(want-dist) <= walkTolerance {
 		b.idle("观察")
 		b.explainWait(e, nil)
+		b.recordChoice(e, b.intent.State, nil)
 		return
 	}
 	if want < dist {
@@ -76,6 +99,7 @@ func (b *behaviorState) reposition(e *Enemy, target info.Point, dist, homeDist f
 		b.idle("拉开距离")
 	}
 	b.explainWait(e, m)
+	b.recordChoice(e, b.intent.State, m)
 	b.step(e, b.walkGoal(e.Pos(), target, want, homeDist), p.Speed/60)
 }
 

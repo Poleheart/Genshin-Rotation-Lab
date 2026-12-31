@@ -266,7 +266,7 @@ const statUnits={
 const labels={bucket_size:'区间长度',mean:'平均值',min:'最小值',max:'最大值',sd:'标准差',q1:'下四分位数',
   q2:'中位数',q3:'上四分位数',ending_energy:'结束时元素能量',effective:'有效护盾',hp:'吸收量',
   normalized:'等效',uptime:'覆盖率',insufficient_energy:'元素能量不足',insufficient_stamina:'体力不足',
-  skill_cd:'元素战技冷却',burst_cd:'元素爆发冷却',swap_cd:'切换角色冷却',dash_cd:'冲刺冷却',action_interval:'动作间隔'}
+  skill_cd:'元素战技冷却',burst_cd:'元素爆发冷却',swap_cd:'切换角色冷却',dash_cd:'冲刺冷却',insufficient_dew:'草露不足',action_interval:'动作间隔'}
 const actorMetrics=new Set(['character_dps','dps_by_element','dps_by_target','field_time','source_damage_instances',
   'source_dps','total_source_energy','source_reactions','character_actions','failed_actions','end_stats'])
 function describeStat(path,r,api){

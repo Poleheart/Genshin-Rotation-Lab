@@ -36,6 +36,7 @@ type Core struct {
 	Sight          *rotation.Sight
 	EncounterFrame func() // Timers and targeted interactions run before aiming or contact.
 	Trace          *labtrace.Tape
+	EnemyDecisions *labtrace.EnemyLog
 	// Per simulation extension data. Never share mutable graph state between workers.
 	Rules           *rules.Session
 	Elements        *rules.ElementSession

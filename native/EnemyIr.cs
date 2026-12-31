@@ -98,7 +98,7 @@ static partial class EnemyGraph {
     }
     var encounter=scene?new SceneCompiler(d,r):null;
     int depth=0;
-    bool actionInput=false;
+    bool actionInput=false,strategyInput=false;
     Obj Sensor(string port){
       var obj=new Obj{["op"]=port};
       if(scene&&!actionInput&&port is not ("frame" or "stage")){
@@ -116,6 +116,8 @@ static partial class EnemyGraph {
       if(link==null)return r.Mark(Literal(fallback),n.Id,port);
       var v=nodes[link.Node];
       if(++depth>32)throw new InvalidDataException("单次计算的连线深度不能超过 32。");
+      bool oldStrategyInput=strategyInput;
+      if(actionInput&&n.Type==EnemyActions.Strategy&&port=="filter")strategyInput=true;
       try{
         Obj Number(BlueprintNode p,double x)=>Literal(p.Unit=="percent"?x/100:x);
         Obj value=v.Type switch{
@@ -123,6 +125,8 @@ static partial class EnemyGraph {
           "menuValue"=>Literal(MenuCatalog.Selected(v)??throw new InvalidDataException("无效的菜单值。")),
           "menuSelect"=>Literal(MenuCatalog.Calculate(v,k=>Fixed(Input(v,k,0)),k=>incoming.Contains((v.Id,k)))??throw new InvalidDataException("菜单选择必须在编译时确定。")),
           EnemyActions.Sense=>Sensor(link.Port),
+          EnemyActions.History when strategyInput=>new Obj{["op"]=link.Port},
+          EnemyActions.History=>throw new InvalidDataException("读取选招记忆只能连接「候选策略」的策略条件，可经过比较节点。"),
           _ when actionInput&&SceneGraph.IsReader(v.Type)=>throw new InvalidDataException("选招时请使用「读取交战状态」或「读取计数器」。"),
           _ when scene&&SceneGraph.IsReader(v.Type)=>encounter.Read(v,link.Port,Param),
           "enemyRead"=>new Obj{["op"]=link.Port},
@@ -136,7 +140,7 @@ static partial class EnemyGraph {
           _=>MathNode(v.Type,k=>Input(v,k,0))
         };
         return r.Mark(value,v.Id,link.Port);
-      }finally{depth--;}
+      }finally{strategyInput=oldStrategyInput;depth--;}
     }
     Obj Param(BlueprintNode n,ParameterField f){
       var val=Input(n,f.Id,f.Get());

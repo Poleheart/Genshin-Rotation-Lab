@@ -11,7 +11,10 @@ sealed partial class AtomicActors {
     var p=new AtomicEffects(g);var state=p.Actor("motionState");
     var overlap=g.Op("or",g.Op("eq",state,p.StateMenu("normal")),g.Op("eq",state,p.StateMenu("burst")),"普攻或元素爆发后衔接");
     var buffer=g.Op("eq",Param(g,"buffer","预输入","1 配合 late_dash=1 预输入，省略起手。"),g.Const(1));
-    return g.Choose(g.Op("or",overlap,g.Op("and",late,buffer)),g.Const(0),g.Const(20),"重击前摇");
+    var kept=g.Op("eq",Param(g,"continue_hold","战技期间持续长按","仅供录像试验。1 假设本次战技期间已经蓄力，须有草露且能立即发动幻戏。"),g.Const(1));
+    var direct=g.Op("and",g.Op("eq",state,p.StateMenu("skill")),PhantasmPossible(g),"战技后直接发动幻戏");
+    var skip=g.Op("or",g.Op("and",kept,direct),g.Op("and",late,buffer));
+    return g.Choose(g.Op("or",overlap,skip),g.Const(0),g.Const(20),"重击前摇");
   }
 
   static BlueprintNode HoldLimit(SkillCanvas g){

@@ -92,6 +92,7 @@ partial class MainWin {
   else Info("逐击分析",h.Details,h.Frame);
  }
  void InspectEvent(Item row,bool logged){
+  if(row.Choice!=null){EnemyChoice.Detail(this,row.Choice,Who,Seek).ShowDialog();return;}
   if(row.RelatedHit is {} h){InspectHit(h);return;}
   if(logged&&CurrentDecisions().ByEvent.TryGetValue(row.Index,out var c))InspectDecisions(contact:c);
   else Info("事件详情",row.Details,row.Frame);

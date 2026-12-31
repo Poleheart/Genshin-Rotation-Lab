@@ -139,6 +139,7 @@ final class Rotation extends Panel {
         s.option("模拟设置",plan().optString("duration")+" 秒 · "+plan().optInt("cycles")+" 轮 · "+plan().optInt("iterations")+" 次",this::settings);
         s.option("交互输入","移动和方向",track::show);
         s.option("排轴脚本","编辑自定义动作脚本",this::script);
+        s.option("导出按键宏","雷蛇 Synapse 4 和按键时序表",this::exportKeys);
         s.option("更多","连段、等待空档、清空动作",this::more);
         s.show();
     }
@@ -362,7 +363,7 @@ final class Rotation extends Panel {
         box.setBackground(bg(PAPER,14,0));
         if(batch){
             LinearLayout selection=rowButtons(button("全选本区",()->{for(int i=0;i<steps().length();i++)if(zone(at(steps(),i))==zone)selected.add(i);refreshSelection();}),
-                    soft("清空选择",()->{selected.clear();refreshSelection();}));
+                    soft("清空选择",()->{selected.clear();refreshSelection();}),soft("导出按键",this::exportKeys));
             LinearLayout operations=rowButtons(button("复制",()->duplicate(selected)),button("移动",()->move(selected)),danger("删除",()->delete(selected)));
             if(landscape())box.addView(rowButtons(selection,operations));else add(box,selection,space(3),operations);
         } else {
@@ -484,6 +485,7 @@ final class Rotation extends Panel {
         actorLabel(menu.heading,actor(who));
         menu.body.addView(note(lab.actionName(actor(who),s.optString("key"))));
         menu.option("编辑动作","队员、动作、次数和参数",()->editStep(index));
+        menu.option("导出本步按键","可在预览里切换到全部动作",()->new ActionMacro(lab,arr(index)).open());
         if(lab.track())menu.option("调整请求帧",FrameAdjust.when("steps",s)+" · 拖动或逐帧微调",()->new FrameAdjust(lab,-1).edit("steps",index));
         if(!plan().optBoolean("custom"))add(menu.body,
                 rowButtons(button("在前面插入",()->{menu.close();beginInsertion(index,false);}),
@@ -660,8 +662,17 @@ final class Rotation extends Panel {
             s.show();
         });
     }
+    void exportKeys(){
+        JSONArray subset=arr();
+        if(batch){
+            if(selected.isEmpty()){toast("请先选择要导出的动作。");return;}
+            for(int index:selected)subset.put(index);
+        }
+        new ActionMacro(lab,subset).open();
+    }
     void more(){
         Sheet s=new Sheet("排轴工具");
+        s.option("导出按键宏","雷蛇 Synapse 4 和按键时序表",this::exportKeys);
         s.option("排轴脚本","脚本编辑和查看模拟配置",this::script);
         s.option("常用连段","从队伍选择对应的组合技",this::techniques);
         s.option("校验并查看模拟配置","检查传入引擎的原始配置",this::config);

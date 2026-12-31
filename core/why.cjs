@@ -15,7 +15,7 @@ function* expected(plan) {
   }
  }
 }
-const limits={swap_cd:'切换角色冷却',skill_cd:'元素战技冷却',burst_cd:'元素爆发冷却',insufficient_energy:'元素能量不足',insufficient_stamina:'体力不足',character_deceased:'角色倒下',dash_cd:'冲刺冷却',graph_blocked:'蓝图施放条件未满足',action_interval:'动作间隔',swap:'切换角色中',animation:'前一动作尚未开放接招',entry:'入场限制',control:'角色受控',blocked:'角色施放条件未满足',delay:'输入延迟',queue:'等待前一条输入',rejected:'动作被拒绝',invalid:'输入无效',noop:'无需重复施放',expired:'输入缓冲过期',end:'超出模拟时长'}
+const limits={swap_cd:'切换角色冷却',skill_cd:'元素战技冷却',burst_cd:'元素爆发冷却',insufficient_energy:'元素能量不足',insufficient_stamina:'体力不足',character_deceased:'角色倒下',dash_cd:'冲刺冷却',graph_blocked:'蓝图施放条件未满足',insufficient_dew:'草露不足',action_interval:'动作间隔',swap:'切换角色中',animation:'前一动作尚未开放接招',entry:'入场限制',control:'角色受控',blocked:'角色施放条件未满足',delay:'输入延迟',queue:'等待前一条输入',rejected:'动作被拒绝',invalid:'输入无效',noop:'无需重复施放',expired:'输入缓冲过期',end:'超出模拟时长'}
 const reason=code=>limits[code]||code||'暂不可施放'
 const resource=code=>!['animation','entry','delay','swap','queue'].includes(code)
 function actionsFor(p,r,end){
@@ -75,7 +75,10 @@ function actionsFor(p,r,end){
    wait(a,a.requested,'queue');close(a,l.frame)
   }
   const m=l.msg==='lab.marker'&&l.logs?.marker
-  if(m?.kind==='interrupted'&&m.id&&byID.has(m.id))byID.get(m.id).cancelled=l.frame
+  if(m?.kind==='interrupted'&&m.id&&byID.has(m.id)){
+   const a=byID.get(m.id)
+   a.cancelled=l.frame;a.interrupted=true
+  }
  }
  for(const a of actions){
   close(a,end)

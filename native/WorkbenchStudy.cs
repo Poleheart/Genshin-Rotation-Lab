@@ -16,6 +16,10 @@ partial class MainWin {
   var mode=job.Study;
   var cmd=mode switch{"measure"=>"fit-measure","inputs"=>"fit-catalog",_=>mode};
   var q=new Obj{["cmd"]=cmd,["plan"]=job.Plan.Copy()};
+  if(mode=="advice"){
+   q["cmd"]="rotation-advice";q["settings"]=settings;
+   return q;
+  }
   if(mode=="inputs"){
    if(settings["validationRunId"]!=null)q["validation"]=new Obj{["plan"]=holdout(settings["validationRunId"].Str())};
    return q;
@@ -57,6 +61,9 @@ partial class MainWin {
   },job.TempRoot);
   var summary=new Obj();var rows=job.StudyRows;
   switch(job.Study){
+   case "advice":
+    summary=answer["summary"].Copy().AsObject();job.StudyRows=answer["rows"].Copy().AsArray();
+    break;
    case "fields":
     summary["frame"]=request["frame"].I();
     foreach(var (kind,keys,labels) in new[]{("stat","stats","aliases"),("frame","frames","frameNames")}){
@@ -102,7 +109,7 @@ partial class MainWin {
     Profile=from!=null?mcpJobs[from].Profile:draft?.Profile,Plan=input,TimeoutSeconds=WorkTimeout};
    if(job.Profile!=null)WorkSelected(g,job.Profile.Id);
    if(mode is not ("verify" or "inputs")){
-    settings["samples"]??=1;settings["seed"]??=input["fixedSeed"]?.Copy()??12345;
+    settings["samples"]??=1;settings["seed"]??=input["fixedSeed"]?.Copy()??(mode=="advice"?74581:12345);
     if(mode is "optimize" or "bounds")WorkRequire(settings["seed"].D()<=int.MaxValue,"副词条优化种子应在 1 至 2147483647 之间，请显式传 seed");
    }
    BagStudy bag=null;J selected=null;Obj request=null;
@@ -115,6 +122,9 @@ partial class MainWin {
     selected=bag.Candidates.At(settings["index"].I());WorkRequire(selected!=null,"候选行不存在");
     job.Profile=bag.Profile;job.Plan=search.Plan.Copy();
    }else request=WorkStudyRequest(job,settings,FromRun).AsObject();
+   if(mode=="advice"&&from==null&&draft==null&&!settings.ContainsKey("events")&&!settings.ContainsKey("validationEvents")&&
+      CurrentRecording is {} selectedRecording)
+    request["desktopRecording"]=selectedRecording.Snapshot();
    job.InputDigest=McpHash(job.Plan.ToJsonString());
    job.Cancel.CancelAfter(TimeSpan.FromSeconds(WorkTimeout));
    return StartMcpJob(job,args,async token=>{
@@ -136,7 +146,7 @@ partial class MainWin {
   return McpObj(("mode",job.Study),("summary",job.Summary.Copy()),("stale",planRevision!=job.Revision),("items",items),("total",count),("nextOffset",McpNextOffset(offset,items.Count,count)));
  }
  void RegisterWorkStudy(Action<PlanOp> add){
-  add(new("study.candidate","采纳已复核的实验候选","优化与反演",[WorkString("jobId","实验任务",96,true),WorkInt("index","优化候选或复核队伍的行号",0,999),
+  add(new("study.candidate","采纳已复核的实验候选","优化与反演",[WorkString("jobId","实验任务",96,true),WorkInt("index","试排行号，录像用 0 时间版、1 顺序版、2 校时版、3 独立复验命中参数",0,999),
     WorkBool("restoreSource","一并恢复实验输入方案")],(p,a)=>{
     var study=WorkStudyJob(workGrant,a["jobId"].Str());int i=a["index"].I();
     WorkRequire(study.Revision==planRevision,"方案已更改，请重新实验","revision_conflict");
@@ -145,6 +155,9 @@ partial class MainWin {
     if(study.Study=="optimize"){
      var candidate=study.StudyRows.At(i);WorkRequire(candidate!=null&&candidate["loss"].D()==0,"此候选不存在或仍有未满足的约束","candidate_unavailable");
      copy=WorkOptimized(study.Plan,candidate);
+    }else if(study.Study=="advice"){
+     try{copy=AdviceCopy(study.Plan,study.Summary,study.StudyRows,i);}
+     catch(InvalidDataException ex){throw new McpException("candidate_unavailable",ex.Message);}
     }else if(study.Study=="verify"){
      WorkRequire(!study.Summary["readOnly"].Yes(),"单人普攻为只读练习，不能替换当前排轴。请用当前队伍试配。","candidate_unavailable");
      WorkRequire(study.Verified?.At(i)!=null,"候选未通过库存、约束或材料复核，或队伍不存在","candidate_unavailable");

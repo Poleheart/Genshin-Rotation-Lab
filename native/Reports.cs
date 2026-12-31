@@ -7,7 +7,7 @@ partial class MainWin {
  DataGrid hits=Table(("帧","Frame",56),("角色","Who",95),("伤害来源","Skill",0),("反应","Reaction",88),("暴击","Critical",44),("伤害","Amount",91),("目标","Target",56),("元素","Element",76));
  DataGrid sources=Table(("角色","Who",95),("来源","Desc",0),("平均命中","Value",80),("每秒伤害","SourceDps",90),("占比","SourceShare",75));
  DataGrid energy=Table(("角色","Who",96),("站场 / 秒","Value",88),("剩余能量","Extra",82),("等待原因 / 秒","Desc",0));
- DataGrid enemy=Table(("帧","Frame",68),("目标","Who",85),("机制","Desc",180),("数值","Info",0));
+ DataGrid enemy=Table(("帧","Frame",68),("目标","Who",115),("行动与机制","Desc",186),("详情","Info",0));
  Border frameBody=new();
  Item[] events=[];
  TextBlock filterCount=T("",Dim,11);
@@ -128,7 +128,7 @@ partial class MainWin {
       return x with{Who=fields[1]+head[2..].Split('·')[0].TrimEnd(),Info=fields[2]+"　"+string.Join("　",lines.Skip(1))};
     }
     return x with{Who=head??x.Who,Info=x.Info.Replace("\n","  ")};
-  }).ToList();
+  }).Concat(EnemyChoice.Rows(d,Who)).OrderBy(item=>item.Frame).ToList();
   UpdateDecisionCells();RefreshPanelData();Metrics();BindDebug();Seek(recording==null?Math.Min(current,chart.Total):instruction?.Frame??recording.Start);Filter();
  }
  void Seek(int f){
@@ -272,15 +272,16 @@ partial class MainWin {
   box.Children.Add(FrameResources(frameBody,x,localEffects));
   if(x[10].AsArray().Count>0)box.Children.Add(BattleColors.Paragraph(Stars(x)));
   if(Shields(x[9])!="")box.Children.Add(Para(Shields(x[9]),Gold));
-  var p=Table(("角色","Who",95),("生命值","Value",88),("能量","Extra",86),("战技 / 爆发","Kind",113),("攻击 · 防御 · 精通","Desc",154),("充能 · 暴击率 · 暴伤 %","Info",184));
+  var p=Table(("角色","Who",95),("生命值","Value",88),("能量","Extra",86),("战技 / 爆发","Kind",113),("攻击 · 防御 · 精通","Desc",199),("充能 · 暴击率 · 暴伤 %","Info",183));
   p.Height=50+PreferenceTheme.RowHeight*chart.Names.Length;
-  p.ItemsSource=x[7].AsArray().Select((u,i)=>new Item(current,Who(i),$"{u[4]}f ×{u[6]} / {u[5]}f",F(u[8].D())+" · "+F(u[9].D())+" · "+F(u[10].D()),$"{u[11].D():0.#} · {u[12].D():0.#} · {u[13].D():0.#}",F(u[0].D()),$"{u[2].D():0.#} / {u[3]}")).ToList();
+  static string PanelReading(J row,int index)=>Math.Round((decimal)row[index].D(),2,MidpointRounding.AwayFromZero).ToString("F2",CultureInfo.InvariantCulture);
+  p.ItemsSource=x[7].AsArray().Select((u,i)=>new Item(current,Who(i),$"{u[4]}f ×{u[6]} / {u[5]}f",PanelReading(u,8)+" · "+PanelReading(u,9)+" · "+F(u[10].D()),PanelReading(u,11)+" · "+PanelReading(u,12)+" · "+PanelReading(u,13),F(u[0].D()),$"{u[2].D():0.#} / {u[3]}")).ToList();
   p.MouseDoubleClick+=(_,_)=>{if(p.SelectedIndex>=0){var u=x[7][p.SelectedIndex];Info(Who(p.SelectedIndex)+" · F"+current,string.Join("\n",attributes.Select((l,j)=>l+"   "+u[j]))+"\n\n"+Resources(u)+"\n\n"+Effects(u,current));}};
   box.Children.Add(p);
   bool showMods=localEffects.Expanded;
   box.Children.Add(Wrap(QuietAction(showMods?"▾ 收起状态":"▸ 状态与增益",()=>{
     localEffects.Expanded=!showMods;DrawFrame(frameBody,standalone);SaveWorkspace();
-  },emphasis:true),QuietAction("本帧 JSON",ExportFrame),T("双击队员查看完整属性",Dim,11)));
+  },emphasis:true),QuietAction("核对开局面板",()=>new PanelCheckDesk(this,actual).View.ShowDialog()),QuietAction("本帧 JSON",ExportFrame),T("双击队员查看完整属性",Dim,11)));
   if(showMods)foreach(var (u,i) in x[7].AsArray().Select((u,i)=>(u,i)))box.Children.Add(Para(Who(i)+"    "+Effects(u,current),chart.Colors[i]));
   foreach(var hit in FrameHits(current)){
     var btn=Btn("",()=>InspectHit(hit));btn.Background=B("#283342");

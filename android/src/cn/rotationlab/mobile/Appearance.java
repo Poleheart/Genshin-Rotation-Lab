@@ -183,6 +183,7 @@ final class Appearance extends Panel {
             menu.option("交互输入",lab.track()?"已启用 · 走位和瞄准":"走位、施法方向与请求帧",r.track::show);
             menu.option("逐步试演","停在下一次命中或事件",()->new LiveTrial(lab).show());
             menu.option("排轴脚本",plan().optBoolean("custom")?"已启用":"使用引擎动作语法",r::script);
+            menu.option("导出按键宏","雷蛇 Synapse 4 和按键时序表",r::exportKeys);
             menu.option("更多","连段、等待空档和清空动作",r::more);
         }else{
             if(!lab.past.isEmpty())menu.option("撤销","撤销对方案的上一次更改",()->lab.history(true));

@@ -34,6 +34,9 @@ partial class MainWin {
   host.Children.Add(Para($"{plan["title"].Str()}   ·   修订 {planRevision}   ·   "+(g.Owner==null?"等待首个客户端":"已绑定客户端")+"   ·   "+(g.Pending==null?g.Mod==null?"暂无提案":"模组待处理":g.Pending.Approved?"已批准，等待应用":"有待处理提案"),Blue));
   if(g.Shelf.Folder!=null||g.Shelf.Files.Count>0)host.Children.Add(Para((g.Shelf.Folder==null?"尚未选择交付位置":"只新建文件   "+g.Shelf.Folder)+"    ·    本次可用文件 "+g.Shelf.Files.Count,Blue));
   if(g.Profile!=null)host.Children.Add(Para("已选练度   "+g.Profile.Caption,Blue));
+  if(CurrentRecording is {} clip)
+   host.Children.Add(Wrap(Para("本次可分析录像观察 "+clip.Events.Count+" 条，复验 "+(clip.Validation?.Count??0)+" 条",Blue),
+    Btn("取消录像选择",()=>ClearRecording(clip))));
   if(g.Mod is {} mod){
    var action=mod.Action switch{"batch"=>"批量修订","revert"=>"回退本批修订","recycle"=>"移入回收站","restore"=>"恢复","revise"=>"发布新修订","migrate"=>"迁移挂载与旧节点","enable"=>"启用","disable"=>"停用","new"=>"新建",_=>"复制"};
    var subject=mod.Action is "batch" or "revert"?mod.Batch.Edits.Count+" 个对象":mod.Item.Type+"   "+mod.Item.Name+"  "+mod.Item.Version;

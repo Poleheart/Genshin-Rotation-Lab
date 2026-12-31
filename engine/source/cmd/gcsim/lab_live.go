@@ -14,6 +14,7 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core/action"
 	"github.com/genshinsim/gcsim/pkg/core/glog"
 	"github.com/genshinsim/gcsim/pkg/core/info"
+	"github.com/genshinsim/gcsim/pkg/core/labtrace"
 	"github.com/genshinsim/gcsim/pkg/core/rotation"
 	"github.com/genshinsim/gcsim/pkg/core/spatial"
 	"github.com/genshinsim/gcsim/pkg/gcs/ast"
@@ -42,26 +43,27 @@ type liveAvailability struct {
 	Block  string `json:"block,omitempty"`
 }
 type liveReply struct {
-	EnemyActions  []any                       `json:"enemyActions,omitempty"`
-	InputCounts   *rotation.Counts            `json:"inputCounts,omitempty"`
-	Markers       []rotation.Marker           `json:"markers,omitempty"`
-	ID            string                      `json:"id"`
-	Seq           int                         `json:"seq"`
-	Seed          string                      `json:"seed"`
-	Frame         int                         `json:"frame"`
-	End           bool                        `json:"end"`
-	Error         string                      `json:"error,omitempty"`
-	Stop          string                      `json:"stop,omitempty"`
-	Row           []any                       `json:"row"`
-	Rows          [][]any                     `json:"rows,omitempty"`
-	Ready         map[string]liveAvailability `json:"ready"`
-	NormalChanges []liveNormalChange          `json:"normalChanges,omitempty"`
-	Receipts      []simulation.Receipt        `json:"receipts,omitempty"`
-	Heals         []liveHeal                  `json:"heals,omitempty"`
-	Hits          [][]any                     `json:"hits,omitempty"`
-	Bodies        []spatial.Track             `json:"bodies,omitempty"`
-	Attacks       []*spatial.Attack           `json:"attacks,omitempty"`
-	Trail         []spatial.Pose              `json:"trail,omitempty"`
+	EnemyDecisions []labtrace.EnemyDecision    `json:"enemyDecisions,omitempty"`
+	EnemyActions   []any                       `json:"enemyActions,omitempty"`
+	InputCounts    *rotation.Counts            `json:"inputCounts,omitempty"`
+	Markers        []rotation.Marker           `json:"markers,omitempty"`
+	ID             string                      `json:"id"`
+	Seq            int                         `json:"seq"`
+	Seed           string                      `json:"seed"`
+	Frame          int                         `json:"frame"`
+	End            bool                        `json:"end"`
+	Error          string                      `json:"error,omitempty"`
+	Stop           string                      `json:"stop,omitempty"`
+	Row            []any                       `json:"row"`
+	Rows           [][]any                     `json:"rows,omitempty"`
+	Ready          map[string]liveAvailability `json:"ready"`
+	NormalChanges  []liveNormalChange          `json:"normalChanges,omitempty"`
+	Receipts       []simulation.Receipt        `json:"receipts,omitempty"`
+	Heals          []liveHeal                  `json:"heals,omitempty"`
+	Hits           [][]any                     `json:"hits,omitempty"`
+	Bodies         []spatial.Track             `json:"bodies,omitempty"`
+	Attacks        []*spatial.Attack           `json:"attacks,omitempty"`
+	Trail          []spatial.Pose              `json:"trail,omitempty"`
 }
 
 // A checkpoint can span many swings. Keep a single up-to-date record per
@@ -112,6 +114,7 @@ func labLive(config string, batch uint64, id string, in io.Reader, out io.Writer
 	if err != nil {
 		return err
 	}
+	c.EnemyDecisions = &labtrace.EnemyLog{}
 	scene := c.Combat.RecordScene(seed, &c.F)
 	ctrl := c.Log.(*glog.Ctrl)
 	ctrl.Observe = func(raw, actor int, channel, name string) {
@@ -343,6 +346,7 @@ func (l *liveSession) boundary(s *simulation.Simulation, row []any, done bool) e
 			b.Bodies = append(b.Bodies, v)
 		}
 	}
+	b.EnemyDecisions = c.EnemyDecisions.Drain()
 	b.Attacks = scene.Attacks[l.attack:]
 	l.attack = len(scene.Attacks)
 	if err := l.out.Encode(b); err != nil {

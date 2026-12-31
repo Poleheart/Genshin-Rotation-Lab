@@ -178,7 +178,7 @@ sealed partial class AtomicActors {
     AddTalent(pkg,"innate",g);
   }
   BlueprintNode FrostRoyal(SkillCanvas g,string name,int skill,int row,string tag,double radius,int delay,
-      int starRow=-1,bool force=false,double y=0,string center="owner",string icd="none",bool enhance=false,double multiplier=1,bool lance=false,BlueprintNode flight=null){
+      int starRow=-1,bool force=false,double y=0,string center="owner",string icd="none",bool enhance=false,double multiplier=1,bool lance=false,BlueprintNode flight=null,BlueprintNode snapshot=null){
     var h=Spell(skill,row,"cryo",radius,delay,0,units:force?0:1,snapshot:delay,center:center,kind:lance?"pierce":"slash",icd:icd) with{Y=y,NoInfusion=true};
     if(lance)h=h with{ICD="pair",IcdTag="NormalAttack",IcdGroup="EveryOther"};
     var rate=TalentBy(g,skill,row,name+"倍率");
@@ -198,7 +198,7 @@ sealed partial class AtomicActors {
     }
     if(enhance)rate=g.Op("multiply",rate,RoyalPower(g));
     if(multiplier!=1)rate=Scale(g,rate,multiplier,"六命额外圣敕倍率");
-    var hit=ActionHit(g,name,h,tag,name,rate:rate,flightFrames:flight);
+    var hit=ActionHit(g,name,h,tag,name,rate:rate,flightFrames:flight,snapshotFrames:snapshot);
     if(reaction!=null){
       StrikeNodes.Show(hit,"reaction");
       var setting=Part(g,"skillReaction","按当前辉域选择反应");
@@ -303,7 +303,9 @@ sealed partial class AtomicActors {
     foreach(int frame in new[]{15,21,27,33,39})
       shots.Add(FrostRoyal(g,"苍星圣敕·裁灭 · 一段斩击",2,6,"skill",6,frame,y:1,icd:"skill",enhance:true));
     shots.Add(FrostRoyal(g,"苍星圣敕·裁灭 · 一段",2,7,"skill",6,45,7,true,y:1,enhance:true));
-    var second=Steps(g,PhaseMark(g,"苍星圣敕·裁灭 · 二段","裁灭Ⅱ"),FrostRoyal(g,"苍星圣敕·裁灭 · 二段",2,9,"skill",6,23,9,true,y:1,enhance:true));
+    var overrideHit=Param(g,"verdict2_hit","二段裁灭命中帧","第三枪接二段实录参考 31 帧。0 或留空沿用 23 帧，最大 600。此项不改接招。");
+    var secondHit=g.Choose(g.Op("gt",overrideHit,g.Const(0)),g.Op("min",overrideHit,g.Const(600)),g.Const(23),"二段裁灭 · 校准命中帧");
+    var second=Steps(g,PhaseMark(g,"苍星圣敕·裁灭 · 二段","裁灭Ⅱ"),FrostRoyal(g,"苍星圣敕·裁灭 · 二段",2,9,"skill",6,23,9,true,y:1,enhance:true,snapshot:secondHit));
     var third=Steps(g,PhaseMark(g,"苍星圣敕·裁灭 · 三段","裁灭Ⅲ"),FinalArrow(g,false));
     var stage=g.Get(Verdict);
     var one=g.Op("eq",stage,g.Const(1));
@@ -348,7 +350,16 @@ sealed partial class AtomicActors {
     var next=g.Choose(g.Op("eq",stage,g.Const(0)),FastRecovery(g,50,47),g.Choose(g.Op("eq",stage,g.Const(1)),FastRecovery(g,36,39),g.Const(111)),"下次裁灭动作帧");
     var cast=g.Choose(use,g.Choose(RoyalExtra(g),FastRecovery(g,111,100),next),g.Choose(held,FastRecovery(g,65,60),g.Const(33)));
     var length=g.Choose(entry,g.Const(63),cast,"本次战技时长");
-    g.Data(length,motion,"queue");g.Data(length,motion,"length");
+    // Keep the full duration for release, protection and every other
+    // transition. Only the next normal can take this earlier exit.
+    var early=g.Op("eq",g.Query("startArg","early_verdict","裁灭提前接普攻"),g.Const(1));
+    var normalExit=g.Choose(g.Op("eq",stage,g.Const(0)),g.Const(42),
+      g.Choose(g.Op("eq",stage,g.Const(1)),FastRecovery(g,36,39),g.Const(105)),"裁灭接普攻帧");
+    var judgment=AllTrue(g,early,use,g.Op("not",entry),g.Op("not",RoyalExtra(g)));
+    var normal=g.Choose(judgment,normalExit,length,"战技接普通攻击");
+    motion.Timing.Cancel.TryAdd("attack",33);
+    g.Data(normal,motion,"queue");g.Data(normal,motion,"after_attack");
+    g.Data(length,motion,"length");
     RoyalOrdinary(g.Group("tap","慈爱 · 点按"),false);
     RoyalOrdinary(g.Group("hold","荣耀 · 长按"),true);
     RoyalJudgment(g.Group("judgment","苍星圣敕 · 裁灭"));

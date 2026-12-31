@@ -54,6 +54,10 @@ func init() {
 }
 
 func (c *char) Skill(p map[string]int) (action.Info, error) {
+	// Also guard direct calls before installing buffs or scheduling ticks.
+	if p["hold"] != 0 && c.Core.Player.Dew() <= 0 {
+		return action.Info{}, fmt.Errorf("%v: Cannot use Skill Hold without Dew", c.Base.Key)
+	}
 	c.AddStatus(c1Key, 20*60, true)
 	c.AddStatus(a1Key, 20*60, true)
 	c.c6OnSkill()
@@ -107,10 +111,6 @@ func (c *char) skillPress() (action.Info, error) {
 }
 
 func (c *char) skillHold() (action.Info, error) {
-	if c.Core.Player.Dew() <= 0 {
-		return action.Info{}, fmt.Errorf("%v: Cannot use Skill Hold without Dew", c.Base.Key)
-	}
-
 	ai := info.AttackInfo{
 		ActorIndex: c.Index(),
 		Abil:       "Hymn of Eternal Rest (Hold)",

@@ -11,6 +11,8 @@ sealed record Observation {
  public int Anchor {get;init;}
  public int Frame {get;init;}
  public int? Press {get;init;}
+ [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+ public bool Isolated {get;init;}
  public int? Pickup {get;init;}
  public int? Particles {get;init;}
  public double Uncertainty {get;init;}=1;
@@ -54,8 +56,8 @@ sealed record Measurement(double? Low,double? High,bool OpenLow=false,bool OpenH
  }
 }
 sealed record ClipCheck(string Clip,bool Verify,int Anchor,int Frame,double Frames,double? PressAt,double? PickupAt,
- int? Particles,Measurement Bounds,double? Estimate,bool? Matches,string Note){
- public string Kind=>Verify?"复核":"测量";
+ int? Particles,Measurement Bounds,double? Estimate,bool? Matches,string Note,bool Usable=true){
+ public string Kind=>!Usable?"仅记录":Verify?"复核":"测量";
  public string Source=>$"{Clip}    {Anchor} → {Frame}";
  public string Event=>Measurement.N(Frames);
  public string Value=>Measurement.N(Estimate);
@@ -64,24 +66,25 @@ sealed record ClipCheck(string Clip,bool Verify,int Anchor,int Frame,double Fram
  public string Drops=>Particles==null?"—":Particles+" 枚"+(PickupAt is double v?"  /  +"+Measurement.N(v)+" 帧":"");
 }
 sealed record CalibrationResult(string State,string Message,string Unit,double? Reference,Measurement Fit,Measurement Verify,ClipCheck[] Rows){
- public int Tests=>Rows.Count(x=>!x.Verify);
- public int Reviews=>Rows.Length-Tests;
+ public int Tests=>Rows.Count(x=>x.Usable&&!x.Verify);
+ public int Reviews=>Rows.Count(x=>x.Usable&&x.Verify);
  public bool Disagrees=>State is "与当前值不同" or "正式服不同";
  public bool Confirmed=>State=="正式服复核相符";
  public string Caption=>State+"   ·   "+Fit.Display+" "+Unit;
 }
 static class Calibration {
  internal static readonly Dictionary<string,string> Metrics=new(){
-  ["frames"]="事件间隔 · 帧",["gate"]="维持或冷却边界 · 帧",["edge"]="受击边缘 · 米",["center"]="目标中心 · 米",
+  ["frames"]="事件间隔 · 帧",["transition"]="动作接续 · 按下帧",["gate"]="维持或冷却边界 · 帧",["edge"]="受击边缘 · 米",["center"]="目标中心 · 米",
   ["speed"]="连续转向 · °/帧",["value"]="数值或段数"
  };
  internal static readonly Dictionary<string,string> Phases=new(){
   ["unknown"]="版本待核对",["beta"]="测试服",["live"]="正式服",["demo"]="教学数据"
  };
  internal static bool Space(string metric)=>metric is "edge" or "center";
- internal static string Units(CalibrationStudy s)=>s.Metric switch{"frames" or "gate"=>"帧","edge" or "center"=>"米","speed"=>"°/帧",_=>s.Unit};
+ internal static string Units(CalibrationStudy s)=>s.Metric switch{"frames" or "gate" or "transition"=>"帧","edge" or "center"=>"米","speed"=>"°/帧",_=>s.Unit};
  internal static string Hint(string metric)=>metric switch{
   "frames"=>"填两个可观察事件的录像帧号。用帧差乘 60 再除以录制帧率。误差按两个事件之间的总误差填写。",
+  "transition"=>"从前招开始到下一键按下估算接招边界。记录游戏是否接收和确认结果的帧号。连续按键、预输入、能量或解封状态不确定的片段只作记录。",
   "gate"=>"以首次有效触发为锚，再次成功给出冷却上界，满足其他条件却未触发给出下界。请确认两次动作都能命中且能正常产球。",
   "edge"=>"以检测起点为原点。目标中心距减去受击半径，最低为零。命中给出下界，未命中给出开上界。",
   "center"=>"按参考点到目标中心的距离判定，不扣受击半径。保持同一方向与高度，从内外两侧测试。",
@@ -104,6 +107,7 @@ static class Calibration {
   Require(s.Reference==null||s.Reference is >=-1e10 and <=1e10,"对照值超出可用范围。");
   var groups=new Dictionary<string,bool>(StringComparer.OrdinalIgnoreCase);
   var seen=new HashSet<(string,int,int)>();
+  var presses=new HashSet<(string,int)>();
   foreach(var sample in s.Samples){
    Require(sample!=null,"样本不能为空。");Safe(sample.Clip,52);Safe(sample.Note);
    Require(!string.IsNullOrWhiteSpace(sample.Clip),"请给每段录像取一个匿名代号。");
@@ -116,6 +120,8 @@ static class Calibration {
     string.Equals(other.Clip?.Trim(),sample.Clip.Trim(),StringComparison.OrdinalIgnoreCase)&&
     other.Frame>sample.Anchor&&other.Anchor<sample.Frame))throw new InvalidDataException("同一录像的测量窗口重叠，不能重复计入。");
    ValidateRow(s.Metric,sample);
+   if(s.Metric=="transition"&&sample.Press is int press)
+    Require(presses.Add((clip.ToUpperInvariant(),press)),"同一段录像中这次按下已记录，请编辑原记录核对起始和反馈帧。");
   }
  }
  internal static void ValidateRow(string metric,Observation q){
@@ -124,6 +130,11 @@ static class Calibration {
   Require(q.Press==null||q.Press is >=0&&q.Press<=q.Frame,"输入帧不能晚于观测帧。");
   Require(q.Particles==null||q.Particles is >=0 and <=100,"微粒数应在 0 至 100 之间。");
   Require(q.Pickup==null||q.Particles>0&&q.Pickup>=q.Frame,"只有产球时可记拾取帧，拾取帧不能早于产球帧。");
+  if(metric=="transition"){
+   Require(q.Press is int p&&p>=q.Anchor,"请填写下一键按下帧，不能早于前招起始。");
+   Require(q.Hit!=null,"请选择下一招是否出手。");
+   Require(q.Particles==null&&q.Pickup==null,"接招测量不使用产球数据。");
+  }else Require(!q.Isolated,"仅接招测量可标记独立单次按键。");
   if(metric is "gate" or "edge" or "center")Require(q.Hit!=null,"请记录是否触发。");
   if(metric=="gate"&&q.Particles!=null)Require(q.Hit==(q.Particles>0),"冷却试验的触发结果与产球数不符。");
   if(metric=="speed")Require(q.Measured is >0 and <=1e9&&q.Frame-q.Anchor>q.Uncertainty,"请填写累计角度，帧间隔须大于时间误差。");
@@ -140,6 +151,13 @@ static class Calibration {
     estimate=Math.Max(0,distance-(metric=="edge"?q.Radius.Value:0));
     interval=q.Hit==true?new(Math.Max(0,estimate.Value-q.Tolerance),null):new(null,estimate+q.Tolerance,false,true);
     break;
+   case "transition":
+    estimate=Offset(q.Press);
+    if(!q.Isolated)return new(q.Clip,q.Verify,q.Anchor,q.Frame,time,estimate,null,null,new(null,null),estimate,null,q.Note,false);
+    // Input time gives the bound. A later visible response is retained
+    // for review but its latency cannot be added to the recovery window.
+    interval=q.Hit==true?new(null,estimate+err):new(Math.Max(0,estimate.Value-err),null,true);
+    break;
    case "gate":
     interval=q.Hit==true?new(null,time+err):new(Math.Max(0,time-err),null,true);
     break;
@@ -155,11 +173,13 @@ static class Calibration {
  internal static CalibrationResult Analyze(CalibrationStudy s,double? current=null){
   Validate(s);double? reference=current??s.Reference;
   var rows=s.Samples.Select(q=>ConvertRow(s.Metric,q,reference)).ToArray();
-  Measurement Collect(bool verify)=>rows.Where(r=>r.Verify==verify).Aggregate(new Measurement(null,null),(m,r)=>m.Intersect(r.Bounds));
+  Measurement Collect(bool verify)=>rows.Where(r=>r.Usable&&r.Verify==verify).Aggregate(new Measurement(null,null),(m,r)=>m.Intersect(r.Bounds));
   var fit=Collect(false);var verify=Collect(true);
   CalibrationResult Result(string state,string msg)=>new(state,msg,Units(s),reference,fit,verify,rows);
   if(rows.Length==0)return Result("待测","请记录第一次可观察事件和后续变化，另留一段独立录像复核。");
+  if(rows.All(r=>!r.Usable))return Result("仅记录","尚无可限定接招边界的独立按键。单次成功不代表最早可用帧。");
   if(fit.Intersect(verify).Empty)return Result("证据冲突","区间无交集，请分开核对版本、状态、目标条件和取帧误差。");
+  if(s.Metric=="transition"&&!fit.Bounded)return Result("待补边界","同一条件下需要一次按早失败和一次按下成功。连按及未排除状态阻挡的记录不参与计算。");
   if(!fit.Bounded)return Result("待补边界","测量仍缺少一侧边界，请补一条相反结果，复核组不参与拟合。");
   if(reference==null)return Result("待填对照值","已算出区间，请填入当前模拟参数。");
   if(!verify.Bounded)return Result("待独立复核",(fit.Contains(reference.Value)?"对照值落在区间内。":"对照值落在区间外。")+"请使用另一段录像验证。");

@@ -114,9 +114,7 @@ func (b *behaviorState) bump(e *Enemy, x *behaviorCast, other *Enemy) {
 	b.note(e, x, "成员碰撞", "突进接触", nil)
 	for _, v := range []*Enemy{e, other} {
 		if ai := v.behavior; ai != nil {
-			ai.staggerEnd = e.Core.F + 30
-			ai.staggerReason = "碰撞硬直"
-			ai.cancel(v, "成员碰撞")
+			ai.forceStagger(v, 30, "碰撞硬直", "成员碰撞")
 		}
 	}
 }

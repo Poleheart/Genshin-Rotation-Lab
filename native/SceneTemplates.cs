@@ -40,6 +40,12 @@ static partial class SceneGraph {
    node.Key=u["id"].Str();node.Value=u["hp"].D();node.OffsetX=u["x"].D();node.OffsetY=u["y"].D();
    node.Overrides["radius"]=u["radius"].D();node.Overrides["height"]=u["height"].D();
    node.Overrides["role"]=Math.Max(0,Array.IndexOf(Roles,u["role"].Str()));
+   if(u["defeatParticles"] is J drops){
+    double countValue=drops.D(double.NaN);
+    if(!double.IsFinite(countValue)||countValue is <0 or >100||Math.Truncate(countValue)!=countValue)
+     throw new InvalidDataException(node.Name+" 的击破产球应为 0 到 100 的整数。");
+    if(countValue>0)node.Overrides["defeatParticles"]=countValue;
+   }
    if(u["baseRes"] is Obj resistances){
     foreach(var (key,value) in resistances){
      double resistance=value.D(double.NaN);

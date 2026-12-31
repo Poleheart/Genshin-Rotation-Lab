@@ -20,14 +20,17 @@ type buffer struct {
 
 func NewStat(core *core.Core) (stats.Collector, error) {
 	out := buffer{
-		targetOverlap: overlaps(core.Combat.Enemies()),
+		targetOverlap: overlaps(core.Combat.Enemies(), core.Combat.PhaseTargets),
 	}
 
 	core.Events.Subscribe(event.OnTargetMoved, func(args ...any) {
 		target := args[0].(info.Target)
+		if core.Combat.PhaseTargets && !target.IsAlive() {
+			return
+		}
 
 		for _, enemy := range core.Combat.Enemies() {
-			if enemy.Key() == target.Key() {
+			if enemy.Key() == target.Key() || core.Combat.PhaseTargets && !enemy.IsAlive() {
 				continue
 			}
 			if target.WillCollide(enemy.Shape()) {
@@ -39,9 +42,16 @@ func NewStat(core *core.Core) (stats.Collector, error) {
 	return &out, nil
 }
 
-func overlaps(targets []info.Target) bool {
+// Scene slots reserve space in the statistics array, never in the arena.
+func overlaps(targets []info.Target, phased bool) bool {
 	for i := range targets {
+		if phased && !targets[i].IsAlive() {
+			continue
+		}
 		for j := i + 1; j < len(targets); j++ {
+			if phased && !targets[j].IsAlive() {
+				continue
+			}
 			if targets[i].WillCollide(targets[j].Shape()) {
 				return true
 			}

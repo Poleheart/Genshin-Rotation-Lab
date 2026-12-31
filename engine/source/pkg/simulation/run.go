@@ -321,6 +321,9 @@ func actionReadyCheckPhase(s *Simulation) (stateFn, error) {
 			continue
 		}
 		if q.Action != action.ActionSwap && q.Char != s.C.Player.ActiveChar().Base.Key {
+			if s.inputs != nil && q == s.inputs.pending && s.inputs.current.RequireActive {
+				return s.dropInput("rejected", "当前前台与按键需要的队员不符，试按不自动切人")
+			}
 			if _, ok := s.C.Player.ByKey(q.Char); !ok {
 				return nil, fmt.Errorf("queued character %v left the team", q.Char)
 			}

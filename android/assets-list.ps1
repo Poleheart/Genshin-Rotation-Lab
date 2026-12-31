@@ -11,7 +11,7 @@ $examples = @(
     'inventory/equipped.GOOD.json', 'inventory/swap-one.GOOD.json', 'inventory/equipped-plan.json',
     'inventory/kaeya-budget.csv', 'inventory/paired-kaeya.json', 'inventory/paired-bennett.json', 'inventory/paired-swords.GOOD.json',
     '03G/direct.rule.json', '03G/direct-hit.json', '06/lumen-plan.json', '06/lumen.element-set.json',
-    '05A/summon-character.json', '07/train.json', '07/verify.json', '07/measurements.json'
+    '05A/summon-character.json', '07/train.json', '07/verify.json', '07/measurements.json', '动作宏/verdict-plan.json'
 )
 # Never enumerate the examples folder. A second copy or a new personal draft could
 # otherwise replace a practice with the same number or enter the build by accident.
@@ -41,7 +41,8 @@ $tracks = @(
     '交互排轴/23 浪涛锚定者 · 蓝盾与反噬.json',
     '交互排轴/24 凯亚 · 普攻命中与重置.json',
     '交互排轴/25 宵宫 · 冲刺后的箭.json',
-    '交互排轴/26 荒泷一斗 · 冲刺保留连段.json'
+    '交互排轴/26 荒泷一斗 · 冲刺保留连段.json',
+    '交互排轴/27 招式记忆与换人.json'
 )
 $mapping = [ordered]@{}
 foreach ($entry in $examples + $tracks) {

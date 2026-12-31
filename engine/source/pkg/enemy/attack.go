@@ -30,6 +30,14 @@ func (e *Enemy) HandleAttack(atk *info.AttackEvent) float64 {
 		return 0
 	}
 	atk.BarrierDamage = 0
+	// Remember the incarnation at contact. A hit crossing a phase boundary
+	// or replacing a body must not deplete the new phase's poise.
+	var guarded *behaviorState
+	guardStage := 0
+	if b := e.behavior; b != nil && b.guard != nil && atk.Info.PoiseDMG > 0 && !atk.Info.FromEnemy &&
+		atk.Info.ActorIndex >= 0 && atk.Info.ActorIndex < 4 && !e.Petrified() && e.GetAuraDurability(info.ReactionModKeyFrozen) <= info.ZeroDur {
+		guarded, guardStage = b, e.behaviorStage()
+	}
 	if e.behavior != nil && e.behavior.current != nil {
 		defer e.behavior.check(e)
 	}
@@ -174,6 +182,9 @@ func (e *Enemy) HandleAttack(atk *info.AttackEvent) float64 {
 		row.After = dmg
 	}
 
+	if guarded != nil && guarded == e.behavior && guardStage == e.behaviorStage() && !lethal && dmg > 0 && grpMult > 0 {
+		guarded.damagePoise(e, atk.Info.ActorIndex, atk.Info.PoiseDMG)
+	}
 	if row != nil && e.Core.Flags.LogDebug {
 		if e.Core.Rules.Detail {
 			evt.Write("rule_trace", row)

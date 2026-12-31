@@ -83,6 +83,9 @@ func (b *behaviorState) remember(f int, x *behaviorCast, event string, r *info.H
 		x.result.move = x.m
 		x.result.end = f
 		x.result.cancel = event == "moveCancel"
+		if b.memory != nil {
+			b.memory.finish(x, f)
+		}
 		b.previous = x.result
 	}
 }
@@ -119,7 +122,7 @@ func (o *castOutcome) permits(m *BehaviorMove, f int) bool {
 
 // Record a compact stable reason while waiting, instead of writing an event
 // every frame. Per-frame cooldown values remain available in the gauges.
-type rejected uint16
+type rejected uint32
 
 const (
 	offSchedule rejected = 1 << iota
@@ -133,13 +136,24 @@ const (
 	predicateRejected
 	needsHome
 	awaitingVolley
+	shortFocus
+	resting
+	streakFull
+	repeatedChoice
+	strategyRejected
+	commanderGone
+	awaitingCommand
+	delayedCommand
+	expiredCommand
+	consumedCommand
 )
 
 func (v rejected) text() string {
 	if v == 0 {
 		return "无可用招式"
 	}
-	names := [...]string{"未到固定帧", "前招或结果不符", "已过衔接窗口", "冷却中", "距离过近", "距离过远", "形态或机制不符", "未到生命阈值", "选招条件不满足", "无法移动回出生点", "等待重拳出击鸭冲锋齐射"}
+	names := [...]string{"未到固定帧", "前招或结果不符", "已过衔接窗口", "冷却中", "距离过近", "距离过远", "形态或机制不符", "未到生命阈值", "选招条件不满足", "无法移动回出生点", "等待重拳出击鸭冲锋齐射", "目标保持不足", "收招后间隔中", "已达连续上限", "禁止连续选中", "策略条件不满足",
+		"指挥者不可用", "等待指挥招式", "等待响应帧", "响应窗口已过", "本次已响应"}
 	var s []string
 	for i, label := range names {
 		if v&(1<<i) != 0 {
@@ -158,8 +172,16 @@ func (b *behaviorState) decision(m *BehaviorMove, auto bool, d float64) string {
 		subject = b.focus.name
 	}
 	why := fmt.Sprintf("起手距%s %.2f 米 · 优先级 %d", subject, d, m.Priority)
+	if m.fallback() {
+		why += " · 常规招式均不可用，启用兜底"
+	} else if s := b.strategy; s != nil && s.draw > 0 {
+		why += fmt.Sprintf(" · 同级权重 %d，抽中 %d/%d", m.weight(), s.draw, s.total)
+	}
 	if m.After != "" && b.previous.move != nil {
 		why = fmt.Sprintf("接「%s」%s · %s", b.previous.move.Name, followLabel(m.FollowOn), why)
+	}
+	if q := m.Command; q != nil {
+		why = fmt.Sprintf("响应 %d 号在 F%d 的指挥 · %s", q.Leader, b.commands.used[q.Move]-1, why)
 	}
 	return why
 }

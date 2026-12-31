@@ -30,6 +30,7 @@ static partial class Handbook {
     _=>null
   };
   static string[] SeeNode(string t)=>t switch{
+    EnemyActions.Memory=>["doc/敌人行动/14","doc/敌人行动/13","doc/敌人行动/4"],
     EnemyActions.Patrol or EnemyActions.Tempo or EnemyActions.Sense=>["doc/敌人行动/9","doc/敌人行动/4","doc/敌人行动/1"],
     EnemyActions.HitPower or EnemyActions.Impact=>["doc/敌人行动/11","doc/敌人行动/10","doc/敌人行动/4"],
     EnemyActions.Follow=>["doc/敌人行动/8","doc/敌人行动/4","doc/敌人行动/1"],

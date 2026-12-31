@@ -23,6 +23,15 @@ partial class MainWin {
   var budget=WorkInt("budget","搜索预算",1,mode=="inventory"?512:5000);
   var pieces=WorkListArg("pieces","圣遗物",1,20,true);
   return mode switch{
+   "advice"=>[WorkString("goal","分析目标",300,true),WorkString("focus","方向",12,false,["auto","timing","damage","encounter","video"]),
+    seed,WorkInt("samples","对照种子数",1,5),WorkInt("budget","最多试算次数",1,96),WorkInt("step","动作步数，从 1 起",1,100000),
+    WorkInt("endStep","检查起手到第几步",1,100000),WorkInt("slot","队伍位置，从 1 起",1,4),WorkInt("cycle","轮次",1,9999),
+    WorkInt("repeat","动作内次数",1,50),WorkListArg("offsets","偏移帧",1,20),
+    WorkString("pacing","按键节奏",12,false,["auto","original","short","relaxed","measured"]),
+    WorkString("shiftMode","只移动该键或整个后段",8,false,["both","single","tail"]),WorkListArg("events","录像画面观察",1,512),
+    WorkListArg("validationEvents","另一次战斗的复验观察",1,512),WorkBool("reference","与当前动作对齐"),
+    WorkListArg("timerRuns","主片可见倒计时",1,1600),WorkListArg("validationTimerRuns","复验可见倒计时",1,1600),
+    WorkInt("videoDuration","录像复算时长 / 秒",5,600),WorkListArg("damageTotals","木桩累计伤害",1,1600)],
    "fields"=>[seed,samples,WorkInt("frame","观测帧",0,MaxPlanFrames,true)],
    "bounds"=>[pieces],
    "optimize"=>[pieces,goals,budget,samples,WorkInt("verify","候选复核样本数",1,1000),seed],
@@ -34,7 +43,7 @@ partial class MainWin {
    _=>throw new McpException("unknown_operation","请选择公开的实验类型")
   };
  }
- static readonly string[] StudyKinds=["fields","bounds","optimize","inputs","measure","fit","inventory","verify"];
+ static readonly string[] StudyKinds=["fields","bounds","optimize","inputs","measure","fit","inventory","verify","advice"];
  static WorkArg[] HoldoutFields()=>[WorkString("runId","独立验证运行",96,true),WorkListArg("goals","独立观测值",1,128,true),
    WorkInt("samples","验证样本数",1,1000),new("seed","验证种子","integer",false,1,4294967295)];
  static Obj WorkStudyCatalog(){

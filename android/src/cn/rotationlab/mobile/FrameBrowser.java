@@ -259,8 +259,14 @@ final class FrameBrowser extends Panel {
             action.setEllipsize(android.text.TextUtils.TruncateAt.END);
             action.setMinimumHeight(dp(48));
             clickable(action,()->{if(incoming.containsKey(frame()))frameEvents();else owner.enemyActions();});
-            box.addView(action);
-        }
+            if(a(result(),"enemyDecisions").length()>0){
+                LinearLayout bar=line();
+                flex(bar,action);
+                gap(bar,5);
+                bar.addView(soft("选招",()->{stop();owner.choices().recent(frame());}));
+                box.addView(bar);
+            }else box.addView(action);
+        }else if(a(result(),"enemyDecisions").length()>0)box.addView(soft("选招",owner::decisions));
     }
     void timeline(LinearLayout page){
         LinearLayout box=card(page);
@@ -314,6 +320,15 @@ final class FrameBrowser extends Panel {
         TextView targets=note("");
         paint(targets,this::targetDescription);
         add(enemies,targets,soft("查看当前目标详情",this::targetDetails));
+        choicePanel(enemies);
+    }
+    void choicePanel(LinearLayout box){
+        if(a(result(),"enemyDecisions").length()==0)return;
+        EnemyChoices choices=owner.choices();
+        TextView last=note("");
+        paint(last,()->choices.summary(frame()));
+        add(box,last,rowButtons(soft("本次选招",()->{stop();choices.recent(frame());}),
+                soft("全部选招",owner::decisions)));
     }
     String targetDescription(){
         List<String> lines=new ArrayList<>();
@@ -332,7 +347,8 @@ final class FrameBrowser extends Panel {
         JSONArray m=row(party(),index);
         if(CombatStatus.fallen(m))s.body.addView(warn("无法战斗"));
         String[] names={"生命值","生命值上限","元素能量","能量上限","战技冷却帧","爆发冷却帧","战技可用次数","生命之契","攻击力","防御力","元素精通","充能效率 %","暴击率 %","暴击伤害 %"};
-        for(int i=0;i<names.length;i++)pair(s.body,names[i],num(m.optDouble(i)));
+        for(int i=0;i<names.length;i++)pair(s.body,names[i],i>=8?String.format(java.util.Locale.ROOT,"%.2f",m.optDouble(i)):num(m.optDouble(i)));
+        if(frame()==0)s.body.addView(soft("核对开局面板",()->new PanelCalibration(lab,index).open()));
         JSONObject extras=m.optJSONObject(15);
         if(extras!=null)for(String key:keys(extras))if(!"无法战斗".equals(key))pair(s.body,key,extras.optString(key));
         JSONArray buffs=row(a(result(),"mods"),m.optInt(14,-1));
@@ -409,6 +425,7 @@ final class FrameBrowser extends Panel {
         TextView measure=soft("两点测距",ruler::menu);
         if(a(result(),"enemyActions").length()>0)box.addView(rowButtons(measure,soft("定位敌人出招",owner::enemyActions)));
         else box.addView(measure);
+        choicePanel(box);
         box.addView(note("绿色为玩家与攻击，橙色为敌人和预警，紫色为领域。拖动画面可平移，双指缩放。点场上对象查看坐标，带 + 数字的标记可展开重叠对象。攻击范围只显示引擎记录的形状。"));
         if(scene.has("cut"))box.addView(warn("空间记录已在 F"+scene.optInt("cut")+" 截断。"));
     }
@@ -736,6 +753,7 @@ final class FrameBrowser extends Panel {
         frameSummary(box);
         box.addView(rowButtons(button("全部日志",this::allLogs),button("动作原因",this::why)));
         if(a(result(),"enemyActions").length()>0)box.addView(soft("查看敌人行动",owner::enemyActions));
+        if(a(result(),"enemyDecisions").length()>0)box.addView(soft("查看敌人选招",owner::decisions));
         if(result().has("inputBatch"))box.addView(item("整批交互输入","单次与整批统计分开查看","查看",
                 ()->{stop();details("整批输入",pretty(o(result(),"inputBatch")));}));
         for(String key:new String[]{"inputs","markers","ruleHits","elementSteps"}){

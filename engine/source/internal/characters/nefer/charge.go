@@ -218,6 +218,13 @@ func (c *char) chargeOverlap(p map[string]int) int {
 	switch c.Core.Player.CurrentState() {
 	case action.NormalAttackState, action.BurstState:
 		return chargeWindup
+	case action.SkillState:
+		// Optional replay experiment. A charge held through the previous E
+		// may have completed its windup. Keep the E lock, dew requirement
+		// and the ordinary Slither path intact. Never infer this from E alone.
+		if p["continue_hold"] == 1 && c.canTriggerPhantasm() {
+			return chargeWindup
+		}
 	}
 	if p["late_dash"] == 1 && p["buffer"] == 1 {
 		return chargeWindup

@@ -26,6 +26,7 @@ type phaseState struct {
 // A hit snapshot stays fixed for all thresholds crossed by the same attack.
 // Live reads (such as hp and shield) can see changes by earlier actions.
 type phaseHit struct {
+	history                *candidateHistory
 	move                   string
 	arkhe                  info.Arkhe
 	before, lost, absorbed float64
@@ -174,6 +175,12 @@ func (s *phaseState) eval(v *PhaseValue, h phaseHit, f int) float64 {
 		return h.absorbed
 	case "arkhe":
 		return float64(h.arkhe)
+	}
+	if h.history != nil && v.A == nil && v.B == nil {
+		if value, ok := h.history.read(v.Op); ok {
+			return value
+		}
+		return math.NaN()
 	}
 	a, b := s.eval(v.A, h, f), s.eval(v.B, h, f)
 	if !phaseBound(a, -math.MaxFloat64, math.MaxFloat64) || !phaseBound(b, -math.MaxFloat64, math.MaxFloat64) {

@@ -101,20 +101,21 @@ partial class MainWin {
    answer["stale"]=job==null?decisionRevision!=planRevision:job.DocumentId!=WorkDocument||(job.PublishedAt??job.Revision)!=planRevision;
    return answer;
   }
-  WorkRequire(section is "events" or "sources" or "energy" or "bars" or "enemyActions","请选择战斗日志、伤害构成、能量或时间轴");
+  WorkRequire(section is "events" or "sources" or "energy" or "bars" or "enemyActions" or "enemyDecisions","请选择战斗日志、伤害构成、能量、时间轴、敌人行动或选招");
   var source=data[section] as Arr??[];string query=McpText(args,"query");int actor=McpReadInt(args,"slot",-1),enemySlot=McpReadInt(args,"target",-1);
   int offset=McpBounded(args,"offset",0,0,int.MaxValue),limit=McpBounded(args,"limit",50,1,200);
   int from=McpReadInt(args,"fromFrame",0),to=McpReadInt(args,"toFrame",MaxPlanFrames);
   WorkRequire(from<=to,"帧范围的起点不能晚于终点");
+  if(section=="enemyDecisions")limit=Math.Min(limit,8);
   int index=0,total=0;var rows=new Arr();
   string[] reasons=["能量不足","战技冷却","爆发冷却","切人冷却","冲刺冷却","体力不足","动作间隔"];
   foreach(var r in source){
    int row=index++;
-   if(section=="enemyActions"){
+   if(section is "enemyActions" or "enemyDecisions"){
     int active=r["actor"].I(),at=r["frame"].I();
     if(at<from||at>to||actor!=-1&&actor!=active||enemySlot!=-1&&enemySlot!=r["slot"].I())continue;
-    string player=McpWho(names,active);
-    if(query!=""&&!(r["enemy"].Str()+" "+r["name"]+" "+r["state"]+" "+r["node"]+" "+r["why"]+" "+player).Contains(query,StringComparison.OrdinalIgnoreCase))continue;
+    string player=r["slot"].I()==0&&section=="enemyDecisions"?"":McpWho(names,active);
+    if(query!=""&&!(r["enemy"].Str()+" "+r["name"]+" "+r["state"]+" "+r["node"]+" "+r["why"]+" "+player).Contains(query,StringComparison.OrdinalIgnoreCase)&&!(section=="enemyDecisions"&&EnemyChoice.Match(r,query)))continue;
     if(total++<offset||rows.Count>=limit)continue;
     var action=r.Copy();action["index"]=row;action["actorName"]=player;rows.Add(action);continue;
    }

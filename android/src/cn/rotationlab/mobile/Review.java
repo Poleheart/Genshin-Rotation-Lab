@@ -168,6 +168,12 @@ final class Review extends Panel {
         JSONObject r=result();
         if(lab.themed())new ReviewOverview(this).show(page);
         else classicOverview(page);
+        JSONArray decisions=a(r,"enemyDecisions");
+        if(decisions.length()>0){
+            LinearLayout box=card(page);
+            section(box,"敌人选招","查看候选",this::decisions);
+            box.addView(note(EnemyChoices.overview(decisions)));
+        }
         if(r.has("enemySummary")){
             JSONObject enemy=o(r,"enemySummary");
             LinearLayout box=card(page);
@@ -386,6 +392,11 @@ final class Review extends Panel {
             body.addView(note("剧变部分已计入上面的吸收和扣血合计。"));
         }
     }
+    EnemyChoices choices(){
+        return new EnemyChoices(lab,a(result(),"enemyDecisions"),lab.snapshot,"定位逐帧",
+                f->browser.jump(1,f),o(result(),"spatial").has("tracks")?f->browser.jump(2,f):null);
+    }
+    void decisions(){browser.stop();choices().show();}
     void enemyActions(){enemyActions(false);}
     void enemyActions(boolean onlyFocus){enemyActions(onlyFocus?"诱敌记录":"敌人行动");}
     void enemyActions(String title){

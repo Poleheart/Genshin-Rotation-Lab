@@ -23,6 +23,9 @@ type Command struct {
 	Key    string         `json:"key"`
 	Params map[string]int `json:"params,omitempty"`
 	Buffer int            `json:"buffer"`
+	// A recorded physical key cannot insert a missing character swap.
+	// Existing interactive intents retain their implicit swap by default.
+	RequireActive bool `json:"requireActive,omitempty"`
 }
 
 type Program struct {

@@ -106,7 +106,7 @@ final class Workshop extends Panel {
         sectionOf(page,tools,"分享与备份","分享与回放","备份方案与练度");
         sectionOf(page,tools,"进阶","蓝图导入","排轴脚本","模拟配置","完整方案");
         LinearLayout about=card(page);
-        add(about,title("原神排轴 · 安卓触控版"),note("0.10.0-dev.9 · 本地测试版\n使用与桌面相同的引擎和离线数据。所有存档均在应用私有目录，卸载前请手动导出。"),
+        add(about,title("原神排轴 · 安卓触控版"),note("0.11.0-dev.11 · 触控测试版\n使用与桌面相同的引擎和离线数据。所有存档均在应用私有目录，卸载前请手动导出。"),
                 button("开源许可与数据说明",tools.get("开源许可与数据说明").start));
     }
     private void sectionOf(LinearLayout page,java.util.Map<String,Tool> tools,String section,String... names){

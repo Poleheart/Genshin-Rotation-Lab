@@ -23,6 +23,77 @@
 3. 取得 `changeId`、`digest` 和差异后，用相同的基准修订和新的请求编号调用 `apply_workbench` 或 `discard_workbench`。若提示等待批准，获准后原样重试。中断重试使用原请求编号，重复提交只执行一次。手工修改后须重新预览。
 4. 提交后在桌面按 Ctrl+Z，或让同一客户端用最新修订和 `undoId` 作为 `changeId` 调用 `workbench_history`，方向为 `undo`。重做使用 `redoId` 和 `redo`。助手不能越过手工操作撤销。
 
+### 按一句目标分析
+
+已打开方案并授权「试验」或更高档位时，用 `analyze_rotation`。只需提供 `goal`。工具会在当前文档与修订上建立只用于计算的快照。多个桌面实例同时运行时再提供 `instanceId`。只读档位保留原状。
+
+```json
+{"goal":"前 21 步第一段裁灭后普攻为什么会断"}
+```
+
+```json
+{"goal":"零能量，120 秒内达到 55 万 DPS，保留第三枪","budget":18,"samples":3}
+```
+
+```json
+{"goal":"浪涛锚定者 N5 实战对照"}
+```
+
+1. 先读 `summary.focus`、`summary.conditions`、`summary.advice` 和 `summary.notes`，核对时长、初始能量、难度及复测条件。目标有数值时查看 `summary.target`。以试算过的候选为限。需要时用 `focus` 明确指定 `timing`、`damage`、`encounter` 或 `video`。
+2. 默认等待约 16 秒，`waitMs` 可设 0 至 25000。若返回 `get_job` 与 `read_workbench_study` 参数，直接用这些参数依次查询同一任务，等 `status` 为 `completed` 后读报告。首屏最多 20 行。出现 `nextOffset` 时继续分页。报告过期时先重算。不要重复提交原目标来查进度。
+3. 步骤 `step`、队伍位置 `slot`、轮次 `cycle` 和次数 `repeat` 从 1 起。容错支持 `endStep`、`offsets`、`shiftMode` 和 `pacing`。候选预算为 1 至 96，DPS 用 1 至 5 组种子，合计最多 120 次候选复算。各候选独立计算。
+4. 桌面「录像转排轴」复核后，用户可在已有试验授权的会话点「供 MCP 分析」。此时只传 `{"goal":"用录像反向校准，先看哪里"}` 即可。只为当前方案、修订和授权会话使用已选的结构化观察，`summary.desktopRecording` 表明用了这份选择。修改、撤回或更换会话不会改授权档位。已发出的分析可能仍持有快照。工具不读取录像路径，也不传图片、原片标识或桌面备注。
+
+也可按原片时刻提交 `events`，显式记录优先。没有按键显示时不要补按键。把不确定的事件标为 `low` 或 `unknown`。导出记录中的队员编号必须先对应当前队序，建议在桌面完成映射。
+
+```json
+{
+  "goal": "从战斗录像还原排轴",
+  "reference": false,
+  "events": [
+    {"ms": 900, "slot": 3, "key": "swap", "kind": "active"},
+    {"ms": 1680, "slot": 3, "key": "skill", "kind": "cast", "confidence": "medium"},
+    {"ms": 2010, "slot": 3, "key": "skill", "kind": "hit"},
+    {"ms": 2410, "key": "unknown", "kind": "gap"},
+    {"ms": 3370, "slot": 2, "key": "swap", "kind": "active"},
+    {"ms": 3920, "slot": 2, "key": "burst", "kind": "cooldown"}
+  ]
+}
+```
+
+每段提交 1 至 512 条记录。`ms` 为相对录像开头的整数毫秒，按非降序排列。槽位按当前队伍编号，未知动作可省略。来源可为 `agent`、`manual`、`hud`、`overlay`、`meter` 或 `floating`。设 `reference` 为 false 可独立还原，仍需队伍和环境。时间版覆盖最多 600 秒。
+
+- `input` 只表示画面确实显示的按键尝试。`cast` 为可见出手，`estimate` 为估计起手。`observedMs` 给出估计所依据的画面时间。`windowMs` 记录采样范围。`hit` 表示首次命中，`ready`、`damage`、`gap` 分别是就绪、未归属出伤和遮挡。这几类都不会增加出手。飘字可附带色类 `tint` 和一致读数次数 `readings`，不得据此认定归属。
+- 只有用户确认的低置信动作才考虑采用。提交 `include` 为 true 可试采，false 表示忽略。只有第三枪后的第一枪候选可以在这一步试 `restart`。对照 `summary.video.hypothesis` 中的段数和移动帧数，查看证据后再选择。
+- 独立复验传 `validationEvents`。可选的 `timerRuns`、`validationTimerRuns` 分别记录可见倒计时的 `firstMs`、`lastMs` 和剩余秒数 `remaining`。疑似变速、剪切或暂停时先核对原片。不同录像的时间戳各自从原片开头计。
+
+- 对木桩片段，可问「录像只取计时段，检查伤害差距」。只在有可靠起止和首招时按计时段复算。可选的 `damageTotals` 按原片时间递增，每项含稳定显示的 `firstMs`、`lastMs` 和按方案队伍顺序排列的整数累计值 `values`。最多 1600 组。查看 `summary.video.damage.compared`、`members` 和 `segments`。缺少可比条件时只返回原因和可确认的读数。
+- 问「录像只取计时段，校时版容易在哪掉招」，或在已有桌面选择时问「校时版换种子稳不稳」。`summary.video.reliability` 给出每个种子下校时版和顺序版的首次受阻步骤、按原因汇总的组数和原片时刻。使用 `budget` 指定成对复算组数，默认 8，至少 2，最多 32。从本次种子起逐次加一。组内不重新校时。此项不改变 `samples` 的原有用途。
+- 在上述结果中检查 `strict.firstFailures[].energy`。模拟有普通爆发的能量快照时，`min / max` 是请求帧的能量缺口，`times` 按首次补足所需的帧数分组，`source` 仅保留能明确归属的同帧回能名称。单组可查 `samples[].energy`。下一次输入前、切人前或资料中断前没观察到补足的组计入 `missing`。不能换算成固定按键延迟或实机成功率。
+- 也可直接问「录像只取计时段，第 24 步缺多少能量」。这里的步号按**录像草稿中逐次动作**计算，连续普攻合并成一行后仍按每次输入编号。当前编辑器可留空。查看 `summary.video.reliability.requested`，其中 `earlier` 指此前已失败的组，`failed` 指首次受阻就在这一步的组，`passed` 指通过这一步的组。不把此前已失败的样本算作后续成功。
+- 「从 GOOD 组队」创建独立临时方案，不向原方案的 MCP 会话提供观察或背包。想继续用 Agent 分析时，在桌面另存方案与观察，打开该方案后导入观察，再点「供 MCP 分析」。
+- 问「录像校准奈芙尔 E 接幻戏」。`observedMs` 和 `observedWindowMs` 标记资源变化的实际观测时刻和采样间隔。估计起手不参与命中拟合。战技与幻戏首跳分别来自同一队员的两次独立读数。达到条件时，`summary.video.calibration.continuation` 给出长按试验、受阻步骤和能否另存。未看到按键时按住区间只是待验证的解释。
+
+- 没有木桩统计时可问「录像从首招复算 120 秒，检查掉招」。也可传 `videoDuration`（整数秒，5 到 600）。已选桌面观察时，明示的时长优先。看 `summary.video.window` 的 `startMs`、`endMs`、`excluded` 和可选 `introMs`。初始前台早于第一招候选时，只有片头自动标记且没有换人或按键才会跳过这段等待。区间外的原观察保留。
+- 查看 `summary.video.evidence` 区分按键、统计和无归属数字，`pendingNormals` 表示待选普攻。低置信的 `normal1` 至 `normal6` 需逐项核对。奈芙尔的 `ordinary` 表示普通重击，`phantasm` 表示幻戏。若 `calibration.points[].hudOnly` 为真，`pipToDew` 和 `dewToDew` 量到的是图标间隔。向用户说明缺少首跳，不可用估计起手反推实机参数。
+- 问「录像第 24 步延后爆发能不能打完」或「录像从首招复算 120 秒，试算等球」。`summary.video.reliability.trial` 记录单招后移的帧数、起点、`same` 选时样本、`holdout` 另一批种子。若可让出相邻接招时间，另有 `adjacent.edits` 和相同的比较字段。报告目标步通过数、整条完成数、原本成功改后失败的 `loss` 和新受阻的步号。每批按 `budget` 组比较。目标仅问缺口时不会额外执行延后对照，试算没有写入选项。
+- 问「录像第 24 步爆发延后 15 帧」可以指定步号和相对延后量。`trial.manual` 为真时，帧数来自目标。只支持一次爆发和一个正整数帧数。若步号不对、超出时长或赶上下一输入，报告原因并停止该项试验。没有指定帧数时才按前一批失败样本选择常见的回能间隔。
+- 问「对比顺序版 DPS」或「录像逐组伤害」。`reliability.damage` 表示顺序版减校时版，`samples[].damage` 可查看每组 DPS 和总伤差。延后试验在 `trial.same`、`trial.holdout` 与 `trial.adjacent` 的分组下使用同样的字段。看平均差 `delta` 时同时看升降组数、两版均完整的 `complete` 和遭遇击败封顶的 `capped`。不剔除受阻组，缺失时不汇总。不同候选的差额不能相加。
+- `damage.byCompletion` 将配对分为 `both` 两版都完成、`baselineOnly` 仅校时版完成、`candidateOnly` 仅对照版完成和 `neither` 两版都受阻。各类都有组数 `count`，有样本才给出平均差 `delta` 和中位差 `median`。`damage.reversal` 为真时需分别解释全体和两版都完成的子集，不能据平均差断言每次完整循环都增伤。可选的 `reliability.suggestion` 只指导本批模拟的复核顺序，不能代替游戏实测。普通「提高 DPS」仍针对当前编辑器。
+- 选择录像后，「只取计时段」优先用可核对的木桩计时。明确指定的 `videoDuration` 优先于目标里的时长和桌面设置。临时选择不会改写桌面记录。普通编辑器的时序问题仍用当前轴。要按录像草稿编号试验，请在目标中包含「录像」或「校时版」。
+
+5. 采纳前先经 `preview_workbench` 查看 `study.candidate`。DPS、多波关卡和走位回位按报告中 `eligible` 为 true 的行选零基 `index`，容错仅提供诊断。录像按整段提案，0 表示时间版，1 为顺序版，2 为校时版，3 为独立复验通过的命中试验，4 为仅限本次的持续长按试验。第 3 类和第 4 类分别要求 `summary.video.calibration.trial.canSave` 和 `summary.video.calibration.continuation.canSave` 为 true。采纳遵循原有授权和提案流程，分析不自行应用。复杂工作流也可用 `start_workbench_study` 的 `advice` 模式。
+
+诊断时可按下面的字段给出带依据的建议。
+
+- DPS 明细的 `sources.top` 按槽位与伤害来源列出平均差额和前后命中数，`otherDps` 为剩余差额。若出现 `summary.comparison.largestLoss.cutoff`，用 `limit` 与 `late` 说明哪一击在第一组落到时限外，不把额外一秒计作可追回的总伤。
+- 录像明细的 `drift` 是相对首个匹配点的偏移，`interval` 是局部间隔。用 `fromEvent` 回查起始记录，`ms` 为观察间隔毫秒，`observed`、`expected`、`delta` 分别为观察值、原轴值和差额，单位是帧。按键回显不能证明技能生效。
+
+- 校准看 `summary.video.calibration.points`，其中 `from`、`to` 是从 1 开始的事件编号。`hitToHit` 含接招等待，`displayOnly` 仅表示数字出现。`groups` 的候选取自主片，`validationSamples` 是独立复验。复核建议先给出录像秒数、证据和不确定处，再说明能否试算。
+- 在当前方案已经选择录像后，可直接问「为什么没打出第一段裁灭」或「用录像核对第三段裁灭按早了没有」。`points[].gate` 记录亮起与出手的媒体时刻、相隔帧数及可选的按键证据。`first` 是未配到出手的回显，`offset` 为相对亮起时刻的有符号帧差，采样区间重叠时 `relation` 为 `overlap`。`pairedMs` 只在能单独配对时提供。两者都不能判定游戏是否接受该键。问第一段解封会查爆发后的首次亮起，问长按战技则查开场姿态。
+
+详见 [怎样核对录像与损失](排轴分析与录像还原.md)。
+
 ### 让助手排一轮动作
 
 用 `inspect_workbench` 查 `section=actions` 及 `slot=0` 的动作编号和参数提示。下标从 0 开始。批内按顺序执行，`gap` 是该步执行前的插入位置，留空则放到分区末尾。用 `zone=0/1/2` 指定起手、循环区或收尾。复制动作时会一起复制绑定的走位和朝向。可用 `inspect_workbench` 的 `section=plan` 加本次会话、文档、提案编号及摘要查看完整待应用方案。
@@ -71,6 +142,7 @@
 ### 编排走位与多目标，展示差异
 
 - 在 `preview_workbench` 中使用 `input.configure`、`input.timing`、`input.move`、`input.aim`、`input.remove`。用 `at` 指定绝对帧，或者用 `step` 和 `offset` 绑定某步动作。动作行从 0 起，锁定目标槽从 1 起。移动的 X、Y 表示方向。展开循环、扫动和取景的参数可查 `list_workbench_commands`。
+- 用 `read_workbench_report` 的 `section=enemyDecisions` 查看自主行为的选择。`target=1` 选第一个敌人，`query=距离过远` 也能匹配落选招式。`frame` 是判断帧，`moves` 按引擎检查顺序列出，`skipped` 表示后续条件未检查。按 `nextOffset` 继续，每次最多 8 条。与 `section=enemyActions` 同帧对照即可查看起手后的锁定、命中或规避。沿用原模型、固定行动轴和没有记录的旧回放返回空列表。
 - 用 `read_workbench_field` 按帧看场上物件、半径、角色朝向和命中判定。用 `section=attacks`、`missesOnly=true` 和目标编号筛出漏击。请注意截断帧，未记录的时段不能推断为漏击。
 - 用 `read_workbench_series` 检索数据，再传 `ids` 逐帧读取。传入 `rightRunId` 可查第二次试排与左侧的差值。若两次更换了队员，请同时核对两侧列名。
 - 「完全同意」下先读 `read_workbench_view`，再将返回的 `layoutId` 与工作台会话、修订、新的请求编号一起交给 `arrange_workbench`。先 `workspace.new` 新建曲线分区，再 `area.split` 加入战场或逐击。每一步用上次返回的新布局编号。`view.curves` 的 `compareRunId` 允许加入同帧长的 B 组试排。附加曲线只用于本次对照。`view.seek` 联动逐帧和回放。布局撤销 `area.history` 与方案撤销分开，未保存的蓝图和录制不会被助手关闭。

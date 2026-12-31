@@ -3,6 +3,7 @@ package cn.rotationlab.mobile;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -26,6 +27,7 @@ final class ArtifactEditor extends Panel {
     private final LinearLayout ranks,stepper;
     private final TextView set,main,shown,issue,summary;
     private final EditText custom;
+    private final CheckBox recover;
     private final String[] keys=new String[4];
     private final TextView[] labels=new TextView[4];
     private final EditText[] rolls=new EditText[4];
@@ -86,6 +88,13 @@ final class ArtifactEditor extends Panel {
             sheet.body.addView(row);
             onText(rolls[i],v->preview());
         }
+        recover=new CheckBox(host);
+        recover.setText("按强化档位还原数值");recover.setTextColor(INK);
+        sizeText(recover,14);recover.setMinHeight(dp(48));
+        recover.setChecked(!original.optBoolean("literalStats",false));
+        LinearLayout check=line();
+        flex(check,recover);check.addView(soft("查看结算值",this::inspect));
+        sheet.body.addView(check);
         issue=note("");
         sheet.body.addView(issue);
         onText(custom,v->preview());
@@ -190,8 +199,19 @@ final class ArtifactEditor extends Panel {
         JSONArray values=arr();
         for(int i=0;i<4;i++)values.put(arr(keys[i],keys[i].isEmpty()?0:read(rolls[i])));
         put(part,"subs",values);
+        if(recover.isChecked())part.remove("literalStats");else put(part,"literalStats",true);
         change.finish(part,change.automatic?0:read(custom));
         return part;
+    }
+    private void inspect(){
+        try{
+            JSONObject part=draft(),q=obj("cmd","artifact-stats","piece",part);
+            JSONObject mod=o(member,"equipment").optJSONObject(change.set);
+            if(mod!=null)put(q,"mod",obj("minStar",mod.optInt("minStar"),"star",mod.optInt("star")));
+            lab.request(q,"正在核对强化档位…",reply->{
+                if(sheet.dialog.isShowing())details("录入值 → 模拟值",((JSONObject)reply).optString("summary"));
+            });
+        }catch(IllegalArgumentException e){alert("请检查填写内容",e.getMessage());}
     }
     private void preview(){
         String message;

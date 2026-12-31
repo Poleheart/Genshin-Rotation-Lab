@@ -16,9 +16,11 @@ sealed record RuntimeReport(RuntimePart Engine,RuntimePart Adapter,RuntimePart C
   ["parts"]=new Arr(Parts.Select(x=>(J)x.Describe()).ToArray())};
  internal string Problem(string operation,bool track=false,bool behavior=false){
   if(!Adapter.Ready)return Adapter.Name+" · "+Adapter.Message;
+  if(operation=="rotation-advice"&&!Adapter.Has(operation))return "缺少排轴分析接口，请更新 core 文件夹。";
+  if(operation is "macro" or "macro-source" or "macro-compare"&&!Adapter.Has(operation))return "当前数据接口不支持动作宏，请同步 core 文件夹。";
   if(operation=="commands")return Commands.Ready?null:Commands.Message;
   if((behavior||operation=="enemy-behavior")&&!Adapter.Has("enemy-behavior"))return "桌面数据接口缺少敌人行动支持。请同步 core 文件夹。";
-  if(operation is "catalog" or "enemy-behavior" or "config" or "inventory" or "newAvatar" or "avatarMember" or "scene" or "mobile-character" or "tech" or "import" or "track")return null;
+  if(operation is "catalog" or "macro" or "enemy-behavior" or "config" or "inventory" or "newAvatar" or "avatarMember" or "scene" or "mobile-character" or "tech" or "import" or "track")return null;
   if(!Engine.Ready)return Engine.Name+" · "+Engine.Message;
   if(behavior&&!RuntimeHealth.EnemyFeatures.All(Engine.Has))return "当前引擎不支持完整的敌人行动、受击反应、招式衔接、诱敌、猎杀、分段倍率与队员倒下。请更新 engine/gcsim.exe 或将敌人设为「沿用原模型」。";
   string flag=operation switch{"debug"=>"lab-trace","live"=>"lab-live","optimize"=>"lab-eval",_=>null};
@@ -79,7 +81,8 @@ static class RuntimeHealth {
     return Error(key,$"接口版本不符，桌面需要第 {Contract} 版。",version);
    string[] Read(string id)=>j[id] is Arr a&&a.Count<=512&&a.All(x=>x?.GetValueKind()==JsonValueKind.String)?
     a.Select(x=>x.Str()).Distinct().ToArray():[];
-   if(key=="engine")return EnginePart(Read("flags").Concat(Read("features").Where(f=>EnemyFeatures.Contains(f)||FeedbackFeatures.Contains(f))).ToArray(),version,false);
+   if(key=="engine")return EnginePart(Read("flags").Concat(Read("features").Where(f=>EnemyFeatures.Contains(f)||FeedbackFeatures.Contains(f)||
+    f is "enemy-decisions" or "enemy-memory" or "enemy-targeting" or "enemy-strategy" or "enemy-poise" or "enemy-coordination" or "scene-defeat-particles" or "normal-restart")).ToArray(),version,false);
    if(key=="commands"){
     var tools=Read("tools");
     if(j["protocol"]?.GetValueKind()!=JsonValueKind.Number||j["protocol"].D()!=PipeProtocol)return Error(key,"本机通信协议不匹配。",version);
@@ -182,6 +185,30 @@ static class RuntimeHealth {
  internal static async Task Require(string op,CancellationToken token=default,bool track=false,J plan=null){
   var report=await Get(token:token).ConfigureAwait(false);
   if(report.Problem(op,track,plan?["enemyBehavior"]?["mode"].Str() is "auto" or "fixed") is {} why)throw new RuntimeMismatch(why);
+  if(!report.Engine.Has("normal-restart")&&plan?["steps"] is Arr steps&&steps.Any(a=>a?["params"].Str().Contains("restart_gap")==true))
+   throw new RuntimeMismatch("本方案含第三枪后重起的录像试验，请更新 engine/gcsim.exe 后重新模拟。");
+  if(!report.Engine.Has("scene-defeat-particles")&&plan?["enemyBlueprint"]?["program"]?["scene"]?["units"] is Arr units&&
+    units.Any(u=>u?["defeatParticles"].I()>0))
+   throw new RuntimeMismatch("本关卡含击破产球，当前引擎不支持。请更新 engine/gcsim.exe 后重新模拟。");
+  if(plan?["enemyBehavior"]?["mode"].Str() is "auto" or "fixed"){
+   var behaviors=plan["enemyBehavior"]?["graph"]?["program"]?["behaviors"]??plan["enemyBlueprint"]?["program"]?["behaviors"];
+   if(!report.Engine.Has("enemy-poise")&&behaviors is Arr actors&&actors.Any(a=>
+    a["poiseLimit"].D()>0||a["poiseDelay"].D()>0||a["poiseRegen"].D()>0||a["poiseBreak"].D()>0||
+    a["moves"] is Arr moves&&moves.Any(m=>m["armorFrames"].D()>0)))
+    throw new RuntimeMismatch("本方案含敌人韧性或霸体设置，当前引擎不支持。请更新 engine/gcsim.exe 后重新模拟。");
+   if(!report.Engine.Has("enemy-coordination")&&behaviors is Arr teams&&teams.Any(a=>a["moves"] is Arr moves&&
+    moves.Any(m=>m["command"]!=null)))
+    throw new RuntimeMismatch("本方案含敌人协同出招，当前引擎不支持。请更新 engine/gcsim.exe 后重新模拟。");
+   if(!report.Engine.Has("enemy-strategy")&&behaviors is Arr choices&&choices.Any(a=>a["moves"] is Arr moves&&
+    moves.Any(m=>m["strategy"]!=null)))
+    throw new RuntimeMismatch("本方案含敌人选招策略，当前引擎不支持。请更新 engine/gcsim.exe 后重新模拟。");
+   if(!report.Engine.Has("enemy-targeting")&&behaviors is Arr profiles&&profiles.Any(p=>
+    p["sightMargin"]!=null||p["moveMargin"]!=null||p["reacquireFrames"]!=null||p["targetLeader"]!=null))
+    throw new RuntimeMismatch("本方案含敌人追击或协同选敌设置，当前引擎不支持。请更新 engine/gcsim.exe 后重新模拟。");
+   if(!report.Engine.Has("enemy-memory")&&behaviors is Arr all&&all.Any(a=>a["moves"] is Arr moves&&moves.Any(m=>
+    m["focusFrames"]!=null||m["restFrames"]!=null||m["streakLimit"]!=null||m["streakFrames"]!=null)))
+    throw new RuntimeMismatch("本方案含招式记忆，当前引擎不支持。请更新 engine/gcsim.exe 后重新模拟。");
+  }
   string file=op switch{"live"=>"core/live.cjs","optimize"=>"core/optimizer.cjs",_=>null};
   if(file!=null&&!File.Exists(Path.Combine(Root,file)))throw new RuntimeMismatch("缺少 "+file+"。");
  }

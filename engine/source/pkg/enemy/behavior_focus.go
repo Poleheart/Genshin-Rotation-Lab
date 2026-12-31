@@ -28,27 +28,39 @@ const catHat = "怪笑猫猫帽"
 // The first entry into range acquires a lure, proximity is not required to
 // retain it. Equal distances are ordered by built-in type and instance, never
 // registration order in a map. Only live, recognised skills are candidates.
-func (b *behaviorState) selectFocus(e *Enemy, acquire bool) {
+func (b *behaviorState) selectFocus(e *Enemy, acquire bool) bool {
 	r := b.profile.TauntRange
+	var order behaviorFocus
+	ordered := false
+	if acquire && b.profile.TargetLeader > 0 {
+		order, ordered = b.command(e)
+		if ordered && order.name == "" && b.sees(e, order) {
+			b.focus = behaviorFocus{}
+			return true
+		}
+	}
 	if r <= 0 || b.party.settings.Mode != "auto" {
-		return
+		return false
 	}
 	c := e.Core
 	h := c.Combat
 	var next behaviorFocus
 	held := false
+	commanded := false
 	var best float64
 	add := func(v behaviorFocus) {
-		if held || !acquire && !b.focus.same(v) {
+		match := ordered && order.same(v)
+		if commanded || held && !match || !acquire && !b.focus.same(v) {
 			return
 		}
 		// A lure cannot keep the actor stuck in "return home" while the
 		// player is still in plain sight. A locked cast keeps its own focus.
-		if !b.profile.inPursuitRange(e.Pos().Distance(v.pos), b.home.Distance(v.pos)) {
+		if b.tracking != nil && !b.sees(e, v) || b.tracking == nil && !b.profile.inPursuitRange(e.Pos().Distance(v.pos), b.home.Distance(v.pos)) {
 			return
 		}
 		if b.focus.same(v) {
 			held = true
+			commanded = match
 			next = v
 			return
 		}
@@ -63,14 +75,16 @@ func (b *behaviorState) selectFocus(e *Enemy, acquire bool) {
 		if d > limit*limit+1e-9 {
 			return
 		}
-		if next.name == "" || d < best || d == best && (v.name < next.name || v.name == next.name && v.key < next.key) {
+		if match || next.name == "" || d < best || d == best && (v.name < next.name || v.name == next.name && v.key < next.key) {
+			commanded = match
+			held = false
 			next = v
 			best = d
 		}
 	}
 	h.Lures.Visit(c.F, func(v combat.Lure) { add(behaviorFocus{v.Name, v.Key, v.Pos}) })
 	for _, g := range h.Gadgets() {
-		if held {
+		if commanded || held && !ordered {
 			break
 		}
 		if g == nil || !g.IsAlive() {
@@ -89,7 +103,7 @@ func (b *behaviorState) selectFocus(e *Enemy, acquire bool) {
 		}
 		add(behaviorFocus{name, int(g.Key()), g.Pos()})
 	}
-	if !held && c.Constructs != nil {
+	if !commanded && (!held || ordered) && c.Constructs != nil {
 		c.Constructs.Visit(func(v construct.Construct) {
 			if v.Type() == construct.GeoConstructIttoSkill && c.F < v.Expiry() {
 				add(behaviorFocus{"阿丑", v.Key(), v.Pos()})
@@ -100,4 +114,5 @@ func (b *behaviorState) selectFocus(e *Enemy, acquire bool) {
 		b.hatReady = c.F + 300
 	}
 	b.focus = next
+	return commanded
 }

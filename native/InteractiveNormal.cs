@@ -35,7 +35,7 @@ partial class MainWin {
   };
   static string Cause(string key)=>key switch{
    "dash"=>"冲刺","jump"=>"跳跃","walk"=>"行走","swap"=>"切人","skill"=>"战技","burst"=>"爆发",
-   "charge"=>"重击","aim"=>"瞄准","plunge"=>"下落攻击","timeout"=>"超时","stance"=>"形态切换","fallen"=>"倒下",_=>"其他动作"
+   "charge"=>"重击","aim"=>"瞄准","plunge"=>"下落攻击","timeout"=>"超时","stance"=>"形态切换","recording"=>"录像假设","fallen"=>"倒下",_=>"其他动作"
   };
   internal string Chain(int next){
    if(ResetFrame>=0)return ResetBy=="timeout"?"超时重置":ResetBy==End||ResetBy==""?"连段重置":Cause(ResetBy)+"重置";

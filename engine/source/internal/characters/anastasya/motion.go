@@ -30,12 +30,25 @@ var progress = []int{10, 20, 20, 30, 30}
 func animation(state action.AnimationState, length int) action.Info {
 	return action.Info{Frames: frames.NewAbilFunc(frames.InitAbilSlice(length)), AnimationLength: length, CanQueueAfter: length, State: state}
 }
+
+// Optional observation on a single attack. No default timeout is inferred
+// from the recording. An ordinary attack after a pause still uses the normal
+// counter. The supplied interval includes the recovery of the third strike.
+func (c *char) validRestart(gap int) bool {
+	return c.glory() && c.NormalCounter == 3 && c.thirdLanceLength > 0 && gap > c.thirdLanceLength && gap <= 600
+}
+
+func (c *char) LabCanRestartNormal(gap int) bool {
+	return c.validRestart(gap) && c.Core.F-c.thirdLanceStart >= gap
+}
+
 func (c *char) Attack(_ map[string]int) (action.Info, error) {
 	i := c.NormalCounter
 	defer c.AdvanceNormalIndex()
 	speed := c.Stat(attributes.AtkSpd)
 	marks, length := bowMarks[i], bowRecovery[i]
 	lance := c.glory()
+	request := c.Core.LabRequest
 	if lance {
 		c.ActionLabel(fmt.Sprintf("圣佑之枪·德戈梅诺 · 第%d段", i+1), "枪击")
 		marks, length = lanceMarks[i], lanceRecovery[i]
@@ -66,10 +79,10 @@ func (c *char) Attack(_ map[string]int) (action.Info, error) {
 		// During a fast N1 -> Q cancel the spear is already in flight.
 		// Keep its pre-seal stats even if medals move before contact.
 		if c.quick && i == 0 {
-			c.lance(i, true, at)
+			c.lance(i, true, at, request)
 			continue
 		}
-		c.Core.Tasks.Add(c.BindNormal(func() { c.lance(i, j == len(marks)-1, 0) }), at)
+		c.Core.Tasks.Add(c.BindNormal(func() { c.lance(i, j == len(marks)-1, 0, request) }), at)
 	}
 	ready := frames.AtkSpdAdjust(marks[len(marks)-1], speed)
 	cancel := frames.InitNormalCancelSlice(ready, frames.AtkSpdAdjust(length, speed))
@@ -91,9 +104,13 @@ func (c *char) Attack(_ map[string]int) (action.Info, error) {
 		cancel[action.ActionSkill] = ready + 8
 		cancel[action.ActionSwap] = ready + 8
 	}
+	c.thirdLanceLength = 0
+	if lance && i == 2 {
+		c.thirdLanceStart, c.thirdLanceLength = c.Core.F, cancel[action.InvalidAction]
+	}
 	return action.Info{Frames: frames.NewAbilFunc(cancel), AnimationLength: cancel[action.InvalidAction], CanQueueAfter: ready, State: action.NormalAttackState}, nil
 }
-func (c *char) lance(i int, last bool, flight int) {
+func (c *char) lance(i int, last bool, flight, request int) {
 	r := c.TalentLvlSkill()
 	rate := []float64{spear1[r], spear2[r], spear3[r], spear4[r], spear5[r]}
 	hit := c.ice(fmt.Sprintf("圣佑之枪·德戈梅诺 · 第%d段", i+1), attacks.AttackTagNormal, rate[i])
@@ -106,7 +123,7 @@ func (c *char) lance(i int, last bool, flight int) {
 		c.stellar(&hit, sc[i], sw[i], false)
 	}
 	hit.Mult *= c.boost()
-	c.Core.QueueAttack(hit, combat.NewCircleHitOnTarget(c.Core.Combat.Player(), info.Point{Y: 1.3}, 3.5), 0, flight)
+	c.launch(request, hit, combat.NewCircleHitOnTarget(c.Core.Combat.Player(), info.Point{Y: 1.3}, 3.5), flight)
 }
 func (c *char) ChargeAttack(p map[string]int) (action.Info, error) { return c.Aimed(p) }
 func (c *char) Aimed(p map[string]int) (action.Info, error) {

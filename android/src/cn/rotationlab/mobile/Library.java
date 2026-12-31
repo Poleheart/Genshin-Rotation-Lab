@@ -20,7 +20,7 @@ final class Library extends Panel {
             "双桩走位与定向","桑多涅分离目标","那维莱特逐目标间隔","四台机关逐个击破","漏掉第 4 台",
             "纳西妲长按取景","恰斯卡击发锁定","希格雯逐段转向","蓝图水流扫动","蓝图逐目标记录","蓝图取景名单","那维莱特直射与自然收招",
             "利亚姆走位与闪避","同场开盾对照","战羊与铁爪引导冲撞","蓝图远近选招","闪避后追雷","冰莲诱敌与范围判定","以索忒 · 猎杀与生命之契","倒下后换人接招",
-            "重拳出击鸭 · 一击六个目标","五只冲鸭机关 · 撞击与瘫痪","浪涛锚定者 · 蓝盾与反噬","凯亚 · 普攻命中与重置","宵宫 · 冲刺后的箭","荒泷一斗 · 冲刺保留连段"
+            "重拳出击鸭 · 一击六个目标","五只冲鸭机关 · 撞击与瘫痪","浪涛锚定者 · 蓝盾与反噬","凯亚 · 普攻命中与重置","宵宫 · 冲刺后的箭","荒泷一斗 · 冲刺保留连段","招式记忆与换人"
     };
     String summary(JSONObject value) {
         List<String> names=new ArrayList<>();
@@ -134,11 +134,12 @@ final class Library extends Panel {
         list.add(new Choice("lumen-plan.json","元素规则 · 辉光","对照原生附着、反应与伤害"));
         list.add(new Choice("equipped-plan.json","凯亚与班尼特","与工具中的样例背包一起试配"));
         list.add(new Choice("train.json","参数反演","带公开参数的训练排轴"));
+        list.add(new Choice("verdict-plan.json","第三枪接二段裁灭","第 12 步 · 按键宏与命中对照"));
         for(int i=0;i<TRACKS.length;i++)list.add(new Choice(String.format(Locale.ROOT,"track-%02d.json",i+1),
                 "交互 "+(i+1)+" · "+TRACKS[i],"从排轴页查看动作、移动和方向输入"));
         List<Choice> grouped=new ArrayList<>();
         for(Choice c:list){
-            String category=c.key.startsWith("track-")?trackGroup(c.key):
+            String category=c.key.equals("verdict-plan.json")?"交互":c.key.startsWith("track-")?trackGroup(c.key):
                     c.key.equals("equipped-plan.json")?"试配":c.key.matches("(triple|pull|turn)-plan[.]json")?"战场":"蓝图";
             String extra=c.key.startsWith("track-")?"动作 朝向 方向 走位 移动":"";
             String hint=c.desc;
@@ -159,11 +160,12 @@ final class Library extends Panel {
             if(c.key.equals("track-24.json")){extra+=" 普攻 段数 冲刺 中断 重置";hint="F31 命中后冲刺收招，F50 从第一段开始";}
             if(c.key.equals("track-25.json")){extra+=" 普攻 弓箭 延迟 飞行 中断 命中 取消";hint="F53 冲刺，F63 第二段的箭才命中";}
             if(c.key.equals("track-26.json")){extra+=" 普攻 段数 冲刺 闪避 保留";hint="F24 冲刺，F43 接第二段";}
+            if(c.key.equals("track-27.json")){extra+=" 选招 上限 连招 时间 条件";hint="F84 连用上限，F199 换人后重选目标";}
             grouped.add(new Choice(c.key,c.label,category+" · "+hint,extra,category));
         }
         return grouped;
     }
     static String trackGroup(String key){
-        return key.matches("track-(1[3-9]|2[0-3])[.]json")?"敌人":"交互";
+        return key.matches("track-(1[3-9]|2[0-3]|27)[.]json")?"敌人":"交互";
     }
 }

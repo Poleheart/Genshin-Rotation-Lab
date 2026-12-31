@@ -83,6 +83,10 @@ function cnSource(id,raw,tag,depth=0){
  if(s==='元素战技'||s==='元素爆发')return cnTalent(id,s==='元素战技'?1:2);
  if(/^[^a-zA-Z]+$/.test(s))return s;
  if((zh=cnLookup(id,s)))return zh;
+ // These two character implementations already number their normal hits
+ // from one. Both contacts of the third attack share a single stage.
+ if((id==='nefer'||id==='kachina')&&(m=s.match(/^Normal ([1-9]\d*)$/)))return '普通攻击'+cnPart(+m[1]);
+ if(id==='lauma'&&s==='Hymn of Eternal Rest (Hold)')return cnTalent(id,1)+'·长按';
  if((m=s.match(/^(.*) \(([^()]+)\)$/))&&cnReaction(m[2])&&!m[1].includes('Gravity Interference'))return sub(m[1])+'（'+cnReaction(m[2])+'）';
  if(s==='Fatal Blossom (C2)')return '显生之宙·生灭之花';
  if((m=s.match(/^Phantasm Performance \((Nefer|Shade) (\d+)\)$/)))return '幻戏·'+(m[1]==='Shade'?'虚影':'自身')+cnPart(m[2]);
@@ -596,6 +600,9 @@ function cnExportEvent(r,l){
  return {帧:l.frame,归属:id?cnActor(id):'系统',事件:eventNames[l.event]||'战斗事件',说明:cnEvent(r,l),详情:Object.fromEntries(cnData(l)),属性与增益:cnMods(id,l.logs||{})};
 }
 function cnParameter(k){
+ if(k==='continue_hold')return '战技期间持续长按（幻戏试验）';
+ if(k==='verdict2_hit')return '裁灭二段命中帧（第三枪接二段，试验）';
+ if(k==='restart_gap')return '第三枪后重起间隔帧（录像假设）';
  if(/^ice(?:[1-9]|1[0-7])$/.test(k))return '第'+k.slice(3)+'次冰棱接触帧';
  return ({gosoythoth:'剧情战 · 对抗古斯托特（1 开启）',true_moon_story_buff:'真实之月 · 剧情强化（0 关闭）',airborne:'击飞帧数',advance:'龙卷前进距离（米）',aim_cm:'指定前方距离（厘米）',hold_frames:'额外长按帧数',bubble_radius:'浮水泡沫接触半径（厘米）',pop:'泡影等待上限（帧）',spirit:'本次消耗战意',point_blank:'贴身双击',tutorial:'试用教学切换',guard:'护持之志',sweep:'荡除之志',special:'解封战技',hold:'长按',hold_length:'额外疾走帧数',hold_ticks:'长按段数',travel:'飞行时间',amulet_delay:'丰穰勾玉拾取延迟',hits:'命中次数',windup:'起手帧数',max_amulets:'丰穰勾玉数量上限',no_meteorite:'不生成荒星',short_hold:'短暂长按',construct_limit:'创造物上限',pickup_droplets:'吸收源水之滴',collision:'下坠期间命中',short:'缩短动作',weakspot:'命中要害',bomb_delay:'首个间隔前额外等待帧（默认 0）',bomb_interval:'冷冻炸弹间隔帧（含首枚，默认 6，0 同时爆炸）',bomblets:'冷冻炸弹命中数（0 至 6，默认 2）',bunny:'兔兔伯爵',rise:'抬升帧数（夜魂加持期间 1 至 120，默认 15）',diagonal:'抬升方向（0 垂直、1 斜上、2 视角朝上）',miss:'突进未触敌（1 强制扑空）',slide_cm:'移步基础距离（厘米，默认估计 580，0 原地，最多 1000）',slide_dir:'移步方向（0 后、1 前、2 左、3 右）',rush_cm:'战技基础位移（厘米，0 原地施放，范围按角色区分）',reach_cm:'前方判定长度（厘米）',sprint_frames:'突驰烈进帧数（正数自动长按，长按时 0 跑至耗尽）',return_cm:'飞叶轮回程命中点距施放位置（厘米，默认 0，最多 1500）',c6_window:'魈六命免冷却帧数（默认 72，可填 60 按 1 秒计算）',retreat_cm:'战技后退基础距离（厘米，默认 0，最多 500）',wreath_weakspot:'藏蕴花矢命中弱点（含六命额外一枚，0 否、1 是）',c2_stacks:'二命初始集意专注（0 至 3 层）',pyrotechnic_travel:'礼花术弹飞行帧（默认 36，战技引爆固定 13）',hat_dmg:'猫猫帽单次受伤（默认 0）',hat_frame:'猫猫帽生成后受击帧（默认 60，至少 1）',hat_slot:'受击槽位（0 全部、1 甲、2 乙）',ushihit:'阿丑受击次数（0 至 3）',ushiframe:'阿丑首次受击帧（0 随机，1 至 359，后续间隔 120 帧）',ushidmg:'阿丑单次受伤（实际扣除耐久）',prestack:'预先叠层',early_cancel:'提前取消',counter:'反击',hold_c4:'命之座第4层长按',perfect:'完美弹反',bullets:'弹药数量',c2_travel:'命之座第2层飞行时间',recast:'再次施放',man_chai_delay:'文仔延迟',enter:'进入范围',enter_delay:'进入延迟',glide_cancel:'滑翔取消',f:'帧数',illusion_delay:'虚影延迟',direction:'方向','c6-travel':'命之座第6层飞行时间',mine_delay:'诡雷延迟',bounce:'弹跳',mine:'诡雷',release:'释放',vivid_travel:'飞行时间',c6_travel:'命之座第6层飞行时间',buffered:'预输入',final:'终结攻击',charge_cancel:'取消重击',ticks:'持续段数',noscreen:'无璇玑屏',jade:'星璇',screen:'璇玑屏',no_limit:'取消限制',extend:'延长秒数（诺艾尔六命留空自动，填 0 至 10 固定）',nobehind:'非背后命中',beams:'冷凝射线数量',frames:'帧数',hitWeakPoint:'命中要害',wreath:'花筥箭',a4_delay:'固有天赋触发延迟',marked:'已标记',kindling_travel:'焰硝矢飞行时间',skip_ticks:'跳过段数',hold_nostele:'长按且不生成岩脊',points:'点数',shells:'重弹次数',spin:'转圈'})[k]||'动作参数';
 }

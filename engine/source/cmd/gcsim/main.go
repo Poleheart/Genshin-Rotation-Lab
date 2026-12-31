@@ -258,6 +258,9 @@ can be viewed in the browser via "go tool pprof -http=localhost:3000 mem.prof" (
 	}
 
 	simopt.SpatialPath = *labSpatial
+	if opt.sample != "" {
+		simopt.DecisionPath = opt.sample + ".decisions"
+	}
 	if opt.sample != "" && *labTraceFile != "" {
 		if res == nil {
 			return fmt.Errorf("逐帧追踪需要一次战斗模拟")
@@ -291,6 +294,7 @@ can be viewed in the browser via "go tool pprof -http=localhost:3000 mem.prof" (
 	}
 
 	simopt.SpatialPath = ""
+	simopt.DecisionPath = ""
 	if opt.sampleMinDps != "" {
 		err := parseStrSeedAndWriteSample(
 			res.Statistics.MinSeed,

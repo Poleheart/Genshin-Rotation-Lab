@@ -86,6 +86,9 @@ static class NodeMute {
       foreach(var l in outgoing[id]){
         if(!ports.TryGetValue(l.From.Port,out var p)||p.Type==PortType.Exec||
            SocketInterfaces.Scalar(p.Type)||routes[id].ContainsKey(p.Id)||!nodes.TryGetValue(l.To.Node,out var dest))continue;
+        // Memory only narrows the candidate. Muting this optional rule must
+        // not drop the move or turn a required follow-up into a free opener.
+        if(p.Type==PortType.EnemyMemory&&dest.Type==EnemyActions.Move&&l.To.Port=="memory")continue;
         if(p.Type is PortType.BuffEffect or PortType.ModDefinition&&(dest.Type=="bindMod"||dest.Type=="createBuff"&&dest.Formula!=null)){
           if(!slots.TryGetValue(dest.Id,out var removed))slots[dest.Id]=removed=[];
           if(!removed.Add(l.To.Port))continue;

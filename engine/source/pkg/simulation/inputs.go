@@ -255,6 +255,9 @@ func (s *Simulation) failureReason(k action.Action) string {
 	c := p.ActiveChar()
 	switch k {
 	case action.ActionSkill:
+		if p.LastReadyReason == action.InsufficientDew.String() {
+			return "草露不足，无法长按战技"
+		}
 		if c.Cooldown(k) > 0 && c.Charges(k) < 1 {
 			return "元素战技冷却中"
 		}

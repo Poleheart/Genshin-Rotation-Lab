@@ -19,6 +19,7 @@ const (
 	DashCD
 	GraphBlocked
 	ActionInterval
+	InsufficientDew
 )
 
 var failureString = [...]string{
@@ -32,6 +33,7 @@ var failureString = [...]string{
 	"dash_cd",
 	"graph_blocked",
 	"action_interval",
+	"insufficient_dew",
 }
 
 func (e Failure) String() string {

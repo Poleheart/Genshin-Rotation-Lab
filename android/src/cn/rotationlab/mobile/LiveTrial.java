@@ -21,6 +21,7 @@ final class LiveTrial extends Panel {
     private Sheet sheet;
     private final FieldPlot.Camera camera=new FieldPlot.Camera();
     private final LiveFeedback feedback=new LiveFeedback();
+    private final EnemyChoices.History choices=new EnemyChoices.History();
     private final LiveNormal.Inputs normalInputs=new LiveNormal.Inputs();
     private boolean showNumbers=true;
 
@@ -84,6 +85,7 @@ final class LiveTrial extends Panel {
             JSONObject reply = o(response,"last");
             if (reply.optInt("seq",-1) != proposed.length() || !reply.has("row"))
                 throw new IllegalArgumentException("试演没有返回完整停点。");
+            choices.accept(proposed.length(),reply);
             source = plan;
             last = reply;
             normalInputs.accept(proposed,last);
@@ -655,6 +657,9 @@ final class LiveTrial extends Panel {
         s.option(heals>0?"本段命中、治疗与敌人行动":"本段命中与敌人行动","我方 "+a(last,"hits").length()+" 次，敌方 "+a(last,"enemyActions").length()+" 条"+
                 (heals>0?"，治疗 "+heals+" 次":""),
                 ()->combatEvents(0));
+        JSONArray decisions=choices.rows();
+        if(decisions.length()>0)s.option("敌人选招 · 至 F"+frame(),EnemyChoices.overview(decisions),
+                ()->new EnemyChoices(lab,decisions,source,"",null,null).show());
         s.option("输入回执与标记","本段最近的动作与标记各 150 条",()->{
             StringBuilder lines=new StringBuilder();
             for(int i=0;i<events.length();i++){

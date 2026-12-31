@@ -20,7 +20,8 @@ import (
 func init() { core.RegisterCharFunc(keys.Anastasya, NewChar) }
 
 type char struct {
-	quick bool // Optional fast cancels calibrated separately from the C0 trial.
+	quick        bool // Optional fast cancels calibrated separately from the C0 trial.
+	earlyVerdict bool // Separately opt into normal attacks during verdict recovery.
 	*tmpl.Character
 	steadyEnd                                  int
 	crownUntil, crownID, gloryUntil            int
@@ -37,10 +38,12 @@ type char struct {
 	rawEnd, grants                             int
 	nextStamp                                  map[damageStamp]struct{}
 	stampFrame                                 int
+	thirdLanceStart, thirdLanceLength          int
 }
 
 func NewChar(s *core.Core, w *character.CharWrapper, p info.CharacterProfile) error {
-	c := &char{Character: tmpl.NewWithWrapper(s, w), quick: p.Params["quick"] == 1}
+	c := &char{Character: tmpl.NewWithWrapper(s, w), quick: p.Params["quick"] == 1,
+		earlyVerdict: p.Params["early_verdict"] == 1}
 	c.EnergyMax = 50
 	c.NormalHitNum = 5
 	c.SkillCon = 5
@@ -93,6 +96,9 @@ func (c *char) glory() bool   { return c.flag(c.gloryUntil) }
 func (c *char) learned() bool { return c.Base.Ascension >= 1 }
 
 func (c *char) NextQueueItemIsValid(k keys.Char, a action.Action, p map[string]int) error {
+	if gap := p["restart_gap"]; a == action.ActionAttack && gap != 0 && !c.Core.Player.IsAnimationLocked(a) && !c.validRestart(gap) {
+		return fmt.Errorf("枪击重起试验需接在第三枪后，间隔应大于该枪完整动作且不超过 600 帧")
+	}
 	// A blocked graph may receive a final attempt for its failure branch.
 	// A forced native skill has no such branch. Reject it before OnSkill.
 	if a == action.ActionSkill && p["special"] != 0 && !c.Core.Player.IsAnimationLocked(a) {
@@ -109,6 +115,12 @@ func (c *char) NextQueueItemIsValid(k keys.Char, a action.Action, p map[string]i
 	return c.Character.NextQueueItemIsValid(k, a, p)
 }
 func (c *char) ActionReady(a action.Action, p map[string]int) (bool, action.Failure) {
+	if gap := p["restart_gap"]; a == action.ActionAttack && gap != 0 && !c.LabCanRestartNormal(gap) {
+		if c.validRestart(gap) {
+			return false, action.ActionInterval
+		}
+		return false, action.GraphBlocked
+	}
 	if a == action.ActionSkill && p["hold"] == 0 {
 		if c.special() {
 			return true, action.NoFailure

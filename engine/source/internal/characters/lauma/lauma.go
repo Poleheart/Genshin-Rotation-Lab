@@ -69,7 +69,11 @@ func (c *char) Init() error {
 }
 
 func (c *char) ActionReady(a action.Action, p map[string]int) (bool, action.Failure) {
-	return c.Character.ActionReady(a, p)
+	ok, reason := c.Character.ActionReady(a, p)
+	if ok && a == action.ActionSkill && p["hold"] != 0 && c.Core.Player.Dew() <= 0 {
+		return false, action.InsufficientDew
+	}
+	return ok, reason
 }
 
 func (c *char) AnimationStartDelay(k info.AnimationDelayKey) int {

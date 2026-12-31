@@ -79,14 +79,40 @@ partial class MainWin {
     string actor=a["slot"].I()>0?"#"+a["slot"]+"  ":"";
     string position=a["speed"].D()==0?"原地":$"移速 {F(a["speed"].D(),1)} m/s";
     list.Children.Add(Wrap(T(actor+a["name"],White,14,true),T($"警戒 {a["sight"]} m   ·   "+position+(a["tauntRange"].D()>0?$"   ·   诱敌 {a["tauntRange"]} m":""),Dim,12)));
+    if(!fixedMode){
+     var tracking=new List<string>();
+     if(a["sightMargin"].D()>0)tracking.Add($"脱战余量 {a["sightMargin"]} m");
+     if(a["moveMargin"].D()>0)tracking.Add($"移动余量 {a["moveMargin"]} m");
+     if(a["reacquireFrames"].I()>0)tracking.Add($"重新索敌 {a["reacquireFrames"]} 帧");
+     if(a["targetLeader"].I()>0)tracking.Add($"跟随 #{a["targetLeader"]} 索敌");
+     if(a["poiseLimit"].D()>0){
+      tracking.Add($"韧性 {a["poiseLimit"]}　破韧硬直 {a["poiseBreak"]} 帧");
+      if(a["poiseRegen"].D()>0)tracking.Add($"延迟 {a["poiseDelay"].I()} 帧，每秒恢复 {a["poiseRegen"]}");
+     }
+     if(tracking.Count>0)list.Children.Add(Para(string.Join("　",tracking),Dim));
+    }
     foreach(var m in a["moves"].AsArray()){
      string kind=EnemyActions.ShapeName(m["shape"].Str());
      string trigger=fixedMode?"首帧 "+m["first"]+(m["every"].I()>0?"　每 "+m["every"]+" 帧":"　一次"):
       $"起手 {m["min"].D():0.##} – {m["max"].D():0.##} m　冷却 {m["cooldown"]} 帧";
      if(!fixedMode){
       trigger+="　优先级 "+m["priority"].I();
+      if(m["armorFrames"].I()>0)trigger+="　起手霸体 "+m["armorFrames"]+" 帧";
+      if(m["strategy"] is {} policy){
+       trigger+=policy["fallback"].Yes()?"　仅作兜底":"　同级权重 "+policy["weight"];
+       if(policy["avoidRepeat"].Yes())trigger+="　禁止连用";
+       if(policy["filter"]!=null)trigger+="　有策略条件";
+      }else if(a["moves"].AsArray().Any(x=>x["strategy"]!=null))trigger+="　同级权重 1";
       string follow=EnemyActions.FollowLabel(a,m);
       if(follow!="")trigger+="　"+follow;
+      if(m["command"] is {} q){
+       var source=profiles.FirstOrDefault(src=>src["slot"].I()==q["leader"].I());
+       var prior=source?["moves"]?.AsArray().FirstOrDefault(x=>x["node"].Str()==q["move"].Str());
+       trigger+=$"　响应 #{q["leader"]}「{prior?["name"]}」　延迟 {q["delay"]} 帧　窗口 {q["window"]} 帧";
+      }
+      if(m["focusFrames"].I()>0)trigger+="　目标保持 "+m["focusFrames"]+" 帧";
+      if(m["restFrames"].I()>0)trigger+="　收招后等 "+m["restFrames"]+" 帧";
+      if(m["streakLimit"].I()>0)trigger+=$"　最多连续 {m["streakLimit"]} 次，记忆 {m["streakFrames"]} 帧";
      }
      string el=m["element"].Str();
      var note=Para($"{kind} {m["reach"]} m　·　锁定 +{m["lock"]}　判定 +{m["windup"]}　× {m["hits"]} 段　收招 {m["recovery"]} 帧"+EnemyActions.AuraLabel(m)+EnemyActions.HuntLabel(m)+

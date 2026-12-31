@@ -115,7 +115,7 @@ function metricNames(plan,stats,frames){
   source_reactions:'元素反应',character_actions:'角色动作',target_aura_uptime:'元素附着时间',
   end_stats:'结束状态',ending_energy:'结束时元素能量',mean:'平均值',min:'最小值',max:'最大值',sd:'标准差',
   q1:'下四分位数',q2:'中位数',q3:'上四分位数',histogram:'分布',insufficient_energy:'能量不足',
-  insufficient_stamina:'体力不足',skill_cd:'元素战技冷却',burst_cd:'元素爆发冷却',swap_cd:'切换角色冷却',dash_cd:'冲刺冷却',action_interval:'动作间隔'};
+  insufficient_stamina:'体力不足',skill_cd:'元素战技冷却',burst_cd:'元素爆发冷却',swap_cd:'切换角色冷却',dash_cd:'冲刺冷却',insufficient_dew:'草露不足',action_interval:'动作间隔'};
  const perActor=new Set(['character_dps','failed_actions','dps_by_element','dps_by_target','source_dps',
   'source_damage_instances','field_time','total_source_energy','source_reactions','character_actions','end_stats']);
  const aliases=stats.map(p=>{
@@ -147,6 +147,7 @@ function metricNames(plan,stats,frames){
  return {aliases,frameNames};
 }
 function search(q,progress,dir){
+ if(q.cmd==='panel-calibrate')return require('./artifact-panel.cjs').calibrate(q,api,dir,evaluate,progress);
  if(['fit-catalog','fit-measure','fit'].includes(q.cmd))return require('./inversion.cjs').run(q,progress,dir,{evaluate,metric,validateGoal});
  const {plan,settings:s}=q;
  assert(q.cmd==null||['fields','bounds','optimize'].includes(q.cmd),'未知的优化请求。');
@@ -237,6 +238,7 @@ function search(q,progress,dir){
  return {base,...(baseline.inputBatch?{baseInputBatch:baseline.inputBatch}:{}),meta,finalists,size:String(size),count:pool.length,exhaustive,verify,evaluationSeed};
 }
 function main(q,progress=()=>{}){
+ if(q.cmd==='rotation-advice')return require('./rotation-advice.cjs').main(q,progress)
  if(q.cmd==='levels')return q.plan.team.map(c=>c.pieces.map(p=>levels(p,c.equipment?.[p.set])));
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'rotation-opt-'));
  try{return search(q,progress,dir)}finally{fs.rmSync(dir,{recursive:true,force:true})}

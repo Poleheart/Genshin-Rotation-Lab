@@ -1,6 +1,73 @@
 namespace Rotation;
 
 static partial class EnemyActions {
+ internal static BlueprintDoc CommandTemplate(){
+  var profiles=J.Parse("""
+   [{"node":"captain","name":"领队","slot":1,"delay":0,"speed":0,
+     "moves":[{"node":"signal","name":"号令斩","shape":"fan","angle":150,"reach":9,"max":18,"windup":18,"lock":10,"active":4,"recovery":24,"cooldown":120,"first":0,"every":120}]}]
+   """).AsArray();
+  foreach(var (slot,name,shot,delay,cooldown) in new[]{(2,"左翼","左翼直射",8,52),(3,"右翼","右翼直射",8,52),(4,"后卫","后卫补射",48,160)}){
+   var move=new Obj{["node"]="shot"+slot,["name"]=shot,["shape"]="shot",["width"]=1.2,["reach"]=18,["max"]=18,
+    ["windup"]=16,["lock"]=8,["active"]=22,["recovery"]=10,["cooldown"]=cooldown,["first"]=delay,["every"]=120,
+    ["command"]=new Obj{["leader"]=1,["move"]="signal",["delay"]=delay,["window"]=18}};
+   profiles.Add(new Obj{["node"]="guard"+slot,["name"]=name,["slot"]=slot,["delay"]=0,["speed"]=0,["moves"]=new Arr(move)});
+  }
+  var d=FromProfiles(profiles,"列阵哨卫 · 齐射与交替",false);
+  d.Enemy.Environment=EnemyLayout.Settings(new Obj{["targets"]=4,["distance"]=4,["radius"]=.75});
+  return d;
+ }
+ internal static BlueprintDoc PoiseTemplate(){
+  var profiles=J.Parse("""
+  [{
+   "name":"重刃教官","turn":360,"speed":0,"near":0,"far":2.5,"sight":30,"leash":0,"delay":0,
+   "poiseLimit":180,"poiseBreak":40,"poiseDelay":40,"poiseRegen":15,
+   "moves":[
+    {"node":"slash","name":"蓄力横扫","shape":"fan","angle":128,"reach":4,"max":3.8,"lock":100,"windup":170,"active":3,"recovery":20,"first":0,"every":220,"cooldown":215,"priority":1,"armorFrames":25}
+   ]
+  }]
+  """);
+  return FromProfiles(profiles,"重刃教官 · 霸体、破韧与恢复",false);
+ }
+ internal static BlueprintDoc StrategyTemplate(){
+  // An exercise only. Neither the timing nor the weights represent a
+  // measured opponent. Both regular candidates are unavailable on entry.
+  var profiles=J.Parse("""
+  [{
+   "name":"应变守卫","turn":360,"speed":0,"near":0,"far":2.5,"sight":30,"leash":0,"delay":0,"moves":[
+    {"node":"slash","name":"短刀横扫","shape":"fan","angle":128,"reach":4,"max":3.8,"lock":8,"windup":18,"active":3,"recovery":9,"first":60,"every":180,"cooldown":0,"priority":1,
+     "strategy":{"weight":3,"avoidRepeat":true,"filter":{"op":"gte","a":{"op":"choiceHeld"},"b":{"op":"literal","value":18}}}},
+    {"node":"spin","name":"追击环刃","shape":"circle","reach":4,"max":3.8,"lock":8,"windup":18,"active":3,"recovery":9,"first":120,"every":180,"cooldown":95,"priority":1,
+     "strategy":{"weight":1,"filter":{"op":"choiceHit"}}},
+    {"node":"probe","name":"试探直刺","shape":"box","width":2,"reach":4,"max":3.8,"lock":8,"windup":18,"active":3,"recovery":9,"first":0,"every":180,"cooldown":30,"priority":2,
+     "strategy":{"weight":1,"fallback":true}}
+   ]
+  }]
+  """);
+  return FromProfiles(profiles,"应变守卫 · 同级权重、记忆与兜底",false);
+ }
+ internal static BlueprintDoc TargetingTemplate(){
+  // A synthetic guard for the pursuit and lock exercise. No catalog timing.
+  var profiles=J.Parse("""
+  [{
+   "name":"巡场守卫","turn":240,"speed":4,"near":1.5,"far":2.5,"sight":6,"leash":5,"delay":0,"tauntRange":5,
+   "sightMargin":1,"moveMargin":0.5,"reacquireFrames":18,"moves":[
+    {"node":"slash","name":"警戒横扫","shape":"fan","angle":120,"reach":3,"max":2.8,"lock":12,"windup":30,"active":3,"recovery":15,"first":24,"every":180,"cooldown":120,"priority":1,"retarget":true}
+   ]
+  }]
+  """);
+  return FromProfiles(profiles,"巡场守卫 · 追击、停步与重新索敌",false);
+ }
+ internal static BlueprintDoc MemoryTemplate(){
+  var profiles=J.Parse("""
+  [{
+   "name":"轮换守卫","turn":360,"speed":0,"near":0,"far":2.5,"sight":30,"leash":0,"delay":0,"moves":[
+    {"node":"slash","name":"短刀横扫","shape":"fan","angle":128,"reach":4,"max":3.8,"lock":8,"windup":18,"active":3,"recovery":9,"first":24,"every":90,"cooldown":30,"priority":1,"streakLimit":2,"streakFrames":120,"focusFrames":24},
+    {"node":"spin","name":"环刃","shape":"circle","reach":4,"max":3.8,"lock":8,"windup":18,"active":3,"recovery":9,"first":84,"every":180,"cooldown":30,"restFrames":100,"focusFrames":24}
+   ]
+  }]
+  """);
+  return FromProfiles(profiles,"轮换守卫 · 招式记忆与换人",false);
+ }
  internal static BlueprintDoc ChainTemplate(){
   // The dummy is a training example. Keeping its decision tree separate
   // avoids assigning an unmeasured attack order to a named opponent.
@@ -73,12 +140,17 @@ static partial class EnemyActions {
   // A copied selection predicate must remain a live check, including a
   // read of the angle at the end of a previous attack. Keep the readout,
   // threshold and comparison separately editable in the generated graph.
-  void Condition(J condition,BlueprintNode move,double row){
-   BlueprintNode sense=null;
+  void Condition(J condition,BlueprintNode move,double row,string input="when"){
+   BlueprintNode sense=null,history=null;
    void Wire(J expr,BlueprintNode dst,string port,int depth){
     if(depth>32||d.Nodes.Count>=512||expr is not Obj)
      throw new InvalidDataException(move.Name+" · 选招条件不完整或超出蓝图容量。");
     string op=expr["op"].Str();
+    if(input=="filter"&&ChoiceReadouts.ContainsKey(op)){
+     history??=Add(History,"读取选招记忆",0,row);
+     Link(history,op,dst,port);
+     return;
+    }
     if(Readouts.ContainsKey(op)){
      sense??=Add(Sense,"读取交战状态",0,row);
      Link(sense,op,dst,port);
@@ -98,8 +170,10 @@ static partial class EnemyActions {
     Wire(expr["b"],calc,"b",depth+1);
     Link(calc,"value",dst,port);
    }
-   Wire(condition,move,"when",0);
+   Wire(condition,move,input,0);
   }
+  var allMoves=new Dictionary<(int,string),BlueprintNode>();
+  var pendingCommands=new List<(BlueprintNode edge,int leader,string id)>();
   foreach(var a in list){
    int begin=d.Nodes.Count;
    string name=a["name"].Str();
@@ -125,13 +199,30 @@ static partial class EnemyActions {
     Link(actor,"actor",move,"actor");
     if(!string.IsNullOrEmpty(m["node"].Str())&&!moveIds.TryAdd(m["node"].Str(),move))
      throw new InvalidDataException("同一主体中的招式编号重复。");
+    if(!string.IsNullOrEmpty(m["node"].Str()))allMoves[(a["slot"].I(),m["node"].Str())]=move;
+    if(m["command"] is {} command){
+     if(m["after"]!=null)throw new InvalidDataException("同一招不能同时依赖协同响应和前置招式。");
+     var edge=Add(Command,"响应 #"+command["leader"],right+334,row+163,command);
+     Link(edge,"follow",move,"after");
+     pendingCommands.Add((edge,command["leader"].I(),command["move"].Str()));
+    }
     if(!string.IsNullOrEmpty(m["after"].Str())){
      var follow=Add(Follow,"衔接条件",right+334,row+163,m);
      Link(follow,"follow",move,"after");
      pending.Add((follow,m["after"].Str()));
     }
     // Stagger the sources so each input has its own visible wire.
+    if(m["focusFrames"].I()>0||m["restFrames"].I()>0||m["streakLimit"].I()>0||m["streakFrames"].I()>0){
+     var memory=Add(Memory,"招式记忆",right+666,row,m);
+     Link(memory,"memory",move,"memory");
+    }
     var schedule=Add(Schedule,"距离与冷却",right,row,m);
+    if(m["strategy"] is {} policy){
+     var strategy=Add(Strategy,policy["fallback"].Yes()?"独立兜底":"候选策略",right+334,row,policy);
+     Link(schedule,"schedule",strategy,"rule");
+     if(policy["filter"] is {} filter)Condition(filter,strategy,row,"filter");
+     schedule=strategy;
+    }
     var tempo=Add(Tempo,"前摇与收招",right,row+302,m);
     var area=Add(Geometry,"判定范围",right+334,row+371,m);
     var power=Add(Impact,"本段伤害",right+666,row+401,m);
@@ -166,6 +257,10 @@ static partial class EnemyActions {
    EnemyArrangement.Generate(d.Nodes.Skip(begin));
    (d.Enemy??=new()).Mounts.Add(new(){Id="group_"+actor.Id,Name=name+" · 行动",Members=d.Nodes.Skip(begin).Select(n=>n.Id).ToList()});
    top=Math.Max(top+Math.Max(1100,row)+50,EnemyArrangement.Floor(d.Nodes.Skip(begin))+100);
+  }
+  foreach(var (edge,leader,id) in pendingCommands){
+   if(!allMoves.TryGetValue((leader,id),out var origin))throw new InvalidDataException("找不到指定成员的指挥招式。");
+   Link(origin,"move",edge,"move");
   }
  }
 }

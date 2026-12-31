@@ -88,7 +88,7 @@ func (h *Handler) ReadyCheck(t action.Action, k keys.Char, param map[string]int)
 			return ErrActionRejected
 		}
 		h.LastReadyReason = "blocked"
-		if reason > action.NoFailure && reason <= action.ActionInterval {
+		if reason > action.NoFailure && reason <= action.InsufficientDew {
 			h.LastReadyReason = reason.String()
 		}
 		h.Events.Emit(event.OnActionFailed, h.active, t, param, reason)
@@ -219,6 +219,16 @@ func (h *Handler) Exec(t action.Action, k keys.Char, param map[string]int) error
 			permit.commit(permit.key.actor, maxHP)
 		}
 	case action.ActionAttack:
+		// A per-input hypothesis is committed only on an accepted attack,
+		// before OnAttack and BeginNormal observe its real segment.
+		if gap := param["restart_gap"]; gap != 0 {
+			gate, ok := char.Character.(interface{ LabCanRestartNormal(int) bool })
+			if !ok || !gate.LabCanRestartNormal(gap) {
+				return ErrActionRejected
+			}
+			char.ResetNormalCounter()
+			char.ObserveCombo(*h.F, "recording")
+		}
 		err = h.useAbility(t, param, char.Attack)
 	case action.ActionHighPlunge:
 		err = h.useAbility(t, param, char.HighPlungeAttack)

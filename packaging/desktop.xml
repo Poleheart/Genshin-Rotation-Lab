@@ -13,7 +13,7 @@
 <Product>原神排轴</Product>
 <Company>Genshin Rotation Lab contributors</Company>
 <Description>原神排轴 · 由粉丝制作的战斗模拟工作台</Description>
-<Version>0.10.1</Version><Deterministic>true</Deterministic>
+<Version>0.11.0</Version><Deterministic>true</Deterministic>
 <UseAppHost>true</UseAppHost><AppHostDotNetSearch>AppRelative</AppHostDotNetSearch>
 <AppHostRelativeDotNet>runtime</AppHostRelativeDotNet>
 <NuGetAudit>false</NuGetAudit>

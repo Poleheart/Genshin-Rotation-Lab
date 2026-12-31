@@ -16,6 +16,7 @@ static class CalibrationExamples {
   new("hutao","胡桃 · 普攻转重击","frames","普攻起手 → 重击实际开始","用输入显示确认重击按下时刻。逐帧提前输入，寻找最早可取消帧。"),
   new("stone","钟离 · 长按战技","frames","战技起手 → 首次受击闪光","保持角色和标靶坐标。分开观察长按技能的释放、命中和护盾出现。"),
   new("xiao","魈 · 奋羽层数","value","起跳前记录奋羽 → 落地后读取层数","分别测试一、二、三层，按同一高度落地，记录消耗层数与额外段数。",null,"层"),
+  new("verdict2","安娜丝塔夏 · 第三枪接二段裁灭","frames","裁灭图标变暗 → 左侧记录首次列出二段伤害","先打三枪再按第二段 E。按键浮窗、图标、伤害分开取帧。±2 帧只含观察误差，未剔除显示延迟。连按 E 不适用。",23),
   new("example","教学 · 半径与边缘","edge","技能起手 → 同目标命中判定","构造数据，仅演示扣除半径、区间开闭和独立复核，不代表任何角色的实测。",8)
  ];
  internal static CalibrationStudy Get(string id){
@@ -23,6 +24,10 @@ static class CalibrationExamples {
   Observation Edge(string name,int f,bool hit,double center,bool verify=false)=>new(){Clip=name,Verify=verify,Anchor=f,Frame=f+26,X=0,Y=center,Radius=.5,Hit=hit};
   var s=new CalibrationStudy{Subject=r.Title,Metric=r.Metric,Unit=r.Unit,Reference=r.Reference,AnchorEvent=r.Anchor,Condition=r.Condition,Phase="beta",Version="7.4 V2"};
   return id switch{
+   "verdict2"=>s with{Phase="unknown",Version="待核实",Samples=[
+    new(){Clip="短轴甲",Press=1397,Anchor=1399,Frame=1431,Uncertainty=2,Note="前一次输入偏早，按实际出手的裁灭段号核对。"},
+    new(){Clip="手动乙",Press=1193,Anchor=1195,Frame=1226,Uncertainty=2,Note="使用二段技能图标起算，连按的普攻不作接招证据。"},
+    new(){Clip="短轴丙",Press=1382,Anchor=1384,Frame=1415,Uncertainty=2,Note="三段录像均用于提出假设，另取新样本作独立复核。"}]},
    "aloha"=>s with{Phase="unknown",Version="待核实",Samples=[
     new(){Clip="伏袭霆击 · 松手",Anchor=418,Frame=437,Uncertainty=1,Note="原记录 F417 至 F418 指示区消失，F437 标靶受击。区间按一帧误差保守估计。"}]},
    "sandrone"=>s with{Phase="unknown",Version="待核实",Samples=[

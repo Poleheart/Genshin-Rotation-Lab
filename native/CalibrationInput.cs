@@ -58,31 +58,35 @@ sealed partial class CalibrationDesk {
   var press=Box(Show(q.Press));var pickup=Box(Show(q.Pickup));var count=Box(Show(q.Particles));var note=Box(q.Note);
   var uncertainty=Box(Show(q.Uncertainty));var measured=Box(Show(q.Measured));var tolerance=Box(Show(q.Tolerance));
   var x=Box(Show(q.X));var y=Box(Show(q.Y));var r=Box(Show(q.Radius));
-  var hit=Pick(["请选择","命中或触发","未命中或未触发"],q.Hit==null?0:q.Hit.Value?1:2);
+  bool follow=mode=="transition";
+  var hit=Pick(follow?new[]{"请选择","下一招已出手","下一招未出手"}:["请选择","命中或触发","未命中或未触发"],q.Hit==null?0:q.Hit.Value?1:2);
+  var isolated=Check("单次按下，已排除预输入、能量、冷却和状态阻挡",q.Isolated,_=>{});
   var preview=Para("",Green);
   var body=Col(Para(Study.Subject+"    /    "+Study.AnchorEvent,White),Para(Calibration.Hint(mode),Blue),
-   Labelled("片段代号",clip),verify,Labelled("帧率 fps",fps),Labelled("锚点帧",anchor),Labelled("观测帧",frame),
-   Labelled("按下帧（可空）",press),preview);
+   Labelled("片段代号",clip),verify,Labelled("帧率 fps",fps),Labelled(follow?"前招起始帧":"锚点帧",anchor),
+   Labelled(follow?"下一键按下帧":"观测帧",follow?press:frame),
+   Labelled(follow?"确认结果帧":"按下帧（可空）",follow?frame:press),preview);
   void Add(string label,FrameworkElement field)=>body.Children.Add(Labelled(label,field));
-  if(mode is "gate" or "frames" or "speed")Add("误差 ± 录像帧",uncertainty);
+  if(mode is "gate" or "frames" or "transition" or "speed")Add("误差 ± 录像帧",uncertainty);
   if(mode is "speed" or "value")Add(mode=="speed"?"累计角度 °":"读数",measured);
   bool space=Calibration.Space(mode);
   if(space){Add("目标 X（米）",x);Add("目标 Y（米）",y);Add("受击半径（米）",r);}
   if(space||mode is "speed" or "value")Add(space?"误差 ± 米":mode=="speed"?"误差 ± °":"读数误差 ±",tolerance);
-  if(mode=="gate"||space)Add("结果",hit);
+  if(mode=="gate"||space||follow)Add("结果",hit);
+  if(follow)body.Children.Add(isolated);
   if(mode is "frames" or "gate"){Add("产球数（可空）",count);Add("拾取帧（可空）",pickup);}
   Add("备注",note);
   body.Children.Add(Para("只填片段代号、时间和观测结果。请勿填入文件路径、UID 或账号。误差为整段区间的容许量。"));
   void Calculate(){
-   var a=Calibration.Number(anchor.Text);var f=Calibration.Number(frame.Text);var rate=Calibration.Number(fps.Text);
+   var a=Calibration.Number(anchor.Text);var f=Calibration.Number(follow?press.Text:frame.Text);var rate=Calibration.Number(fps.Text);
    preview.Text=rate>0&&f>=a?"相对锚点    "+Measurement.N((f-a)/rate)+" 秒    /    "+Measurement.N(60*(f-a)/rate)+" 模拟帧":"等待输入两个录像帧号";
   }
-  foreach(var t in new[]{fps,anchor,frame})t.TextChanged+=(_,_)=>Calculate();
+  foreach(var t in new[]{fps,anchor,frame,press})t.TextChanged+=(_,_)=>Calculate();
   Calculate();
   Editor(index!=null?"编辑观测":"添加观测",body,()=>{
    var row=q with{
     Clip=clip.Text.Trim(),Verify=verify.IsChecked==true,Fps=Amount(fps,"录制帧率",true).Value,Anchor=Count(anchor,"锚点帧",true).Value,
-    Frame=Count(frame,"观测帧",true).Value,Press=Count(press,"按下帧"),Pickup=Count(pickup,"拾取帧"),Particles=Count(count,"微粒数"),
+    Frame=Count(frame,"观测帧",true).Value,Press=Count(press,"按下帧"),Isolated=follow&&isolated.IsChecked==true,Pickup=Count(pickup,"拾取帧"),Particles=Count(count,"微粒数"),
     Uncertainty=Amount(uncertainty,"时间误差",true).Value,Measured=Amount(measured,"读数"),Tolerance=Amount(tolerance,"误差",true).Value,
     X=Amount(x,"横坐标"),Y=Amount(y,"纵坐标"),Radius=Amount(r,"受击半径"),Hit=hit.SelectedIndex==0?null:hit.SelectedIndex==1,Note=note.Text.Trim()
    };

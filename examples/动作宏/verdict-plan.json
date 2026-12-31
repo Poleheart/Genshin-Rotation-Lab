@@ -1,0 +1,677 @@
+{
+  "version": 1,
+  "title": "第三枪接二段裁灭 · 命中对照",
+  "duration": 28,
+  "iterations": 1,
+  "delay": 12,
+  "cycles": 1,
+  "ignore": false,
+  "hitlag": false,
+  "particles": 0,
+  "hurt": 0,
+  "hurtEvery": 3,
+  "hurtPoise": 0,
+  "enemy": 85,
+  "res": 10,
+  "overrides": {},
+  "targets": 2,
+  "radius": 2,
+  "distance": 2.4,
+  "freeze": 0,
+  "script": "",
+  "custom": false,
+  "team": [
+    {
+      "id": "anastasya",
+      "weapon": "silverdawn",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 0,
+      "talents": [
+        8,
+        8,
+        8
+      ],
+      "hp": 100,
+      "energy": 50,
+      "pieces": [
+        {
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "atk%",
+              9.64
+            ],
+            [
+              "cr",
+              5.6
+            ],
+            [
+              "cd",
+              12.225
+            ],
+            [
+              "em",
+              21
+            ]
+          ],
+          "set": "epochaladvent"
+        },
+        {
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "atk%",
+              9.5
+            ],
+            [
+              "cr",
+              5.6
+            ],
+            [
+              "cd",
+              12.225
+            ],
+            [
+              "em",
+              21
+            ]
+          ],
+          "set": "epochaladvent"
+        },
+        {
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "er",
+              10
+            ],
+            [
+              "cr",
+              5.6
+            ],
+            [
+              "cd",
+              12.225
+            ],
+            [
+              "em",
+              21
+            ]
+          ],
+          "set": "epochaladvent"
+        },
+        {
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "er",
+              10
+            ],
+            [
+              "cr",
+              5.6
+            ],
+            [
+              "cd",
+              12.225
+            ],
+            [
+              "em",
+              21
+            ]
+          ],
+          "set": "epochaladvent"
+        },
+        {
+          "main": "cd",
+          "value": 62.2,
+          "subs": [
+            [
+              "er",
+              10
+            ],
+            [
+              "cr",
+              5.6
+            ],
+            [
+              "hp",
+              478
+            ],
+            [
+              "em",
+              21
+            ]
+          ],
+          "set": ""
+        }
+      ],
+      "params": "quick=1,early_verdict=1",
+      "wp": ""
+    },
+    {
+      "id": "odette",
+      "weapon": "aquilafavonia",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 0,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "emblemofseveredfate",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "cryo%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": ""
+    },
+    {
+      "id": "yaemiko",
+      "weapon": "favoniuscodex",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 0,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "emblemofseveredfate",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "electro%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": ""
+    },
+    {
+      "id": "qiqi",
+      "weapon": "favoniussword",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 0,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "emblemofseveredfate",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "cryo%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": ""
+    }
+  ],
+  "steps": [
+    {
+      "zone": 1,
+      "who": 0,
+      "key": "skill",
+      "times": 1,
+      "params": "hold=1"
+    },
+    {
+      "zone": 1,
+      "who": 0,
+      "key": "attack",
+      "times": 3,
+      "params": ""
+    },
+    {
+      "zone": 1,
+      "who": 0,
+      "key": "dash",
+      "times": 1,
+      "params": ""
+    },
+    {
+      "zone": 1,
+      "who": 0,
+      "key": "attack",
+      "times": 1,
+      "params": ""
+    },
+    {
+      "zone": 1,
+      "who": 0,
+      "key": "wait",
+      "times": 9,
+      "params": ""
+    },
+    {
+      "zone": 1,
+      "who": 0,
+      "key": "burst",
+      "times": 1,
+      "params": ""
+    },
+    {
+      "zone": 1,
+      "who": 0,
+      "key": "attack",
+      "times": 3,
+      "params": ""
+    },
+    {
+      "zone": 1,
+      "who": 0,
+      "key": "dash",
+      "times": 1,
+      "params": ""
+    },
+    {
+      "zone": 1,
+      "who": 0,
+      "key": "attack",
+      "times": 3,
+      "params": ""
+    },
+    {
+      "zone": 1,
+      "who": 0,
+      "key": "skill",
+      "times": 1,
+      "params": ""
+    },
+    {
+      "zone": 1,
+      "who": 0,
+      "key": "attack",
+      "times": 3,
+      "params": ""
+    },
+    {
+      "zone": 1,
+      "who": 0,
+      "key": "skill",
+      "times": 1,
+      "params": ""
+    },
+    {
+      "zone": 1,
+      "who": 0,
+      "key": "attack",
+      "times": 3,
+      "params": ""
+    },
+    {
+      "zone": 1,
+      "who": 0,
+      "key": "skill",
+      "times": 1,
+      "params": ""
+    },
+    {
+      "zone": 1,
+      "who": 0,
+      "key": "attack",
+      "times": 3,
+      "params": ""
+    }
+  ],
+  "fixedSeed": 74581
+}

@@ -16,7 +16,7 @@ function args(text){
  return result
 }
 const active=p=>!!p.interactive&&p.interactive.enabled!==false
-function compile(p){
+function compile(p,origins){
  if(!active(p))return null
  const t=p.interactive
  check(t.version===1,'交互轨道的格式版本不受支持')
@@ -47,6 +47,11 @@ function compile(p){
    for(let j=0;j<(frameCount?1:s.times);j++){
     const id=round===0&&j===0?sid:sid+':'+round+':'+j
     const at=!j&&s.at?s.at+round*stride:0
+    if(origins){
+     const source={index:i,cycle:round+1,repeat:j+1}
+     origins.set(id,source)
+     if(nefer)origins.set(id+':dash',{...source,after:true})
+    }
     if(!j)bindings.get(sid).push({id,at,round})
     check(actions.length<100000&&at<=360000,'展开后动作过多，请减少循环')
     actions.push({id,who:s.who,key,at,buffer:s.buffer??-1,params:nefer&&s.lateDash?{...params,late_dash:1,...(j?{buffer:1}:{})}:params})
@@ -89,7 +94,7 @@ function compile(p){
  check(Buffer.byteLength(raw)<=16*1024*1024,'交互输入超过 16 MiB，请拆分录制')
  return program
 }
-module.exports={compile,active}
+module.exports={compile,active,args}
 
 function finite(n,lo,hi,field){
  check(Number.isFinite(n)&&n>=lo&&n<=hi,field+' 应为 '+lo+' 至 '+hi)

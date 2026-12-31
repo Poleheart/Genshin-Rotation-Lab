@@ -1,0 +1,2500 @@
+{
+  "version": 1,
+  "title": "同级权重、记忆与兜底",
+  "duration": 6,
+  "iterations": 1,
+  "delay": 12,
+  "cycles": 1,
+  "ignore": false,
+  "hitlag": true,
+  "simulateDisplacement": true,
+  "particles": 0,
+  "hurt": 0,
+  "hurtEvery": 3,
+  "hurtPoise": 0,
+  "hurtElement": "physical",
+  "hurtEnemy": 0,
+  "pullWeight": 0,
+  "enemy": 100,
+  "res": 10,
+  "overrides": {},
+  "targets": 1,
+  "radius": 2,
+  "distance": 2.4,
+  "freeze": 0,
+  "script": "",
+  "custom": false,
+  "team": [
+    {
+      "id": "raidenshogun",
+      "weapon": "engulfinglightning",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 0,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "emblemofseveredfate",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "er",
+          "value": 51.8,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "electro%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": ""
+    },
+    {
+      "id": "xingqiu",
+      "weapon": "sacrificialsword",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 5,
+      "cons": 6,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "emblemofseveredfate",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "hydro%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": ""
+    },
+    {
+      "id": "bennett",
+      "weapon": "sapwoodblade",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 1,
+      "cons": 5,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "noblesseoblige",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "noblesseoblige",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "noblesseoblige",
+          "main": "er",
+          "value": 51.8,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        },
+        {
+          "set": "noblesseoblige",
+          "main": "hp%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "heal",
+          "value": 35.9,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": ""
+    },
+    {
+      "id": "xiangling",
+      "weapon": "thecatch",
+      "level": 90,
+      "cap": 90,
+      "wl": 90,
+      "wcap": 90,
+      "refine": 5,
+      "cons": 6,
+      "talents": [
+        9,
+        9,
+        9
+      ],
+      "hp": 100,
+      "energy": -1,
+      "pieces": [
+        {
+          "set": "emblemofseveredfate",
+          "main": "hp",
+          "value": 4780,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "atk",
+          "value": 311,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "em",
+          "value": 187,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "emblemofseveredfate",
+          "main": "pyro%",
+          "value": 46.6,
+          "subs": [
+            [
+              "cr",
+              6.6
+            ],
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ]
+          ]
+        },
+        {
+          "set": "",
+          "main": "cr",
+          "value": 31.1,
+          "subs": [
+            [
+              "cd",
+              13.2
+            ],
+            [
+              "er",
+              11
+            ],
+            [
+              "atk%",
+              4.7
+            ],
+            [
+              "em",
+              21
+            ]
+          ]
+        }
+      ],
+      "params": "",
+      "wp": ""
+    }
+  ],
+  "steps": [
+    {
+      "who": 0,
+      "key": "wait",
+      "times": 1,
+      "params": "",
+      "at": 1,
+      "sid": "observe"
+    }
+  ],
+  "fixedSeed": 74581,
+  "enemyBlueprint": {
+    "format": "genshin-rotation/enemy",
+    "version": 1,
+    "revision": 1,
+    "source": {
+      "enemy": {
+        "tags": "行为演练  估算参数",
+        "environment": null,
+        "mounts": [
+          {
+            "id": "group_behavior1",
+            "name": "应变守卫 · 行动",
+            "origin": null,
+            "revision": 0,
+            "enabled": true,
+            "members": [
+              "behavior1",
+              "behavior2",
+              "behavior4",
+              "behavior6",
+              "behavior7",
+              "behavior9",
+              "behavior10",
+              "behavior12",
+              "behavior15",
+              "behavior16",
+              "behavior17",
+              "behavior22",
+              "behavior24",
+              "behavior25",
+              "behavior27",
+              "behavior29",
+              "behavior30",
+              "behavior31",
+              "behavior36",
+              "behavior38",
+              "behavior39",
+              "behavior41",
+              "behavior42",
+              "behavior43"
+            ]
+          }
+        ]
+      },
+      "format": "genshin-rotation/blueprint",
+      "version": 2,
+      "id": "bp_4bfd9bf6295622fb",
+      "name": "应变守卫 · 同级权重、记忆与兜底",
+      "kind": "enemy",
+      "gear": null,
+      "ability": null,
+      "created": "",
+      "updated": "",
+      "zoom": 1,
+      "panX": 0,
+      "panY": 0,
+      "nodes": [
+        {
+          "id": "profile",
+          "type": "enemyProfile",
+          "name": "生命值上限",
+          "x": 24,
+          "y": 24,
+          "unit": "number",
+          "value": 3000000,
+          "exposed": true,
+          "formula": null,
+          "overrides": {},
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "width": 260,
+          "id": "behavior1",
+          "type": "enemyActor",
+          "name": "应变守卫",
+          "x": 369,
+          "y": 296,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {
+            "delay": 0
+          },
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "width": 260,
+          "id": "behavior2",
+          "type": "enemyPatrol",
+          "name": "移动与警戒",
+          "x": 24,
+          "y": 468,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {
+            "speed": 0,
+            "turn": 360,
+            "near": 0,
+            "far": 2.5,
+            "sight": 30,
+            "leash": 0
+          },
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "width": 276,
+          "id": "behavior4",
+          "type": "enemyMoveDef",
+          "name": "短刀横扫",
+          "x": 1724,
+          "y": 310,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {},
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "width": 260,
+          "id": "behavior6",
+          "type": "enemySchedule",
+          "name": "距离与冷却",
+          "x": 724,
+          "y": 180,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {
+            "max": 3.8,
+            "priority": 1,
+            "cooldown": 0,
+            "first": 60,
+            "every": 180
+          },
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "width": 260,
+          "id": "behavior7",
+          "type": "enemyStrategy",
+          "name": "候选策略",
+          "x": 1058,
+          "y": 180,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {
+            "weight": 3,
+            "avoidRepeat": 1
+          },
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "width": 260,
+          "id": "behavior9",
+          "type": "ge",
+          "name": "大于等于",
+          "x": 370,
+          "y": 180,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {},
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "width": 260,
+          "id": "behavior10",
+          "type": "enemyChoiceHistory",
+          "name": "读取选招记忆",
+          "x": 24,
+          "y": 180,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {},
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "width": 260,
+          "id": "behavior12",
+          "type": "constant",
+          "name": "选招阈值",
+          "x": 24,
+          "y": 756,
+          "unit": "number",
+          "value": 18,
+          "exposed": true,
+          "formula": null,
+          "overrides": {},
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "width": 260,
+          "id": "behavior15",
+          "type": "enemyTempo",
+          "name": "前摇与收招",
+          "x": 724,
+          "y": 482,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {
+            "windup": 18,
+            "lock": 8,
+            "active": 3,
+            "recovery": 9
+          },
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "width": 260,
+          "id": "behavior16",
+          "type": "enemyGeometry",
+          "name": "判定范围",
+          "x": 1058,
+          "y": 551,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {
+            "shape": 0,
+            "reach": 4,
+            "angle": 128
+          },
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "width": 260,
+          "id": "behavior17",
+          "type": "enemyImpact",
+          "name": "本段伤害",
+          "x": 1390,
+          "y": 581,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {},
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "width": 276,
+          "id": "behavior22",
+          "type": "enemyMoveDef",
+          "name": "追击环刃",
+          "x": 1724,
+          "y": 1054,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {},
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "width": 260,
+          "id": "behavior24",
+          "type": "enemySchedule",
+          "name": "距离与冷却",
+          "x": 724,
+          "y": 924,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {
+            "max": 3.8,
+            "priority": 1,
+            "cooldown": 95,
+            "first": 120,
+            "every": 180
+          },
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "width": 260,
+          "id": "behavior25",
+          "type": "enemyStrategy",
+          "name": "候选策略",
+          "x": 1058,
+          "y": 924,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {
+            "weight": 1
+          },
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "width": 260,
+          "id": "behavior27",
+          "type": "enemyChoiceHistory",
+          "name": "读取选招记忆",
+          "x": 24,
+          "y": 924,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {},
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "width": 260,
+          "id": "behavior29",
+          "type": "enemyTempo",
+          "name": "前摇与收招",
+          "x": 724,
+          "y": 1226,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {
+            "windup": 18,
+            "lock": 8,
+            "active": 3,
+            "recovery": 9
+          },
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "width": 260,
+          "id": "behavior30",
+          "type": "enemyGeometry",
+          "name": "判定范围",
+          "x": 1058,
+          "y": 1295,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {
+            "shape": 1,
+            "reach": 4
+          },
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "width": 260,
+          "id": "behavior31",
+          "type": "enemyImpact",
+          "name": "本段伤害",
+          "x": 1390,
+          "y": 1325,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {},
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "width": 276,
+          "id": "behavior36",
+          "type": "enemyMoveDef",
+          "name": "试探直刺",
+          "x": 1724,
+          "y": 1798,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {},
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "width": 260,
+          "id": "behavior38",
+          "type": "enemySchedule",
+          "name": "距离与冷却",
+          "x": 724,
+          "y": 1668,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {
+            "max": 3.8,
+            "priority": 2,
+            "cooldown": 30,
+            "first": 0,
+            "every": 180
+          },
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "width": 260,
+          "id": "behavior39",
+          "type": "enemyStrategy",
+          "name": "独立兜底",
+          "x": 1058,
+          "y": 1668,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {
+            "weight": 1,
+            "fallback": 1
+          },
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "width": 260,
+          "id": "behavior41",
+          "type": "enemyTempo",
+          "name": "前摇与收招",
+          "x": 724,
+          "y": 1970,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {
+            "windup": 18,
+            "lock": 8,
+            "active": 3,
+            "recovery": 9
+          },
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "width": 260,
+          "id": "behavior42",
+          "type": "enemyGeometry",
+          "name": "判定范围",
+          "x": 1058,
+          "y": 2039,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {
+            "shape": 3,
+            "reach": 4,
+            "width": 2
+          },
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        },
+        {
+          "width": 260,
+          "id": "behavior43",
+          "type": "enemyImpact",
+          "name": "本段伤害",
+          "x": 1390,
+          "y": 2069,
+          "unit": "number",
+          "value": 0,
+          "exposed": true,
+          "formula": null,
+          "overrides": {},
+          "text": "",
+          "note": "",
+          "key": "",
+          "event": "skill",
+          "who": "self",
+          "check": "stacksAtLeast",
+          "stack": "",
+          "missingStack": "",
+          "status": "",
+          "num": 0,
+          "buffKind": "stat",
+          "stat": "em",
+          "tags": "bloom,hyperbloom,burgeon",
+          "duration": 0,
+          "hitlag": false,
+          "delay": 0,
+          "setCount": 0,
+          "rotate": false,
+          "requireExec": false,
+          "refreshAll": false,
+          "publicSettings": false,
+          "filterReactions": false,
+          "allowed": [],
+          "max": 3,
+          "icd": 0,
+          "perCast": false,
+          "overdrive": false,
+          "condVar": "",
+          "condOp": "gte",
+          "condValue": 0,
+          "condVarB": "",
+          "condVarB2": "",
+          "condVar2": "",
+          "condOp2": "gte",
+          "condValue2": 0,
+          "table": [],
+          "element": "cryo",
+          "hitTag": "charge",
+          "beam": false,
+          "boxW": 3,
+          "boxL": 15,
+          "offsetY": 0
+        }
+      ],
+      "links": [
+        {
+          "id": "behavior3",
+          "from": {
+            "node": "behavior2",
+            "port": "patrol"
+          },
+          "to": {
+            "node": "behavior1",
+            "port": "patrol"
+          }
+        },
+        {
+          "id": "behavior5",
+          "from": {
+            "node": "behavior1",
+            "port": "actor"
+          },
+          "to": {
+            "node": "behavior4",
+            "port": "actor"
+          }
+        },
+        {
+          "id": "behavior8",
+          "from": {
+            "node": "behavior6",
+            "port": "schedule"
+          },
+          "to": {
+            "node": "behavior7",
+            "port": "rule"
+          }
+        },
+        {
+          "id": "behavior11",
+          "from": {
+            "node": "behavior10",
+            "port": "choiceHeld"
+          },
+          "to": {
+            "node": "behavior9",
+            "port": "a"
+          }
+        },
+        {
+          "id": "behavior13",
+          "from": {
+            "node": "behavior12",
+            "port": "value"
+          },
+          "to": {
+            "node": "behavior9",
+            "port": "b"
+          }
+        },
+        {
+          "id": "behavior14",
+          "from": {
+            "node": "behavior9",
+            "port": "value"
+          },
+          "to": {
+            "node": "behavior7",
+            "port": "filter"
+          }
+        },
+        {
+          "id": "behavior18",
+          "from": {
+            "node": "behavior7",
+            "port": "schedule"
+          },
+          "to": {
+            "node": "behavior4",
+            "port": "schedule"
+          }
+        },
+        {
+          "id": "behavior19",
+          "from": {
+            "node": "behavior15",
+            "port": "tempo"
+          },
+          "to": {
+            "node": "behavior4",
+            "port": "tempo"
+          }
+        },
+        {
+          "id": "behavior20",
+          "from": {
+            "node": "behavior16",
+            "port": "geometry"
+          },
+          "to": {
+            "node": "behavior4",
+            "port": "geometry"
+          }
+        },
+        {
+          "id": "behavior21",
+          "from": {
+            "node": "behavior17",
+            "port": "impact"
+          },
+          "to": {
+            "node": "behavior4",
+            "port": "impact"
+          }
+        },
+        {
+          "id": "behavior23",
+          "from": {
+            "node": "behavior1",
+            "port": "actor"
+          },
+          "to": {
+            "node": "behavior22",
+            "port": "actor"
+          }
+        },
+        {
+          "id": "behavior26",
+          "from": {
+            "node": "behavior24",
+            "port": "schedule"
+          },
+          "to": {
+            "node": "behavior25",
+            "port": "rule"
+          }
+        },
+        {
+          "id": "behavior28",
+          "from": {
+            "node": "behavior27",
+            "port": "choiceHit"
+          },
+          "to": {
+            "node": "behavior25",
+            "port": "filter"
+          }
+        },
+        {
+          "id": "behavior32",
+          "from": {
+            "node": "behavior25",
+            "port": "schedule"
+          },
+          "to": {
+            "node": "behavior22",
+            "port": "schedule"
+          }
+        },
+        {
+          "id": "behavior33",
+          "from": {
+            "node": "behavior29",
+            "port": "tempo"
+          },
+          "to": {
+            "node": "behavior22",
+            "port": "tempo"
+          }
+        },
+        {
+          "id": "behavior34",
+          "from": {
+            "node": "behavior30",
+            "port": "geometry"
+          },
+          "to": {
+            "node": "behavior22",
+            "port": "geometry"
+          }
+        },
+        {
+          "id": "behavior35",
+          "from": {
+            "node": "behavior31",
+            "port": "impact"
+          },
+          "to": {
+            "node": "behavior22",
+            "port": "impact"
+          }
+        },
+        {
+          "id": "behavior37",
+          "from": {
+            "node": "behavior1",
+            "port": "actor"
+          },
+          "to": {
+            "node": "behavior36",
+            "port": "actor"
+          }
+        },
+        {
+          "id": "behavior40",
+          "from": {
+            "node": "behavior38",
+            "port": "schedule"
+          },
+          "to": {
+            "node": "behavior39",
+            "port": "rule"
+          }
+        },
+        {
+          "id": "behavior44",
+          "from": {
+            "node": "behavior39",
+            "port": "schedule"
+          },
+          "to": {
+            "node": "behavior36",
+            "port": "schedule"
+          }
+        },
+        {
+          "id": "behavior45",
+          "from": {
+            "node": "behavior41",
+            "port": "tempo"
+          },
+          "to": {
+            "node": "behavior36",
+            "port": "tempo"
+          }
+        },
+        {
+          "id": "behavior46",
+          "from": {
+            "node": "behavior42",
+            "port": "geometry"
+          },
+          "to": {
+            "node": "behavior36",
+            "port": "geometry"
+          }
+        },
+        {
+          "id": "behavior47",
+          "from": {
+            "node": "behavior43",
+            "port": "impact"
+          },
+          "to": {
+            "node": "behavior36",
+            "port": "impact"
+          }
+        }
+      ],
+      "groups": [],
+      "tracks": []
+    },
+    "program": {
+      "version": 1,
+      "id": "bp_4bfd9bf6295622fb",
+      "name": "应变守卫 · 同级权重、记忆与兜底",
+      "hp": 3000000,
+      "events": [],
+      "behaviors": [
+        {
+          "node": "behavior1",
+          "name": "应变守卫",
+          "slot": 0,
+          "delay": 0,
+          "stopOnBreak": true,
+          "restStage": 0,
+          "interrupt": 0,
+          "speed": 0,
+          "turn": 360,
+          "near": 0,
+          "far": 2.5,
+          "sight": 30,
+          "leash": 0,
+          "moves": [
+            {
+              "node": "behavior4",
+              "name": "短刀横扫",
+              "strategy": {
+                "weight": 3,
+                "avoidRepeat": true,
+                "filter": {
+                  "op": "gte",
+                  "a": {
+                    "op": "choiceHeld"
+                  },
+                  "b": {
+                    "op": "literal",
+                    "value": 18
+                  }
+                }
+              },
+              "min": 0,
+              "max": 3.8,
+              "priority": 1,
+              "cooldown": 0,
+              "stage": 0,
+              "hpBelow": 0,
+              "gate": "any",
+              "home": false,
+              "first": 60,
+              "every": 180,
+              "windup": 18,
+              "lock": 8,
+              "active": 3,
+              "hits": 1,
+              "gap": 0,
+              "reaim": false,
+              "recovery": 9,
+              "shape": "fan",
+              "reach": 4,
+              "width": 2,
+              "angle": 128,
+              "offset": 0,
+              "ram": false,
+              "element": "physical",
+              "power": 1,
+              "poise": 22,
+              "aura": 0,
+              "undodgeable": false
+            },
+            {
+              "node": "behavior22",
+              "name": "追击环刃",
+              "strategy": {
+                "weight": 1,
+                "filter": {
+                  "op": "choiceHit"
+                }
+              },
+              "min": 0,
+              "max": 3.8,
+              "priority": 1,
+              "cooldown": 95,
+              "stage": 0,
+              "hpBelow": 0,
+              "gate": "any",
+              "home": false,
+              "first": 120,
+              "every": 180,
+              "windup": 18,
+              "lock": 8,
+              "active": 3,
+              "hits": 1,
+              "gap": 0,
+              "reaim": false,
+              "recovery": 9,
+              "shape": "circle",
+              "reach": 4,
+              "width": 2,
+              "angle": 120,
+              "offset": 0,
+              "ram": false,
+              "element": "physical",
+              "power": 1,
+              "poise": 22,
+              "aura": 0,
+              "undodgeable": false
+            },
+            {
+              "node": "behavior36",
+              "name": "试探直刺",
+              "strategy": {
+                "weight": 1,
+                "fallback": true
+              },
+              "min": 0,
+              "max": 3.8,
+              "priority": 2,
+              "cooldown": 30,
+              "stage": 0,
+              "hpBelow": 0,
+              "gate": "any",
+              "home": false,
+              "first": 0,
+              "every": 180,
+              "windup": 18,
+              "lock": 8,
+              "active": 3,
+              "hits": 1,
+              "gap": 0,
+              "reaim": false,
+              "recovery": 9,
+              "shape": "box",
+              "reach": 4,
+              "width": 2,
+              "angle": 120,
+              "offset": 0,
+              "ram": false,
+              "element": "physical",
+              "power": 1,
+              "poise": 22,
+              "aura": 0,
+              "undodgeable": false
+            }
+          ]
+        }
+      ]
+    },
+    "previousSettings": {
+      "targets": 1,
+      "enemy": 100,
+      "res": 10,
+      "overrides": {},
+      "freeze": 0,
+      "radius": 2,
+      "distance": 2.4
+    }
+  },
+  "enemyBehavior": {
+    "mode": "auto",
+    "damage": 0
+  },
+  "interactive": {
+    "version": 1,
+    "initial": 0,
+    "moves": []
+  }
+}

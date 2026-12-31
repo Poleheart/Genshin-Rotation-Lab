@@ -2,7 +2,7 @@
 // Headless data adapter. No DOM, browser, remote JavaScript or networking.
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{spawnSync}=require('node:child_process');
 const src=['data','ids','model','avatars','extras','roster','account','monsters','enemy-data','profiles','workshop','lexicon','terms','report'].map(x=>fs.readFileSync(path.join(__dirname,x+'.js'),'utf8')).join('\n');
-const api=eval(src+'\n;({IDS,config,rotationScript,enemySlots,newAvatar,avatarMember,avatarPrograms,actorSlots,activeTrait,activateAvatars,equipmentItems,preset,member,step,buildRecord,enemies,profiles,rounds,chooseMonster,techniques,techniqueSteps,makeReport,chars,actorMeta,actorKind,rosterAliases,cnSource,cnEvent,cnHitRx,cnAggregate,cnAction,cnTalent,cnFrameAction,cnEffect,stellarSourceName,cnMods,cnData,cnEle,cnAura,cnShield,cnParameter,cnTalentFull,cnExportEvent,cnFields,cnReaction,eventNames,problems,reactions,elements,stats,types,sets,isCircletSet,mains,parts,subKeys,maxMain,weapons,actions,validate})');
+const api=eval(src+'\n;({IDS,config,rotationScript,enemySlots,newAvatar,avatarMember,avatarPrograms,actorSlots,activeTrait,activateAvatars,equipmentItems,preset,member,step,buildRecord,enemies,profiles,rounds,chooseMonster,techniques,techniqueSteps,makeReport,chars,actorMeta,actorKind,rosterAliases,freshFilters,matchActor,cnSource,cnEvent,cnHitRx,cnAggregate,cnAction,cnTalent,cnFrameAction,cnEffect,stellarSourceName,cnMods,cnData,cnEle,cnAura,cnShield,cnParameter,cnTalentFull,cnExportEvent,cnFields,cnReaction,eventNames,problems,reactions,elements,stats,types,sets,isCircletSet,mains,parts,subKeys,maxMain,weapons,actions,validate})');
 const {chars,cnAction,cnEffect,cnData}=api;
 const elementTools=require('./element-rules.cjs');
 const behaviorTools=require('./behavior.cjs')
@@ -22,6 +22,8 @@ function calibrationPlans(){
  return result
 }
 function parameterHint(key){
+ if(key==='restart_gap')return api.cnParameter(key)+' restart_gap=0'
+ if(key==='verdict2_hit')return api.cnParameter(key)+' verdict2_hit=31'
  // Contact frames are relative to the burst. A value of 1 would be an
  // invalid example for every icicle. Skipping is valid at either spacing.
  const ice=/^ice(\d+)$/.exec(key)
@@ -39,7 +41,7 @@ function catalog(){
 }
 const seedRx=/^(?:dendro core |blueprint dendro core|bountiful core |nefer seeds? of deceit |hyperbloom triggered|burgeon triggered)/;
 const ownAuraElements=['火','水','雷','冰','草'].map(el=>[el,'自身'+el+'元素附着量 U']);
-function result(p,sample,out,manifest,series=false){
+function result(p,sample,out,manifest,series=false,survival=false){
  const display=elementTools.view(api,p),{cnEvent,cnHitRx}=display
  const r=api.makeReport(p,out,sample),st=r.st,ids=r.team.map(c=>c.id),name=i=>chars[ids[i]]?.name||'系统';
  const bars=r.blocks.map(b=>[b.start,b.end,b.who,b.actionInfo||b.chargeInfo||cnAction(ids[b.who],b.key),b.actionShort||(b.chargeName==='幻戏'?'幻戏':(api.actions[b.key]?.[0]||'·')+(b.n>1?'×'+b.n:''))]);
@@ -189,7 +191,7 @@ function result(p,sample,out,manifest,series=false){
    if(x?.duck)encounterInfo.duckSample={direct:x.direct,feedback:x.feedback,childDamage:x.childDamage,waves:x.wave,live:x.live}
   }
  }
- return {...encounterInfo,...behavior,why:require('./why.cjs').explain(p,r,hits,events,display),...elementTools.report(p,r.events,sample.seed),...(series?{series:require('./series.cjs').collect(r,display,ruleHits)}:{}),...(enemySample?{enemySample,enemyInstances:instances,...require(`./scenes.cjs`).summary(p,frames,r.duration)}:{}),...(p.rules&&p.rules.mode!=='native'?{ruleHits,ruleRun:{
+ return {...encounterInfo,...behavior,why:require('./why.cjs').explain(p,r,hits,events,display),...elementTools.report(p,r.events,sample.seed),...(survival?{survivalEvents:require('./encounter-survival.cjs').observations(r.events)}:{}),...(series?{series:require('./series.cjs').collect(r,display,ruleHits)}:{}),...(enemySample?{enemySample,enemyInstances:instances,...require(`./scenes.cjs`).summary(p,frames,r.duration)}:{}),...(p.rules&&p.rules.mode!=='native'?{ruleHits,ruleRun:{
     manifest,coverage,diagnostics,trace:!!p.rules.trace,
     hash:p.rules.package.hash,id:p.rules.package.source.id,revision:p.rules.package.source.revision,
     mode:p.rules.mode,steps:p.rules.steps,seed:sample.seed,batchSeed:p.fixedSeed??null,sample:p.fixedSeed?1:null,
@@ -221,9 +223,19 @@ function ruleTools(request){
  return JSON.parse(t.stdout)
 }
 function execute(q){
- if(q.cmd==='capabilities')return {format:'rotationlab/bridge',contract:1,version:'17H.1',runtime:process.versions.node,
-  features:['enemy-encounter','interactive-feedback','normal-history','normal-forms','normal-targets'],
-  commands:['catalog','run','debug','rules','replay','inventory','track','check','release-proof','enemy-behavior']}
+ if(q.cmd==='capabilities')return {format:'rotationlab/bridge',contract:1,version:'18B.1',runtime:process.versions.node,
+  features:['enemy-encounter','interactive-feedback','normal-history','normal-forms','normal-targets','enemy-decisions','enemy-memory','enemy-targeting','enemy-strategy','enemy-poise','enemy-coordination','scene-defeat-particles','normal-restart'],
+  commands:['catalog','run','debug','rules','replay','inventory','track','check','release-proof','enemy-behavior','artifact-stats','panel-calibrate','macro','macro-source','macro-probe','macro-compare','rotation-advice']}
+ if(q.cmd==='rotation-advice')return require('./rotation-advice.cjs').main(q)
+ if(q.cmd==='macro')return require('./action-macro.cjs').render(q.tape,q.options,q.save)
+ if(q.cmd==='macro-compare')return require('./macro-compare.cjs').compare(execute,q)
+ const probe=q.cmd==='macro-probe'?require('./macro-probe.cjs').setup(q.plan,q.tape,q.options):null
+ if(probe)q={...q,plan:probe.plan,spatial:false,series:false,decisions:false}
+ if(q.cmd==='macro-source'){
+  if(q.plan?.custom)throw Error('自定义脚本无法逐步对应，请先切换到动作编辑器')
+  if(q.report)return require('./action-macro.cjs').prepare(q.plan,q.report)
+  q={...q,plan:{...q.plan,iterations:1},spatial:false,decisions:false}
+ }
  if(q.cmd==='replay')return require('./replay.cjs').handle(api,execute,q)
  if(q.cmd==='inventory')return require('./inventory.cjs').handle(q)
  if(q.cmd==='rules')return ruleTools(q.request)
@@ -236,6 +248,8 @@ function execute(q){
  if(q.cmd==='newAvatar')return api.newAvatar(q.id,q.base);
  if(q.cmd==='avatarMember')return api.avatarMember(q.avatar);
  if(q.cmd==='catalog')return catalog();
+ if(q.cmd==='artifact-stats')return require('./rolls.cjs').inspectPiece(q.piece,q.mod,api.stats);
+ if(q.cmd==='panel-calibrate')return require('./optimizer.cjs').main(q);
  if(q.cmd==='mobile-character'){
   const {key,page,subtract}=q, meta=api.IDS.c[key], role=api.chars[key]
   if(!Array.isArray(meta)||!role)throw Error('请指定对应的原神角色。')
@@ -266,9 +280,10 @@ function execute(q){
   return true
  }
  if(q.cmd==='release-proof'&&(!Number.isSafeInteger(p.fixedSeed)||p.iterations!==1))throw Error('发布对照需要固定种子和一次样本')
- const conf=api.config(p);
+ const conf=api.config(p,probe?.actions);
  if(q.cmd==='config')return conf;
  const doc=documentFor(p,debug)
+ if(q.decisions===false&&doc.behavior?.mode==='auto')doc.behavior.omitDecisions=true
  const manifest=doc.rules?ruleTools({op:'manifest',document:doc}):null
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'rotation-native-'));
  try{
@@ -290,12 +305,25 @@ function execute(q){
   if(run.error)throw run.error;
   if(run.status!==0||!fs.existsSync(path.join(dir,'sample.json'))){
    const details=(run.stderr+run.stdout).trim().slice(0,850)
+   if(/unknown field "defeatParticles"/.test(details))throw Error('本关卡含击破产球，请更新模拟引擎后重试。')
+   if(/unknown field "(?:poiseLimit|poiseDelay|poiseRegen|poiseBreak|armorFrames)"/.test(details))throw Error('本方案含敌人韧性或霸体设置，请更新模拟引擎后重试。')
+   if(/unknown field "command"/.test(details))throw Error('本方案含敌人协同出招，请更新模拟引擎后重试。')
+   if(/unknown field "strategy"/.test(details))throw Error('本方案含敌人选招策略，请更新模拟引擎后重试。')
+   if(/unknown field "(?:sightMargin|moveMargin|reacquireFrames|targetLeader)"/.test(details))throw Error('本方案含敌人追击或协同选敌设置，请更新模拟引擎后重试。')
+   if(/unknown field "(?:streakLimit|streakFrames|focusFrames|restFrames)"/.test(details))throw Error('本方案含招式记忆，请更新模拟引擎后重试。')
    const reason=run.signal?'进程信号 '+run.signal:run.status!==0?'引擎退出码 '+run.status:'引擎没有生成单次样本'
    throw Error('模拟失败（'+reason+'）。\n'+(details||'引擎没有输出错误信息。'))
   }
   const read=k=>JSON.parse(fs.readFileSync(path.join(dir,k+'.json'),'utf8'));
   const sample=read('sample'),out=read('stats'),raw=sample.logs
-  const report=result(p,sample,out,manifest,q.series===true)
+  const report=result(p,sample,out,manifest,q.series===true,q.survival===true)
+  const choices=path.join(dir,'sample.json.decisions')
+  if(fs.existsSync(choices)){
+   const rows=JSON.parse(fs.readFileSync(choices,'utf8'))
+   if(!Array.isArray(rows)||rows.length>2049)throw Error('敌人选招明细格式不正确，请使用与工作台相同版本的引擎')
+   report.enemyDecisions=rows
+   if(rows.at(-1)?.state==='记录上限')report.warnings.push('选招说明已达上限，后续省略明细，实际战斗继续结算。')
+  }
   const victories=path.join(dir,'sample.json.encounter')
   if(p.monster&&fs.existsSync(victories)){
    const summary=JSON.parse(fs.readFileSync(victories,'utf8'))
@@ -315,6 +343,8 @@ function execute(q){
    report.inputs=raw.filter(e=>e.msg==='lab.input').map(e=>e.logs.input)
    if(!report.inputBatch&&p.steps.length&&!report.inputs.length&&p.steps[0].at<report.frames.length-1)throw Error('请更新支持交互排轴的引擎')
   }
+  if(probe)return require('./macro-probe.cjs').finish(probe,report)
+  if(q.cmd==='macro-source')return require('./action-macro.cjs').prepare(p,report)
   if(q.cmd==='release-proof')return require('./release-proof.cjs').proof(p,doc,conf,report,sample)
   if(q.spatial===true&&!spatial){
    report.spatialWarning='当前引擎不支持二维战场，请更新同一版本的 engine/gcsim.exe'

@@ -4,7 +4,7 @@ namespace Rotation;
 // small arithmetic node set, static checks and one shared evaluation used by
 // both the editor preview and the later engine compiler.
 
-enum PortType { Number, Text, Exec, StackRef, Integer, Boolean, Percent, ModifierRef, TaskRef, BuffKey, BuffRef, BuffEffect, Area, Contact, Damage, Aura, Counter, Follow, ObjectRef, ObjectSet, Listener, RuleFactor, RuleAmount, RuleAny, ObjectSlot, Menu, Center, Sort, Limit, Rotation, Cooldown, Labels, Snapshot, Flight, Poise, Blunt, Halt, Reaction, AttackRef, HitRef, ResultRef, ModDefinition, ModBinding, StoredStats, SceneLink, SceneSubject, HitRecord, ViewSpec, EnemyPatrol, EnemyActor, EnemySchedule, EnemyTempo, EnemyGeometry, EnemyImpact, EnemyHazard, EnemyMove, EnemyFollow }
+enum PortType { Number, Text, Exec, StackRef, Integer, Boolean, Percent, ModifierRef, TaskRef, BuffKey, BuffRef, BuffEffect, Area, Contact, Damage, Aura, Counter, Follow, ObjectRef, ObjectSet, Listener, RuleFactor, RuleAmount, RuleAny, ObjectSlot, Menu, Center, Sort, Limit, Rotation, Cooldown, Labels, Snapshot, Flight, Poise, Blunt, Halt, Reaction, AttackRef, HitRef, ResultRef, ModDefinition, ModBinding, StoredStats, SceneLink, SceneSubject, HitRecord, ViewSpec, EnemyPatrol, EnemyActor, EnemySchedule, EnemyTempo, EnemyGeometry, EnemyImpact, EnemyHazard, EnemyMove, EnemyFollow, EnemyMemory }
 enum IssueLevel { Error, Warning }
 
 sealed record PortDef(string Id, string Label, PortType Type, bool Required = false,string MenuId=null);
@@ -385,7 +385,7 @@ static class Blueprint {
   public static string PortLabel(PortType type) => type switch {
     _ when StrikeNodes.Types.ContainsKey(type)=>StrikeNodes.Types[type], PortType.RuleFactor=>"倍率",PortType.RuleAmount=>"基础量",PortType.RuleAny=>"按连线推断",
     PortType.EnemyPatrol=>"感知与移动",PortType.EnemyActor=>"敌人行动主体",PortType.EnemySchedule=>"选招规则",PortType.EnemyTempo=>"出招时间",
-    PortType.EnemyGeometry=>"攻击形状",PortType.EnemyImpact=>"敌方伤害",PortType.EnemyHazard=>"危险区域",PortType.EnemyMove=>"敌人招式",PortType.EnemyFollow=>"招式衔接",
+    PortType.EnemyGeometry=>"攻击形状",PortType.EnemyImpact=>"敌方伤害",PortType.EnemyHazard=>"危险区域",PortType.EnemyMove=>"敌人招式",PortType.EnemyFollow=>"招式衔接",PortType.EnemyMemory=>"招式记忆",
     PortType.HitRecord=>"逐目标命中记录",PortType.ViewSpec=>"取景名单",PortType.SceneLink=>"遭遇关系",PortType.SceneSubject=>"单体或集合",PortType.Menu=>"菜单",PortType.ObjectSlot=>"对象槽",PortType.ObjectRef=>"对象引用",PortType.ObjectSet=>"对象集合",PortType.Listener=>"监听引用",PortType.Area=>"空间范围",PortType.Contact=>"命中",PortType.Damage=>"伤害请求",PortType.Aura=>"附着请求",PortType.Follow=>"追击请求",PortType.Counter=>"计数规则",
     PortType.ModDefinition=>"修正定义",PortType.ModBinding=>"修正绑定",PortType.BuffKey=>"Buff Key",PortType.BuffRef=>"实例引用",PortType.BuffEffect=>"效果记录",PortType.TaskRef=>"任务引用",PortType.ModifierRef=>"修正引用",PortType.Boolean=>"布尔",PortType.Integer=>"整数",PortType.Percent=>"百分比",PortType.Exec => "执行", PortType.Text => "文本", PortType.StackRef => "叠层组引用", _ => "数值"
   };

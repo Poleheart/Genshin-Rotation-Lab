@@ -41,6 +41,11 @@ partial class MainWin {
       }
       var create=Menu("新建",menu=>{
         Entry(menu,"从当前敌人复制行动",()=>CopyActions());
+        Entry(menu,"重刃教官 · 霸体、破韧与恢复",()=>library.Open(EnemyActions.PoiseTemplate()));
+        Entry(menu,"列阵哨卫 · 齐射与交替",()=>library.Open(EnemyActions.CommandTemplate()));
+        Entry(menu,"应变守卫 · 同级权重、记忆与兜底",()=>library.Open(EnemyActions.StrategyTemplate()));
+        Entry(menu,"巡场守卫 · 追击、停步与重新索敌",()=>library.Open(EnemyActions.TargetingTemplate()));
+        Entry(menu,"轮换守卫 · 招式记忆与换人",()=>library.Open(EnemyActions.MemoryTemplate()));
         Entry(menu,"试招守卫 · 命中、规避与落空追击",()=>library.Open(EnemyActions.ChainTemplate()));
         Entry(menu,"独立行动方案 · 近战与落雷",()=>library.Open(EnemyActions.Template(true)));
         Entry(menu,"演练守卫 · 距离选招与命中计数",()=>library.Open(EnemyActions.Template()));

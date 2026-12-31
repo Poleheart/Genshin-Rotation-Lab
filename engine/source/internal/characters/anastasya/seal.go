@@ -30,11 +30,12 @@ func (c *char) Burst(_ map[string]int) (action.Info, error) {
 				c.resumeGlory()
 			}
 		}, 14*60)
+		request := c.Core.LabRequest
 		c.Core.Tasks.Add(func() {
 			h := c.ice("永夜将明", attacks.AttackTagElementalBurst, 0)
 			c.stellar(&h, dawnConduct[r], dawnSwirl[r], true)
 			h.Mult *= c.boost()
-			c.Core.QueueAttack(h, combat.NewCircleHitOnTarget(c.Core.Combat.Player(), nil, 10), 0, 0)
+			c.launch(request, h, combat.NewCircleHitOnTarget(c.Core.Combat.Player(), nil, 10), 0)
 		}, 119)
 		if c.quick {
 			return animation(action.BurstState, 116), nil

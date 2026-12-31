@@ -2,12 +2,15 @@ package enemy
 
 import (
 	"fmt"
-	"github.com/genshinsim/gcsim/pkg/core"
-	"github.com/genshinsim/gcsim/pkg/core/event"
-	"github.com/genshinsim/gcsim/pkg/core/glog"
-	"github.com/genshinsim/gcsim/pkg/core/rotation"
 	"maps"
 	"slices"
+
+	"github.com/genshinsim/gcsim/pkg/core"
+	"github.com/genshinsim/gcsim/pkg/core/attributes"
+	"github.com/genshinsim/gcsim/pkg/core/event"
+	"github.com/genshinsim/gcsim/pkg/core/glog"
+	"github.com/genshinsim/gcsim/pkg/core/player/character"
+	"github.com/genshinsim/gcsim/pkg/core/rotation"
 )
 
 // The encounter owns its clock, independent of the life of any one member.
@@ -130,6 +133,7 @@ func (b *sceneState) appear(old *sceneBody, node string, pct float64) {
 	if old.e.IsAlive() || b.units[old.s.index] != old {
 		return
 	}
+	empty := !slices.ContainsFunc(b.units, func(x *sceneBody) bool { return x.e.IsAlive() })
 	i := old.s.index
 	e := New(b.c, old.e.prof)
 	u := b.initBody(i, e, old)
@@ -142,9 +146,34 @@ func (b *sceneState) appear(old *sceneBody, node string, pct float64) {
 		return
 	}
 	b.units[i] = u
+	// After a gap the last primary can be a retired target in another
+	// slot. Only future queries should see the arrival. Existing missiles
+	// keep their original keys, and manual aim retains its direction.
+	if empty {
+		b.c.Combat.DefaultTarget = e.Key()
+		if b.c.Steering == nil {
+			b.c.Combat.Player().SetDirection(e.Pos())
+		}
+	}
 	b.c.Combat.SetEnemyPos(i, e.Pos())
 	u.note(node, "重新登场", u.s.hp)
 	b.fire("arrivalScene", "", sceneFact{body: u, before: u.s.hp})
+}
+
+// The world owns the pickup, not the retired enemy. The source remains
+// that exact instance even if a replacement has appeared in the same slot.
+func (u *sceneBody) dropParticles() {
+	n := u.unit.DefeatParticles
+	if n == 0 {
+		return
+	}
+	u.marker("encounter", "defeat_drop", "击破产球", float64(n))
+	u.scene.c.Tasks.Add(func() {
+		u.scene.c.Player.DistributeParticle(character.Particle{
+			Source: "击破产球·" + u.unit.Name, Num: float64(n), Ele: attributes.NoElement,
+		})
+		u.marker("encounter", "defeat_pickup", "拾取无元素微粒", float64(n))
+	}, 100)
 }
 
 func (u *sceneBody) end(node string, defeated bool) {
@@ -304,9 +333,7 @@ func (b *sceneState) use(m SceneInput) {
 		for _, id := range l.Members {
 			member := b.units[b.slots[id]].e
 			if ai := member.behavior; ai != nil && ai.profile.Interrupt > 0 {
-				ai.staggerEnd = b.c.F + ai.profile.Interrupt
-				ai.staggerReason = "局部打断"
-				ai.cancel(member, ai.staggerReason)
+				ai.stagger(member, ai.profile.Interrupt, "局部打断")
 			}
 		}
 	}

@@ -15,7 +15,7 @@ import (
 func init() {
 	core.RegisterCharFunc(keys.Nefer, NewChar)
 	paramsFor := map[action.Action][]string{
-		action.ActionCharge: {"buffer", "early_cancel", "hold", "late_dash"},
+		action.ActionCharge: {"buffer", "continue_hold", "early_cancel", "hold", "late_dash"},
 		action.ActionSkill:  {"rush_cm"},
 	}
 	validation.RegisterCharParamValidationFunc(keys.Nefer, func(a action.Action, keys []string) error {

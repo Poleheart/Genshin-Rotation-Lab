@@ -31,6 +31,9 @@ func GenerateTrackedSample(cfg string, seed uint64, opts Options, tape *labtrace
 	if err != nil {
 		return &model.Sample{}, err
 	}
+	if opts.DecisionPath != "" {
+		c.EnemyDecisions = &labtrace.EnemyLog{}
+	}
 	if tape != nil {
 		tape.Bind(&c.F)
 		c.Trace = tape
@@ -83,6 +86,16 @@ func GenerateTrackedSample(cfg string, seed uint64, opts Options, tape *labtrace
 			return nil, closeErr
 		}
 	}
+	if rows := c.EnemyDecisions.Drain(); len(rows) > 0 {
+		data, err := json.Marshal(rows)
+		if err != nil {
+			return nil, err
+		}
+		if err = os.WriteFile(opts.DecisionPath, data, 0600); err != nil {
+			return nil, err
+		}
+	}
+
 	// capture the log
 	logs, err := c.Log.Dump()
 	if err != nil {

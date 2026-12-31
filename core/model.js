@@ -56,11 +56,13 @@ function preset(index=0){
   cfg.steps=seq.split(' ').map(x=>step(+x[0],x[1]==='H'?'skill':Object.keys(actions).find(k=>actions[k][0]===x[1]),+x.slice(2)||1,x[1]==='H'?'hold=1':''));
   return cfg;
 }
-function totals(c){
+function totals(c,computeStats=true){
   const values={},counts={};
   for(let p of c.pieces){
     if(p.set)counts[p.set]=(counts[p.set]||0)+1;
-    for(let [key,value] of [[p.main,p.value],...p.subs])if(key)values[key]=(values[key]||0)+value;
+    if(!computeStats)continue;
+    const {rows}=require('./rolls.cjs').settlePiece(p,c.equipment?.[p.set]);
+    for(const {key,value} of rows)values[key]=(values[key]||0)+value;
   }
   return {values,counts};
 }
@@ -191,7 +193,7 @@ function equipmentItems(p,sourceMap,parameterSource){
       checkMod(legacy('weapon'),'缺少临时武器蓝图，请重新装备')
       items.push(legacy('weapon'))
     }
-    const {counts}=totals(c)
+    const {counts}=totals(c,false)
     for(const [key,pieces] of Object.entries(counts)){
       const set=equippedMod(c,key,'set')
       if(set){
@@ -273,6 +275,7 @@ function validate(p){
     c.pieces.forEach((a,i)=>{
       check(Array.isArray(a.subs)&&typeof a.main==='string'&&typeof a.set==='string'&&(a.set===''||equippedMod(c,a.set,'set')||a.set==='labblueprintset'||Object.hasOwn(sets,a.set))&&mains[i].includes(a.main)&&a.subs.length===4,'检查圣遗物部位或套装');
       check(i===4||!isCircletSet(a.set)&&!c.equipment?.[a.set]?.circletOnly,'此套装仅可装备在理之冠');
+      check(a.literalStats==null||typeof a.literalStats==='boolean','请检查圣遗物结算方式');
       num(a.value,0,99999,'主词条',false);
       for(let [k,v] of a.subs){check(!k||subKeys.includes(k),'副词条无效');num(v,0,99999,'副词条',false)}
     });
@@ -323,9 +326,9 @@ function rotationScript(p){
   if(p.custom&&p.cycles>1)r='for let cycle = 0; cycle < '+p.cycles+'; cycle = cycle + 1 {\n'+r+'\n}';
   return r;
 }
-function config(p){
+function config(p,trialActions){
   validate(p);
-  const track=p.interactive?require('./interactive.cjs').compile(p):null;
+  const track=trialActions?{version:1,actions:trialActions,gestures:[]}:p.interactive?require('./interactive.cjs').compile(p):null;
   if(!track&&!p.custom&&!p.steps.length)throw Error('请先添加动作');
   // Omit the opt-out for existing plans, including exports for older engines.
   const displacement=p.simulateDisplacement===false?' disable_skill_movement=true':'';

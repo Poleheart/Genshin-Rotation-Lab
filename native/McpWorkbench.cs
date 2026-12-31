@@ -14,6 +14,7 @@ partial class MainWin {
   internal string Owner;
   internal WorkProfile Profile;
   internal WorkChange Pending;
+  internal WorkRecording Recording;
   internal WorkMod Mod;
   internal readonly HashSet<string> Published=[];
   internal WorkShelf Shelf=new();
@@ -49,6 +50,7 @@ partial class MainWin {
  }
  void WorkPlanChanged(){
   var grant=workGrant;
+  if(grant!=null)grant.Recording=null;
   if(grant==null||workApplying)return;
   if(grant.Document!=planDocument){RenewWorkSession(grant,grant.Owner);return;}
   grant.Pending=null;grant.Mod=null;grant.Undo.Clear();grant.Redo.Clear();
@@ -61,6 +63,7 @@ partial class MainWin {
   var pending=other?null:g?.Pending;
   return McpObj(("stage",WorkStage),("commandContract",RuntimeHealth.Contract),("runtime",RuntimeHealth.Latest?.Describe()),("documentId",WorkDocument),("revision",planRevision),("mode",g?.Mode??"read_only"),
    ("sessionId",other?null:g?.Id),("ownedByOtherClient",other),("busy",busy),("maxCommands",128),
+   ("recording",other?null:CurrentRecording?.Description()),
    ("profile",other?null:g?.Profile?.Info()),("budget",WorkBudget()),("commandCount",WorkCommands.Count),("approvalRequired",g?.Mode=="collaborate"),
    ("canApply",!other&&!busy&&g?.Mode is "collaborate" or "full"),
    ("modPreview",other||g?.Mod==null?null:McpObj(("changeId",g.Mod.Id),("digest",g.Mod.Digest),("sourceDigest",g.Mod.Catalog),("baseRevision",g.Mod.Revision),("approved",g.Mod.Approved),("approvalRequired",g.Mod.NeedsApproval))),

@@ -24,16 +24,17 @@ type SceneWard struct {
 	Rates       map[string]float64 `json:"rates"`
 }
 type SceneUnit struct {
-	Node    string  `json:"node"`
-	ID      string  `json:"id"`
-	Name    string  `json:"name"`
-	Role    string  `json:"role"`
-	HP      float64 `json:"hp"`
-	X       float64 `json:"x"`
-	Y       float64 `json:"y"`
-	Radius  float64 `json:"radius"`
-	Height  float64 `json:"height,omitempty"`
-	Reserve bool    `json:"reserve,omitempty"`
+	Node            string  `json:"node"`
+	ID              string  `json:"id"`
+	Name            string  `json:"name"`
+	Role            string  `json:"role"`
+	HP              float64 `json:"hp"`
+	X               float64 `json:"x"`
+	Y               float64 `json:"y"`
+	Radius          float64 `json:"radius"`
+	Height          float64 `json:"height,omitempty"`
+	Reserve         bool    `json:"reserve,omitempty"`
+	DefeatParticles int     `json:"defeatParticles,omitempty"`
 }
 type SceneLink struct {
 	Node    string   `json:"node"`
@@ -66,6 +67,9 @@ func (p *PhaseProgram) validateScene() error {
 		return true
 	}
 	for _, u := range g.Units {
+		if u.DefeatParticles < 0 || u.DefeatParticles > 100 {
+			return fmt.Errorf("遭遇对象 %q 击破产球应为 0 至 100 个无元素微粒", u.ID)
+		}
 		if !node(u.Node) || !validPhaseName(u.ID) || refs[u.ID] != "" || !validPhaseName(u.Name) || !validPhaseName(u.Role) || !phaseBound(u.HP, 1, phaseLimit) || !phaseBound(u.X, -100, 100) || !phaseBound(u.Y, -100, 100) || !phaseBound(u.Radius, .1, 10) || !phaseBound(u.Height, 0, 100) {
 			return fmt.Errorf("遭遇对象 %q 编号重复、名称不完整或空间和生命参数越界", u.ID)
 		}

@@ -325,7 +325,7 @@ partial class MainWin {
    var table=Table(source.Columns.Cast<DataGridTextColumn>().Select(c=>(c.Header.ToString(),((Binding)c.Binding).Path.Path,c.Width.IsStar?0d:PreferenceTables.OriginalWidth(source,c).Value)).ToArray());
    bool reactions=kind=="反应记录",logged=source==log;
    var search=Box("",130);search.ToolTip="查找角色、技能或事件";
-   var types=Pick(reactions?["全部反应记录","草种子","草露与幻戏","星烁反应","反应触发","反应伤害"]:source==enemy?["全部记录","怪物阶段","敌人行动"]:["全部事件"],0,null,128);
+   var types=Pick(reactions?["全部反应记录","草种子","草露与幻戏","星烁反应","反应触发","反应伤害"]:source==enemy?["全部记录","怪物阶段","敌人行动",EnemyChoice.Kind]:["全部事件"],0,null,128);
    var count=T("",Dim,11);
    Item[] projected=null;
    HitLens lens=null;
@@ -337,7 +337,7 @@ partial class MainWin {
      if(source==hits){lens.Refresh(count);return;}
      else {
        var rows=reactions?(projected??=ReactionRows(events,chart.Hits).OrderBy(row=>row.Frame).ToArray()):logged?events:source.ItemsSource?.Cast<Item>()??Enumerable.Empty<Item>();
-       table.ItemsSource=rows.Where(i=>(filter==null||i.Kind==filter)&&Matches(i.Who+i.Kind+i.Desc+(source==enemy?i.Info:""))).ToList();
+       table.ItemsSource=rows.Where(i=>(filter==null||i.Kind==filter)&&(Matches(i.Who+i.Kind+i.Desc+(source==enemy?i.Info:""))||i.Choice!=null&&EnemyChoice.Match(i.Choice,q))).ToList();
      }
      count.Text=table.Items.Count+" 条"+(source==enemy?"　"+EnemySummary(result):"");
      if(source==enemy)count.ToolTip=count.Text;

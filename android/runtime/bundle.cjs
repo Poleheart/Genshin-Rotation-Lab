@@ -56,6 +56,9 @@ function adapt(name, source) {
       edit(match[0], 'const api=(()=>{\n'+scripts+'\n;return {'+names.join(',')+'};\n})();')
       edit("if(q.cmd==='newAvatar')return api.newAvatar(q.id,q.base);",'')
       edit('process.versions.node', "'Android WebView'")
+      // The mobile bridge has no desktop recording or synchronous analysis worker.
+      edit(",'rotation-advice']", "]")
+      edit("if(q.cmd==='rotation-advice')return require('./rotation-advice.cjs').main(q)", '')
       asyncFunctions('execute ruleTools')
       edit('const t=spawnSync(', 'const t=await spawnSync(')
       awaitCalls('ruleTools invoke')
@@ -64,6 +67,15 @@ function adapt(name, source) {
     case 'element-rules':
       asyncFunctions('compare')
       edit('const ref=run(null),local=run(', 'const ref=await run(null),local=await run(')
+      break
+    case 'macro-compare':
+      asyncFunctions('compare one')
+      awaitCalls('execute one')
+      break
+    case 'artifact-panel':
+      asyncFunctions('calibrate')
+      edit('const read=()=>{','const read=async ()=>{')
+      awaitCalls('evaluate read')
       break
     case 'optimizer':
       asyncFunctions('main search evaluate')

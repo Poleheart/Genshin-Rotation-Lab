@@ -32,6 +32,7 @@ type Options struct {
 	OnEncounterEnd   func([]info.Target)
 	InputBatch       *rotation.Batch
 	SpatialPath      string // optional sidecar for a single replay only
+	DecisionPath     string // enemy choices for the detailed replay, never batch workers
 	ResultSaveToPath string // file name (excluding ext) to save the result file; if "" then nothing is saved to file
 	GZIPResult       bool   // should the result file be gzipped; only if ResultSaveToPath is not ""
 	ConfigPath       string // path to the config file to read

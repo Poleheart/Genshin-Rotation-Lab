@@ -66,7 +66,7 @@ partial class MainWin {
    var transfer=QuietAction("移入"+Areas[zone],Transfer,"移到"+Areas[zone]+"末尾");
    var trash=GlyphTool("\uE74D",Remove,"actions.delete","删除选中动作　Delete");
    Button more=null;
-   more=GlyphTool("\uE712",()=>OpenActions(null),"actions.more","特殊手法、划定循环区、移动与清空");
+   more=GlyphTool("\uE712",()=>OpenActions(null),"actions.more","排轴分析、录像转排轴、导出按键宏、特殊手法、划定循环区");
    var tools=Docked(new Border(),left:zones,right:Row(loop,add,more));
    tools.ClipToBounds=true;
    var history=Row(ToolRule(4),up,down);
@@ -97,8 +97,13 @@ partial class MainWin {
      }
      if(selected.Length<=1&&GapAt(selected.Length==1?selected[0]:-1) is J gap)
       Options(list,"试排空档…",()=>OpenGapDesk(this,gap),true);
+     if(!InLesson){
+      Options(list,"排轴分析 · 容错、DPS 与实战…",()=>OpenRotationAdvice(false,row!=null&&selected.Length==1?selected[0]:-1),Steps.Count>0);
+      Options(list,"录像转排轴…",()=>OpenRotationAdvice(true),true);
+     }
      Options(list,"查看动作与逐击判定…",()=>InspectDecisions(step:selected.Length==1&&planRevision==decisionRevision?selected[0]:-1),result?["why"]!=null);
      Options(list,selected.Length>1?"按选区首尾划定循环…":"划定循环区…",Loop,Steps.Count>0);
+     if(!InLesson)Options(list,"导出按键宏…",()=>OpenActionMacro(selected,row!=null||selected.Length>1),Steps.Count>0);
      Options(list,"特殊手法…",Tech);
      if(row==null&&!InLesson)Options(list,"练习 · 冷却空档能补几下？",()=>OpenTutorials("topic.gap"));
      Options(list,"清空动作…",Clear,Steps.Count>0,"",true);

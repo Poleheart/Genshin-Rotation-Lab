@@ -14,7 +14,9 @@ static class StoryArguments {
     (id.StartsWith("aether",StringComparison.Ordinal)||id.StartsWith("lumine",StringComparison.Ordinal))&&
     id[6..] is "pyro" or "cryo" or "anemo" or "hydro" or "electro" or "geo" or "dendro";
   internal static IEnumerable<Option> For(string id,J avatar){
-    var fast=WeaponArguments.Identity(id,avatar) is "anastasya" or "danica";
+    var identity=WeaponArguments.Identity(id,avatar);
+    var fast=identity is "anastasya" or "danica";
+    var early=new Option("early_verdict","裁灭提前接普攻 · 试验",false);
     var cancel=new Option("quick","快速衔接 · 木桩录像",false);
     if(avatar!=null){
       var keys=new HashSet<string>(StringComparer.Ordinal);
@@ -28,10 +30,12 @@ static class StoryArguments {
       var found=options.Where(x=>keys.Contains("startArg."+x.Key)).ToArray();
       if(fast){
         Read(avatar["moves"]);
-        if(keys.Contains("startArg.quick"))return found.Append(cancel);
+        if(keys.Contains("startArg.quick"))found=[..found,cancel];
+        if(identity=="anastasya"&&keys.Contains("startArg.early_verdict"))return found.Append(early);
       }
       return found;
     }
+    if(identity=="anastasya")return [cancel,early];
     if(fast)return [cancel];
     if(IsTraveler(id))
       return options.Where(x=>x.Key!="gosoythoth"||id[6..]=="pyro");

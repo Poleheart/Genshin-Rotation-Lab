@@ -18,7 +18,7 @@ sealed partial class BlueprintPane {
     PortType.Halt or PortType.Poise or PortType.Blunt or PortType.Labels=>"#E7AD75",
     PortType.Cooldown or PortType.Reaction=>"#63DACD",PortType.Center or PortType.Limit or PortType.Sort or PortType.Rotation=>"#92CAA4",
     PortType.RuleFactor=>"#5FD7BB",PortType.RuleAmount=>"#E0BD7B",PortType.RuleAny=>"#A3ACB7",
-    PortType.EnemyMove=>"#BEA1F7",PortType.EnemyFollow=>"#DB9ED6",PortType.EnemyActor=>"#69DDCA",PortType.EnemyPatrol=>"#69BCA9",PortType.EnemyTempo=>"#E5B970",
+    PortType.EnemyMove=>"#BEA1F7",PortType.EnemyFollow=>"#DB9ED6",PortType.EnemyMemory=>"#86C4A4",PortType.EnemyActor=>"#69DDCA",PortType.EnemyPatrol=>"#69BCA9",PortType.EnemyTempo=>"#E5B970",
     PortType.EnemySchedule=>"#76A2F4",PortType.EnemyImpact=>"#F79878",PortType.EnemyGeometry=>"#8EBDE7",PortType.EnemyHazard=>"#EA7998",
     PortType.SceneLink=>"#C4A2FA",PortType.SceneSubject=>"#57CFAD",PortType.Exec=>Gold,PortType.ObjectRef=>"#78DCB8",PortType.ObjectSet=>"#59CFB6",
     PortType.HitRecord=>"#E1A971",PortType.ViewSpec=>"#59BFE8",PortType.Listener=>"#DB91F0",PortType.Area=>"#7AC6A6",PortType.Contact=>"#E7BD85",

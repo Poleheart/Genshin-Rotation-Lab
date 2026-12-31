@@ -303,6 +303,7 @@ partial class MainWin {
    characterParams.ToolTip="多项用英文逗号分隔。particle_delay 为本角色微粒飞行帧数，electro_res_delay 为全队双雷共鸣微粒飞行帧数（均为 0 至 600）。";
    settings.Children.Add(Labelled("角色参数",characterParams,234));
    foreach(var option in StoryArguments.For(id,c["avatar"])){
+     if(option.Key=="early_verdict")characterParams.ToolTip+="\nearly_verdict=1 让一段和三段裁灭分别从第 42、105 帧可接普攻。只影响普通攻击。原录像复现请保持关闭。";
      if(option.Key=="quick"){
        characterParams.ToolTip+=WeaponArguments.Identity(id,c["avatar"])=="danica"
          ?"\nquick=1 缩短登场战技和爆发的动作时间。link_travel 为协同攻击飞行帧数（0 至 120，默认 20）。"
@@ -340,7 +341,21 @@ partial class MainWin {
      var choice=KeyPick(db["subKeys"].AsArray().Select(k=>(k.Str(),db["stats"][k.Str()].Str())).Prepend(("","无")),a[0].Str(),k=>a[0]=k,228);
      field.Children.Add(Row(choice,new NumericField(a[1].Str(),0,99999,false,v=>a[1]=double.Parse(v),106)));
     }
-    field.Children.Add(Para("套装效果按五个部位的套装数量自动生效。可自由填写自定义数值，重复的属性会累加。"));
+    var mode=Check("按强化档位还原数值",pc["literalStats"]?.Yes()!=true,on=>{
+     if(on)pc.AsObject().Remove("literalStats");else pc["literalStats"]=true;
+    });
+    field.Children.Add(Wrap(mode,Btn("查看结算值",async ()=>{
+     try{
+      var mod=c["equipment"]?[pc["set"].Str()];
+      var detail=await Bridge("artifact-stats",null,new Obj{["piece"]=pc.Copy(),["mod"]=mod==null?null:new Obj{["minStar"]=mod["minStar"].I(),["star"]=mod["star"].I()}});
+      if(!d.IsVisible)return;
+      var view=Dialog(d,db["parts"][j].Str()+" · 结算值",488,340);
+      view.Content=Block(Docked(Scroll(Col(T("录入值  →  模拟值",Blue,15,true),Para(detail["summary"].Str(),White))),
+        bottom:Wrap(Btn("关闭",view.Close))),PanelBg,14);
+      view.ShowDialog();
+     }catch(Exception ex){if(d.IsVisible)Warn(ex.Message);}
+    })));
+    field.Children.Add(Para("强化档位有多种可能时使用估算值。自定义或无法还原的词条按原值累加。"));
     tab.Items.Add(new TabItem{Header=db["parts"][i].Str(),Content=Scroll(Block(field,PanelBg,14))});
    }
    RefreshSets();
@@ -349,11 +364,17 @@ partial class MainWin {
    tab.SelectionChanged+=(_,e)=>{
      if(e.Source==tab && tab.SelectedItem==effects)effects.Content=SharedGearEffects(c);
    };
-   var header=Wrap(T(Name(id),ColorOf(id),17,true),Btn("更换角色",()=>{d.Close();Choose(slot);}),Btn("从练度库选取",()=>{d.Close();Accounts(slot);}));
-   async void Apply(){
+   J EditedMember(){
     var updated=c.Copy();
     foreach(var piece in updated["pieces"].AsArray())
       if(piece["modifiers"] is Arr {Count:0})piece.AsObject().Remove("modifiers");
+    return updated;
+   }
+   var header=Wrap(T(Name(id),ColorOf(id),17,true),Btn("更换角色",()=>{d.Close();Choose(slot);}),Btn("从练度库选取",()=>{d.Close();Accounts(slot);}),Btn("核对开局面板",()=>{
+    var draft=plan.Copy();draft["team"][slot]=EditedMember();new PanelCheckDesk(d,draft).View.ShowDialog();
+   }));
+   async void Apply(){
+    var updated=EditedMember();
     var v=plan.Copy();v["team"][slot]=updated.Copy();
     try{await Bridge("check",v);WorkPutMember(plan,slot,updated);Mark();Reload();d.Close();}catch(Exception e){Warn(e.Message);}
    }

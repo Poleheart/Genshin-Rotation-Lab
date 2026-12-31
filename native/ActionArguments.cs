@@ -128,10 +128,13 @@ static partial class ActionArguments {
       new("follow",44,"从每轮猎场命中到图加林追击的帧数。默认 39，近身木桩参考 44。",Min:1,Max:600)];
     if(member=="odette"&&key=="skill")return [new("miss",1,"1 使首次战技挥空，保留独舞倒影与破晓终奏。再次施放战技不受影响。",Min:0,Max:1)];
     if(member=="anastasya"){
+      if(key=="attack")return [
+        new("restart_gap",0,"录像试验。仅在第三枪后单独加一步普攻，填两次起手间隔帧，等待足够久再从第一枪打起。间隔必须超过第三枪完整动作。0 或留空沿用连段。",Min:0,Max:600)];
       if(key=="skill")return [
         new("hold",1,"长按获得「荣耀」，普通攻击转为五段枪击。留空点按，解封后优先施放「裁灭」。",Exclusive:"skill",Min:0,Max:1),
         new("special",1,cons>=6?"仅施放裁灭。六命额外裁灭就绪时优先施放，队友解封后未用的额外机会消失。普通裁灭按解封人数计算。":"只施放裁灭。尚在封存时等待解封，次数等于已解封队友人数。",Exclusive:"skill",Min:0,Max:1),
-        new("release",2,"解封时优先选择第 1 至 4 名队员，未填按默认顺序。",Min:1,Max:4)];
+        new("release",2,"解封时优先选择第 1 至 4 名队员，未填按默认顺序。",Min:1,Max:4),
+        new("verdict2_hit",31,"只调整这一步的二段裁灭命中帧。第三枪接二段实录参考 31 帧，连按 E 未核对。0 或留空用原值 23 帧，不改接招。",Min:0,Max:600)];
       if(key is "aim" or "charge")return [
         new("hold",0,"立即射击。留空蓄满，持有「荣耀」时无法重击。",Min:0,Max:1),
         new("travel",10,"命中前的飞行帧数，默认 10 帧。",Min:0,Max:600),

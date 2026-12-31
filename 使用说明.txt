@@ -1,4 +1,4 @@
-原神排轴    v0.10.1    Windows x64
+原神排轴    v0.11.0    Windows x64
 由粉丝制作，与米哈游及其关联公司无隶属或合作关系。模拟结果仅供参考。
 
 第一次使用
@@ -7,6 +7,12 @@
     Ctrl + 回车运行模拟，F1 查手册，Ctrl + Shift + P 搜索命令。
     按住 Shift 启动可临时使用默认界面和布局。
     工作区左上角可切到「交互排轴」，从「打开练习」试双桩走位。
+
+从录像复原一轮战斗
+    在「动作编辑器 → … → 录像转排轴」打开本机战斗录像，选择一轮连续的区间。
+    没有按键显示时，先核对队序和不确定的动作，再另存为新方案。
+    打开「排轴分析 · 容错、DPS 与实战」输入想核对的问题，比较改动前后的命中。
+    「导出按键宏」可保存 CSV 或雷蛇 Synapse 4 的 XML，先检查键位与间隔。
 
 先看连段与首领机制
     打开交互练习 25，比较 F53 的打断与 F63 的箭矢命中。
@@ -41,4 +47,4 @@
     开源声明位于「帮助 → 开源许可」、LICENSE.txt 和 third_party 目录。
     修改版 gcsim 源码及构建方式见 engine\source.zip，适用 engine\LICENSE。
     项目与更新    https://github.com/Poleheart/Genshin-Rotation-Lab
-    版本源码      https://github.com/Poleheart/Genshin-Rotation-Lab/tree/v0.10.1
+    版本源码      https://github.com/Poleheart/Genshin-Rotation-Lab/tree/v0.11.0

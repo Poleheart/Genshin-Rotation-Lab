@@ -115,6 +115,9 @@ partial class MainWin {
          }
        }
        if(t.Owner>=0)LineItem("归属",scene.Who(t.Owner),ink:scene.ActorColor(t.Owner));
+       if(t.Kind=="enemy"&&scene.LastChoice(t.Key,f) is {} decision)
+         LineItem("选招 F"+decision["frame"].I(),EnemyChoice.Title(decision)+"  ›",ink:Green,
+          click:()=>EnemyChoice.Detail(w,decision,scene.Who,Go).ShowDialog(),tip:EnemyChoice.Short(decision,scene.Who)+"　单击查看所有候选");
        if(pos.Intent is {} action){
        LineItem("当前行动",action.State,ink:action.Tint);
        if(!string.IsNullOrEmpty(action.Reason))LineItem(action.Timed?"选招依据":"行动原因",action.Reason,tip:action.Reason);

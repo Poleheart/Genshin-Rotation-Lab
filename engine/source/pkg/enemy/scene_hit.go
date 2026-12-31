@@ -240,6 +240,9 @@ func (u *sceneBody) resolve(raw float64, p *sceneProbe) phaseHit {
 	// A lethal hit on an armored enemy takes priority over re-arm timers.
 	if s.hp <= 0 {
 		u.end(u.unit.Node, true)
+		if h.lost > 0 {
+			u.dropParticles()
+		}
 		return h
 	}
 	broke := start > 0 && holder.s.shield == 0

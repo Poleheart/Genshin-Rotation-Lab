@@ -138,6 +138,7 @@ func simulate(seed uint64, track, spatial, trace bool) error {
 	if err = os.WriteFile("stats.json", stats, 0600); err != nil {
 		return err
 	}
+	opts.DecisionPath = sampleFile + ".decisions"
 	if spatial {
 		opts.SpatialPath = "spatial.json"
 	}

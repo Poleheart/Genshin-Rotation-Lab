@@ -4,6 +4,7 @@ sealed record Item(int Frame,string Who,string Kind,string Desc,string Info="",s
  // A reaction view may project a hit into a four-column event row. Its index
  // belongs to the hit stream and must never be interpreted as a log index.
  public Hit RelatedHit {get;init;}
+ internal J Choice {get;init;}
  public double SourceDps {get;init;}
  public double SourceShare {get;init;}
  public string Seconds=>(Frame/60d).ToString("0.000");

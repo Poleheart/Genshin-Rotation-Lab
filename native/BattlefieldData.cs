@@ -236,6 +236,13 @@ sealed partial class FieldScene {
  internal int Last=>Cut.HasValue?Math.Min(End,Cut.Value-1):End;
  readonly Dictionary<int,FieldAttack[]> groups=new();
  readonly Dictionary<int,J[]> incoming=new();
+ readonly Dictionary<int,J[]> choices=new();
+ internal J LastChoice(int key,int frame){
+  if(!choices.TryGetValue(key,out var records))return null;
+  int lo=0,hi=records.Length;
+  while(lo<hi){int mid=(lo+hi)/2;if(records[mid]["frame"].I()<=frame)lo=mid+1;else hi=mid;}
+  return lo==0?null:records[lo-1];
+ }
  internal J[] ThreatsAt(int f)=>incoming.GetValueOrDefault(f)??[];
  readonly Dictionary<string,FieldTrack> byID=new();
  List<FieldTrack>[] seconds;
@@ -255,6 +262,8 @@ sealed partial class FieldScene {
      }
    }
    foreach(var g in s.Attacks.Where(a=>a.F<=s.Last).GroupBy(a=>a.F))s.groups[g.Key]=g.ToArray();
+   if(data?["enemyDecisions"] is Arr choices)
+    foreach(var g in choices.Where(a=>a["slot"].I()>0&&a["frame"].I()<=s.Last).GroupBy(a=>a["target"].I()))s.choices[g.Key]=g.OrderBy(a=>a["frame"].I()).ToArray();
    if(data?["enemyActions"] is Arr actions)
     foreach(var g in actions.Where(a=>a["frame"].I()<=s.Last).GroupBy(a=>a["frame"].I()))s.incoming[g.Key]=g.ToArray();
    s.Ticks=s.groups.Keys.Order().ToArray();
