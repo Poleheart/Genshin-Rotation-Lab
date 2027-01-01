@@ -184,6 +184,8 @@ final class Environment extends Panel {
         List<String> fields=new java.util.ArrayList<>();
         if(m.optBoolean("confirmFirst"))fields.add("首段命中才追击");
         if(m.optBoolean("reaim")&&m.optInt("hits")>1)fields.add("每段重瞄");
+        if(m.optBoolean("continuousCharge"))fields.add("连续突进");
+        if(m.optBoolean("haltOnHit"))fields.add("自主行为命中后停止后续判定");
         if(m.optDouble("debtPct",0)>0)fields.add("生命之契 "+num(m.optDouble("debtPct"))+"%");
         if(m.optInt("bleedFrames")>0)fields.add("每 "+m.optInt("bleedFrames")+" 帧流失");
         if(m.optDouble("debtMulti",0)>0)fields.add("有契时 ×"+num(m.optDouble("debtMulti")));
@@ -246,11 +248,23 @@ final class Environment extends Panel {
         if(m.optDouble("width",0)>0)pair(s.body,"宽度",num(m.optDouble("width"))+" 米");
         if(m.optDouble("angle",0)>0)pair(s.body,"角度",num(m.optDouble("angle"))+"°");
         if(!str(m,"after","").isEmpty())s.body.addView(note(branch(moves,m)));
-        s.body.addView(title("各段基础倍率"));
+        int window=m.optInt("contactFrames");
+        if(window>0){
+            s.body.addView(title("按实际命中次数计倍率"));
+            s.body.addView(note("规避和落空不计次数。两次命中间隔达到 "+window+" 帧时重新计数。末档之后沿用末档倍率。"));
+            JSONArray rows=a(m,"partPowers");
+            int last=rows.length()==0?0:at(rows,rows.length()-1).optInt("part");
+            for(int i=1;i<=Math.min(hits,last);i++){
+                JSONObject row=PartPowers.find(m,i);
+                pair(s.body,"第 "+i+" 次命中",PartPowers.factor((row==null?m:row).optDouble("power",0)));
+            }
+        }
+        s.body.addView(title(window>0?"各段判定时刻":"各段基础倍率"));
         for(int i=1;i<=hits;i++){
             JSONObject row=PartPowers.find(m,i);
             int at=m.optInt("windup")+(i-1)*m.optInt("gap");
-            pair(s.body,"第 "+i+" 段 · +"+at+" 帧",PartPowers.factor((row==null?m:row).optDouble("power",0))+(row==null?" · 默认":" · 指定"));
+            if(window>0)pair(s.body,"第 "+i+" 段","+"+at+" 帧");
+            else pair(s.body,"第 "+i+" 段 · +"+at+" 帧",PartPowers.factor((row==null?m:row).optDouble("power",0))+(row==null?" · 默认":" · 指定"));
         }
         String conditions=effects(m).trim();
         if(!conditions.isEmpty())s.body.addView(note(conditions));

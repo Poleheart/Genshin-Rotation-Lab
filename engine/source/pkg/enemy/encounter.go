@@ -1363,6 +1363,9 @@ func (b *encounter) hit(e *Enemy, at *info.AttackEvent, d, unit float64, evt glo
 	if b.hp <= 0 {
 		b.dead = true
 		b.deathFrame = f
+		if b.Rule == "anchor" {
+			b.clearWaveOnDefeat()
+		}
 		b.note(e, "击破目标")
 	}
 	if e.Core.Flags.LogDebug {

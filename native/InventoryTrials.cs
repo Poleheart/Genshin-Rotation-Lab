@@ -38,6 +38,7 @@ partial class MainWin {
      try{Fresh();if(Selected!=null)new InventoryAdvice(win,this,snapshot,new InventoryDigest(snapshot,plans,Report,Selected,Verified)).ShowDialog();}
      catch(Exception e){status.Text=e.Message;}
    });
+   coverage=Btn("试配范围",()=>{if(Report?["stats"]?["coverage"]!=null)CoverageWindow().ShowDialog();});
    settings=Inputs();
    list.Columns[3].SortMemberPath="Rank";list.SelectionChanged+=(_,_)=>Select();
    list.SizeChanged+=(_,_)=>{
@@ -46,7 +47,7 @@ partial class MainWin {
     list.Columns[4].Visibility=list.ActualWidth>=630?Visibility.Visible:Visibility.Collapsed;
    };
    group.SelectionChanged+=(_,_)=>Filter();
-   var header=Block(Col(Wrap(T(name,Gold,15,true),T(win.InventoryProfileText(basis.Profile)),run,stop,group),status),Bar,6);
+   var header=Block(Col(Wrap(T(name,Gold,15,true),T(win.InventoryProfileText(basis.Profile)),run,stop,group,coverage),status),Bar,6);
    if(SinglePractice)apply.Visibility=copyTeam.Visibility=Visibility.Collapsed;
    var footer=Block(Wrap(compare,verify,advice,copyTeam,apply,T(SinglePractice?"单人试换仅供比较，不写入当前队伍。":"复算通过后另存独立排轴，原方案不变。",Dim,12)),Bar,5);
    var results=Docked(Split(false,list,details,.45,gaps==null?140:68,gaps==null?132:60),Block(Col(baseLine,stats,partLeaders),Back,5),footer);
@@ -89,6 +90,7 @@ partial class MainWin {
   }
   void Enable(){
    var idle=running==null;run.IsEnabled=idle&&gapRange?.Blocked==null;settings.IsEnabled=idle;stop.IsEnabled=!idle;
+   coverage.IsEnabled=idle&&Report?["stats"]?["coverage"]!=null;
    list.IsEnabled=idle;group.IsEnabled=idle;partLeaders.IsEnabled=idle;
    advice.IsEnabled=compare.IsEnabled=verify.IsEnabled=idle&&Selected!=null;
    apply.IsEnabled=!SinglePractice&&idle&&Verified?["applicable"].Yes()==true;
@@ -121,10 +123,14 @@ partial class MainWin {
     baseLine.Text=$"{Baseline}{GoalName(goal)}  {F(GoalValue(result["base"],goal),2)}    固定种子 {result["seed"]}    样本 {result["samples"]}    队伍 {plans.Count}";
     if(gaps!=null)list.Columns[2].Header=GoalName(goal);
     stats.Text=gaps!=null?GapStats(st):$"试算 {st["assessed"]}/{st["budget"]}  ·  装备组合 {st["checked"]}  ·  占用剪枝 {st["conflicts"]}  ·  套装排除 {st["setFiltered"]}  ·  升级无法估价 {st["errors"]}"+
-     (st["complete"].Yes()?"  ·  已遍历所选范围":"  ·  已到搜索上限，可能遗漏更优组合")+
+     (st["shortages"]!=null?"  ·  实物不足":st["complete"].Yes()?"  ·  已遍历所选范围":"  ·  已到搜索上限，可能遗漏更优组合")+
      (st["failures"].AsArray().Count>0?"\n"+string.Join("  ",st["failures"].AsArray().Select(v=>v.Str())):"");
     status.Text=rows.Count==0?"没有满足占用或套装要求的组合。请核对固定角色、预留与可用部位。":"每组保留至多 8 项。选中候选查看换装、预算与约束，点击「复算」核验后可保存副本。";
     if(gaps!=null)status.Text=Swapping?SwapAdvice(result):"按试算结果排序，每组保留至多 8 项。请复算选中的搭配后再保存副本。";
+    if(st["coverage"] is Obj cov&&st["cost"] is Obj cost&&gaps==null)
+     baseLine.Text+=$"    实物 {cov["tried"]}/{cov["eligible"]} 件    计算 {cost["total"]} 场";
+    if(st["shortages"] is Arr shortage&&shortage.Count>0)
+     status.Text=shortage[0]["text"].Str()+"  点击「试配范围」查看占用。";
     group.SelectedIndex=0;Filter();
     if(AllParts)ShowPartLeaders(st,goal);
     if(gaps!=null&&rows.Count>0)showGapPane(true);
@@ -141,7 +147,9 @@ partial class MainWin {
     status.Text=Selected==null?"请选择候选。":"已改选候选。请对当前选项重新复算。";
    Verified=null;Enable();
    if(AllParts)MarkPartLeader();
-   details.Text=Selected==null?(Swapping?"请确认原件和空闲候选范围。":gaps!=null?"请确认缺件部位和试算条件。":Report==null?"先设定试算范围。未选的角色和部位保留原排轴，不能据此认定档案拥有这些装备。":"此组没有候选。"):Describe(Selected);
+   details.Text=Selected==null?(Swapping?"请确认原件和空闲候选范围。":gaps!=null?"请确认缺件部位和试算条件。":Report==null?"先设定试算范围。未选的角色和部位保留原排轴，不能据此认定档案拥有这些装备。":
+    Report["stats"]?["shortages"] is Arr reasons?string.Join("\n",reasons.Select(r=>r["text"].Str()))+
+    "\n\n可取消其中一人的指定件，或检查角色占用、物品预留和允许互借的范围。增加候选上限不能解决实物不足。":"此组没有候选。"):Describe(Selected);
    details.ScrollToHome();
   }
   void Compare(){
@@ -209,7 +217,9 @@ partial class MainWin {
     foreach(var loss in measure["losses"].AsArray()){
       var metric=loss["kind"].Str() switch{"window"=>"指定帧伤害","dps"=>"全队秒伤","er"=>"充能效率","crit"=>"暴击率","energy"=>"关键帧能量","wait"=>"缺能等待上限","bursts"=>"最少爆发次数","cycle"=>"本轮爆发次数",_=>"约束"};
       var subject=loss["team"]==null?Role(loss["role"].Str()):"第 "+(loss["team"].I()+1)+" 队";
-      Put($"未通过  {subject}  {metric}  {loss["value"]} / 要求 {loss["need"]}"+
+      var deficit=loss["gap"]!=null?$"　还差 {F(loss["gap"].D(),3)}"+(loss["kind"].Str() switch{
+        "er" or "crit"=>" 个百分点","energy"=>" 点","bursts"=>" 次",_=>""}):"";
+      Put($"未通过  {subject}  {metric}  {loss["value"]} / 要求 {loss["need"]}"+deficit+
         (loss["frame"]==null?"":"  F"+loss["frame"]+(loss["to"]==null?"":"–F"+loss["to"])));
     }
     Put();Put("换装顺序　按上一步互换后的归属继续");

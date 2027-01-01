@@ -17,11 +17,12 @@ final class PartPowers {
     static String summary(JSONObject move){
         StringBuilder result=new StringBuilder("基础 "+factor(move.optDouble("power",0)));
         JSONArray rows=a(move,"partPowers");
+        boolean contacts=move.optInt("contactFrames")>0;
         for(int i=0;i<Math.min(3,rows.length());i++){
             JSONObject row=at(rows,i);
-            result.append(" · 第 ").append(row.optInt("part")).append(" 段 ").append(factor(row.optDouble("power",0)));
+            result.append(" · 第 ").append(row.optInt("part")).append(contacts?" 次命中 ":" 段 ").append(factor(row.optDouble("power",0)));
         }
-        if(rows.length()>3)result.append(" · 另有 ").append(rows.length()-3).append(" 段");
+        if(rows.length()>3)result.append(" · 另有 ").append(rows.length()-3).append(contacts?" 档":" 段");
         return result.toString();
     }
     static JSONObject find(JSONObject move,int part){

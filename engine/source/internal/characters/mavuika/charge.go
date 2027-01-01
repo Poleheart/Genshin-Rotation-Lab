@@ -15,10 +15,9 @@ import (
 )
 
 var (
-	chargeFrames           []int
-	bikeChargeFrames       []int
-	bikeChargeFinalFrames  []int
-	bikeHittableEntityList []HittableEntity
+	chargeFrames          []int
+	bikeChargeFrames      []int
+	bikeChargeFinalFrames []int
 )
 
 // Minimum CA time before CAF anim is 50f
@@ -31,15 +30,6 @@ var (
 var (
 	bikeChargeAttackMaximumDuration = 375
 	bikeChargeFinalHitmark          = 45
-)
-
-// TODO: Replicate frames 35-46 of the CA more accurately
-// var bikeSpinInitialFrames = 11
-// var bikeSpinInitialAngularVelocity = float64(-180 / 11)
-// spin velocity varies by current angle
-var (
-	bikeSpinQuadrantAngularVelocity = []float64{-90 / 9, -90 / 7, -90 / 15, -90 / 14} // Quadrant 4, 3, 2, 1
-	bikeSpinQuadrantFrames          = []int{9, 7, 15, 14}                             // Quadrant 4, 3, 2, 1
 )
 
 const (
@@ -87,12 +77,6 @@ type ChargeState struct {
 	LastHit         map[info.TargetKey]int
 	FacingDirection float64
 	srcFrame        int
-}
-
-type HittableEntity struct {
-	Entity     info.Target
-	isOneTick  bool   // Does entity get destroyed after a single maxHitCount?
-	CollFrames [2]int // Frames of the CA spin on which collision happens
 }
 
 func (c *char) ChargeAttack(p map[string]int) (action.Info, error) {
@@ -161,26 +145,18 @@ func (c *char) BikeCharge(p map[string]int) (action.Info, error) {
 		bufferedFrames = maxBufferedBikeChargeFrames
 	}
 
-	bikeHittableEntities, hitboxError := c.BuildBikeChargeAttackHittableTargetList()
-
-	if hitboxError != nil {
-		return action.Info{}, hitboxError
-	}
-
 	// Check if a continuing CA or new
 	skippedWindupFrames := 0
 	segmented := true
 	if c.Core.Player.CurrentState() != action.ChargeAttackState || c.caState.StartFrame == 0 {
 		segmented = false
-		c.caState = ChargeState{}
 		startFrame := c.Core.F
-		c.caState.StartFrame = startFrame
-		c.caState.LastHit = make(map[info.TargetKey]int)
-		for _, t := range bikeHittableEntities {
-			targetIndex := t.Entity.Key()
-			c.caState.LastHit[targetIndex] = 0
+		dir := c.Core.Combat.PrimaryTarget().Pos().Sub(c.Core.Combat.Player().Pos())
+		c.caState = ChargeState{
+			StartFrame:      startFrame,
+			LastHit:         make(map[info.TargetKey]int),
+			FacingDirection: -math.Atan2(dir.X, dir.Y) * 180 / math.Pi,
 		}
-		c.bikeChargeAttackHook()
 		skippedWindupFrames = c.GetSkippedWindupFrames(bufferedFrames)
 		// If the full windup is not skipped, mav's ca windup will proc n0 abilities like Yelan/XQ
 		if skippedWindupFrames < 15 {
@@ -197,38 +173,32 @@ func (c *char) BikeCharge(p map[string]int) (action.Info, error) {
 	c.caState.srcFrame = c.Core.F
 	src := c.caState.srcFrame
 	nightSoulDuration := c.GetRemainingNightSoulDuration()
-	isForceFinalHit := false // Used when exceeding CA duration, forces CAF
-
 	if final == 1 {
 		return c.BikeChargeAttackFinal(0, skippedWindupFrames, segmented)
 	}
 
-	// Do not allow starting with a partial CA hold
-	if durationCA > 0 && c.caState.cAtkFrames > 0 {
-		// Cap duration to lowest of 1 spin, remaining NS, or max CA time
-		durationCA = min(durationCA, bikeChargeAttackSpinFrames, nightSoulDuration, bikeChargeAttackMaximumDuration-c.caState.cAtkFrames)
-		// Hold CA logic
-		c.HoldBikeChargeAttack(durationCA, skippedWindupFrames, bikeHittableEntities)
+	// Predict only when another input can be queued. The player may move
+	// or the target may leave, enter or be replaced before this instant.
+	prev := c.caState.cAtkFrames
+	limit := min(bikeChargeAttackMaximumDuration, prev+nightSoulDuration)
+	if durationCA > 0 && segmented {
+		durationCA = min(durationCA, bikeChargeAttackSpinFrames)
 	} else {
-		hasValidTarget, _, _ := c.HasValidTargetCheck(bikeHittableEntities)
-		if !hasValidTarget {
-			c.Core.Log.NewEvent("Mav's CA has no valid targets, defaulting to max buffered frames", glog.LogCharacterEvent, c.Index())
-			durationCA = maxBufferedBikeChargeFrames + 2 // Arbitrary
-			c.HoldBikeChargeAttack(durationCA, skippedWindupFrames, bikeHittableEntities)
+		target := c.Core.Combat.PrimaryTarget()
+		earliest := max(prev+1, bikeChargeAttackStartupHitmark)
+		if last, ok := c.caState.LastHit[target.Key()]; ok {
+			earliest = max(earliest, last+bikeChargeAttackICD)
+		}
+		at := c.bikeContact(target, earliest)
+		if at < 0 {
+			durationCA = maxBufferedBikeChargeFrames + 2
 		} else {
-			durationCA = c.CountBikeChargeAttack(1, skippedWindupFrames, bikeHittableEntities, nightSoulDuration)
+			durationCA = at - prev
 		}
 	}
-
-	// Add any existing CA frames
-	c.caState.cAtkFrames += durationCA
-	durationCA -= skippedWindupFrames
-
-	if durationCA >= nightSoulDuration || c.caState.cAtkFrames >= bikeChargeAttackMaximumDuration {
-		isForceFinalHit = true
-	}
-
-	if isForceFinalHit {
+	c.caState.cAtkFrames = min(prev+durationCA, limit)
+	durationCA = max(0, c.caState.cAtkFrames-prev-skippedWindupFrames)
+	if c.caState.cAtkFrames >= limit {
 		return c.BikeChargeAttackFinal(durationCA, skippedWindupFrames, segmented)
 	}
 
@@ -236,12 +206,13 @@ func (c *char) BikeCharge(p map[string]int) (action.Info, error) {
 	// Check if bike angle is in spot where CAF has delay, 15f window (used for CAF queue)
 	currentBikeSpinFrame := c.caState.cAtkFrames % bikeChargeAttackSpinFrames
 	newMinSpinDuration := GetCAFDelay(currentBikeSpinFrame)
+	c.scheduleBikeSweep(durationCA+newMinSpinDuration, prev+skippedWindupFrames)
 
 	c.QueueCharTask(func() {
 		if c.caState.srcFrame != src {
 			return
 		}
-		c.BikeChargeAttackFinal(0, 0, true)
+		c.finishBikeCharge(0, 0, true, true)
 	}, durationCA+1)
 
 	return action.Info{
@@ -262,111 +233,80 @@ func (c *char) BikeCharge(p map[string]int) (action.Info, error) {
 		OnRemoved: func(next action.AnimationState) {
 			if next != action.ChargeAttackState {
 				c.caState = ChargeState{}
-				c.bikeChargeAttackUnhook()
 			}
 		},
 	}, nil
 }
 
-// For given CA length, calculate hits on each target in hittable list
-func (c *char) HoldBikeChargeAttack(cAtkFrames, skippedWindupFrames int, hittableEntities []HittableEntity) {
-	for i := range hittableEntities {
-		t := hittableEntities[i]
-		enemyID := t.Entity.Key()
-		lastHitFrame := c.caState.LastHit[enemyID]
-		newLastHitFrame := -1
-
-		if t.isOneTick && lastHitFrame > 0 {
-			continue
-		}
-
-		// First 11f of CA are a bit inaccurate, should start further left and sweep faster
-		hitFrames := c.CalculateValidCollisionFrames(cAtkFrames, t.CollFrames, lastHitFrame)
-
-		if len(hitFrames) > 0 {
-			for _, f := range hitFrames {
-				c.Core.Tasks.Add(func() {
-					ai := c.GetBikeChargeAttackAttackInfo()
-					c.Core.QueueAttack(ai, combat.NewSingleTargetHit(t.Entity.Key()), 0, 0)
-				}, f-skippedWindupFrames)
-				newLastHitFrame = f
-			}
-		}
-		if newLastHitFrame >= 0 {
-			c.caState.LastHit[enemyID] += newLastHitFrame + (c.caState.cAtkFrames - lastHitFrame)
-		}
+// All contacts, including those on newly spawned bodies, use the live
+// positions and the same discrete angle convention as the blueprint.
+func (c *char) bikeContact(t info.Target, first int) int {
+	if t == nil || !t.IsAlive() {
+		return -1
 	}
+	circle, ok := t.Shape().(*info.Circle)
+	if !ok {
+		return -1
+	}
+	d := t.Pos().Sub(c.Core.Combat.Player().Pos())
+	return int(info.OrbitContact(d.X, d.Y, circle.Radius(), bikeChargeAttackSpinOffset, bikeChargeAttackHitboxRadius,
+		c.caState.FacingDirection, 9, 7, 15, 14, float64(first), 1))
 }
 
-// For given maxHitCount count, calculate maxHitCount timings on targets and return CA duration
-func (c *char) CountBikeChargeAttack(maxHitCount, skippedWindupFrames int, hittableEntities []HittableEntity, nsDur int) int {
-	// Return remaining CA time between nightsoul duration (account for skipped windup) and max CA duration for attempting hit
-	dur := min(nsDur+skippedWindupFrames, bikeChargeAttackMaximumDuration-c.caState.cAtkFrames)
-	// if just starting a charge attack, duration can last beyond ns duration
-	if c.caState.StartFrame == c.Core.F {
-		dur = max(bikeChargeAttackMinimumDuration, dur)
+// Sample each live target on each active spin frame. Never reserve a hit,
+// its cooldown or its damage in advance. A replacement has its own key.
+func (c *char) scheduleBikeSweep(frames, start int) {
+	src, chain := c.caState.srcFrame, c.caState.StartFrame
+	end := start + frames
+	phase := max(start+1, bikeChargeAttackStartupHitmark)
+	if phase > end {
+		return
 	}
-
-	hitCounter := 0
-
-	for i := range hittableEntities {
-		t := hittableEntities[i]
-		if t.Entity != c.Core.Combat.PrimaryTarget() {
-			continue
+	var tick func()
+	tick = func() {
+		if c.caState.srcFrame != src || c.caState.StartFrame != chain ||
+			c.Core.Player.Active() != c.Index() || c.armamentState != bike ||
+			c.Core.Player.CurrentState() != action.ChargeAttackState {
+			return
 		}
-
-		enemyID := t.Entity.Key()
-		lastHitFrame := c.caState.LastHit[enemyID]
-
-		if t.isOneTick && lastHitFrame > 0 {
-			continue
+		collide := func(t info.Target) {
+			if t == nil || !t.IsAlive() {
+				return
+			}
+			key := t.Key()
+			if last, hit := c.caState.LastHit[key]; hit && phase-last < bikeChargeAttackICD {
+				return
+			}
+			if c.bikeContact(t, phase) != phase {
+				return
+			}
+			c.caState.LastHit[key] = phase
+			c.Core.QueueAttack(c.GetBikeChargeAttackAttackInfo(), combat.NewSingleTargetHit(key), 0, 0)
 		}
-
-		// First 11f of CA are a bit inaccurate, should start further left and sweep faster
-		hitFrames := c.CalculateValidCollisionFrames(dur, t.CollFrames, lastHitFrame)
-
-		if len(hitFrames) > 0 {
-			for _, f := range hitFrames {
-				hitCounter++
-				if hitCounter >= maxHitCount {
-					dur = f
-					break
-				}
+		for _, t := range c.Core.Combat.Enemies() {
+			collide(t)
+		}
+		for _, g := range c.Core.Combat.Gadgets() {
+			if g != nil && g.GadgetTyp().TargetableByAbilities() {
+				collide(g)
 			}
 		}
-		if hitCounter >= maxHitCount {
-			break
+		phase++
+		if phase <= end {
+			c.Core.Tasks.Add(tick, 1)
 		}
 	}
-
-	for i := range hittableEntities {
-		t := hittableEntities[i]
-		enemyID := t.Entity.Key()
-		lastHitFrame := c.caState.LastHit[enemyID]
-		newLastHitFrame := -1
-
-		hitFrames := c.CalculateValidCollisionFrames(dur, t.CollFrames, lastHitFrame)
-
-		if len(hitFrames) > 0 {
-			for _, f := range hitFrames {
-				c.Core.Tasks.Add(func() {
-					ai := c.GetBikeChargeAttackAttackInfo()
-					c.Core.QueueAttack(ai, combat.NewSingleTargetHit(t.Entity.Key()), 0, 0)
-				}, f-skippedWindupFrames)
-				newLastHitFrame = f
-			}
-		}
-		// Used when the CA started between hits (Usually for secondary+ targets)
-		if newLastHitFrame >= 0 {
-			c.caState.LastHit[enemyID] += newLastHitFrame + (c.caState.cAtkFrames - lastHitFrame)
-		}
-	}
-	return dur
+	c.Core.Tasks.Add(tick, phase-start)
 }
 
 // CAF occurs after reaching maximum CA duration, exiting NS, or letting go of CA
 func (c *char) BikeChargeAttackFinal(caFrames, skippedWindupFrames int, segmented bool) (action.Info, error) {
-	bikeChargeAttackElapsedTime := c.caState.cAtkFrames + caFrames
+	return c.finishBikeCharge(caFrames, skippedWindupFrames, segmented, false)
+}
+
+func (c *char) finishBikeCharge(caFrames, skippedWindupFrames int, segmented, automatic bool) (action.Info, error) {
+	// cAtkFrames already includes the segment which exhausted the gauge.
+	bikeChargeAttackElapsedTime := c.caState.cAtkFrames
 	var newMinSpinDuration int
 	if bikeChargeAttackElapsedTime > 0 {
 		// Check if bike angle is in spot where CAF has delay, 20f window
@@ -375,14 +315,12 @@ func (c *char) BikeChargeAttackFinal(caFrames, skippedWindupFrames int, segmente
 	} else { // If new CA, include frames leading up to earliest Final CA
 		newMinSpinDuration = bikeChargeAttackMinimumDuration
 	}
+	start := max(skippedWindupFrames, bikeChargeAttackElapsedTime-caFrames)
 	caFrames += newMinSpinDuration
 	adjustedBikeChargeFinalHitmark := bikeChargeFinalHitmark + caFrames
-	bikeHittableEntities, err := c.BuildBikeChargeAttackHittableTargetList()
-	if err != nil {
-		return action.Info{}, err
+	if !automatic {
+		c.scheduleBikeSweep(caFrames, start)
 	}
-
-	c.HoldBikeChargeAttack(newMinSpinDuration, skippedWindupFrames, bikeHittableEntities)
 
 	src := c.caState.srcFrame
 	c.QueueCharTask(func() {
@@ -447,11 +385,6 @@ func (c *char) BikeChargeAttackFinal(caFrames, skippedWindupFrames int, segmente
 			c.exitNightsoul()
 		}, nightSoulDuration)
 	}
-
-	// Unsubscribe to CA hook at start of CAF motion
-	c.Core.Tasks.Add(func() {
-		c.bikeChargeAttackUnhook()
-	}, caFrames)
 
 	return action.Info{
 		Frames:          func(next action.Action) int { return bikeChargeFinalFrames[next] + caFrames },
@@ -550,316 +483,4 @@ func GetCAFDelay(currentBikeSpinFrame int) int {
 		newMinSpinDuration = 55 - currentBikeSpinFrame
 	}
 	return newMinSpinDuration
-}
-
-func (c *char) BuildBikeChargeAttackHittableTargetList() ([]HittableEntity, error) {
-	targetList, hitboxError := c.buildValidTargetList()
-	return append(targetList, c.buildValidGadgetList()...), hitboxError
-}
-
-func (c *char) buildValidTargetList() ([]HittableEntity, error) {
-	enemies := c.Core.Combat.EnemiesWithinArea(combat.NewCircleHitOnTarget(c.Core.Combat.Player(), nil, 8), nil)
-	hittableEnemies := []HittableEntity{}
-	for _, v := range enemies {
-		if v == nil {
-			continue
-		}
-		// Calculate start and ending frames for collision
-		collisionFrames := [2]int{-1, -1}
-		var facingDirection float64
-		if c.caState.cAtkFrames == 0 {
-			facingDirection = c.DirectionOffsetToPrimaryTarget()
-			c.caState.FacingDirection = facingDirection
-		} else {
-			facingDirection = c.caState.FacingDirection
-		}
-		isIntersecting, err := c.BikeHitboxIntersectionAngles(v, collisionFrames[:], facingDirection)
-		if err != nil {
-			return hittableEnemies, err
-		}
-
-		if isIntersecting {
-			hittableEnemies = append(hittableEnemies, HittableEntity{
-				Entity:     info.Target(v),
-				isOneTick:  false,
-				CollFrames: collisionFrames,
-			})
-		}
-	}
-	return hittableEnemies, nil
-}
-
-func (c *char) buildValidGadgetList() []HittableEntity {
-	gadgets := c.Core.Combat.GadgetsWithinArea(combat.NewCircleHitOnTarget(c.Core.Combat.Player(), nil, 8), nil)
-	var hittableGadgets []HittableEntity
-	for _, g := range gadgets {
-		if g == nil {
-			continue
-		}
-		if !g.GadgetTyp().TargetableByAbilities() {
-			continue
-		}
-		if hit, ok, _ := c.IsGadgetHittable(g); ok {
-			hittableGadgets = append(hittableGadgets, hit)
-		}
-	}
-	return hittableGadgets
-}
-
-func (c *char) IsGadgetHittable(v info.Gadget) (HittableEntity, bool, error) {
-	collisionFrames := [2]int{-1, -1}
-	var facingDirection float64
-	if c.caState.cAtkFrames == 0 {
-		facingDirection = c.DirectionOffsetToPrimaryTarget()
-		c.caState.FacingDirection = facingDirection
-	} else {
-		facingDirection = c.caState.FacingDirection
-	}
-	isIntersecting, hitboxError := c.BikeHitboxIntersectionAngles(v, collisionFrames[:], facingDirection)
-	newGadget := HittableEntity{}
-
-	if isIntersecting {
-		newGadget = HittableEntity{
-			Entity:     info.Target(v),
-			isOneTick:  v.GadgetTyp() == info.GadgetTypDendroCore,
-			CollFrames: collisionFrames,
-		}
-	}
-	return newGadget, isIntersecting, hitboxError
-}
-
-func (c *char) HasValidTargetCheck(bikeHittableEntities []HittableEntity) (bool, action.Info, error) {
-	isTargetForCountsHittable := false
-	if len(bikeHittableEntities) == 0 {
-		c.SetHittableEntityList(bikeHittableEntities)
-		return false, action.Info{}, errors.New("no valid targets within flamestrider area")
-	}
-	for _, t := range bikeHittableEntities {
-		if t.Entity == c.Core.Combat.PrimaryTarget() {
-			isTargetForCountsHittable = true
-			break
-		}
-	}
-	if !isTargetForCountsHittable {
-		return false, action.Info{}, errors.New("primary target is not within flamestrider area")
-	}
-	return true, action.Info{}, nil
-}
-
-// Currently used for dendro cores spawning, other movements/additions should not happen mid-CA anim
-func (c *char) bikeChargeAttackHook() {
-	c.Core.Events.Subscribe(event.OnAbilityTargetAdded, func(args ...any) {
-		// Ignore if not in bike state
-		if c.armamentState != bike && !c.nightsoulState.HasBlessing() {
-			return
-		}
-		// If in bike state, add gadget to target list if it can be hit
-		g, ok := args[0].(info.Gadget)
-		if !ok {
-			return
-		}
-		hit, valid, _ := c.IsGadgetHittable(g)
-		if !valid || c.caState.LastHit == nil {
-			return
-		}
-		// Use the same wind-up-relative time as the other targets.
-		// Subsequent segments can only hit a surviving body after the ICD.
-		phase := c.Core.F - c.caState.StartFrame + c.caState.skippedWindupF
-		remaining := c.caState.cAtkFrames - phase
-		for _, f := range c.CalculateValidCollisionFrames(remaining, hit.CollFrames, 0) {
-			c.Core.Tasks.Add(func() {
-				if g.IsAlive() {
-					ai := c.GetBikeChargeAttackAttackInfo()
-					c.Core.QueueAttack(ai, combat.NewSingleTargetHit(g.Key()), 0, 0)
-				}
-			}, f)
-			c.caState.LastHit[g.Key()] = phase + f
-		}
-	}, "mavuika-bike-gadget-check")
-}
-
-func (c *char) bikeChargeAttackUnhook() {
-	c.Core.Events.Unsubscribe(event.OnAbilityTargetAdded, "mavuika-bike-gadget-check")
-}
-
-func (*char) SetHittableEntityList(bikeHittableEntities []HittableEntity) {
-	bikeHittableEntityList = bikeHittableEntities
-}
-
-func (*char) GetHittableEntityList() []HittableEntity {
-	return bikeHittableEntityList
-}
-
-// Iterate through CA frames, starting at hitmark
-func (c *char) CalculateValidCollisionFrames(durationCA int, collisionFrames [2]int, lastHitFrame int) []int {
-	validFrames := []int{}
-	currentFrame := bikeChargeAttackStartupHitmark // Spin hitbox starts on frame 35 of CA anim (full windup)	var timeSinceStart int
-
-	// Check if CA is continuing from previous action, adjust current cycle
-	timeSinceStart := c.Core.F - (c.caState.StartFrame - c.caState.skippedWindupF)
-	timeSinceLastHit := timeSinceStart - lastHitFrame
-	if timeSinceStart >= currentFrame {
-		currentFrame = timeSinceStart
-		if timeSinceLastHit < bikeChargeAttackICD {
-			currentFrame += bikeChargeAttackICD - timeSinceLastHit
-		}
-	}
-	totalFrames := currentFrame                // Track the total frames elapsed
-	currentFrame %= bikeChargeAttackSpinFrames // Start current frame within spin cycle
-
-	collisionStart := collisionFrames[0]
-	collisionEnd := collisionFrames[1]
-
-	for totalFrames <= (durationCA + c.caState.cAtkFrames) {
-		checkValidFrame := -1
-		// If the frame is outside the collision range, shift forward
-		if collisionStart <= collisionEnd {
-			if currentFrame > collisionEnd {
-				currentFrame -= bikeChargeAttackSpinFrames
-				totalFrames += collisionStart - currentFrame
-				currentFrame = collisionStart
-			} else if currentFrame < collisionStart {
-				totalFrames += collisionStart - currentFrame
-				currentFrame = collisionStart
-			}
-		} else {
-			if currentFrame < collisionStart && currentFrame > collisionEnd {
-				totalFrames += collisionStart - currentFrame
-				currentFrame = collisionStart
-			}
-		}
-
-		if collisionStart <= collisionEnd {
-			if currentFrame >= collisionStart && currentFrame <= collisionEnd {
-				checkValidFrame = totalFrames - timeSinceStart
-			}
-		} else {
-			// Handle wrapping cases where collisionEnd is before collisionStart
-			if currentFrame >= collisionStart || currentFrame <= collisionEnd {
-				checkValidFrame = totalFrames - timeSinceStart
-			}
-		}
-		// For initial CA hit calculations, account for skipped windup frames
-		if c.Core.F == c.caState.StartFrame {
-			checkValidFrame += c.caState.skippedWindupF
-		}
-
-		if checkValidFrame >= 0 && checkValidFrame <= durationCA {
-			validFrames = append(validFrames, checkValidFrame)
-		}
-
-		// Move forward by cooldownFrames, wrapping within spin animation length
-		totalFrames += bikeChargeAttackICD
-		currentFrame = (currentFrame + bikeChargeAttackICD) % bikeChargeAttackSpinFrames
-	}
-
-	return validFrames
-}
-
-// Calculate start and end frames for each spin during which target is within Mav hitbox
-// Return false if target is not circle or has no overlap
-// Offset angle is 0 if primmary target is straight ahead of player (target has same x, higher y coords)
-//
-//	and increases as the target moves CCW
-func (c *char) BikeHitboxIntersectionAngles(v info.Target, f []int, offsetAngle float64) (bool, error) {
-	enemyShape := v.Shape()
-	var enemyRadius float64
-	switch v := enemyShape.(type) {
-	case *info.Circle:
-		enemyRadius = v.Radius() // Rt
-	default:
-		return false, errors.New("target has non-circular hitbox, Mavuika CA requires circle hitboxes for calculations")
-	}
-
-	bikeInnerRadius := bikeChargeAttackSpinOffset - bikeChargeAttackHitboxRadius // Ri
-	bikeOuterRadius := bikeChargeAttackSpinOffset + bikeChargeAttackHitboxRadius // Ro
-
-	posDifference := v.Pos().Sub(c.Core.Combat.Player().Pos())
-	enemyDistance := posDifference.Magnitude() // Dt
-
-	// Check if no overlap
-	if enemyDistance+enemyRadius <= bikeInnerRadius || enemyDistance-enemyRadius >= bikeOuterRadius {
-		return false, nil
-	}
-
-	// Target is always within hitbox range for the entire rotation
-	if enemyRadius-enemyDistance > bikeInnerRadius {
-		f[0] = 0
-		f[1] = bikeChargeAttackSpinFrames
-		return true, nil
-	}
-
-	sumRadii := bikeChargeAttackHitboxRadius + enemyRadius
-	cosThetaM := (bikeChargeAttackSpinOffset*bikeChargeAttackSpinOffset + enemyDistance*enemyDistance - sumRadii*sumRadii) /
-		(2 * bikeChargeAttackSpinOffset * enemyDistance)
-
-	enemyAngle := math.Atan2(posDifference.Y, posDifference.X) * (180 / math.Pi)
-	thetaM := math.Acos(cosThetaM) * (180 / math.Pi)
-
-	// This is the angle measured CCW from the X axis relative to Mavuika
-	//  where Mavuika is the origin coordinate facing the primary target,
-	//  and the Y axis originates from Mavuika and extends to said target.
-	//  By standard convention, the x axis measures 90 degrees CW from the Y axis
-	enemyAngle = math.Mod(enemyAngle-offsetAngle+360, 360)
-
-	intersectAngleStart := enemyAngle + thetaM
-	intersectAngleEnd := enemyAngle - thetaM
-
-	f[0] = c.ConvertAngleToFrame(intersectAngleStart)
-	f[1] = c.ConvertAngleToFrame(intersectAngleEnd)
-
-	return true, nil
-}
-
-// 0 degree offset if primary target straight ahead (target has same x coord, higher y coord)
-// 90 degree offset if to the left (lesser x, same y)
-// 180 degree offset if behind (same x, lower y)
-// 270 degree offset if to the right (higher x, same y)
-func (c *char) DirectionOffsetToPrimaryTarget() float64 {
-	enemyDirection := info.CalcDirection(c.Core.Combat.Player().Pos(), c.Core.Combat.PrimaryTarget().Pos())
-	if enemyDirection == info.DefaultDirection() {
-		return 0
-	}
-
-	angleToTarget := math.Atan2(enemyDirection.X, enemyDirection.Y) * (180 / math.Pi)
-	offsetAngle := 360 - angleToTarget
-
-	return math.Mod(offsetAngle+360, 360)
-}
-
-func (c *char) ConvertAngleToFrame(theta float64) int {
-	theta = math.Mod(theta+360, 360)
-
-	var quadrant int
-	var spinQuadrant int
-	var accumulatedFrames int
-
-	switch {
-	case theta >= 270 || theta < 0:
-		quadrant = 3
-		spinQuadrant = 0
-		accumulatedFrames = 0
-	case theta >= 180:
-		quadrant = 2
-		spinQuadrant = 1
-		accumulatedFrames = bikeSpinQuadrantFrames[0]
-	case theta >= 90:
-		quadrant = 1
-		spinQuadrant = 2
-		accumulatedFrames = bikeSpinQuadrantFrames[1] + bikeSpinQuadrantFrames[0]
-	default:
-		quadrant = 0
-		spinQuadrant = 3
-		accumulatedFrames = bikeSpinQuadrantFrames[2] + bikeSpinQuadrantFrames[1] + bikeSpinQuadrantFrames[0]
-	}
-
-	if accumulatedFrames > 0 {
-		accumulatedFrames-- // Account for spin frame count starting at 0
-	}
-
-	// Calculate frame within quadrant
-	quadrantStartAngle := float64(quadrant) * 90.0
-	frameOffset := float64(bikeSpinQuadrantFrames[spinQuadrant]) + (theta-quadrantStartAngle)/bikeSpinQuadrantAngularVelocity[spinQuadrant]
-
-	return accumulatedFrames + int(math.Round(frameOffset))
 }

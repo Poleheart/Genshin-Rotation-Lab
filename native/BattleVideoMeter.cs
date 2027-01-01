@@ -61,20 +61,21 @@ internal static class BattleVideoMeter {
  }
  // Gate on the left-hand table, not floating numbers. The row name and
  // header stay white even though the cumulative figures move independently.
- internal static bool Visible(BattleVideoReader.Frame f,int slot) {
-  if(f.Height<620||slot<1||slot>4)return false;
+ static int White(BattleVideoReader.Frame f,int x0,int y0,int width,int height){
   double scale=f.Height/1440d;
-  int White(int x0,int y0,int width,int height){
-   int white=0,all=0;
-   for(int y=y0;y<y0+height;y+=2)for(int x=x0;x<x0+width;x+=2){
-    var(r,g,b)=f.Color((int)Math.Round((x+.5)*scale-.5),(int)Math.Round((y+.5)*scale-.5));
-    if(Math.Min(r,Math.Min(g,b))>=204)white++;
-    all++;
-   }
-   return 100*white/all;
+  int white=0,all=0;
+  for(int y=y0;y<y0+height;y+=2)for(int x=x0;x<x0+width;x+=2){
+   var(r,g,b)=f.Color((int)Math.Round((x+.5)*scale-.5),(int)Math.Round((y+.5)*scale-.5));
+   if(Math.Min(r,Math.Min(g,b))>=204)white++;
+   all++;
   }
-  return White(24,633,151,20) is >=19 and <=67&&
-   White(107,361+(int)Math.Round(38.4*(slot-1)),84,25) is >=15 and <=68;
+  return 100*white/all;
+ }
+ internal static bool LogHeading(BattleVideoReader.Frame f)=>
+  f.Height>=620&&White(f,24,633,151,20) is >=19 and <=67;
+ internal static bool Visible(BattleVideoReader.Frame f,int slot) {
+  return slot is >=1 and <=4&&LogHeading(f)&&
+   White(f,107,361+(int)Math.Round(38.4*(slot-1)),84,25) is >=15 and <=68;
  }
  // At small sizes the caption may be just twelve pixels high. Reconstruct
  // the ink on the reference grid and require agreement across contrast

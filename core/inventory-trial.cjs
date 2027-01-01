@@ -3,6 +3,7 @@ const fs=require('node:fs'),os=require('node:os'),path=require('node:path')
 const {isDeepStrictEqual}=require('node:util')
 const {api,execute}=require('./bridge.cjs')
 const {evaluate,metric}=require('./optimizer.cjs')
+const assignment=require('./inventory-assignment.cjs')
 const {check,int,ownerKey,hash}=require('./inventory-read.cjs')
 const {isGear}=require('./inventory-merge.cjs')
 const {orderVacancies,tryVacancies,vacancyCoverage,singleChanges}=require('./inventory-gaps.cjs')
@@ -268,7 +269,7 @@ function measure(ctx,plans,dir,base=null){
       }
       const actor={ref,er,crit,wait,bursts,frame,energy,energyFrame,energyChecks:checks.length}
       if(r)for(const key of ['er','crit','energy','bursts']){
-        if(actor[key]+1e-6<r.lower[key])losses.push({role:ref,kind:key,value:actor[key],need:r.lower[key],frame:key==='energy'?energyFrame:0})
+        if(actor[key]+1e-6<r.lower[key])losses.push({role:ref,kind:key,value:actor[key],need:r.lower[key],gap:assignment.gap(actor[key],r.lower[key]),frame:key==='energy'?energyFrame:0})
       }
       if(base&&ctx.opts.stable){
         const before=base.teams[team].actors[i]
@@ -345,7 +346,7 @@ function result(ctx,base,measurement,built,ids,variant,serial,prior){
 function search(ctx,dir){
   const base=measure(ctx,ctx.plans,dir)
   const groups={now:[],upgrade:[],need:[],risk:[]}
-  const frontiers={now:[],upgrade:[]}
+  const frontiers={now:[],upgrade:[]},usage=assignment.coverage(ctx)
   const stats={budget:ctx.budget,assessed:0,checked:0,conflicts:0,setFiltered:0,errors:0,failures:[],complete:true,branches:0}
   const ceiling=Math.max(20000,ctx.budget*150),visited=new Set()
   const singles=ctx.allParts?singleChanges(ctx.dimensions):null
@@ -353,7 +354,7 @@ function search(ctx,dir){
   let stopped=false
   function consider(ids){
     if(stopped)return
-    const key=ids.join('|')
+    const key=JSON.stringify(ids)
     if(visited.has(key))return
     if(stats.assessed>=ctx.budget||++stats.checked>ceiling){stats.complete=false;stopped=true;return}
     visited.add(key)
@@ -372,7 +373,7 @@ function search(ctx,dir){
         continue
       }
       const trial=measure(ctx,built.plans,dir,base)
-      if(!v)prior=trial
+      if(!v){prior=trial;usage.record(ids,trial)}
       const row=result(ctx,base,trial,built,ids,v,++stats.assessed,prior)
       singles?.record(row)
       const bucket=groups[row.group]
@@ -395,16 +396,22 @@ function search(ctx,dir){
   function searchCombinations(){
     const product=dims.reduce((count,d)=>Math.min(Number.MAX_SAFE_INTEGER,count*d.choices.length),1)
     stats.cartesian=product
+    stats.combinations=dims.reduce((n,d)=>n*BigInt(d.choices.length),1n).toString()
+    const matched=assignment.allocate(dims,api.parts)
+    if(matched.shortages.length){
+      stats.shortages=matched.shortages
+      stats.conflicts=matched.shortages.length
+      return
+    }
     if(coverage&&product>ctx.budget){
       tryVacancies(ctx,consider,()=>((groups.now[0]??groups.risk[0])?.selection.ids.slice()),()=>stopped,api.isCircletSet)
     }else if(product>ctx.budget){
-      const primary=[]
-      for(const d of dims){
-        const pick=d.choices.find(x=>!primary.includes(x.id))
-        if(!pick)break
-        primary.push(pick.id)
-      }
-      if(primary.length===dims.length){
+      const primary=matched.ids
+      // High-priority set and ER proposals still go through normal
+      // verification, including the no-sharing and spending constraints.
+      const targeted=assignment.directed(dims)
+      if(targeted)consider(assignment.allocate(targeted,api.parts).ids)
+      if(!stopped){
         consider(primary)
         // 双方均已穿戴时，单件替换会冲突。先尝试每一对允许互换的部位。
         for(let i=0;i<dims.length&&!stopped;i++)for(let j=i+1;j<dims.length&&!stopped;j++){
@@ -433,10 +440,10 @@ function search(ctx,dir){
     }
     visit(0)
     if(coverage){
-      stats.combinations=dims.reduce((n,d)=>n*BigInt(d.choices.length),1n).toString()
       stats.vacancies=coverage.summary().sort((a,b)=>a.slot-b.slot)
     }
   }
+  usage.finish(stats)
   return {origin:'inventory',base:metrics(base),goal:ctx.goal,seed:ctx.seed,samples:ctx.samples,stats,groups,frontiers,
     roles:ctx.roles.map(r=>({ref:r.ref,key:r.id,team:r.team,who:r.who,slots:r.slots,character:!!r.character,lower:r.lower,set:r.set,pieces:r.pieces})),
     plannedTeams:ctx.plans.length,stable:!!ctx.opts.stable}

@@ -39,10 +39,26 @@
 {"goal":"浪涛锚定者 N5 实战对照"}
 ```
 
-1. 先读 `summary.focus`、`summary.conditions`、`summary.advice` 和 `summary.notes`，核对时长、初始能量、难度及复测条件。目标有数值时查看 `summary.target`。以试算过的候选为限。需要时用 `focus` 明确指定 `timing`、`damage`、`encounter` 或 `video`。
+```json
+{"goal":"零能量开局，哪些大招会卡住"}
+```
+
+```json
+{"goal":"第 2 轮行秋能少带多少充能","focus":"energy","samples":3}
+```
+
+充能分析先看 `summary.energy` 下的 `planned`、`cast`、`unrequested` 和 `team`，再看各步的 `samples`。建议以 `tested` 中实际复测过的档位为限。队员的 `points` 表示充能效率变化的百分点，`trialER` 表示试算面板。多人一起下调要查看 `joint.passed`，并检查 `lowerSamples` 和 `worstDelta`。充能变化只用于诊断，不能通过 `study.candidate` 保存为真实装备。
+
+**固定降幅再验**　向 `analyze_rotation` 提交目标「全队试降充能，另验 8 组」。`samples` 只指定选档组数。另验 1 至 16 组，由目标指定。读取 `summary.energy.validation` 的 `requested`、`tested`、`stable`、`regressions`、`incomplete`、`lowerSamples` 和 `pairs`。若 `tested` 为零，先看 `reason`。未跑满、原轴受阻和新增问题都不会通过。时点通过仍需检查伤害下降。匿名复盘包含相同的逐组对照。
+
+1. 先读 `summary.focus`、`summary.conditions`、`summary.advice` 和 `summary.notes`，核对时长、初始能量、难度及复测条件。目标有数值时查看 `summary.target`。以试算过的候选为限。需要时用 `focus` 明确指定 `timing`、`damage`、`energy`、`encounter` 或 `video`。
 2. 默认等待约 16 秒，`waitMs` 可设 0 至 25000。若返回 `get_job` 与 `read_workbench_study` 参数，直接用这些参数依次查询同一任务，等 `status` 为 `completed` 后读报告。首屏最多 20 行。出现 `nextOffset` 时继续分页。报告过期时先重算。不要重复提交原目标来查进度。
 3. 步骤 `step`、队伍位置 `slot`、轮次 `cycle` 和次数 `repeat` 从 1 起。容错支持 `endStep`、`offsets`、`shiftMode` 和 `pacing`。候选预算为 1 至 96，DPS 用 1 至 5 组种子，合计最多 120 次候选复算。各候选独立计算。
 4. 桌面「录像转排轴」复核后，用户可在已有试验授权的会话点「供 MCP 分析」。此时只传 `{"goal":"用录像反向校准，先看哪里"}` 即可。只为当前方案、修订和授权会话使用已选的结构化观察，`summary.desktopRecording` 表明用了这份选择。修改、撤回或更换会话不会改授权档位。已发出的分析可能仍持有快照。工具不读取录像路径，也不传图片、原片标识或桌面备注。
+
+当 `kind=input` 时，`ms` 是首次可见亮键，`releaseMs` 是随后首次确认不亮的毫秒数。第一帧就亮或亮起前有遮挡时标 `clippedStart=true`，只作定位。找不到松开时刻时省略 `releaseMs`。两端可靠时 `heldMs` 为按住时长。R 开关瞄准用 `key=aim, cue=toggle`，不会作为射击加入草稿。
+
+返回行的 `overlap.intervalMs` 和 `overlap.frames` 从本次亮起计到下一次重叠亮起，不能据此认定前招被打断。反向校准的 `inputToHit` 配对明确且有松开证据时，附上 `releaseToHitMs` 和 `releaseToHitFrames`。例如 −25 帧表示松开前 25 帧就已命中。它和按下至命中的读数共用同一条样本。木桩换行位置只在桌面复核页显示，经用户补记后才会进入观察记录。
 
 也可按原片时刻提交 `events`，显式记录优先。没有按键显示时不要补按键。把不确定的事件标为 `low` 或 `unknown`。导出记录中的队员编号必须先对应当前队序，建议在桌面完成映射。
 
@@ -60,6 +76,11 @@
   ]
 }
 ```
+
+- 只传「前 21 步第 18 步逐帧容错，前后 9 帧」即可要求连续区间。不另设 budget 时，会为单键与整段安排 36 次试算。显式上限优先，最多 96 次。问「第 3、5 步组合试排，稳定优先」时会先试单项，再独立复算组合。
+- 纯画面在「供 MCP 分析」后，可以问「录像试调估计起手」或「录像连续等球，8 组种子」。分别查看 summary.video.reliability 下的 fitTrial 和 sequenceTrial，说明退化、完整执行和成对伤害。返回 canSave 后才可在 study.candidate 里用索引 5 或 6 预览。微调按首组选时，其余组复核。连续等球另用一整批新种子，改前和改后均检查。明确的 budget 优先。
+- 「连续等球，8 组种子，扩至 64 组」仍只用前 8 组选时，另外 56 组只验证。sequenceTrial.same 与 holdout 分别给出首批和新种子，tested 是两批总数。出现更早受阻时，先报告种子和步号，即使完成数增加也不能称为稳定通过。
+- 原始缺口可带结束毫秒 untilMs。confirmedMiss 只用于逐次核对后明确确认未出手的点按战技回显。助手不能根据没有配对就自行认定失败。录像证据和原始输入保留。
 
 每段提交 1 至 512 条记录。`ms` 为相对录像开头的整数毫秒，按非降序排列。槽位按当前队伍编号，未知动作可省略。来源可为 `agent`、`manual`、`hud`、`overlay`、`meter` 或 `floating`。设 `reference` 为 false 可独立还原，仍需队伍和环境。时间版覆盖最多 600 秒。
 
@@ -341,6 +362,7 @@
 
 可以直接说「把刚才的试排存成一份离线复盘，列出不同种子的耗时和漏掉的目标」，或「把这两次模拟做成一份结果对照」。先在桌面选择「完全同意」和交付文件夹，再开始试算。改变授权会清空旧任务。「试验」可以算，不能存文件。
 
+- **充能诊断**　以 `analyze_rotation` 返回的充能任务 `jobId` 调用 `workbench_file`，传 `action=energyReview` 和不带扩展名的 `name`。同时传当前 `sessionId`、`documentId`、`baseRevision`、`requestId` 和 `read_workbench_files` 返回的 `shelfId`。导出的是该任务的完整匿名报告，不限于助手读到的第一页。不得指定路径或实名字段。
 - **空档试排**　例如给 `run_workbench` 的 `comparison` 填 `{"example":"rotation","gap":{"index":11},"samples":3,"seed":7741}`。等 `get_job` 显示已完成，再给 `workbench_file` 传 `action=gapReview`、该任务的 `jobId` 和 `name`。当前方案、待审副本和随包示范三种试排都可保存。只做普通版本对照的任务不能用于这里。
 - **两次模拟**　把同一份文档、同一修订的两个不同模拟结果交给 `workbench_file`。传 `action=differenceReview`、基准的 `runId`、对照的 `rightRunId` 和 `name`。先看时长和随机种子是否相同，再看第一次命中差异与逐秒变化。[查看对照页的读法](排轴与逐帧.md#保存离线对照)。
 

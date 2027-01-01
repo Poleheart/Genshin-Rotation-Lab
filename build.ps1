@@ -60,7 +60,7 @@ Write-Host '2/4  编译桌面工作台'
 foreach ($file in Get-ChildItem -LiteralPath "$src/native" -File | Where-Object Extension -in '.cs','.xaml','.manifest','.json') {
     Stage-File "native/$($file.Name)" $work
 }
-foreach ($file in 'engine/source/pkg/blueprint/signals.json','examples/全量节点/蓝图索引.json','examples/06/original.element-set.json','genshin排轴.ico') {
+foreach ($file in 'engine/source/pkg/blueprint/signals.json','engine/source/internal/template/polearm/low_dash.json','examples/全量节点/蓝图索引.json','examples/06/original.element-set.json','genshin排轴.ico') {
     Stage-File $file $work
 }
 foreach ($file in Get-ChildItem -LiteralPath "$src/docs/使用" -Filter '*.md' -File) { Stage-File "docs/使用/$($file.Name)" $work }

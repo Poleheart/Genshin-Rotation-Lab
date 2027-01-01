@@ -3,6 +3,7 @@ package character
 import (
 	"fmt"
 
+	"github.com/genshinsim/gcsim/internal/template/polearm"
 	"github.com/genshinsim/gcsim/pkg/core"
 	"github.com/genshinsim/gcsim/pkg/core/action"
 	"github.com/genshinsim/gcsim/pkg/core/attributes"
@@ -128,7 +129,10 @@ func (c *Character) HighPlungeAttack(map[string]int) (action.Info, error) {
 	return action.Info{}, fmt.Errorf("%v: action high_plunge not implemented", c.Base.Key)
 }
 
-func (c *Character) LowPlungeAttack(map[string]int) (action.Info, error) {
+func (c *Character) LowPlungeAttack(p map[string]int) (action.Info, error) {
+	if c.Weapon.Class == info.WeaponClassSpear {
+		return polearm.LowPlunge(c.Core, c.CharWrapper, p, 0, true)
+	}
 	return action.Info{}, fmt.Errorf("%v: action low_plunge not implemented", c.Base.Key)
 }
 

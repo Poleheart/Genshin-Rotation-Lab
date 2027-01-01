@@ -1,164 +1,274 @@
 'use strict'
-// Windup is not a promise that walking will work. Require a real lock, a
-// spatial track and the original enemy's final out-of-range verdict.
+// Freeze a pair of inputs from the first observed attack. Every seed must
+// independently show the original loss, both moves and the same strike missing.
 const {active}=require('./interactive.cjs')
 const clearance=require('./encounter-clearance.cjs')
-const requested=goal=>/走位|侧移|横移|躲避|躲技能|后撤|避让|绕开/.test(goal)
-const round=x=>Math.round(x*100)/100
+const {requested,snapshot,recalled,compare,part,sameLock,lockFor,resolved,round}=require('./encounter-walk-check.cjs')
 const signed=x=>x>0?'+'+x:String(x)
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
-const keys=['target','slot','node','start']
-const cast=(x,y)=>keys.every(k=>x[k]===y[k])
-const sameLock=(x,y)=>cast(x,y)&&['state','part','frame','actor','x','y','aimX','aimY'].every(k=>x[k]===y[k])
+const damaging=a=>a.state==='命中'&&a.lost>0&&!a.field
+function direction(lock){
+ const x=lock.aimX-lock.x,y=lock.aimY-lock.y,n=Math.hypot(x,y)
+ if(!Number.isFinite(n))return
+ return n?{x:x/n,y:y/n,n}:{x:0,y:-1,n:0}
+}
+// Use the two incoming lines to try their bisectors. Geometry only proposes
+// directions. Both the original contacts and new ones come from the engine.
+function crossing(actions,hit,axis,from,to){
+ let best
+ for(const a of actions){
+  if(!resolved(a)||a.field||a.target===hit.target||a.frame<from||a.frame>to)continue
+  const lock=lockFor(actions,a)
+  const d=lock&&direction(lock)
+  if(!axis.n||!d?.n)continue
+  const cross=Math.abs(axis.x*d.y-axis.y*d.x)
+  if(cross<.1||best&&cross<=best.cross)continue
+  const angle=Math.acos(Math.max(-1,Math.min(1,axis.x*d.x+axis.y*d.y)))*180/Math.PI
+  best={d,cross,source:{enemySlot:a.slot,instance:a.target,node:a.node,name:a.name,start:a.start,
+   part:a.part,frame:a.frame,lock:lock.frame,state:a.state,angle:round(angle)}}
+ }
+ return best
+}
 function windows(p,r,profiles){
- const track=p.interactive
- const prior=track.moves??[]
+ const track=p.interactive,prior=track.moves??[]
  const taken=new Set([...prior,...(track.aims??[])].map(g=>g.id))
- const unique=prefix=>{
+ for(const s of p.steps)taken.add(s.sid)
+ function unique(prefix){
   let n=0
   while(taken.has(prefix+n))n++
   return prefix+n
  }
  const out=unique('trial_out_'),back=unique('trial_back_')
- const moves=profiles.flatMap(a=>a.moves.map(m=>({slot:a.slot,m})))
- const locks=[]
- const results=[]
- for(const hit of r.enemyActions||[]){
-  if(hit.state==='锁定'){locks.push(hit);continue}
-  if(hit.state!=='命中'||!(hit.lost>0)||hit.field)continue
-  const lock=locks.findLast(x=>cast(x,hit)&&x.part<=hit.part)
-  if(!lock)continue
-  const move=moves.find(x=>(!x.slot||x.slot===hit.slot)&&x.m.node===hit.node)?.m
+ const actions=r.enemyActions
+ for(const hit of actions){
+  if(!damaging(hit))continue
+  const lock=lockFor(actions,hit)
+  const axis=lock&&direction(lock)
+  if(!axis)continue
+  const profile=profiles.find(a=>a.slot===hit.slot)||profiles.find(a=>!a.slot)
+  const move=profile?.moves.find(m=>m.node===hit.node)
   if(!move)continue
-  const dx=lock.aimX-lock.x,dy=lock.aimY-lock.y,n=Math.hypot(dx,dy)
-  if(!Number.isFinite(n))continue
-  const ux=n?dx/n:0,uy=n?dy/n:-1
-  const dirs=[['横移',-uy,ux],['反向横移',uy,-ux],['后撤',ux,uy]]
-  const available=hit.frame-lock.frame-1
   const returnAt=hit.frame+Math.max(1,move.active||1)+1
-  if(available<4||returnAt+4>=r.frames.length)continue
-  for(const [label,x,y] of dirs){
-   const span=move.shape==='site'?move.reach+.45:label==='后撤'?Math.max(.9,move.reach-n+.45):2.5
-   const duration=Math.min(available,Math.ceil(span*12),45,r.frames.length-returnAt-1)
-   if(!Number.isFinite(duration)||duration<4)continue
-   // Always append. Never displace an existing move, stop or bound gesture.
-   const at=hit.frame-duration,end=returnAt+duration
-   if(prior.some(m=>m.at<=end&&m.at+(m.duration||0)>=at))continue
-   if(r.frames[at]?.[0]!==hit.actor)continue
-   const walk={kind:'move',mode:'walk',speed:5,duration}
-   const extra=[{...walk,id:out,at,x:x||0,y:y||0},{...walk,id:back,at:returnAt,x:-x||0,y:-y||0}]
-   results.push({label,hit,lock,extra,end,plan:{...p,interactive:{...track,moves:[...prior,...extra]}}})
+  const available=Math.min(hit.frame-lock.frame-1,45,r.frames.length-returnAt-1)
+  if(available<4)continue
+  const {x:ux,y:uy,n}=axis
+  const other=crossing(actions,hit,axis,hit.frame-available,returnAt+available)
+  const dirs=[['横移',-uy,ux],['反向横移',uy,-ux]]
+  if(other){
+   const {x,y}=other.d
+   dirs.push(['交叉斜撤',ux+x,uy+y],['反向斜撤',ux-x,uy-y])
   }
-  if(results.length)break
+  dirs.push(['后撤',ux,uy])
+  const probes=[]
+  for(const [label,dx,dy] of dirs){
+   const length=Math.hypot(dx,dy)
+   const x=dx/length||0,y=dy/length||0
+   const span=move.shape==='site'?move.reach+.45:label==='后撤'?Math.max(.9,move.reach-n+.45):2.5
+   const duration=Math.min(available,Math.ceil(span*12))
+   if(!Number.isFinite(duration)||duration<4)continue
+   const at=hit.frame-duration,end=returnAt+duration
+   if(prior.some(m=>m.at<=end&&m.at+(m.duration||0)>=at)||r.frames[at]?.[0]!==hit.actor)continue
+   const walk={kind:'move',mode:'walk',speed:5,duration}
+   const extra=[{...walk,id:out,at,x,y},{...walk,id:back,at:returnAt,x:-x||0,y:-y||0}]
+   probes.push({label,hit,lock,extra,end,crossing:other?.source,plan:{...p,interactive:{...track,moves:[...prior,...extra]}}})
+  }
+  if(probes.length)return probes
  }
- return results
+ return []
 }
-// Input receipts do not attribute every off-field hit to an action.
-// Also check lost positive hits by source, even when total DPS went up.
-function lostHits(before,after){
- const counts=new Map()
- for(const [report,sign] of [[before,1],[after,-1]])for(const h of report.hits){
-  if(!(h[7]>0))continue
-  const key=JSON.stringify([h[1],h[2],h[6]])
-  counts.set(key,(counts.get(key)||0)+sign)
+function movement(probe,r){
+ const [out,back]=probe.extra
+ const steps=r.spatial?.tracks?.find(t=>t.kind==='player')?.steps
+ const point=f=>steps?.findLast(t=>t.f<=f)
+ const from=point(out.at-1),turn=point(out.at+out.duration-1),start=point(back.at-1),to=point(probe.end)
+ if(![from,turn,start,to].every(a=>Number.isFinite(a?.x)&&Number.isFinite(a?.y)))
+  return {returned:false,reason:'缺少可核对的角色轨迹'}
+ const trigger=m=>r.markers?.some(x=>x.id===m.id&&x.kind==='move'&&x.frame===m.at&&x.value===m.speed&&
+   Math.abs((x.x??0)-m.x)<1e-6&&Math.abs((x.y??0)-m.y)<1e-6)&&
+  r.markers.some(x=>x.id===m.id&&x.kind==='stop'&&x.frame===m.at+m.duration&&x.value>0)
+ if(!trigger(out)||!trigger(back))return {returned:false,reason:'未核实两段移动的起步和停步'}
+ const along=(a,b,m)=>(b.x-a.x)*m.x+(b.y-a.y)*m.y
+ const offset=distance(from,to)
+ const result={travel:round(distance(from,turn)),backTravel:round(distance(start,to)),offset:round(offset),
+  returned:offset<=.05,outAt:out.at,backAt:back.at,end:probe.end,x:out.x,y:out.y}
+ if(along(from,turn,out)<.1||along(start,to,back)<.1)
+  return {...result,returned:false,reason:'沿预定方向的实际位移不足 0.1 米'}
+ return result
+}
+function missOf(hit,lock,actions,backAt){
+ if(!lock)return
+ const outcomes=actions.filter(a=>resolved(a)&&part(a,hit))
+ if(outcomes.length!==1)return
+ const miss=outcomes[0]
+ const latest=lockFor(actions,miss)
+ if(!latest||!sameLock(latest,lock))return
+ if(miss.actor===hit.actor&&miss.state==='落空'&&miss.why==='判定范围外'&&miss.frame>=hit.frame&&miss.frame<backAt)
+  return miss
+}
+const failed=(seed,reason)=>({seed,verified:false,returned:false,passed:false,reason})
+function inspect(probe,seed,before,report){
+ const after=snapshot(report)
+ if(!before||!after||before.limit!==after.limit||before.party.length!==after.party.length)
+  return failed(seed,'缺少完整的前后对照记录')
+ const {hit,lock,extra}=probe
+ const movementProof=movement(probe,report)
+ const result={seed,...compare(before,after),...movementProof,verified:false,passed:false}
+ const reject=reason=>({...result,reason})
+ // No per-seed retargeting: the exact original cast and its lock must
+ // also exist in this seed's untouched baseline.
+ const old=before.enemy.find(a=>damaging(a)&&part(a,hit)&&a.actor===hit.actor&&a.frame===hit.frame)
+ if(!old){
+  const other=before.enemy.find(a=>damaging(a)&&a.frame===hit.frame&&a.slot===hit.slot)
+  if(other)result.observed={frame:other.frame,instance:other.target,enemySlot:other.slot,
+   node:other.node,name:other.name,part:other.part,start:other.start,slot:other.actor+1}
+  return reject('原样本同帧未被同一段攻击扣血'+(other?'，F'+other.frame+' 记录为「'+other.name+'」第 '+other.part+' 段':''))
  }
- return [...counts.values()].reduce((n,x)=>n+Math.max(x,0),0)
-}
-function compare(before,after){
- const map=new Map(after.why.actions.map(a=>[a.id,a]))
- let dropped=0,delayed=0,fewerHits=0
- for(const old of before.why.actions){
-  if(old.state!=='executed')continue
-  const current=map.get(old.id)
-  if(current?.state!=='executed'){dropped++;continue}
-  if(current.start>old.start)delayed++
-  if(current.hits<old.hits)fewerHits+=old.hits-current.hits
+ const prior=lockFor(before.enemy,old)
+ if(!prior||!sameLock(prior,lock))return reject('原样本的锁定对象、时间或位置不同')
+ Object.assign(result,{frame:old.frame,lock:prior.frame,slot:old.actor+1,enemySlot:old.slot,
+  instance:old.target,node:old.node,start:old.start,part:old.part})
+ if(movementProof.reason)return result
+ const miss=missOf(old,prior,after.enemy,extra[1].at)
+ if(!miss)return reject('未确认同一段攻击在回位前判定范围外')
+ const avoided=[]
+ for(const a of before.enemy){
+  if(!damaging(a)||a.frame<extra[0].at||a.frame>=extra[1].at)continue
+  const evidence=missOf(a,lockFor(before.enemy,a),after.enemy,extra[1].at)
+  if(evidence)avoided.push({instance:a.target,enemySlot:a.slot,node:a.node,start:a.start,part:a.part,
+   slot:a.actor+1,frame:a.frame,name:a.name,miss:evidence.frame,lost:round(a.lost)})
  }
- fewerHits=Math.max(fewerHits,lostHits(before,after))
- const count=(r,kind)=>r.survivalEvents.filter(x=>x.kind===kind).length
- const total=r=>r.frames.at(-1)[7].reduce((sum,a)=>sum+a[0],0)
- const deltaFalls=count(after,'fall')-count(before,'fall')
- const deltaInterrupts=count(after,'interrupt')-count(before,'interrupt')
- const deltaHP=round(total(after)-total(before))
- const deltaLost=round(after.enemySummary.lost-before.enemySummary.lost)
- const deltaDps=round(after.dps-before.dps)
- const worsened=[]
- for(const [i,member] of before.frames.at(-1)[7].entries()){
-  const changed=after.frames.at(-1)[7][i]
-  const hp=round(changed[0]-member[0]),energy=round(changed[2]-member[2])
-  if(hp<0||energy<0)worsened.push({slot:i+1,hp,energy})
- }
- const first=before.enemyDefeat?.frame??null,last=after.enemyDefeat?.frame??null
- const slower=first!=null&&(last??Infinity)>first
- const newWarnings=(after.warnings||[]).filter(x=>!before.warnings?.includes(x))
- const tradeoff=!!(dropped||delayed||fewerHits||slower||newWarnings.length||worsened.length||
-  deltaFalls>0||deltaInterrupts>0||deltaHP<0||deltaLost>0||deltaDps<0)
- return {dropped,delayed,fewerHits,deltaFalls,deltaInterrupts,deltaHP,deltaLost,deltaDps,
-  beforeDefeat:first,afterDefeat:last,slower,newWarnings,worsened,tradeoff}
+ Object.assign(result,{verified:true,miss:miss.frame,avoided:avoided.length,avoidedHits:avoided.slice(0,5)})
+ if(result.tradeoff)return reject('这次走位存在代价')
+ if(!result.returned)return reject('回位偏差超过 0.05 米')
+ if(result.deltaLost>=0)return reject('整场敌方扣血未减少')
+ return {...result,passed:true}
 }
-function inspect(probe,before,after){
- const {label,hit,lock,extra,end}=probe
- const [out,back]=extra
- const point=f=>after.spatial?.tracks.find(t=>t.kind==='player')?.steps.findLast(t=>t.f<=f)
- const from=point(out.at-1),turn=point(hit.frame-1),to=point(end)
- if(!from||!turn||!to)return
- const trigger=m=>after.markers?.some(x=>x.id===m.id&&x.kind==='move'&&x.frame===m.at)&&
-   after.markers.some(x=>x.id===m.id&&x.kind==='stop'&&x.frame===m.at+m.duration&&x.value>0)
- if(!trigger(out)||!trigger(back))return
- const travel=distance(from,turn),offset=distance(from,to)
- if(travel<.1||!after.enemyActions.some(x=>sameLock(x,lock)))return
- const miss=after.enemyActions.find(x=>cast(x,hit)&&x.part===hit.part&&x.actor===hit.actor&&
-  !x.field&&x.state==='落空'&&x.why==='判定范围外'&&x.frame>=hit.frame&&x.frame<back.at)
- if(!miss)return
- const changes=compare(before,after)
- const returned=offset<=.05
- return {...changes,label,verified:true,returned,travel:round(travel),offset:round(offset),
-  frame:hit.frame,miss:miss.frame,slot:hit.actor+1,enemySlot:hit.slot,instance:hit.target,
-  node:hit.node,name:hit.name,part:hit.part,start:hit.start,lock:lock.frame,moves:extra}
+function summarize(probe,trials){
+ const count=key=>trials.filter(t=>t[key]).length
+ const total=key=>trials.reduce((s,t)=>s+(t[key]||0),0)
+ const verifiedCount=count('verified'),returnedCount=count('returned'),passed=count('passed')
+ const complete=trials.every(t=>Number.isFinite(t.deltaLost))
+ return {label:probe.label,moves:probe.extra,samples:trials.length,passed,verifiedCount,returnedCount,
+  verified:verifiedCount===trials.length,returned:returnedCount===trials.length,tradeoff:trials.some(t=>t.tradeoff),
+  extraContacts:total('extraContacts'),extraEffects:total('extraEffects'),heavier:total('heavier'),
+  meanLost:complete?round(total('deltaLost')/trials.length):null,
+  meanDps:complete?round(total('deltaDps')/trials.length):null,
+  worstFalls:complete?Math.max(...trials.map(t=>t.deltaFalls)):null,
+  worstLost:complete?Math.max(...trials.map(t=>t.deltaLost)):null,
+  worstDps:complete?Math.min(...trials.map(t=>t.deltaDps)):null,
+  firstFailure:trials.find(t=>!t.passed),trials}
 }
-function description(a){
+function rank(a,b){
+ return b.passed-a.passed||b.verifiedCount-a.verifiedCount||b.returnedCount-a.returnedCount||
+  Number(a.tradeoff)-Number(b.tradeoff)||a.extraContacts-b.extraContacts||
+  (a.worstFalls??Infinity)-(b.worstFalls??Infinity)||
+  (a.worstLost??Infinity)-(b.worstLost??Infinity)||(a.meanLost??Infinity)-(b.meanLost??Infinity)||
+  (b.worstDps??-Infinity)-(a.worstDps??-Infinity)
+}
+function cost(a){
+ const first=a.firstChange
+ const risk=a.risks?.[0]
+ return (a.dropped||a.delayed||a.fewerHits?'原动作少执行 '+a.dropped+' 条，推迟 '+a.delayed+' 条，少命中 '+a.fewerHits+' 次。':'')+
+  (first?'F'+first.from+' '+first.slot+' 号位 '+first.reason+'。':'')+
+  (a.deltaInterrupts>0?'额外中断 '+a.deltaInterrupts+' 次。':'')+(a.deltaBreaks>0?'额外破盾 '+a.deltaBreaks+' 次。':'')+
+  (risk?'新增接触 '+a.extraContacts+' 次，新增反应伤害或流失 '+a.extraEffects+' 次，加重 '+a.heavier+' 次。'+
+   'F'+risk.frame+' 敌人 '+risk.enemySlot+'「'+risk.name+'」第 '+risk.part+' 段'+risk.reason+'，'+
+   risk.slot+' 号位扣血 '+risk.lost+'，吸收 '+risk.absorbed+'。':'')+
+  (a.worsened||[]).map(v=>v.slot+' 号位结束时'+(v.hp<0?'生命减少 '+(-v.hp)+' ':'')+(v.energy<0?'能量减少 '+(-v.energy):'')+'。').join('')+
+  (a.slower?'击破推迟或未击破。':'')+(a.newWarnings?.length?'新增提示 '+a.newWarnings.join('、')+'。':'')
+}
+function describe(a){
  const [m,b]=a.moves
  const position='F'+m.at+' '+a.label+' '+m.duration+' 帧，方向 ('+round(m.x)+', '+round(m.y)+
   ')，速度 5 米/秒。F'+b.at+' 反向走 '+b.duration+' 帧。'
- return position+'同一招「'+a.name+'」第 '+a.part+' 段 F'+a.lock+' 锁定，原 F'+a.frame+' 命中，复算 F'+a.miss+
-  ' 判定范围外。实移 '+a.travel+' 米，回位偏差 '+a.offset+' 米。敌方扣血变化 '+signed(a.deltaLost)+
-  '，倒下次数变化 '+signed(a.deltaFalls)+'，结束时全队生命变化 '+signed(a.deltaHP)+'，DPS 变化 '+signed(a.deltaDps)+'。'+
-  (a.dropped||a.delayed||a.fewerHits?'原动作少执行 '+a.dropped+' 条，推迟 '+a.delayed+' 条，少命中 '+a.fewerHits+' 次。':'')+
-  (a.deltaInterrupts>0?'额外中断 '+a.deltaInterrupts+' 次。':'')+
-  a.worsened.map(v=>v.slot+' 号位结束时'+(v.hp<0?'生命减少 '+(-v.hp)+' ':'')+
-   (v.energy<0?'能量减少 '+(-v.energy):'')+'。').join('')+
-  (a.slower?'击破推迟或未击破。':'')+(a.newWarnings.length?'新增提示 '+a.newWarnings.join('、')+'。':'')+
-  (a.eligible?'本种子可另存走位副本。':a.tradeoff?'这次走位存在代价。':!a.returned?'回位偏差超过 0.05 米。':
-    a.deltaLost>=0?'整场敌方扣血未减少。':'本次试算已切换敌人，仅供对照。')
+ const verdict=a.eligible?'可另存首种子的走位副本。':a.firstFailure?'种子 '+a.firstFailure.seed+' '+a.firstFailure.reason+'，仅供对照。':
+  '本次试算已切换敌人或关卡，仅供对照。'
+ const brief=position+'同一走位通过 '+a.passed+'/'+a.samples+' 组。'+verdict
+ const lines=[brief+'同一招「'+a.name+'」第 '+a.part+' 段 F'+a.lock+' 锁定。']
+ const c=a.crossing
+ if(c)lines.push('附近还有来自敌人 '+c.enemySlot+' 的「'+c.name+'」，锁定方向夹角 '+c.angle+'°，原 F'+c.frame+' '+c.state+'。')
+ for(const t of a.trials){
+  let line='种子 '+t.seed+'　'
+  if(t.verified)line+='原 F'+t.frame+' 命中，复算 F'+t.miss+' 判定范围外。'+(t.avoided>1?'共确认避开 '+t.avoided+' 段。':'')
+  if(t.travel!=null)line+='实移 '+t.travel+' 米，反向移动 '+t.backTravel+' 米，回位偏差 '+t.offset+' 米。'
+  if(t.deltaLost!=null)line+='敌方扣血变化 '+signed(t.deltaLost)+'，倒下次数变化 '+signed(t.deltaFalls)+
+   '，结束时全队生命变化 '+signed(t.deltaHP)+'，DPS 变化 '+signed(t.deltaDps)+'。'
+  lines.push(line+cost(t)+(t.reason?t.reason+'。':'通过。'))
+ }
+ for(const alt of a.alternatives){
+  const bad=alt.firstFailure
+  lines.push('另试'+alt.label+'，通过 '+alt.passed+'/'+a.samples+' 组。'+
+   (alt.meanLost!=null?'平均扣血变化 '+signed(alt.meanLost)+'，平均 DPS 变化 '+signed(alt.meanDps)+'。':'')+
+   (bad?'种子 '+bad.seed+' '+bad.reason+'。'+cost(bad):''))
+ }
+ lines.push('可试 '+a.available+' 个方向，预算内试了 '+a.tried+' 个，共 '+a.runs+' 次走位复算。')
+ return {brief,text:lines.join('\n')}
 }
 function study(ctx,focus,plan,before,profiles,spent){
- const meta={seed:plan.fixedSeed,mode:focus.mode,verified:false,eligible:false,tried:0}
+ const samples=ctx.options.samples||1
+ const seeds=clearance.seedList(plan.fixedSeed,samples)
+ const meta={seed:plan.fixedSeed,mode:focus.mode,verified:false,eligible:false,tried:0,samples,seeds,runs:0,baselineRuns:0}
  const unavailable=text=>({...meta,text})
  if(!active(plan))return unavailable('走位复算需要交互排轴，当前动作表没有启用移动轨。')
  if(plan.interactive.moves?.some(g=>g.bind))return unavailable('原移动轨含动作绑定，未尝试改写走位。')
- if(!before.enemyActions?.some(x=>x.state==='命中'&&x.lost>0&&!x.field))
-  return unavailable('未记录到可对照的直接攻击扣血，未尝试走位。')
- const budget=Math.min(3,ctx.options.budget-spent)
+ if(!before.enemyActions?.some(damaging))return unavailable('首种子未记录到可对照的直接攻击扣血，未尝试走位。')
+ const budget=ctx.options.budget-spent
  if(budget<1)return unavailable('当前预算已用于行为或冲刺对照，未复测步行。')
  const probes=windows(plan,before,profiles)
  if(!probes.length)return unavailable('没有可在锁定后插入横移和回位的空闲时段。')
- const conditions=ctx.summary.conditions
- const good=[],reference=clearance.observe(ctx,before,true)
- let failed=0
- for(const probe of probes.slice(0,budget)){
-  ctx.progress({stage:'核对'+probe.label+'与回位',done:spent+1+meta.tried,limit:ctx.options.budget+1})
-  meta.tried++
-  let after
-  try{after=ctx.execute({cmd:'run',plan:probe.plan,spatial:true,decisions:false,series:false,survival:true})}
-  catch{failed++;continue}
-  const item=inspect(probe,reference,clearance.observe(ctx,after,true))
-  if(!item)continue
-  item.eligible=item.returned&&!item.tradeoff&&item.deltaLost<0&&!conditions.enemy&&!conditions.waves
-  good.push(item)
+ meta.available=probes.length
+ const selected=probes.slice(0,budget)
+ meta.tried=selected.length
+ const originals=recalled(focus)
+ const groups=selected.map(()=>[])
+ for(const fixedSeed of seeds){
+  const base={...plan,fixedSeed}
+  let reference
+  if(fixedSeed===plan.fixedSeed)reference=snapshot(clearance.observe(ctx,before,true))
+  else if(originals?.has(fixedSeed))reference=originals.get(fixedSeed)
+  else{
+   // User-defined programs without a clearance objective still need the
+   // unmodified control. Run it once per seed, outside the direction loop.
+   meta.baselineRuns++
+   try{
+    const report=ctx.run?ctx.run(base):ctx.execute({cmd:'run',plan:base,spatial:false,decisions:false,series:false,survival:true})
+    reference=snapshot(clearance.observe(ctx,report,true))
+   }catch{reference=null}
+  }
+  for(const [i,probe] of selected.entries()){
+   if(!reference){groups[i].push(failed(fixedSeed,'未取得原方案的完整记录'));continue}
+   ctx.progress({stage:'核对'+probe.label+'与回位 · 种子 '+fixedSeed,done:meta.runs,limit:selected.length*samples})
+   meta.runs++
+   let report
+   try{report=ctx.execute({cmd:'run',plan:{...probe.plan,fixedSeed},spatial:true,decisions:false,series:false,survival:true})}
+   catch{groups[i].push(failed(fixedSeed,'走位副本复算失败'));continue}
+   groups[i].push(inspect(probe,fixedSeed,reference,clearance.observe(ctx,report,true)))
+  }
  }
- const best=good.sort((a,b)=>Number(b.eligible)-Number(a.eligible)||Number(a.tradeoff)-Number(b.tradeoff)||
-  a.deltaFalls-b.deltaFalls||a.deltaLost-b.deltaLost||b.deltaDps-a.deltaDps)[0]
- if(!best)return unavailable('核对 '+meta.tried+' 个走位方案，'+(failed?failed+' 个复算失败，':'')+'未确认同一段攻击落空。')
- return {...meta,...best,text:description(best)}
+ const ranked=groups.map((trials,i)=>summarize(selected[i],trials)).sort(rank)
+ const [best,...others]=ranked
+ const conditions=ctx.summary.conditions
+ const {hit,lock,crossing}=probes[0]
+ const alternatives=others.map(({trials,...v})=>({...v,outcomes:trials.map(t=>({
+  seed:t.seed,verified:t.verified,passed:t.passed,returned:t.returned,reason:t.reason,extraContacts:t.extraContacts,
+  deltaLost:t.deltaLost,deltaDps:t.deltaDps,firstRisk:t.risks?.[0]}))}))
+ const item={...meta,...best.trials[0],...best,alternatives,crossing,
+  name:hit.name,node:hit.node,part:hit.part,instance:hit.target,enemySlot:hit.slot,slot:hit.actor+1,
+  frame:hit.frame,start:hit.start,lock:lock.frame,eligible:best.passed===samples&&!conditions.enemy&&!conditions.waves}
+ return {...item,...describe(item)}
 }
-module.exports={requested,study}
+// Put the requested walking result first. Clearance and the unmodified
+// encounter remain visible in the same row and in the saved report.
+function present(ctx,focus){
+ const {summary,options}=ctx
+ const s=focus.survival,w=s.walk
+ const original=summary.advice
+ const combined=/通关|过关|清场|换波/.test(options.goal)
+ const impact=w.meanLost==null?'':(w.meanLost<0?'平均少扣 '+(-w.meanLost):w.meanLost>0?'平均多扣 '+w.meanLost:'平均扣血不变')+
+  (w.meanDps?'，平均 DPS 变化 '+signed(w.meanDps)+'。':'，平均 DPS 不变。')
+ summary.advice=summary.encounter.name+'，'+focus.action+'。'+(w.brief||w.text)+impact+(combined?original:'')
+ focus.status=w.tried?'走位 '+w.passed+'/'+w.samples:'未试走位'
+ focus.detail=(w.tried?'F'+w.moves[0].at+' '+w.label+'，F'+w.moves[1].at+' 回位。'+impact:w.text)+' '+focus.detail
+ s.text=w.text+'\n'+(combined?'':original+'\n')+s.text
+}
+module.exports={requested,study,present}

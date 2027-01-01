@@ -1,5 +1,7 @@
 'use strict'
 const waves=require('./encounter-waves.cjs')
+const walk=require('./encounter-walk-check.cjs')
+const seedList=(seed,count)=>Array.from({length:count},(_,i)=>(seed-1+i*104729)%4294967295+1)
 const round=n=>Math.round(n*100)/100
 const seconds=f=>round(f/60)
 const requested=ctx=>ctx.options.samples>1||/通关|过关|清场|换波/.test(ctx.options.goal)||waves.isCourse(ctx.plan)
@@ -154,12 +156,17 @@ function collect(ctx,row,report,p){
  const kind=objective(p)
  if(!kind)return
  const {summary,options,progress,run}=ctx
- const seeds=Array.from({length:options.samples},(_,i)=>(p.fixedSeed-1+i*104729)%4294967295+1)
+ const seeds=seedList(p.fixedSeed,options.samples)
+ const selected=summary.encounter.mode==='legacy'?'auto':summary.encounter.mode
+ const keepWalk=selected===row.mode&&walk.requested(options.goal)&&require('./interactive.cjs').active(p)
  const trials=[sample(p,report,kind)]
  for(const fixedSeed of seeds.slice(1)){
   progress({stage:row.action+' · 通关复测',done:trials.length,limit:seeds.length})
   const other={...p,fixedSeed}
-  trials.push(sample(other,run(other),kind))
+  const result=run(other)
+  const trial=sample(other,result,kind)
+  trials.push(trial)
+  if(keepWalk)walk.remember(row,fixedSeed,result,trial.frame)
  }
  const first=trials[0],stats=distribution(trials)
  const labels={waves:'连续波次',catalog:'图鉴击破',scene:'遭遇清场',targets:'目标击破'}
@@ -209,9 +216,10 @@ function explain(ctx,focus){
   const original=summary.advice.replace(label+'，','').replace('只列当前样本','只复测当前模式')
   summary.advice=line+other+(other&&c.samples>1?'首种子 '+focus.seed+' 下，':'')+original
  }
- if(c.samples>1)summary.notes.push((ctx.rows.length>1?'各模式复用相同种子。':'')+'通关时间只统计成功样本，通关率只描述本轮 '+c.samples+' 个种子。其余实战数据取首种子。')
+ if(c.samples>1)summary.notes.push((ctx.rows.length>1?'各模式复用相同种子。':'')+'通关时间只统计成功样本，通关率只描述本轮 '+c.samples+' 个种子。'+
+  (ctx.rows.some(r=>r.survival?.walk?.tried)?'走位逐种子核对，其他受击和冲刺数据取首种子。':'其余实战数据取首种子。'))
  const {before,after}=c.trials[0].inputs
  if(before.energy||after.energy)summary.notes.push('首种子'+(before.energy?'遇到充能等待，':'仅在通关后遇到充能等待，')+
   inputLine(before.energy||after.energy)+'。通关仅按击破判定，完整排轴的执行状态另见输入记录。')
 }
-module.exports={collect,explain,distribution,sample,objective,observe}
+module.exports={collect,explain,distribution,sample,objective,observe,seedList}

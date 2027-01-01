@@ -55,4 +55,5 @@ function timing(tape){
  }
  return '\ufeff'+rows.join('\r\n')+'\r\n'
 }
-module.exports={razer,timing}
+const verify=(out,file,format)=>require('./macro-audit.cjs').verify(out,file,format,scan,mouse)
+module.exports={razer,timing,verify}

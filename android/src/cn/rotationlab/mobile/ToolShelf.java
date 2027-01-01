@@ -14,8 +14,8 @@ final class ToolShelf extends Panel {
     void show(LinearLayout page,Map<String,Workshop.Tool> tools){
         section(page,tools,"角色与方案",new String[]{"练度与背包","方案库","背包与试配","优化圣遗物"},
                 new int[]{STACK,-NavigationIcon.FILES,LINK,STAR});
-        section(page,tools,"排轴与试演",new String[]{"导入排轴","导出排轴","逐步试演","多套排轴对照","蓝图导入","排轴脚本"},
-                new int[]{-NavigationIcon.IMPORT,-NavigationIcon.EXPORT,PLAY,GROUP,BOOK,CODE});
+        section(page,tools,"排轴与试演",new String[]{"导入排轴","导出排轴","逐步试演","分析当前排轴","多套排轴对照","蓝图导入","排轴脚本"},
+                new int[]{-NavigationIcon.IMPORT,-NavigationIcon.EXPORT,PLAY,TARGET,GROUP,BOOK,CODE});
         section(page,tools,"数据与设置",new String[]{"外观与排法","模拟配置","分享与回放","备份方案与练度","安卓触控指南","开源许可与数据说明"},
                 new int[]{LOOK,SETTINGS,LINK,STACK,BOOK,LIST});
         section(page,tools,"练度管理",new String[]{"我的角色","角色同步","练度库","随包练习"},

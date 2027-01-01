@@ -10,7 +10,7 @@ internal static class BattleVideoHud {
  }
  internal readonly record struct Sample(int Ms,int Slot,bool Hud,Icon E,Icon Q);
  internal sealed record Scan(Arr Events,int Count,int Visible,int FirstMs,int LastMs,int Inputs,int Omitted=0,Arr Clock=null,
-  int ContentWidth=0,int ContentHeight=0,Arr Totals=null);
+  int ContentWidth=0,int ContentHeight=0,Arr Totals=null,string KeyboardLayout="",BattleVideoLog.Turn[] Log=null);
  internal static Sample Observe(BattleVideoReader.Frame f,int teamSize){
   int h=f.Height,w=f.Width;
   if(w/(double)h<1.44||h<360)return new(f.Ms,0,false,default,default);
@@ -104,7 +104,10 @@ internal static class BattleVideoHud {
     if(same&&glow&&f.Ms-lastSeen<4500&&(f.Q.Digit||After(1)&&frames[i+1].Q.Digit||After(2)&&frames[i+2].Q.Digit))
      Add(frames[before+1].Ms,"burst","cast","medium","爆发图标高亮，特写后出现冷却。请校对出手时刻");
     else if(before>=0&&prior>lastSeen)
+    {
      Add(frames[before+1].Ms,"unknown","gap","low","战斗界面遮挡，至 "+f.Ms+" ms");
+     events[^1]["untilMs"]=f.Ms;
+    }
    }
    lastSeen=f.Ms;
    if(!After(1))continue;

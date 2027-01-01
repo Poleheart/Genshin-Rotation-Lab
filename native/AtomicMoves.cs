@@ -5,6 +5,24 @@ sealed partial class AtomicActors {
     using var data=typeof(AtomicActors).Assembly.GetManifestResourceStream("Rotation.AtomicMoves.json");
     return JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,StepData>>>(data);
   });
+  static readonly Lazy<J> dashGroups=new(()=>{
+    using var stream=typeof(AtomicActors).Assembly.GetManifestResourceStream("Rotation.LowPlungeDash.json");
+    return J.Parse(stream);
+  });
+  static J DashGroup(string key)=>dashGroups.Value[AtomicGrowth.PolearmBody(key)];
+  internal static string PolearmScope(string key,int landing){
+    var group=DashGroup(key);
+    if(group==null)return "";
+    string role=group["name"].Str();
+    if(group["after"]==null)return $"{role}长柄尚无同条件单点复测，低空下落接冲刺保留原时序。";
+    int after=group["after"].I();
+    string source=group["samples"]?[key]!=null?"参与分组测算":"同体型推算";
+    string state=key switch{
+      "kachina"=>"未搭乘时","lohen"=>"未进入奇谋时","cyno" or "xiao" or "raidenshogun"=>"未开爆发时","hutao"=>"未进入彼岸蝶舞时",_=>"常态"
+    };
+    if(group["samples"].AsObject().Count==1)source+="，仅一人录像";
+    return $"{role}长柄（{source}）。{state}低空下落接冲刺暂取落地后 {after} 帧，起手后 {landing+after} 帧。最早稳定时点待核。";
+  }
   static string AdditionalScope(string key){
     if(!additions.Value.TryGetValue(key,out var extra))return "";
     string label="";
@@ -14,8 +32,12 @@ sealed partial class AtomicActors {
     if(extra.ContainsKey("low_plunge"))label+="高空与低空下落。";
     if(extra.TryGetValue("charge",out var charge)&&charge.Origin=="estimated")
       label+="重击按独立天赋倍率、参考双手剑时序计算，间隔与范围待测。";
-    foreach(var (slot,p) in extra.Where(x=>x.Key.EndsWith("_plunge")&&x.Value.Origin=="estimated"))
-      label+=ActorLibrary.SlotName(slot)+"使用独立倍率，同武器动作帧和范围为估算。";
+    if(extra.TryGetValue("low_plunge",out var low))label+=PolearmScope(key,low.Hits[^1].Delay);
+    foreach(var (slot,p) in extra.Where(x=>x.Key.EndsWith("_plunge")&&x.Value.Origin=="estimated")){
+      if(slot=="low_plunge"&&DashGroup(key)?["after"]!=null)
+        label+="落地时间、其他衔接和范围仍为估算。";
+      else label+=ActorLibrary.SlotName(slot)+"使用独立倍率，同武器动作帧和范围为估算。";
+    }
     return label;
   }
   void AdditionalMoves(J pkg){
@@ -35,6 +57,10 @@ sealed partial class AtomicActors {
       if(id=="zhongli")FlagInputs(root,SteleGold);
       if(id=="alhaitham")MirrorInputs(root,true);
       var timing=id=="cyno"?PactMotion(root,step,high?-3:-2):id=="raidenshogun"?ShogunMotion(root,step,slot):root.Motion(step.Queue,new(step.Frames));timing.Timing.RequireAir=true;
+      if(!high&&id=="kachina"){
+        root.Resource(DrillRide,1);
+        root.Data(root.Choose(Is(root,DrillRide),root.Const(75),root.Const(step.Frames["dash"]),"搭乘时保留原估算冲刺帧"),timing,"after_dash");
+      }
       if(high&&id=="kaedeharakazuha")MapleFall(root,timing,step);
       if(id=="xiao")MaskFall(root,timing,step,high);
       if(id=="hutao")ButterflyFall(root,timing,step,high);

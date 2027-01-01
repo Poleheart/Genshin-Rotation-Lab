@@ -91,6 +91,11 @@ func New(f *int, size int) Logger {
 	return ctrl
 }
 
+// RecordedCount is a read-only boundary in the same order as Dump.
+// It lets the lab distinguish energy received before a cast from spending
+// or refunds logged later on that very frame.
+func (c *Ctrl) RecordedCount() int { return len(c.events) }
+
 func (c *Ctrl) Dump() ([]byte, error) {
 	r := make(EventArr, 0, c.count)
 	for i := 0; i < c.count; i++ {

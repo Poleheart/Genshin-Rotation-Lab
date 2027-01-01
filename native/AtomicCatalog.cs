@@ -59,7 +59,7 @@ static partial class AtomicCatalog {
       Add(new("weapon",key,"仅基础属性，原武器没有被动效果。",false,[]));
     Add(new("actor","valeriy","三段普攻、抵近轰击、攻斥指令按目标消耗、蓄雷护盾、雷霰重弹与辉映·星超导，含突破与六命座。重弹按单体近似 13 次，支持 shells 校准，出手帧与范围待实测。",true,[],AtomicActors.Valeriy));
     Add(new("actor","mitya","三段普攻、侦测炉心切换、信标连射、稳态溢出和退场引爆、极星辉域与全套突破命座。出手帧、连射间隔和领域半径按估算。",true,[],AtomicActors.Mitya));
-    Add(new("actor","lohen","奇谋换式、欢悦、队友争胜、镂骨彻心、裁罚遂成、乘兴和各命座。退场清空，逐帧可查。出手帧、产球和范围沿用估算。",true,[],AtomicActors.Lohen));
+    Add(new("actor","lohen","奇谋换式、欢悦、队友争胜、镂骨彻心、裁罚遂成、乘兴和各命座。退场清空，逐帧可查。出手帧、产球和范围沿用估算。"+AtomicActors.PolearmScope("lohen",27),true,[],AtomicActors.Lohen));
     Add(new("actor","vesna","巡风列装、风翎与剑气、整肃独立计时、翔风剑与六命变移、灵剑星扩散、突破与各命座。下落风翎数、剑气上限和具体动作帧待实测。",true,[],AtomicActors.Vesna));
     AtomicActors.AddNormals(Add);
     Weapons(Add);ScalingWeapons(Add);TimedWeapons(Add);DerivedAttacks(Add);WeaponSeries(Add);SupportWeapons(Add);ReactionWeapons(Add);PulseWeapons(Add);BondWeapons(Add);ConversionWeapons(Add);CombatWeapons(Add);ProcWeapons(Add);ClockWeapons(Add);WindowWeapons(Add);MorePassives(Add);CountWeapons(Add);HealthWeapons(Add);MotionWeapons(Add);MarkWeapons(Add);LateReactions(Add);RefreshWeapons(Add);FinalWeapons(Add);Sets(Add);

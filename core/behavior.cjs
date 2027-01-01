@@ -162,6 +162,16 @@ function program(api,plan){
   if(!!move.streakLimit!==!!move.streakFrames)throw Error('连续上限和连续记忆帧需要同时设置为正数，或同时为 0')
   if(move.leap!=null&&(typeof move.leap!=='boolean'||move.leap&&move.shape!=='site'))
    throw Error('跃至落点仅适用于落点攻击')
+  for(const key of ['continuousCharge','haltOnHit']){
+   if(Object.hasOwn(move,key)&&(typeof move[key]!=='boolean'||move[key]&&move.shape!=='charge'))
+    throw Error('连续突进和命中停判是仅适用于突进形状的开关')
+  }
+  if(move.haltOnHit&&!move.continuousCharge)throw Error('命中停判需要开启连续突进')
+  if(move.continuousCharge&&(!(move.hits>=2)||move.reaim||move.gap!==move.active))
+   throw Error('连续突进要求至少两段、段间隔等于有效帧且关闭每段重瞄')
+  if(Object.hasOwn(move,'contactFrames')&&(!Number.isInteger(move.contactFrames)||move.contactFrames<0||move.contactFrames>10800||
+    move.contactFrames>0&&(!Array.isArray(move.partPowers)||!move.partPowers.length)))
+   throw Error('连击计时须为 0 至 10800 帧，启用时需要指定段倍率')
  }
  const targets=plan.monster?.id===9?6:plan.targets
  if(data.profiles.some(p=>!p||p.slot>targets))throw Error('敌人行为指定了不存在的成员槽，请更改行动主体的成员编号或移除独立方案')

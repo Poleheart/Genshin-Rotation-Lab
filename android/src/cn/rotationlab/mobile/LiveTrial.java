@@ -77,6 +77,23 @@ final class LiveTrial extends Panel {
         return source.optJSONObject("interactive") != null && o(source,"interactive").optBoolean("enabled",true);
     }
 
+    private String openingSwitch(int who) {
+        if(interactive()||source.optBoolean("custom")||
+                (frame()!=0&&(requests.length()!=1||!"cast".equals(last.optString("stop")))))return "";
+        JSONArray steps=a(source,"steps"),team=a(source,"team");
+        for(int i=0;i<steps.length();i++){
+            JSONObject step=at(steps,i);
+            String key=step.optString("key");
+            if("wait".equals(key)||"returnpos".equals(key))continue;
+            int target=step.optInt("who",-1);
+            if(!"swap".equals(key)||step.isNull("openingFrom")||target==who||target<0||target>=team.length()||
+                    !step.optString("openingFrom").equals(at(team,who).optString("id")))return "";
+            return "首步换人 · "+name(who)+" → "+name(target)+"。"+
+                    (frame()==0?"换人开始和实际换入可能在不同帧。":"换人已开始，前台尚未切换。");
+        }
+        return "";
+    }
+
     // A failed or cancelled simulation never replaces the checkpoint on screen.
     private void submit(JSONObject plan, JSONArray proposed, Runnable accepted) {
         JSONObject query = obj("cmd","live","plan",plan,"requests",proposed,"compact",true,"describe",true);
@@ -167,6 +184,8 @@ final class LiveTrial extends Panel {
         add(body,label(reason(last.optString("stop"))+"   ·   "+seconds(frame())+"   ·   前台 "+name(who),16,INK,true),
                 note(last.optString("state")+"  ·  生命 "+rounded(actor.optDouble(0))+
                         "    体力 "+num(row.optDouble(1))),space(4));
+        String opening=openingSwitch(who);
+        if(!opening.isEmpty())body.addView(note(opening));
         String down=unavailable(row);
         if(!down.isEmpty())body.addView(warn(down));
         new LiveNormalHud(lab,source).trial(body,last,normalInputs,
@@ -194,6 +213,12 @@ final class LiveTrial extends Panel {
             body.addView(state);
         }
         body.addView(rowButtons(soft("全队状态",hud::party),toggle));
+        JSONArray latest=choices.latest();
+        if(latest.length()>0){
+            EnemyChoices current=new EnemyChoices(lab,latest,source,"",null,null);
+            body.addView(item("本次选招",current.summary(frame()),"详情",
+                    ()->new EnemyChoices(lab,choices.rows(),source,"",null,null).recent(frame())));
+        }
         for(int i=0;i<bodies.length();i++){
             JSONObject track=at(bodies,i), pose=FieldPlot.atFrame(track,frame());
             if(pose==null)continue;

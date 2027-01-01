@@ -15,6 +15,7 @@
   "qiqi": {"Title": "寒病鬼差命中治疗", "Slots": {"attack1": [1], "attack2": [1], "attack3": [1, 1], "attack4": [1, 1], "attack5": [1], "charge": [1, 1]}, "Required": ["寒病鬼差 · 命中治疗"], "Operations": ["healScaled"]},
   "sangonomiyakokomi": {"Title": "仪来羽衣全队治疗", "Slots": {"attack1": [1], "attack2": [1], "attack3": [1], "charge": [1]}, "Required": ["仪来羽衣 · 全队治疗"], "Operations": ["healScaled"]},
   "tartaglia": {"Title": "瞄准射击施加和触发断流", "Slots": {"aim0": [3], "aim1": [3]}, "Required": ["断流", "断流闪间隔"], "Operations": ["launch", "markEnemy"]},
+  "tighnari": {"Title": "花筥箭首次命中触发藏蕴花矢", "Slots": {"aim2": [1]}, "Required": ["wreath_weakspot", "wreath"], "Operations": ["captureStats", "repeat", "launch"]},
   "varesa": {"Title": "下落攻击命中后的极限驱动与重击突袭", "Slots": {"low_plunge": [0, 2], "high_plunge": [0, 2]}, "Required": ["常态下落获得极限驱动", "重击突袭 · 落地加成"], "Operations": ["energy", "status"]},
   "wanderer": {"Title": "优风倾姿产球和倾落", "Slots": {"attack1": [1], "attack2": [1], "attack3": [1, 1], "charge": [1]}, "Required": ["优风倾姿 · 产球间隔", "倾落"], "Operations": ["energy", "particle"]},
   "yanfei": {"Title": "普通攻击命中获得丹火印", "Slots": {"attack1": [1], "attack2": [1], "attack3": [1]}, "Required": ["丹火印"], "Operations": ["write"]}

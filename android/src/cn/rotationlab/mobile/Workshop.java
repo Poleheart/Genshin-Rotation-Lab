@@ -32,6 +32,7 @@ final class Workshop extends Panel {
             new Tool("导出排轴","保留蓝图与扩展字段","方案","json 文件 保存",lab.library::exportPlan),
             new Tool("随包练习","从现成示例开始","方案","案例 示例 教程 教学",lab.library::examples),
             new Tool("逐步试演","停在下一击，试走位或退回上个停点","试排","单步 交互 手动",()->new LiveTrial(lab).show()),
+            new Tool("分析当前排轴","DPS 对照、组合试排、按键容错与走位复核","试排","伤害 秒伤 损失 dps 容错 分歧 掉招 衔接 接招 偏移 组合 稳定 走位 回位 规避",()->new RotationAdvice(lab).show()),
             new Tool("多套排轴对照","使用相同种子比较草稿、存档和预设","试排","方案 比较 对比 伤害 dps",comparisons::show),
             new Tool("优化圣遗物","选择可调整的副词条和优化目标","试排","重塑 词条 配装 优化器",optimization::show),
             new Tool("试排等待空档","调整等待，比较秒伤和出手时机","试排","间隔 比较 dps",this::tryGap),
@@ -102,11 +103,11 @@ final class Workshop extends Panel {
             flex(row,button);
         }
         gap(page,12);
-        sectionOf(page,tools,"试排与优化","逐步试演","多套排轴对照","优化圣遗物","试排等待空档","参数反演");
+        sectionOf(page,tools,"试排与优化","逐步试演","分析当前排轴","多套排轴对照","优化圣遗物","试排等待空档","参数反演");
         sectionOf(page,tools,"分享与备份","分享与回放","备份方案与练度");
         sectionOf(page,tools,"进阶","蓝图导入","排轴脚本","模拟配置","完整方案");
         LinearLayout about=card(page);
-        add(about,title("原神排轴 · 安卓触控版"),note("0.11.0-dev.11 · 触控测试版\n使用与桌面相同的引擎和离线数据。所有存档均在应用私有目录，卸载前请手动导出。"),
+        add(about,title("原神排轴 · 安卓触控版"),note("0.11.1-dev.13 · 触控测试版\n使用与桌面相同的引擎和离线数据。所有存档均在应用私有目录，卸载前请手动导出。"),
                 button("开源许可与数据说明",tools.get("开源许可与数据说明").start));
     }
     private void sectionOf(LinearLayout page,java.util.Map<String,Tool> tools,String section,String... names){

@@ -84,7 +84,9 @@ type behaviorCast struct {
 	why                string
 	m                  *BehaviorMove
 	start, stage, part int
-	stop               int // exclusive end of a charge stopped by contact
+	stop               int  // exclusive end of a charge stopped by contact
+	halted             bool // suppress later contacts while completing the locked motion
+	contacts, lastHit  int  // hit sequence on this cast, independent of the scheduled part
 	aim, dir, origin   info.Point
 	resolved, locked   bool
 	detached           bool
@@ -206,7 +208,7 @@ func (b *behaviorState) cancel(e *Enemy, reason string) {
 	}
 	if x := b.current; x != nil {
 		b.current = nil
-		if !x.resolved || x.part < x.m.Hits && !x.skipFollowUp() {
+		if !x.resolved || !x.halted && x.part < x.m.Hits && !x.skipFollowUp() {
 			b.note(e, x, "中断", reason, nil)
 		} else {
 			b.note(e, x, "收招完成", reason, nil)

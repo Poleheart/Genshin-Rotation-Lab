@@ -15,7 +15,18 @@ partial class MainWin {
    void Tab(string name,UIElement content)=>tabs.Items.Add(new TabItem{Header=name,Content=content});
    frameBody.IsVisibleChanged+=(_,_)=>{if(frameBody.IsVisible&&result!=null)PaintFrame();};
    var forHits=new Border();var forEvents=new Border();
-   Tab("逐帧",Scroll(frameBody));Tab("逐击",Docked(hits,forHits));Tab("战斗日志",Docked(log,forEvents));Tab("伤害构成",sources);Tab("能量",energy);Tab("敌人",enemy);
+   var lower=Btn("试降选中队员充能",()=>{
+    if(energy.SelectedItem is not Item {Actor:>=0} row)return;
+    if(row.Actor>=hitActorIds.Length||plan["team"].At(row.Actor)?["id"].Str()!=hitActorIds[row.Actor]){
+     status.Text="队伍已变化，请重新模拟后选择队员。";return;
+    }
+    OpenRotationAdvice(false,energyGoal:(row.Actor+1)+" 号位能少带多少充能？");
+   },false,"选中一名队员，按当前排轴验证降低充能后会不会推迟爆发。");
+   lower.IsEnabled=false;
+   energy.SelectionChanged+=(_,_)=>lower.IsEnabled=energy.SelectedItem is Item {Actor:>=0};
+   var chargeTools=Wrap(Btn("全队充能诊断",()=>OpenRotationAdvice(false,energyGoal:"全队充能诊断"),false,
+    "用当前排轴重新核对缺能、冷却和接球。"),lower);
+   Tab("逐帧",Scroll(frameBody));Tab("逐击",Docked(hits,forHits));Tab("战斗日志",Docked(log,forEvents));Tab("伤害构成",sources);Tab("能量",Docked(energy,chargeTools));Tab("敌人",enemy);
    eventFilter=Pick(["全部事件"],0,null,119);actorFilter=Pick(["全部角色"],0,null,107);
    mainHitLens=new(this,hits,find,Filter,true);
    eventFilter.SelectionChanged+=(_,_)=>{if(!changing){if(tabs.SelectedIndex!=2)tabs.SelectedIndex=2;Filter();}};
@@ -115,7 +126,7 @@ partial class MainWin {
   sources.ItemsSource=d["sources"].AsArray().Select(s=>new Item(0,Who(s[0].I()),"",s[1].Str(),Value:F(s[3].D(),1)){
     SourceDps=s[2].D(),SourceShare=100*s[2].D()/Math.Max(1,d["dps"].D())}).ToList();
   string[] blocked=["能量不足","战技冷却","爆发冷却","切人冷却","冲刺冷却","体力不足","动作间隔"];
-  energy.ItemsSource=d["energy"].AsArray().Select(row=>new Item(0,Who(row[0].I()),"",string.Join("  ",blocked.Take(Math.Max(0,row.AsArray().Count-3)).Select((n,i)=>row[3+i].D()>.004?n+" "+F(row[3+i].D(),2):"").Where(s=>s!="")),"",F(row[1].D(),2),F(row[2].D(),1))).ToList();
+  energy.ItemsSource=d["energy"].AsArray().Select(row=>new Item(0,Who(row[0].I()),"",string.Join("  ",blocked.Take(Math.Max(0,row.AsArray().Count-3)).Select((n,i)=>row[3+i].D()>.004?n+" "+F(row[3+i].D(),2):"").Where(s=>s!="")),"",F(row[1].D(),2),F(row[2].D(),1),Actor:row[0].I())).ToList();
   enemy.ItemsSource=events.Where(x=>x.Kind is "怪物阶段" or "敌人行动").Select(x=>{
     var lines=x.Info.Split('\n');
     var head=lines.FirstOrDefault(s=>s.StartsWith("目标 "));

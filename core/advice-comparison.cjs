@@ -1,6 +1,7 @@
 'use strict'
 // Every counterfactual starts from the frozen input. Deltas from different
 // candidates overlap; they are never added to form a "total recoverable DPS".
+const duo=require('./advice-pairs.cjs')
 const round=n=>Math.round(n*100)/100
 const mean=v=>v.reduce((a,b)=>a+b,0)/v.length
 const actions=r=>r.why?.actions||[]
@@ -36,7 +37,7 @@ function firstChange(r,s){
 function edits(p,opt){
  const changes=[]
  for(const [i,s] of p.steps.entries()){
-  if((opt.step&&opt.step!==i+1)||(opt.endStep&&i+1>opt.endStep)||(opt.slot&&s.who!==opt.slot-1))continue
+  if((opt.selectedSteps&&!opt.selectedSteps.includes(i+1))||(opt.step&&opt.step!==i+1)||(opt.endStep&&i+1>opt.endStep)||(opt.slot&&s.who!==opt.slot-1))continue
   const tested=new Set()
   function add(to,priority){
    if(to===s.times||to<1||to> (s.key==='wait'?36000:50))return
@@ -151,7 +152,9 @@ function runDamage(ctx){
   summary.advice='当前是交互输入或步骤未对齐。'+(a?'先检查最长等待的原因。':'请先检查输入回执。')+'转换为结构化动作后可比较次数和等待。'
   return
  }
- const candidates=edits(plan,o).slice(0,Math.min(o.budget,Math.floor(120/o.samples)))
+ const available=edits(plan,o)
+ const {singles:candidates,slots}=duo.controls(available,o)
+ const jobs=candidates.map(({priority,...change})=>({group:[change]}))
  if(!candidates.length){
   summary.advice='所选范围没有可单独调整的等待或普攻。'+(a?'建议先复核'+a.reason+'。':'可改用容错或实战分析。')
   return
@@ -159,25 +162,40 @@ function runDamage(ctx){
  const seeds=[plan.fixedSeed]
  for(let i=1;i<o.samples;i++)seeds.push((plan.fixedSeed-1+i*104729)%4294967295+1)
  const keepThird=/保留第三枪|保住第三枪|不丢第三枪|保留3枪|保留三枪/.test(o.goal)
- const bases=[{dps:base.dps,total:base.total,facts:baseline,third:thirdShots(base),sources:base.sources}]
+ const bases=[{dps:base.dps,total:base.total,facts:baseline,protected:duo.lostActions(base),third:thirdShots(base),sources:base.sources}]
  if(keepThird&&!bases[0].third.length)throw Error('该样本没有识别到女皇第三枪命中，无法核对保留第三枪的要求')
  let done=0,worst
- const step=()=>progress({stage:'对照',done:done++,limit:(candidates.length+1)*seeds.length-1})
+ const step=()=>progress({stage:'对照',done:done++,limit:(candidates.length+slots+1)*seeds.length-1})
  for(const fixedSeed of seeds.slice(1)){
   step();const r=run({...plan,fixedSeed})
-  bases.push({dps:r.dps,total:r.total,facts:facts(r),third:thirdShots(r),sources:r.sources})
+  bases.push({dps:r.dps,total:r.total,facts:facts(r),protected:duo.lostActions(r),third:thirdShots(r),sources:r.sources})
  }
+ if(keepThird&&bases.some(b=>!b.third.length))throw Error('有基线样本未识别到女皇第三枪，无法核对保留要求')
  const baseDps=mean(bases.map(r=>r.dps)),baseDamage=mean(bases.map(r=>r.total))
  const capped=bases.some(x=>x.facts.defeatFrame!=null)
  summary.comparison={seeds,baseDps:round(baseDps),baseDamage:round(baseDamage),candidates:candidates.length,
-  protectedThird:keepThird?bases.map(b=>b.third.length):null,ranking:capped?'击破帧':'队伍 DPS'}
- summary.notes.push('独立修改一行，循环区每轮同步改变。各行收益不可相加。首次变化与招数均取第一组种子。')
+  protectedThird:keepThird?bases.map(b=>b.third.length):null,ranking:(o.robust?'最差组优先 · ':'')+(capped?'击破帧':'队伍 DPS')}
+ if(o.paired){
+  summary.comparison.search={objective:o.robust?'worst':'mean',available:available.length,singles:candidates.length,pairs:0,
+   steps:o.selectedSteps||null,protectedActions:!capped}
+  summary.notes.push('两步组合与各自单改均从原轴复算。联动差额等于组合提升减去两项单改提升。循环行每轮同步，首次变化取第一组。')
+  if(!slots)summary.notes.push('本轮仅能比较单项。组合至少需要两行可调整的普攻或等待，预算至少为 3。')
+  if(o.robust&&seeds.length===1)summary.notes.push('只有一个样本，无法判断不同种子的稳定性。')
+ }else summary.notes.push('独立修改一行，循环区每轮同步改变。各行收益不可相加。首次变化与招数均取第一组种子。')
  if(seeds.length===1)summary.notes.push('仅对照一个种子，暴击与随机事件会受时序影响，采纳前建议多种子复核。')
- for(const {priority,...change} of candidates){
-  const steps=plan.steps.slice(),index=change.step-1
-  steps[index]={...steps[index],times:change.to}
-  const item={kind:'damage',step:change.step,change,
-   action:(change.key==='wait'?'等待 ':'普攻 ')+change.from+' → '+change.to+(change.key==='wait'?' 帧':' 次')}
+ const measured=new Map()
+ for(let k=0;k<jobs.length||k===candidates.length&&slots;k++){
+  if(k===candidates.length){
+   const pairs=duo.combinations(rows,slots,capped,o.robust)
+   summary.comparison.search.pairs=pairs.length
+   for(const controls of pairs)jobs.push({group:controls.map(a=>a.change),controls})
+   if(pairs.length<slots)summary.notes.push('部分单改未能完成，已跳过缺少对照的组合。')
+   if(!pairs.length)break
+  }
+  const {group,controls}=jobs[k]
+  const steps=plan.steps.slice()
+  for(const change of group)steps[change.step-1]={...steps[change.step-1],times:change.to}
+  const item=duo.task(group)
   rows.push(item)
   const pairs=[]
   let firstHits
@@ -189,6 +207,8 @@ function runDamage(ctx){
     const saved=b.facts.defeatFrame!=null&&f.defeatFrame!=null?b.facts.defeatFrame-f.defeatFrame:null
     pairs.push({seed:fixedSeed,dps:trial.dps-b.dps,damage:trial.total-b.total,saved,sources:trial.sources,
      killed:f.defeatFrame!=null,wasKilled:b.facts.defeatFrame!=null,bursts:f.bursts-b.facts.bursts,deaths:f.deaths-b.facts.deaths,
+     lostAction:o.paired&&!capped&&duo.protectedLoss(b.protected,trial),
+     reached:o.target?(o.target.metric==='damage'?trial.total:trial.dps)>=o.target.value:false,
      lostShot:keepThird&&lostShots(b.third,thirdShots(trial)),truncated:f.truncated>b.facts.truncated})
     if(!j){item.firstChange=firstChange(base,trial);item.sample=f;firstHits=trial.hits}
    }
@@ -198,7 +218,7 @@ function runDamage(ctx){
   }
   const delta=mean(pairs.map(x=>x.dps)),damage=mean(pairs.map(x=>x.damage))
   const saved=pairs.every(p=>p.saved!=null)?mean(pairs.map(p=>p.saved)):null
-  const harm=pairs.some(p=>p.bursts<0||p.deaths>0||p.wasKilled&&!p.killed||p.lostShot||p.truncated)
+  const harm=pairs.some(p=>p.bursts<0||p.deaths>0||p.wasKilled&&!p.killed||p.lostShot||p.lostAction||p.truncated)
   const wins=pairs.filter(p=>capped?p.saved!=null&&p.saved>0:p.dps>0.005).length
   const good=!harm&&(capped?saved!=null&&saved>0:delta>0.005)
   const concerns=[]
@@ -206,6 +226,7 @@ function runDamage(ctx){
   if(pairs.some(p=>p.deaths>0))concerns.push('新增倒下')
   if(pairs.some(p=>p.wasKilled&&!p.killed))concerns.push('未能击破')
   if(pairs.some(p=>p.lostShot))concerns.push('第三枪命中次数减少')
+  if(pairs.some(p=>p.lostAction))concerns.push('原本已出手的战技或爆发未保留')
   if(pairs.some(p=>p.truncated))concerns.push('时限截断增加')
   const status=harm?'有代价':good?wins===seeds.length?(seeds.length>1?'复测提升':'样本提升'):'有波动':'未改善'
   Object.assign(item,{dps:round(baseDps+delta),damage:round(baseDamage+damage),deltaDps:round(delta),deltaDamage:round(damage),
@@ -214,19 +235,39 @@ function runDamage(ctx){
    detail:'DPS '+nominal(round(delta))+'，总伤 '+nominal(round(damage))+
     (saved==null?'':'，击破提前 '+round(saved)+' 帧')+'，爆发 '+baseline.bursts+' → '+item.sample.bursts+
     (concerns.length?'，'+concerns.join('、'):'')})
+  if(o.target)item.reached=pairs.filter(p=>p.reached).length
+  if(o.paired){
+   item.minimumDeltaDps=round(Math.min(...pairs.map(p=>p.dps)))
+   if(saved!=null)item.minimumSavedFrames=Math.min(...pairs.map(p=>p.saved))
+   if(!controls)measured.set(item,pairs.map(p=>p.dps))
+   else{
+    item.interaction=duo.interaction(pairs,controls,measured)
+    item.detail+='，联动差额 '+nominal(item.interaction.deltaDps)+' DPS'
+   }
+   if(o.robust)item.detail+=capped?(saved==null?'':'，最差组提前 '+item.minimumSavedFrames+' 帧'):'，最差组 '+nominal(item.minimumDeltaDps)+' DPS'
+  }
   if(!capped&&item.deltaDps<(worst?.item.deltaDps??0))worst={item,hits:firstHits,steps}
  }
  const ranking=r=>capped?r.savedFrames:r.deltaDps
- rows.sort((a,b)=>Number(!!b.eligible)-Number(!!a.eligible)||(ranking(b)??-Infinity)-(ranking(a)??-Infinity))
+ summary.comparison.candidates=rows.length
+ if(o.paired){
+  const search=summary.comparison.search
+  search.failed=rows.filter(r=>!r.deltas).length
+  summary.notes.push('可单改 '+search.available+' 项，本轮试了 '+search.singles+' 项单改和 '+search.pairs+' 项组合，'+search.failed+' 项未完成。')
+ }
+ rows.sort((a,b)=>duo.compare(a,b,capped,o.robust))
  const best=rows.find(r=>r.eligible)
- summary.advice=best?'建议对照第 '+best.step+' 步，'+best.action+'。'+best.detail+'。'+
+ const describe=r=>r.changes?r.action:'第 '+r.step+' 步，'+r.action
+ if(o.paired&&best)summary.comparison.search.tieCount=rows.filter(r=>r.eligible&&r.deltaDps===best.deltaDps&&r.savedFrames===best.savedFrames&&
+   (!o.robust||(capped?r.minimumSavedFrames===best.minimumSavedFrames:r.minimumDeltaDps===best.minimumDeltaDps))).length
+ summary.advice=best?'建议对照'+describe(best)+'。'+best.detail+'。'+
   (seeds.length===1?'这是一组样本的候选。':'已对照 '+seeds.length+' 组种子。'):
   '已试的 '+rows.length+' 个改动没有一致且无已知代价的提升。保留原轴，'+(a?'先检查'+a.reason+'。':'可尝试其他步骤。')
  const loss=rows.filter(r=>Number.isFinite(ranking(r))&&ranking(r)<0).sort((a,b)=>ranking(a)-ranking(b))[0]
  if(loss){
-  summary.comparison.largestLoss={step:loss.step,change:loss.change,deltaDps:loss.deltaDps,
+  summary.comparison.largestLoss={step:loss.step,...(loss.changes?{changes:loss.changes,interaction:loss.interaction}:{change:loss.change}),deltaDps:loss.deltaDps,
    deltaDamage:loss.deltaDamage,savedFrames:loss.savedFrames,firstChange:loss.firstChange,sources:loss.sources}
-  summary.notes.push('本轮损失最大的改动是第 '+loss.step+' 步'+loss.action+'，'+
+  summary.notes.push('本轮损失最大的改动是'+describe(loss)+'，'+
    (capped?'击破晚 '+(-loss.savedFrames)+' 帧':'少 '+(-loss.deltaDps)+' DPS')+'。')
   if(worst?.item===loss){
    let cutoff
@@ -342,10 +383,9 @@ function runEncounter(ctx){
  }
  if(wantsWalk){
   const probe=s.walk=walk.study(ctx,focus,alternate(focus.mode),before,def.profiles,spent)
-  s.text+='\n'+probe.text
   if(probe.eligible)focus.eligible=true
-  summary.notes.push(focus.action+'，首种子 '+probe.seed+'。'+probe.text)
  }
  clearance.explain(ctx,rows[0])
+ if(wantsWalk)walk.present(ctx,focus)
 }
 module.exports={runDamage,runEncounter,facts,firstChange,edits,thirdShots,lostShots,bySource,verifyCutoff}

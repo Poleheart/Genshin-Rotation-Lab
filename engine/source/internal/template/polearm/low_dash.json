@@ -1,0 +1,7 @@
+{
+  "BODY_BOY":  {"name":"少年","after":14,"samples":{"alyosha":[11,13],"mika":[13,14],"illuga":[13,15]}},
+  "BODY_LOLI": {"name":"幼女","after":18,"samples":{"yaoyao":[17,18],"kachina":[16,18]}},
+  "BODY_MALE": {"name":"成男","after":28,"samples":{"zhongli":[27,29],"thoma":[27,28],"flins":[27,28]}},
+  "BODY_GIRL": {"name":"少女","after":30,"samples":{"xiangling":[29,30],"yunjin":[29,30]}},
+  "BODY_LADY": {"name":"成女","after":30,"samples":{"rosaria":[28,30],"arlecchino":[29,30]}}
+}

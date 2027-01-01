@@ -145,16 +145,21 @@ function encounterMoves(id,name,scene){
   const behind=()=>({op:'gt',a:{op:'facingError'},b:{op:'literal',value:90}})
   const armoured={gate:'mechanism',every:600}
   const ordinary={gate:'normal',every:900}
-  const rapid=charge('歼灭·连拳突进',thunder,12,3.2,{...armoured,first:150,windup:70,active:55,recovery:25,cooldown:320,power:.4})
-  const spin=charge('歼灭·旋臂冲锋',thunder,12,4.4,{...armoured,first:450,windup:62,active:48,recovery:8,cooldown:320,power:.3})
+  // HoYoDex, Knuckle Duckle: decay on repeated contacts, not whiffs.
+  // Five/eight-frame windows are estimates. Keep the original 55/48 frames
+  // and a single 12 m path, lock and volley for each cast.
+  const rapid=charge('歼灭·连拳突进',thunder,12,3.2,{...armoured,first:150,windup:70,active:5,hits:11,gap:5,
+   continuousCharge:true,recovery:25,cooldown:320,power:.4,contactFrames:180,
+   partPowers:[{part:2,power:.32},{part:3,power:.24},{part:4,power:.16},{part:5,power:.08},{part:6,power:.04}]})
+  const spin=charge('歼灭·旋臂冲锋',thunder,12,4.4,{...armoured,first:450,windup:62,active:8,hits:6,gap:8,
+   continuousCharge:true,haltOnHit:true,recovery:8,cooldown:320,power:.3})
   const hammer=arc('鸭锤',thunder,5.2,136,{...ordinary,first:24,windup:56,lock:32,recovery:28,power:.8})
   const slash=pulse('回身横扫',thunder,5.8,{...ordinary,...follow(hammer),when:behind(),first:134,windup:26,recovery:8,power:.6})
   const hop=pulse('原地弹跳',thunder,5.2,{...ordinary,first:380,windup:42,recovery:5,power:.5})
   const boss=actor(name,1,{...close,turn:300},[
-   // Six diminishing contact windows approximate the opening flurry. The
-   // dash below has one swept contact, not six separate guaranteed hits.
+   // The opening flurry and the rapid charge have distinct contact clocks.
    pulse('歼灭·展臂连打',thunder,5.2,chain(6,10,{...armoured,priority:4,first:24,every:0,cooldown:3600,max:34,
-    windup:42,active:5,recovery:6,power:.5,reaim:false,
+    windup:42,active:5,recovery:6,power:.5,reaim:false,contactFrames:60,
     partPowers:[{part:2,power:.4},{part:3,power:.3},{part:4,power:.2},{part:5,power:.1},{part:6,power:.05}]})),
    rapid,spin,
    site('歼灭·跃起下砸',thunder,3.5,{...armoured,...follow(spin),first:580,leap:true,windup:50,lock:24,power:1}),

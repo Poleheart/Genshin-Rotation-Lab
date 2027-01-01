@@ -5,7 +5,8 @@ param(
     [string]$Sdk,
     [string]$Jdk,
     [string]$Ndk,
-    [switch]$ScriptsOnly
+    [switch]$ScriptsOnly,
+    [switch]$Isolated
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/tooling/sdk.ps1"
@@ -17,6 +18,7 @@ $work = Join-Path $out ('package-' + [guid]::NewGuid().ToString('N'))
 $signer = Get-RotationBuildSigner (Split-Path $PSScriptRoot -Parent) $android
 $signing = $signer.Directory
 $apkName = 'RotationLab-test.apk'
+$destination = if ($Isolated) { Join-Path $out ('preview-' + [guid]::NewGuid().ToString('N')) } else { $out }
 
 Write-Host '[1/5] Preparing engine and offline content'
 & "$PSScriptRoot/runtime/prepare.ps1" -Ndk $Ndk -ScriptsOnly:$ScriptsOnly
@@ -98,10 +100,11 @@ try {
     }
     $report | ConvertTo-Json -Depth 7 | Set-Content -Encoding utf8 "$work/$apkName.json"
     "$($report.sha256)  $apkName" | Set-Content -Encoding ascii "$work/$apkName.sha256"
+    [IO.Directory]::CreateDirectory($destination) | Out-Null
     foreach ($name in $apkName, "$apkName.json", "$apkName.sha256") {
-        [IO.File]::Move("$work/$name", "$out/$name", $true)
+        [IO.File]::Move("$work/$name", "$destination/$name", !$Isolated)
     }
-    Write-Host "APK: $(Join-Path $out $apkName)"
+    Write-Host "APK: $(Join-Path $destination $apkName)"
     Write-Host "SHA256: $($report.sha256)"
     Write-Host "Certificate SHA256: $($report.certificateSha256)"
 } finally {

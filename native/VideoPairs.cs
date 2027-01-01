@@ -11,6 +11,11 @@ partial class MainWin {
     var labels=new List<string>{"顺序版"};
     if(Result["trial"]?["tested"].I()>0)labels.Add("只延后爆发");
     if(Result["trial"]?["adjacent"]!=null)labels.Add("相邻接招");
+    int chain=labels.Count;
+    if(Result["sequenceTrial"]?["holdout"]?["damage"]?["paired"].I()>0)labels.Add("连续等球");
+    else chain=-1;
+    int adjusted=labels.Count;
+    if(Result["fitTrial"]?["holdout"]?["damage"]?["paired"].I()>0)labels.Add("微调起手");
     var mode=Pick(labels,0,null,152);
     mode.Name="CompareMode";
     var filter=Pick(["全部样本","两版都打完","仅校时版打完","仅对照版打完","两版都受阻"],0,null,164);
@@ -58,8 +63,8 @@ partial class MainWin {
       }
       foreach(var row in group["samples"].AsArray()){
        var d=row["damage"];
-       int first=selection==0?row["strict"].I():row["original"]?["step"].I()??0;
-       int second=selection==0?row["queued"].I():row["trial"]?["step"].I()??0;
+       int first=selection==0?row["strict"].I():selection==adjusted?row["before"].I():row["original"]?["step"].I()??0;
+       int second=selection==0?row["queued"].I():selection==adjusted?row["after"].I():row["trial"]?["step"].I()??0;
        int category=first==0?(second==0?1:2):(second==0?3:4);
        if(selected!=0&&category!=selected)continue;
        list.Add(new(phase,row["seed"].Str(),d==null?"—":d["before"].D().ToString("N2"),
@@ -68,6 +73,10 @@ partial class MainWin {
       }
      }
      if(selection==0)Append(Result,"同组");
+     else if(selection==chain){
+      Append(Result["sequenceTrial"]["same"],"选时");Append(Result["sequenceTrial"]["holdout"],"新种子");
+     }
+     else if(selection==adjusted)Append(Result["fitTrial"]["holdout"],"复核");
      else{
       var trial=selection==1?Result["trial"]:Result["trial"]["adjacent"];
       Append(trial["same"],"选时");Append(trial["holdout"],"新种子");

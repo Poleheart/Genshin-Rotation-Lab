@@ -95,6 +95,9 @@ func (b *encounter) returnDamage(e *Enemy, actor int, amount float64) {
 	b.dead = b.hp <= 0
 	if b.dead {
 		b.deathFrame = c.F
+		if b.Rule == "anchor" {
+			b.clearWaveOnDefeat()
+		}
 	}
 	name := "护罩反噬"
 	if b.Rule == "duck" {

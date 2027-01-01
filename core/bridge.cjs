@@ -41,8 +41,9 @@ function catalog(){
 }
 const seedRx=/^(?:dendro core |blueprint dendro core|bountiful core |nefer seeds? of deceit |hyperbloom triggered|burgeon triggered)/;
 const ownAuraElements=['火','水','雷','冰','草'].map(el=>[el,'自身'+el+'元素附着量 U']);
-function result(p,sample,out,manifest,series=false,survival=false){
+function result(p,sample,out,manifest,series=false,survival=false,traceEnergy=false){
  const display=elementTools.view(api,p),{cnEvent,cnHitRx}=display
+ const rawEnergy=traceEnergy?sample.logs:null
  const r=api.makeReport(p,out,sample),st=r.st,ids=r.team.map(c=>c.id),name=i=>chars[ids[i]]?.name||'系统';
  const bars=r.blocks.map(b=>[b.start,b.end,b.who,b.actionInfo||b.chargeInfo||cnAction(ids[b.who],b.key),b.actionShort||(b.chargeName==='幻戏'?'幻戏':(api.actions[b.key]?.[0]||'·')+(b.n>1?'×'+b.n:''))]);
  const details=(obj)=>obj.filter(([,v])=>v!=null&&v!=='').map(([k,v])=>k+'  '+v).join('\n');
@@ -191,7 +192,18 @@ function result(p,sample,out,manifest,series=false,survival=false){
    if(x?.duck)encounterInfo.duckSample={direct:x.direct,feedback:x.feedback,childDamage:x.childDamage,waves:x.wave,live:x.live}
   }
  }
- return {...encounterInfo,...behavior,why:require('./why.cjs').explain(p,r,hits,events,display),...elementTools.report(p,r.events,sample.seed),...(survival?{survivalEvents:require('./encounter-survival.cjs').observations(r.events)}:{}),...(series?{series:require('./series.cjs').collect(r,display,ruleHits)}:{}),...(enemySample?{enemySample,enemyInstances:instances,...require(`./scenes.cjs`).summary(p,frames,r.duration)}:{}),...(p.rules&&p.rules.mode!=='native'?{ruleHits,ruleRun:{
+ let energyTrace
+ if(traceEnergy){
+  // makeReport removes telemetry rows. The pre-cast boundary still refers
+  // to the original log, including the removed rows.
+  energyTrace={decisions:r.flow.filter(x=>x.burst),events:[]}
+  rawEnergy.forEach((e,index)=>{
+   if(e.event==='energy')energyTrace.events.push({index,frame:e.frame,actor:e.char_index,
+    type:e.msg,logs:e.logs,title:cnEvent(r,e).split('　')[0].split(' × ')[0]})
+  })
+ }
+ return {...(energyTrace?{energyTrace}:{}),
+  ...encounterInfo,...behavior,why:require('./why.cjs').explain(p,r,hits,events,display),...elementTools.report(p,r.events,sample.seed),...(survival?{survivalEvents:require('./encounter-survival.cjs').observations(r.events)}:{}),...(series?{series:require('./series.cjs').collect(r,display,ruleHits)}:{}),...(enemySample?{enemySample,enemyInstances:instances,...require(`./scenes.cjs`).summary(p,frames,r.duration)}:{}),...(p.rules&&p.rules.mode!=='native'?{ruleHits,ruleRun:{
     manifest,coverage,diagnostics,trace:!!p.rules.trace,
     hash:p.rules.package.hash,id:p.rules.package.source.id,revision:p.rules.package.source.revision,
     mode:p.rules.mode,steps:p.rules.steps,seed:sample.seed,batchSeed:p.fixedSeed??null,sample:p.fixedSeed?1:null,
@@ -222,9 +234,22 @@ function ruleTools(request){
  if(t.status!==0)throw Error((t.stderr+t.stdout).replace(/^\d{4}\/\d+\/\d+ [0-9:]+ /,'').slice(0,1400))
  return JSON.parse(t.stdout)
 }
+// An internal call only. A plan, replay or JSON command can never opt into
+// synthetic stats or request engine-internal event data.
+const energyStudy=Symbol('energyStudy')
+function energyReplay(plan,trial){
+ const points=new Map()
+ for(const row of trial==null?[]:Array.isArray(trial)?trial:[trial]){
+  const member=plan.team[row?.actor]
+  if(!member||!Number.isInteger(row.actor)||points.has(member)||!Number.isFinite(row.points)||Math.abs(row.points)>100)
+   throw Error('充能试算幅度无效')
+  points.set(member,row.points)
+ }
+ return execute({cmd:'run',plan,spatial:false,decisions:false,[energyStudy]:points})
+}
 function execute(q){
  if(q.cmd==='capabilities')return {format:'rotationlab/bridge',contract:1,version:'18B.1',runtime:process.versions.node,
-  features:['enemy-encounter','interactive-feedback','normal-history','normal-forms','normal-targets','enemy-decisions','enemy-memory','enemy-targeting','enemy-strategy','enemy-poise','enemy-coordination','scene-defeat-particles','normal-restart'],
+  features:['enemy-encounter','interactive-feedback','normal-history','normal-forms','normal-targets','enemy-decisions','enemy-memory','enemy-targeting','enemy-strategy','enemy-poise','enemy-coordination','enemy-contact-windows','scene-defeat-particles','normal-restart'],
   commands:['catalog','run','debug','rules','replay','inventory','track','check','release-proof','enemy-behavior','artifact-stats','panel-calibrate','macro','macro-source','macro-probe','macro-compare','rotation-advice']}
  if(q.cmd==='rotation-advice')return require('./rotation-advice.cjs').main(q)
  if(q.cmd==='macro')return require('./action-macro.cjs').render(q.tape,q.options,q.save)
@@ -280,7 +305,7 @@ function execute(q){
   return true
  }
  if(q.cmd==='release-proof'&&(!Number.isSafeInteger(p.fixedSeed)||p.iterations!==1))throw Error('发布对照需要固定种子和一次样本')
- const conf=api.config(p,probe?.actions);
+ const conf=api.config(p,probe?.actions,q[energyStudy]);
  if(q.cmd==='config')return conf;
  const doc=documentFor(p,debug)
  if(q.decisions===false&&doc.behavior?.mode==='auto')doc.behavior.omitDecisions=true
@@ -308,6 +333,7 @@ function execute(q){
    if(/unknown field "defeatParticles"/.test(details))throw Error('本关卡含击破产球，请更新模拟引擎后重试。')
    if(/unknown field "(?:poiseLimit|poiseDelay|poiseRegen|poiseBreak|armorFrames)"/.test(details))throw Error('本方案含敌人韧性或霸体设置，请更新模拟引擎后重试。')
    if(/unknown field "command"/.test(details))throw Error('本方案含敌人协同出招，请更新模拟引擎后重试。')
+   if(/unknown field "(?:contactFrames|continuousCharge|haltOnHit)"/.test(details))throw Error('本方案含敌人连续突进或连击倍率，请更新模拟引擎后重试。')
    if(/unknown field "strategy"/.test(details))throw Error('本方案含敌人选招策略，请更新模拟引擎后重试。')
    if(/unknown field "(?:sightMargin|moveMargin|reacquireFrames|targetLeader)"/.test(details))throw Error('本方案含敌人追击或协同选敌设置，请更新模拟引擎后重试。')
    if(/unknown field "(?:streakLimit|streakFrames|focusFrames|restFrames)"/.test(details))throw Error('本方案含招式记忆，请更新模拟引擎后重试。')
@@ -316,7 +342,7 @@ function execute(q){
   }
   const read=k=>JSON.parse(fs.readFileSync(path.join(dir,k+'.json'),'utf8'));
   const sample=read('sample'),out=read('stats'),raw=sample.logs
-  const report=result(p,sample,out,manifest,q.series===true,q.survival===true)
+  const report=result(p,sample,out,manifest,q.series===true,q.survival===true,energyStudy in q)
   const choices=path.join(dir,'sample.json.decisions')
   if(fs.existsSync(choices)){
    const rows=JSON.parse(fs.readFileSync(choices,'utf8'))
@@ -374,5 +400,5 @@ function execute(q){
   return report;
  }finally{fs.rmSync(dir,{recursive:true,force:true})}
 }
-module.exports={api,execute,blueprintArgs,ruleTools};
+module.exports={api,execute,blueprintArgs,ruleTools,energyReplay};
 if(require.main===module)try{process.stdout.write(JSON.stringify(execute(JSON.parse(fs.readFileSync(0,'utf8').replace(/^\uFEFF/,'')))))}catch(e){process.stderr.write(e.message);process.exitCode=1}

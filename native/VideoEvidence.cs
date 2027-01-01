@@ -4,13 +4,13 @@ partial class MainWin {
  sealed partial class VideoDesk {
   // Decode only the small neighbourhood of each anchor. Keep timestamps
   // in presentation order, including for two different source frame rates.
-  sealed record FrameAt(int Ms,BitmapSource Picture);
-  static FrameAt[] ReadStrip(string file,int ms,CancellationToken token){
+  sealed record FrameAt(int Ms,BitmapSource Picture,BitmapSource Log=null);
+  static FrameAt[] ReadStrip(string file,int ms,CancellationToken token,BattleVideoLog.Turn? turn=null){
    var strip=new List<FrameAt>();
    BattleVideoReader.Read(file,Math.Max(0,ms-260),Math.Min(10800000,ms+261),1,f=>{
     token.ThrowIfCancellationRequested();
     if(strip.Count>0&&f.Ms<=strip[^1].Ms)return;
-    strip.Add(new(f.Ms,Snapshot(f,672)));
+    strip.Add(new(f.Ms,Snapshot(f,672),turn.HasValue?LogCrop(f,turn.Value):null));
    },token,null,72);
    return strip.ToArray();
   }

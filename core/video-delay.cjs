@@ -95,7 +95,7 @@ function conclusion(same,holdout){
   return {verdict:'improved',note:'两批完整执行数均增加，但平均 DPS 没有在两批中都上升。先保留原时刻。'}
  return {verdict:'improved',note:'两批完整执行数均增加，可在副本中核对。'}
 }
-function experiment({fixed,failures,step,timed,focus,run,check,progress,frames}){
+function experiment({fixed,failures,step,timed,focus,run,check,batch,progress,frames}){
  const skip=text=>({tested:0,text})
  let pick
  if(frames!==undefined){
@@ -117,27 +117,23 @@ function experiment({fixed,failures,step,timed,focus,run,check,progress,frames})
  const link=adjacent(variant,i,pick.frames,run)
  const candidates=(link?[variant,link.plan]:[variant]).map(p=>({plan:p,
   rows:focus.map((r,n)=>({...r,retimed:p.steps[n]})),primary:[],extra:[]}))
- const evaluate=(p,rows,seed)=>{
-  const current={...p,fixedSeed:seed},report=run(current)
-  return {seed,fault:check(rows,current,report,true),score:paired.snapshot(current,report)}
- }
+ const each=batch??require('./video-resample.cjs').serial(run,check)
  const compact=f=>f?{step:f.step,code:f.code,reason:f.reason,event:f.event,ms:f.ms}:null
  const n=fixed.length
- function compare(t,base){
-  const b=evaluate(t.plan,t.rows,base.seed)
+ function compare(b,base){
   return {seed:base.seed,original:compact(base.fault),trial:compact(b.fault),
    damage:paired.pair(base.score,b.score,!base.fault&&!b.fault)}
  }
- for(const current of fixed){
-  for(const t of candidates)t.primary.push(compare(t,current))
-  progress?.({stage:'只延后一次爆发',done:candidates[0].primary.length,limit:n})
- }
- for(let k=0;k<n;k++){
-  const seed=(timed.fixedSeed-1+n+k)%4294967295+1
-  const original=evaluate(timed,focus,seed)
-  for(const t of candidates)t.extra.push(compare(t,original))
-  progress?.({stage:'独立种子对照',done:k+1,limit:n})
- }
+ const variants=candidates.map(({plan,rows})=>({plan,rows}))
+ each(fixed.map(x=>x.seed),variants,(results,i)=>{
+  candidates.forEach((t,j)=>t.primary.push(compare(results[j],fixed[i])))
+  progress?.({stage:'只延后一次爆发',done:i+1,limit:n})
+ })
+ const seeds=Array.from({length:n},(_,i)=>(timed.fixedSeed-1+n+i)%4294967295+1)
+ each(seeds,[{plan:timed,rows:focus},...variants],([original,...results],i)=>{
+  candidates.forEach((t,j)=>t.extra.push(compare(results[j],original)))
+  progress?.({stage:'独立种子对照',done:i+1,limit:n})
+ })
  const summarize=({primary,extra})=>{
   const same=outcome(primary,pick.step),holdout=outcome(extra,pick.step)
   const {verdict,note}=conclusion(same,holdout)

@@ -2,6 +2,7 @@
 // The probe replays single-frame attempts offline. Verify actual press frames:
 // an automatic margin can otherwise absorb a requested nudge or move other keys.
 const {prepare,timeline}=require('./action-macro.cjs')
+const windows=require('./advice-window.cjs')
 const count=r=>({ok:r.passed,lost:r.lost,changed:r.changed,hitChanges:r.differentHits,risks:r.risks})
 const failed=r=>r.lost+r.changed+r.differentHits
 function firstIssue(run){
@@ -71,7 +72,7 @@ function runTiming(ctx){
  const info=summary.timing={...count(baseRun),pacing:t.pacing,inputs:list.length,absent:t.absent,
   manual:t.manual,first:cause,endStep:o.endStep||null,beyond:t.beyond,
   mode:o.shiftMode,points:o.offsets}
- summary.notes.push('只统计无预输入回放。偏移量是离散试验点，不是实机成功率。')
+ summary.notes.push(o.continuous?'按单帧无预输入回放，未验证实机取消帧和成功率。':'只统计无预输入回放。偏移量是离散试验点，不是实机成功率。')
  if(t.absent||t.manual||tape.warnings.length)summary.notes.push('存在缺失或需要手动操作的步骤，以下只检查已生成的按键。')
  if(t.beyond)summary.notes.push('有 '+t.beyond+' 次按键越过模拟时限。试按允许延长，不能据此认定限时内能打完。')
  if(failed(baseRun)||baseRun.prefixFailed){
@@ -91,7 +92,7 @@ function runTiming(ctx){
  const tested=[]
  // Compare both modes and both directions for a few different transitions
  // before spending the rest of a generic request on larger perturbations.
- const width=Math.min(chosen.length,Math.max(1,Math.floor(limit/Math.min(2,o.offsets.length)/modes.length)))
+ const width=o.continuous?1:Math.min(chosen.length,Math.max(1,Math.floor(limit/Math.min(2,o.offsets.length)/modes.length)))
  const queue=[]
  for(let start=0;start<chosen.length&&queue.length<limit;start+=width){
   const batch=chosen.slice(start,start+width)
@@ -103,11 +104,17 @@ function runTiming(ctx){
   progress({stage:'容错',done:tested.length,limit})
   const item={kind:'timing',step,cycle:now.cycle,repeat:now.repeat,ordinal:now.ordinal,slot:now.actor+1,
    action:(prev.stage?'裁灭'+prev.stage:prev.label)+' → '+(now.stage?'裁灭'+now.stage:now.label),
-   frame:now.tryAt,gap:now.tryAt-prev.tryAt,shift,mode}
+   frame:now.tryAt,gap:now.tryAt-prev.tryAt,shift,mode,attempt:now.tryAt+shift,actualGap:now.tryAt+shift-prev.tryAt}
+  if(o.continuous){
+   const label=a=>a.stage?'裁灭'+a.stage:a.lance?'第'+a.lance+'枪':a.label
+   item.action=label(prev)+' → '+label(now)
+  }
   const opts=shifts(options,list,i,shift,mode)
   const changed=timeline(tape,opts)
   const exact=(a,j)=>a===list[j].tryAt+((mode==='tail'?j>=i:j===i)?shift:0)
-  if(changed.errors.length||changed.strokes.length!==list.length||!changed.strokes.every((s,j)=>exact(s.tryAt,j))){
+  if(changed.strokes.at(-1)?.tryAt>=36000){
+   item.status='冲突';item.detail='偏移后超出 600 秒回放上限'
+  }else if(changed.errors.length||changed.strokes.length!==list.length||!changed.strokes.every((s,j)=>exact(s.tryAt,j))){
    item.status='冲突';item.detail=changed.errors[0]||'自动余量改变了其他按键时刻，未计入'
   }else{
    const k=JSON.stringify(opts.nudge)
@@ -116,7 +123,7 @@ function runTiming(ctx){
     if(r.rows.length!==list.length||!r.rows.every((s,j)=>s.ordinal===list[j].ordinal&&exact(s.at,j)))
      throw Error('实际试按时序不符合请求，已停止归因')
     const first=firstIssue(r)
-    trials.set(k,{...count(r),first,status:failed(r)?'分歧':r.risks?'风险':'通过',
+    trials.set(k,{...count(r),first,...(o.continuous?{trace:windows.report(list,i,r)}:{}),status:failed(r)?'分歧':r.risks?'风险':'通过',
      detail:first?'第 '+first.step+' 步 F'+first.frame+'，'+first.reason:'动作与命中次数符合预期'})
    }
    Object.assign(item,trials.get(k))
@@ -142,5 +149,6 @@ function runTiming(ctx){
    (linked?'相同偏移改为整段'+(bad.shift>0?'顺延':'前移')+'可通过，保留后续间隔。':'先保留原间隔，复核首次分歧处。')
  }else if(flag)summary.advice='第 '+flag.step+' 步需复核。'+flag.detail
  else summary.advice='抽查的 '+tested.length+' 个偏移均通过。'+(cause?'原时序有经验警告，'+cause.reason:'可扩大检查范围或核对录像。')
+ if(o.continuous)windows.summarize(info,summary,tested,baseRun,list,o)
 }
 module.exports={runTiming,targets,shifts}

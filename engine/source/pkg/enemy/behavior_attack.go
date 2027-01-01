@@ -31,15 +31,25 @@ func (x *behaviorCast) endFrame() int {
 // A saw or projectile that has already struck can still complete its travel.
 func (b *behaviorState) advance(e *Enemy, x *behaviorCast) {
 	f, m := e.Core.F, x.m
-	target := e.Core.Combat.Player()
 	strike := x.start + m.Windup + (x.part-1)*m.Gap
+	if x.halted {
+		b.intent.State, b.intent.Reason = "收招", "命中后停止后续判定"
+		b.volume = nil
+		// The projected path includes the forward motion into the follow-up
+		// leap. Keep its original endpoint and timings, but no attack box.
+		if f < x.start+m.Windup+m.Active*m.Hits {
+			x.geometry(e, f-strike)
+		}
+		return
+	}
+	target := e.Core.Combat.Player()
 	if f >= strike+m.Active && x.part < m.Hits && !x.skipFollowUp() {
 		strike += m.Gap
 		x.part++
 		x.resolved = false
 		// A new lunge always starts where the previous one ended. Without
 		// re-aiming the actor keeps the locked direction instead of turning.
-		if m.Shape == "charge" {
+		if m.Shape == "charge" && !m.ContinuousCharge {
 			x.origin = e.Pos()
 		}
 		if m.Reaim {
@@ -117,6 +127,11 @@ func (b *behaviorState) advance(e *Enemy, x *behaviorCast) {
 	}
 	pattern := info.AttackPattern{Shape: volume}
 	inside, _ := target.AttackWillLand(pattern)
+	if m.ContinuousCharge && previous.Distance(e.Pos()) <= walkTolerance {
+		// Reaching the leash can leave several windows with no swept
+		// distance. An occupant of that boundary was only crossed once.
+		inside = false
+	}
 	if inside && inner > 0 {
 		r := 0.
 		if body, ok := target.Shape().(*info.Circle); ok {
@@ -145,6 +160,10 @@ func (b *behaviorState) advance(e *Enemy, x *behaviorCast) {
 		// decision. A miss or dodge still travels the full locked path.
 		x.stop = f + 1
 		b.intent.End = x.stop
+	} else if m.HaltOnHit && b.party.settings.Mode == "auto" {
+		// A successful contact ends the sweep. An evade does not qualify.
+		x.halted = true
+		b.intent.End = f + 1
 	}
 	b.impact(e, x, pattern)
 }
@@ -166,7 +185,14 @@ func (x *behaviorCast) geometry(e *Enemy, elapsed int) (info.Shape, float64) {
 		origin = x.origin
 	}
 	origin = origin.Add(dir.Scale(m.Offset))
-	fraction := float64(max(0, elapsed+1)) / float64(m.Active)
+	duration := m.Active
+	if m.ContinuousCharge {
+		// All parts share the warning, origin and speed. Compute position
+		// from the original lock, even if an earlier part missed or hit.
+		duration *= m.Hits
+		elapsed += (x.part - 1) * m.Gap
+	}
+	fraction := float64(max(0, elapsed+1)) / float64(duration)
 	switch m.Shape {
 	case "fan":
 		return info.NewCircle(origin, m.Reach, dir, m.Angle), 0
@@ -208,7 +234,7 @@ func (x *behaviorCast) geometry(e *Enemy, elapsed int) (info.Shape, float64) {
 		if elapsed < 0 {
 			return info.NewRectangle(origin, m.Width, reach, dir), 0
 		}
-		delta := m.Reach / float64(m.Active)
+		delta := m.Reach / float64(duration)
 		a := origin.Add(dir.Scale(delta * float64(elapsed)))
 		if m.Shape == "charge" {
 			from := e.Pos()
@@ -228,6 +254,17 @@ func (x *behaviorCast) geometry(e *Enemy, elapsed int) (info.Shape, float64) {
 	return info.NewCircle(origin, m.Reach, dir, 360), 0
 }
 
+// Count a contact only after checking collision and evasion. Keep the actual
+// part number for logs, application ICDs, and follow-up events. The last
+// specified multiplier remains in effect for longer unbroken sequences.
+func (x *behaviorCast) hitPower() float64 {
+	m := x.m
+	if m.ContactFrames > 0 && x.contacts > 0 && len(m.PartPowers) > 0 {
+		return m.partPower(min(x.contacts, m.PartPowers[len(m.PartPowers)-1].Part))
+	}
+	return m.partPower(x.part)
+}
+
 // Use the standard contact and avatar pipeline. In particular the attack is
 // attached to the enemy key. No player snapshot, outgoing damage or reaction
 // ICD is borrowed. Shields and before/after-hit listeners still see this hit.
@@ -238,7 +275,14 @@ func (b *behaviorState) impact(e *Enemy, x *behaviorCast, pattern info.AttackPat
 	if !x.detached {
 		result.InnerRadius = b.intent.Inner
 	}
-	damage := b.party.settings.Damage * m.partPower(x.part)
+	if m.ContactFrames > 0 && !x.detached {
+		if c.F-x.lastHit >= m.ContactFrames {
+			x.contacts = 0
+		}
+		x.contacts++
+		x.lastHit = c.F
+	}
+	damage := b.party.settings.Damage * x.hitPower()
 	el := m.Element
 	if x.detached {
 		damage *= x.scale
@@ -343,7 +387,7 @@ func (b *behaviorState) note(e *Enemy, x *behaviorCast, state, why string, r *in
 		if r != nil {
 			item.Actor, item.Contact = r.Actor, r.Element
 			if !x.detached && len(x.m.PartPowers) > 0 && (state == "命中" || state == "护盾吸收" || state == "仅判定") {
-				v := x.m.partPower(x.part)
+				v := x.hitPower()
 				item.HitPower = &v
 			}
 			item.DebtBefore, item.DebtAfter, item.DebtMultiplier = r.DebtBefore, r.DebtAfter, r.DebtMultiplier

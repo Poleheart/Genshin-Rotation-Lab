@@ -77,6 +77,49 @@ internal static class BattleVideoPatterns {
  // General suggestions are opt-in, even if every ratio matched. A
  // background attack, a second enemy or an infusion can share a color.
  // Split at every missing slot, never fill in an interrupted combo.
+ // A short sequence can be reviewed only when a different, observed
+ // action closes it. A cut, the end of a clip or a missing digit is never
+ // enough to decide that a player stopped attacking.
+ static IEnumerable<Label[]> Stopped(Pattern pattern,IReadOnlyList<Label> labels,
+  IReadOnlyList<Obj> events,int slot,int start,int end){
+  var stages=pattern.Stages;
+  if(stages.Length<4)yield break;
+  foreach(var e in events){
+   int at=e["ms"].GetValue<int>();
+   if(at<start+360||at>end+90||e["confidence"]?.ToString()=="low"||e["slot"]==null)continue;
+   string key=e["key"].ToString(),kind=e["kind"].ToString();
+   bool swap=key=="swap"&&kind=="active"&&e["slot"].GetValue<int>()!=slot;
+   bool same=e["slot"].GetValue<int>()==slot;
+   if(!swap&&!(same&&((key is "skill" or "burst")&&(kind is "cast" or "cooldown")||
+      key=="dash"&&kind=="estimate"&&e["cue"]?.ToString()=="stamina")))continue;
+   if(at>end&&!swap)continue;
+   for(int length=stages.Length-1;length>=3;length--){
+    // Additional hits within one action have no independent input evidence.
+    if(stages.Take(length).Any(p=>p.Contacts!=1))continue;
+    var prefix=pattern with{Stages=stages[..length]};
+    int following=Ms(stages[length-1].Next+stages[length].Delay-stages[length-1].Delay);
+    if(following<200)continue;
+    foreach(var marks in Chains(prefix,labels,start,Math.Min(end,at))){
+     int last=marks[^1].Ms;
+     if(at-last<75||at-last>Math.Min(640,following-70)||marks.Any(m=>m.Frames<3))continue;
+     // Reject a competing track in the sequence or the following beat.
+     // The previous projectile may still have landed after switching.
+     if(labels.Any(l=>l.Style==pattern.Style&&l.Frames>=2&&l.Ms>=marks[0].Ms-70&&
+        l.Ms<=last+following+125&&!marks.Contains(l)))continue;
+     // Several characters have almost identical ratios at different
+     // stages. A suffix must not be labelled as a fresh first attack.
+     bool ambiguous=false;
+     for(int offset=1;offset+length<=stages.Length;offset++){
+      if(Enumerable.Range(1,length-1).All(k=>{
+       double rate=marks[0].Value*stages[offset+k].Rate/stages[offset].Rate;
+       return Math.Abs(marks[k].Value-rate)<=Math.Max(2,rate*.035);
+      })){ambiguous=true;break;}
+     }
+     if(!ambiguous)yield return marks;
+    }
+   }
+  }
+ }
  internal static void Offer(List<Obj> events,List<BattleVideoTrace.Point> frames,
   IReadOnlyList<Label> labels,Func<int,string> id){
   if(labels==null||labels.Count<3)return;
@@ -89,7 +132,9 @@ internal static class BattleVideoPatterns {
    if(end-active.Ms<450)continue;
    var pattern=Find(id(active.Slot));
    if(pattern==null||pattern.Style<0||pattern.Stages.Length is <3 or >6)continue;
-   var groups=Chains(pattern,labels,active.Ms,end).ToArray();
+   var groups=Chains(pattern,labels,active.Ms,end)
+    .Concat(Stopped(pattern,labels,events,active.Slot,active.Ms,end))
+    .DistinctBy(c=>(c[0].Ms,c[^1].Ms,c.Length)).ToArray();
    foreach(var chain in groups){
     if(groups.Any(other=>other!=chain&&other[0].Ms<=chain[^1].Ms&&other[^1].Ms>=chain[0].Ms))continue;
     int[] times=chain.Select((m,k)=>m.Ms-Ms(pattern.Stages[k].Delay)).ToArray();
@@ -109,7 +154,8 @@ internal static class BattleVideoPatterns {
      events.Add(new Obj{["kind"]="estimate",["key"]="attack",["source"]="floating",
       ["cue"]="normal"+(k+1),["slot"]=active.Slot,["confidence"]="low",["ms"]=times[k],
       ["observedMs"]=mark.Ms,["windowMs"]=250,
-      ["note"]="同色飘字的间隔和相对大小接近整套普攻，第 "+(k+1)+" / "+chain.Length+
+      ["note"]=(chain.Length<pattern.Stages.Length?"转入其他动作前，同色飘字接近前 "+chain.Length+" 段普攻，第 ":
+       "同色飘字的间隔和相对大小接近整套普攻，第 ")+(k+1)+" / "+chain.Length+
        " 段约 "+mark.Value+"。可能有后台、附魔或多目标，请回看后再采用。"});
     }
    }

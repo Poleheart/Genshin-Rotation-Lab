@@ -182,6 +182,7 @@ final class Appearance extends Panel {
             menu.option("模拟设置",plan().optString("duration")+" 秒 · "+plan().optInt("cycles")+" 轮 · "+plan().optInt("iterations")+" 次",r::settings);
             menu.option("交互输入",lab.track()?"已启用 · 走位和瞄准":"走位、施法方向与请求帧",r.track::show);
             menu.option("逐步试演","停在下一次命中或事件",()->new LiveTrial(lab).show());
+        menu.option("分析当前排轴","DPS 对照、组合试排、按键容错与走位复核",()->new RotationAdvice(lab).show());
             menu.option("排轴脚本",plan().optBoolean("custom")?"已启用":"使用引擎动作语法",r::script);
             menu.option("导出按键宏","雷蛇 Synapse 4 和按键时序表",r::exportKeys);
             menu.option("更多","连段、等待空档和清空动作",r::more);

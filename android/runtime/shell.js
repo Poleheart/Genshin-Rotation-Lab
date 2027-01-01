@@ -27,6 +27,9 @@
     return obj
   })
   install(Array.prototype, 'at', function (n) { return this[n < 0 ? this.length + n : n] })
+  install(Array.prototype, 'findLast', function (fn, receiver) {
+    for (let i = this.length - 1; i >= 0; i--) if (fn.call(receiver, this[i], i, this)) return this[i]
+  })
   install(String.prototype, 'at', function (n) { return this[n < 0 ? this.length + n : n] })
   install(String.prototype, 'replaceAll', function (find, replacement) { return String(this).split(find).join(replacement) })
   install(String.prototype, 'matchAll', function* (pattern) {
@@ -250,7 +253,18 @@
   const optimizer = ['panel-calibrate','levels','fields','bounds','optimize','fit-catalog','fit-measure','fit']
   const commands = ['capabilities','catalog','config','run','check','debug','manifest','rules','track','live',
     'enemy-behavior','artifact-stats','macro-source','macro','macro-probe','macro-compare','scene','tech','replay','inventory','avatarMember','mobile-character',
-    'import','element-compare','release-proof','mobile-budget',...optimizer]
+    'import','element-compare','release-proof','mobile-budget','rotation-advice',...optimizer]
+  async function analyze(q) {
+    const settings = q.settings || {}
+    if (!['damage','timing','encounter'].includes(settings.focus) || q.desktopRecording || settings.events)
+      throw Error('手机支持 DPS 对照、按键容错与走位复核')
+    const track = !!q.plan?.interactive && q.plan.interactive.enabled !== false
+    if (track && settings.focus !== 'encounter')
+      throw Error('交互排轴请用走位复核或逐步试演')
+    if (settings.focus === 'encounter' && (!track || settings.goal !== '走位规避'))
+      throw Error('请在交互排轴上复核同一走位')
+    return require('./rotation-advice.cjs').main(q, p => progress(p.stage + ' · ' + p.done + '/' + p.limit))
+  }
   async function submit(q) {
     if (!q || !commands.includes(q.cmd)) throw Error('安卓离线版不支持此操作')
     if (q.cmd === 'capabilities') return {...await bridge.execute(q),runtime:'Android WebView',commands:commands.slice()}
@@ -261,7 +275,8 @@
       if (!token) throw Error('引擎忙或已关闭')
     }
     try {
-      const result = q.cmd === 'mobile-budget' ? budget(q) : q.cmd === 'live' ? await trial(q) : optimizer.includes(q.cmd)
+      const result = q.cmd === 'rotation-advice' ? await analyze(q)
+        : q.cmd === 'mobile-budget' ? budget(q) : q.cmd === 'live' ? await trial(q) : optimizer.includes(q.cmd)
         ? await require('./optimizer.cjs').main(q, p => progress(p.stage + ' · ' + p.done + '/' + p.limit))
         : await bridge.execute(q)
       if (native) check(native.poll(token))

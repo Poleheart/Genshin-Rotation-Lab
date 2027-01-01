@@ -81,7 +81,7 @@ partial class MainWin {
    string prior=row.Actor+" "+row.Move;
    e["slot"]=position+1;e["key"]=choice.Key;e["source"]="manual";
    e["note"]="手动修正，原标记为 "+prior+"。";
-   e.Remove("cue");e.Remove("hold");e.Remove("restart");
+   e.Remove("confirmedMiss");e.Remove("cue");e.Remove("hold");e.Remove("restart");
    if(choice.Cue!=null)e["cue"]=choice.Cue;
    if(choice.Hold)e["hold"]=true;
    Edit(next,row.Index);

@@ -326,7 +326,7 @@ function rotationScript(p){
   if(p.custom&&p.cycles>1)r='for let cycle = 0; cycle < '+p.cycles+'; cycle = cycle + 1 {\n'+r+'\n}';
   return r;
 }
-function config(p,trialActions){
+function config(p,trialActions,erTrial){
   validate(p);
   const track=trialActions?{version:1,actions:trialActions,gestures:[]}:p.interactive?require('./interactive.cjs').compile(p):null;
   if(!track&&!p.custom&&!p.steps.length)throw Error('请先添加动作');
@@ -335,6 +335,9 @@ function config(p,trialActions){
   const lines=['options iteration='+p.iterations+' workers=4 duration='+p.duration+' swap_delay='+p.delay+' hitlag='+p.hitlag+' ignore_burst_energy='+p.ignore+displacement+';'];
   for(let c of p.team){
     let {values,counts}=totals(c),id=c.id;
+    // Only a private paired replay supplies this argument. Never round-trip a
+    // simulated ER bonus through the inventory or re-roll existing substats.
+    if(erTrial?.has(c))values.er=(values.er||0)+erTrial.get(c);
     let extra=['start_hp%='+c.hp,c.energy>=0?'start_energy='+c.energy:'',c.params].filter(Boolean);
     lines.push(id+' char lvl='+c.level+'/'+c.cap+' cons='+c.cons+' talent='+c.talents.join(',')+' +params=['+extra+'];');
     lines.push(id+' add weapon="'+(equippedMod(c,c.weapon,'weapon')?'labblueprint':c.weapon)+'" refine='+c.refine+' lvl='+c.wl+'/'+c.wcap+(c.wp?' +params=['+c.wp+']':'')+';');
@@ -366,7 +369,13 @@ function config(p,trialActions){
   }
   if(p.particles){let f=Math.max(1,Math.round(p.particles*60));lines.push('energy every interval='+f+','+(f+1)+' amount=1;')}
   if(p.hurt){let f=Math.round(p.hurtEvery*60);lines.push('hurt every interval='+f+','+(f+1)+' amount='+p.hurt+','+p.hurt+' element='+(p.hurtElement??'physical')+(p.hurtEnemy?' enemy_slot='+p.hurtEnemy:'')+(p.hurtPoise?' poise='+p.hurtPoise:'')+';')}
-  const first=track?(p.interactive.initial??0):p.custom?0:p.steps.find(s=>s.key!=='wait'&&s.key!=='returnpos')?.who??0;
+  // A recording may show a different active actor before the first
+  // switch. Keep that identity on the switch itself, so deleting it or
+  // moving a skill ahead of it restores the usual opening rule.
+  const opening=track||p.custom?null:p.steps.find(s=>s.key!=='wait'&&s.key!=='returnpos');
+  const from=opening?.key==='swap'&&typeof opening.openingFrom==='string'?
+    p.team.findIndex(m=>m.id===opening.openingFrom):-1;
+  const first=track?(p.interactive.initial??0):p.custom?0:from>=0?from:opening?.who??0;
   lines.push('active '+p.team[first].id+';');
   const r=track?'wait(0);':rotationScript(p);
   if(!r)throw Error('排轴脚本为空');

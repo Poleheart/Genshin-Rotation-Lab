@@ -4,6 +4,7 @@ import (
 	"errors"
 
 	"github.com/genshinsim/gcsim/internal/frames"
+	"github.com/genshinsim/gcsim/internal/template/polearm"
 	"github.com/genshinsim/gcsim/pkg/core/action"
 	"github.com/genshinsim/gcsim/pkg/core/attacks"
 	"github.com/genshinsim/gcsim/pkg/core/attributes"
@@ -137,12 +138,12 @@ func (c *char) lowPlungeXY(p map[string]int) action.Info {
 		lowPlungeHitmark,
 	)
 
-	return action.Info{
+	return polearm.ApplyDash(action.Info{
 		Frames:          frames.NewAbilFunc(lowPlungeFrames),
 		AnimationLength: lowPlungeFrames[action.InvalidAction],
 		CanQueueAfter:   lowPlungeFrames[action.ActionSkill],
 		State:           action.PlungeAttackState,
-	}
+	}, c.CharBody, lowPlungeHitmark)
 }
 
 func (c *char) lowPlungeBXY(p map[string]int) action.Info {

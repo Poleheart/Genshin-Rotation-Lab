@@ -138,6 +138,7 @@ final class Rotation extends Panel {
         s.option("安卓触控指南","入门、使用手册与功能对照",()->new Guide(lab).show());
         s.option("模拟设置",plan().optString("duration")+" 秒 · "+plan().optInt("cycles")+" 轮 · "+plan().optInt("iterations")+" 次",this::settings);
         s.option("交互输入","移动和方向",track::show);
+        s.option("分析当前排轴","比较 DPS、组合改动、按键容错和走位",()->new RotationAdvice(lab).show());
         s.option("排轴脚本","编辑自定义动作脚本",this::script);
         s.option("导出按键宏","雷蛇 Synapse 4 和按键时序表",this::exportKeys);
         s.option("更多","连段、等待空档、清空动作",this::more);
@@ -485,6 +486,8 @@ final class Rotation extends Panel {
         actorLabel(menu.heading,actor(who));
         menu.body.addView(note(lab.actionName(actor(who),s.optString("key"))));
         menu.option("编辑动作","队员、动作、次数和参数",()->editStep(index));
+        if(!lab.track()&&!plan().optBoolean("custom")&&!"returnpos".equals(s.optString("key")))
+            menu.option("分析这一步","对照等待、普攻次数或按键偏移",()->new RotationAdvice(lab,index+1).show());
         menu.option("导出本步按键","可在预览里切换到全部动作",()->new ActionMacro(lab,arr(index)).open());
         if(lab.track())menu.option("调整请求帧",FrameAdjust.when("steps",s)+" · 拖动或逐帧微调",()->new FrameAdjust(lab,-1).edit("steps",index));
         if(!plan().optBoolean("custom"))add(menu.body,
@@ -672,6 +675,7 @@ final class Rotation extends Panel {
     }
     void more(){
         Sheet s=new Sheet("排轴工具");
+        s.option("分析当前排轴","比较 DPS、组合改动、按键容错和走位",()->new RotationAdvice(lab).show());
         s.option("导出按键宏","雷蛇 Synapse 4 和按键时序表",this::exportKeys);
         s.option("排轴脚本","脚本编辑和查看模拟配置",this::script);
         s.option("常用连段","从队伍选择对应的组合技",this::techniques);

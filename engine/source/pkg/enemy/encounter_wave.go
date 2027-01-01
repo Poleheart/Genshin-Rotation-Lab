@@ -6,7 +6,6 @@ import (
 	"math"
 	"math/rand"
 
-	"github.com/genshinsim/gcsim/pkg/core/attacks"
 	a "github.com/genshinsim/gcsim/pkg/core/attributes"
 	"github.com/genshinsim/gcsim/pkg/core/event"
 	"github.com/genshinsim/gcsim/pkg/core/glog"
@@ -74,7 +73,11 @@ func (b *encounter) waveInterfere(e *Enemy) {
 	}
 	b.wave.affected = true
 	if b.wave.drinkEnd > 0 {
-		b.note(e, "星烁干扰 · 本次饮用减少豪胆获取")
+		if b.wave.small && b.Mode != "W9" {
+			b.note(e, "星烁干扰 · 幽境替换小酌仍为 189 豪胆")
+		} else {
+			b.note(e, "星烁干扰 · 本次饮用减少豪胆获取")
+		}
 	}
 }
 
@@ -150,7 +153,20 @@ func (b *encounter) waveFrame(e *Enemy, row []any) []any {
 	for len(row) < 18 {
 		row = append(row, nil)
 	}
+	row[11], row[12] = !b.dead && e.IsAlive(), b.HP
+	if b.dead {
+		row[1] = []string{}
+	}
 	return append(row, ob)
+}
+
+// Defeat can occur in the middle of a drink, during the open-world buff,
+// or from a shield backlash with no later attack. Never leave resources,
+// timers or a new drink visible on a dead target.
+func (b *encounter) clearWaveOnDefeat() {
+	b.wave = waveState{}
+	b.g, b.bank, b.recoil, b.shares = 0, 0, 0, [4]float64{}
+	b.active, b.stage, b.expire, b.weakEnd, b.next = false, 0, 0, 0, 0
 }
 
 func (b *encounter) tickWave(e *Enemy) {
@@ -213,26 +229,31 @@ func (b *encounter) completeDrink(e *Enemy) {
 	f, w := e.Core.F, &b.wave
 	amount := 600.
 	if w.small {
-		amount = 300
-	}
-	if w.affected {
+		// Stygian's replacement sip is already reduced by the previous
+		// interrupted drink. Only the ordinary world sip can grant 300.
+		amount = 189
+		if b.Mode == "W9" && !w.affected {
+			amount = 300
+		}
+	} else if w.affected {
 		amount = 540
-		if w.small {
-			amount = 189
-		} else if b.Mode != "W9" {
+		if b.Mode != "W9" {
 			w.nextSmall = b.waveCoin(e)
 		}
 	}
+	before := b.g
 	b.g = min(b.Gate, b.g+amount)
 	w.drinkEnd = 0
 	prefix := "饮用完成"
-	if w.affected {
+	if w.small && b.Mode != "W9" {
+		prefix = "替换小酌完成"
+	} else if w.affected {
 		prefix = "星烁打断饮用"
 	}
 	w.affected = false
 	if b.g < b.Gate-1e-8 {
 		b.next = f + b.Window
-		b.note(e, fmt.Sprintf("%s · 豪胆 +%.0f · 未满", prefix, amount))
+		b.note(e, fmt.Sprintf("%s · 豪胆 +%.0f · 未满", prefix, b.g-before))
 		return
 	}
 	b.g, b.active, b.stage, b.bank = b.Gate, true, 1, 0
@@ -257,7 +278,7 @@ func (b *encounter) finishWave(e *Enemy, reason string) {
 	b.next = f + max(b.Start, waveFallFrames)
 	if b.Mode != "W9" {
 		b.recoil = min(b.HP*.15, b.bank)
-		msg = fmt.Sprintf("护盾解除 · 反噬 %.0f", min(b.hp, b.recoil))
+		msg = fmt.Sprintf("护盾解除 · 反噬 %.0f（吸收 %.0f，加权 %.0f，上限 %.0f）", min(b.hp, b.recoil), b.HP-w.shield, b.bank, b.HP*.15)
 		if f-w.entered <= 18*60 && !w.affected {
 			b.next = f + 23*60
 		}
@@ -280,7 +301,7 @@ func (b *encounter) waveHit(e *Enemy, at *info.AttackEvent, d, unit float64, evt
 	before := b.g
 	if ai.Element == a.Electro {
 		spent := max(.6, unit*1.5)
-		if ai.AttackTag == attacks.AttackTagDirectStellarConduct {
+		if ai.AttackTag.IsStellarDirect() {
 			spent = 6
 		}
 		if shield {

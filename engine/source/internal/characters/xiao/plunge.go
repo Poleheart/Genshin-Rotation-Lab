@@ -4,6 +4,7 @@ import (
 	"errors"
 
 	"github.com/genshinsim/gcsim/internal/frames"
+	"github.com/genshinsim/gcsim/internal/template/polearm"
 	"github.com/genshinsim/gcsim/pkg/core/action"
 	"github.com/genshinsim/gcsim/pkg/core/attacks"
 	"github.com/genshinsim/gcsim/pkg/core/attributes"
@@ -134,6 +135,7 @@ func (c *char) LowPlungeAttack(p map[string]int) (action.Info, error) {
 		lowPlungePoiseDMG = 100
 		lowPlungeRadius = 3
 		lowPlungeHitmark = lowPlungeHitmarkXY
+		a = polearm.ApplyDash(a, c.CharBody, lowPlungeHitmark)
 		collisionHitmark = collisionHitmarkXY
 	default:
 		// assumed to be Xiao burst active

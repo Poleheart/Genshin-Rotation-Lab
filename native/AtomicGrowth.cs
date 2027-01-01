@@ -11,6 +11,10 @@ static class AtomicGrowth {
     "pyro%","hydro%","cryo%","electro%","dendro%","geo%","anemo%","phys%"];
   internal static IEnumerable<string> ActorIds=>data["profiles"].AsObject().Select(x=>x.Key);
   internal static bool Has(string id)=>data["profiles"]?[id]!=null;
+  internal static string PolearmBody(string id){
+    var actor=data["profiles"]?[id];
+    return actor?["type"].Str()=="POLE"?actor["body"].Str():"";
+  }
   internal static string Title(string id,int i)=>data["titles"][id][i].Str();
   internal static List<double> Talent(string id,int ability,int slot){
     var table=data["tables"]?[id]?[ability]?[slot.ToString(CultureInfo.InvariantCulture)];

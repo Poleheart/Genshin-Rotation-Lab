@@ -39,6 +39,7 @@ static partial class EnemyActions {
     double x=expr["value"].D();
     if(!f.Accepts(x))continue; // Param already emitted a socket diagnostic.
     // Preserve old programs when the optional controls are disabled.
+    if(x==0&&f.Id is ("contactFrames" or "continuousCharge" or "haltOnHit"))continue;
     if(x==0&&f.Id is ("avoidRepeat" or "fallback" or "poiseLimit" or "poiseBreak" or "poiseRegen" or "poiseDelay" or "armorFrames"))continue;
     if(x==0&&f.Id is ("reactive" or "auraICD" or "reactionBase" or "freezeFrames" or "retarget" or "tauntRange" or "confirmFirst" or "debtPct" or "bleedFrames" or "debtMulti" or "leap" or "focusFrames" or "restFrames" or "streakLimit" or "streakFrames" or "sightMargin" or "moveMargin" or "reacquireFrames" or "targetLeader"))continue;
     if(field&&f.Id is ("debtPct" or "bleedFrames" or "debtMulti")){
@@ -191,6 +192,12 @@ static partial class EnemyActions {
        Error(policy,"兜底需要在警戒距离内独立起手，不能依赖归位、限定形态、血线、机制条件或成员碰撞。","rule");
      }
      string shape=m["shape"].Str();
+     if(m["continuousCharge"].Yes()&&(shape!="charge"||m["hits"].I()<2||m["reaim"].Yes()||m["active"].I()!=m["gap"].I()))
+      Error(g,"连续突进要求突进形状、至少两段、段间隔等于有效帧且关闭每段重瞄。","continuousCharge");
+     if(m["haltOnHit"].Yes()&&!m["continuousCharge"].Yes())
+      Error(g,"命中停判需要开启连续突进。","haltOnHit");
+     if(m["contactFrames"].I()>0&&m["partPowers"]==null)
+      Error(t,"启用连击计时需要指定段倍率。请连接指定段倍率，或把连击计时设为 0。","contactFrames");
      if(Source(n,"field") is {} h){
       m["field"]=HazardDef(h);
       if(shape is not ("circle" or "site"))Error(n,"留场区域需要自身圆形或锁定落点。","field");

@@ -2,7 +2,8 @@
 // A frame of HUD evidence is not a frame of physical input. Keep the clocks
 // separate, and never use starts back-calculated from hits as fit targets.
 const {compare}=require('./macro-compare.cjs')
-const {signalMatches}=require('./video-schedule.cjs')
+const {signalMatches,sustainedSkill}=require('./video-schedule.cjs')
+const attempts=require('./video-attempts.cjs')
 const readiness=require('./video-readiness.cjs')
 const frame=ms=>Math.round(ms*.06)
 const median=a=>{
@@ -15,7 +16,7 @@ const title={castToHit:'可见动作 → 首次命中',inputToHit:'按键回显 
  inputToCast:'按键回显 → 可见动作',burstToReady:'爆发 → 首次图标就绪',readyToCast:'图标就绪 → 可见动作',
  hitToHit:'相邻两次首次命中',pipToHit:'战技扣次数 → 首次跳数',dewToHit:'草露发亮 → 本体首跳',
  pipToDew:'战技扣次数 → 草露发亮',dewToDew:'相邻两次草露发亮'}
-const usable=e=>e.include!==false&&(e.confidence!=='low'||e.include===true)
+const usable=e=>!e.clippedStart&&e.cue!=='toggle'&&e.include!==false&&(e.confidence!=='low'||e.include===true)
 const resourceEdge=e=>e.source==='hud'&&e.kind==='estimate'&&['shadow','phantasm'].includes(e.cue)&&
  Number.isSafeInteger(e.observedMs)&&e.observedMs>=e.ms&&e.observedWindowMs>0&&e.observedWindowMs<=90
 function duplicate(a,b){
@@ -249,6 +250,16 @@ function measure(events,rows,pairs,refs=[],elements=[]){
   const data={slot:quantity.slot,key,axis,label,clock:title[axis],cue,context,step:ref?ref.index+1:null,
    ...span,expected,delta:expected==null?null:span.observed-expected,modelStart:ref?.frame,modelRequest:ref?.request}
   if(via){data.castMs=via.ms;data.castEvent=events.indexOf(via)+1}
+  // A negative delta is a hit during the press. Both readings refer to the
+  // same hit and must never increase the sample count or adjust the model.
+  if(axis==='inputToHit'&&start.releaseMs>start.ms&&!start.clippedStart&&
+     !events.slice(i+1).some(e=>e.ms<start.releaseMs&&e.kind==='gap')){
+   const delta=end.ms-start.releaseMs
+   data.releaseMs=start.releaseMs
+   data.heldMs=start.releaseMs-start.ms
+   data.releaseToHitMs=delta
+   data.releaseToHitFrames=Math.sign(delta)*frame(Math.abs(delta))||0
+  }
   if(axis==='castToHit'&&start.cue==='verdict2'&&end.cue==='verdict2'&&previous&&ref?.timingTrial==='verdict2'&&ref.stage==='二段'&&
    signalMatches(start,ref)&&signalMatches(end,ref)&&a===ref&&b===ref&&start.confidence!=='low'&&end.confidence!=='low')
    data.trial=true
@@ -278,7 +289,9 @@ function measure(events,rows,pairs,refs=[],elements=[]){
    // explain the same hit. In particular a queued normal can be pressed
    // before the previous normal lands. Do not pick the last key by default.
    const old=anchors.get(k)
-   anchors.set(k,{input:e,unresolved:!!old&&e.ms-(old.input||old.cast).ms<=4500})
+   const pending=old?.input||old?.confirmed
+   anchors.set(k,{input:e,unresolved:!!old&&(e.ms-(old.input||old.cast).ms<=4500||
+    sustainedSkill(events,pending,e.ms))})
   }
   if(e.kind==='cast'){
    const input=events[rows[i].linkedInput-1]
@@ -308,7 +321,8 @@ function measure(events,rows,pairs,refs=[],elements=[]){
    const x=anchors.get(k)
    anchors.delete(k)
    const begin=x?.cast||x?.input
-   if(!begin||x.unresolved||e.ms-begin.ms>4500||begin.cue&&e.cue&&begin.cue!==e.cue)continue
+   if(!begin||x.unresolved||begin.cue&&e.cue&&begin.cue!==e.cue)continue
+   if(e.ms-begin.ms>4500&&!sustainedSkill(events,x.input||x.confirmed,e.ms))continue
    record(begin,e,x.cast?'castToHit':'inputToHit')
    // Direct endpoint subtraction keeps the original sampling intervals.
    // This shares a hit with the cast span and is not a second trial.
@@ -367,6 +381,7 @@ function groups(primary,check){
    status,pass,validationMs:holdout[0]?.data.fromMs,
    validationSamples:holdout.map(({data:d})=>({fromMs:d.fromMs,toMs:d.toMs,observed:d.observed,low:d.low,high:d.high,...(d.gate?{gate:d.gate}:{})}))}
   g.nextCheck=nextCheck(first,g)
+  attempts.flag(g,rows)
   const index=groups.length
   for(const point of rows)point.data.group=index
   groups.push(g)
@@ -482,7 +497,18 @@ function analyze({events,rows,pairs,refs,secondary,plan,basis,execute,timingWarn
   if(requested)result.request={text:'计时存在疑点，请用原速片段重新核对。'}
   return result
  }
- if(requested)result.request=answer(requested,result)
+ const tests=attempts.collect(primary,holdout,{events,rows},!duplicateClip&&secondary)
+ if(tests.length){
+  result.attempts=tests
+  result.notes.push('输入时机按同一槽位、裁灭段数、前招和证据来源分开。未配对的 E 需人工确认，保留原输入时刻。')
+ }
+ if(requested){
+  result.request=answer(requested,result)
+  if(requested.cancel||requested.missed||requested.gate){
+   const match=tests.find(g=>g.cue===requested.cue&&g.between)||tests.find(g=>g.cue===requested.cue)
+   if(match)result.request.text+=match.text
+  }
+ }
  const chosen=primary.find(p=>p.data.trial&&buckets[p.data.group].pass&&
   (!requested||!requested.cancel&&requested.axis==='castToHit'&&requested.cue===p.data.cue)&&
   holdout.some(q=>q.signature===p.signature&&q.data.trial))

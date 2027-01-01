@@ -6,6 +6,7 @@ package labextra
 import (
 	"fmt"
 	tmpl "github.com/genshinsim/gcsim/internal/template/character"
+	"github.com/genshinsim/gcsim/internal/template/polearm"
 	"github.com/genshinsim/gcsim/pkg/core"
 	"github.com/genshinsim/gcsim/pkg/core/action"
 	t "github.com/genshinsim/gcsim/pkg/core/attacks"
@@ -199,7 +200,11 @@ func (c *model) plunge(hi int) (action.Info, error) {
 	if c.id == "vesna" && el == a.Anemo {
 		c.windFeathers(1, 30)
 	}
-	return motion(action.PlungeAttackState, 44), nil
+	m := motion(action.PlungeAttackState, 44)
+	if c.id == "lohen" && hi == 0 && kind == 0 {
+		m = polearm.ApplyDash(m, c.CharBody, 27)
+	}
+	return m, nil
 }
 func (c *model) HighPlungeAttack(_ map[string]int) (action.Info, error) { return c.plunge(1) }
 func (c *model) LowPlungeAttack(_ map[string]int) (action.Info, error)  { return c.plunge(0) }

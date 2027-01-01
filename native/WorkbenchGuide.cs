@@ -67,7 +67,7 @@ partial class MainWin {
  };
  string WorkRoute(string id)=>id switch{
   "file.new"=>"workbench_file / new","file.open"=>"workbench_file / open","file.saveAs"=>"workbench_file / plan",
-  "file.export"=>"workbench_file / report, frame, verification, curveCsv, curvePng, gapReview, differenceReview",
+  "file.export"=>"workbench_file / report, frame, verification, curveCsv, curvePng, energyReview, gapReview, differenceReview",
   "workspace.import"=>"workbench_file / layoutImport","workspace.export" or "workspace.exportAll"=>"workbench_file / layout",
   "undo" or "redo"=>"workbench_history","layout.undo" or "layout.redo"=>"arrange_workbench / area.history",
   "action.return"=>"preview_workbench / rotation.insert","plan.ignoreEnergy"=>"preview_workbench / simulation.configure",

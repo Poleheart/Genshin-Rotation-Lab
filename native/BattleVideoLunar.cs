@@ -275,6 +275,7 @@ internal static partial class BattleVideoLunar {
     after["ms"]=enter;after["windowMs"]=Math.Clamp(enter-frames[k-1].Ms,1,1000);
     after["note"]="特写前短时出现前台标记，与特写后冷却所在队员相同。";
    }
+   gap.Remove("untilMs");
    gap["kind"]="cast";gap["key"]="burst";gap["slot"]=slot;gap["ms"]=cast;
    list.RemoveAll(e=>Slot(e)==slot&&e["kind"].ToString()=="cooldown"&&e["key"].ToString()=="burst"&&
     Ms(e)>=resume&&Ms(e)-resume<=420);

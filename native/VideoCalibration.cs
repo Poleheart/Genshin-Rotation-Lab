@@ -8,7 +8,7 @@ partial class MainWin {
   // no way to choose a file on disk. Re-linking requires a matching clip.
   readonly Dictionary<string,string> localFiles=new(StringComparer.Ordinal);
   internal sealed record ObservationSet(Arr Primary,string Source,Arr Secondary=null,string Check=null,string Name="",int[] Order=null,
-   Arr Clock=null,Arr ValidationClock=null,Arr Totals=null,int? Duration=null);
+   Arr Clock=null,Arr ValidationClock=null,Arr Totals=null,int? Duration=null,BattleVideoLog.Turn[] Turns=null);
   // Only a local duplicate check. Never put file names or paths in an analysis request.
   static string FileCode(string file){
    using var stream=File.Open(file,FileMode.Open,FileAccess.Read,FileShare.ReadWrite);
@@ -34,7 +34,7 @@ partial class MainWin {
    Observations=set.Primary;clipCode=set.Source??(path==null?null:FileCode(path));
    if(set.Order!=null){screenOrder=set.Order;DescribeOrder();}
    validation=set.Secondary;validationCode=set.Check;validationName=validation!=null?set.Name:"";
-   clock=set.Clock;validationClock=set.ValidationClock;damageTotals=set.Totals;
+   clock=set.Clock;validationClock=set.ValidationClock;damageTotals=set.Totals;logTurns=set.Turns??[];
    SetDuration(set.Duration);
   }
   Obj Request(ObservationSet set){
@@ -69,14 +69,14 @@ partial class MainWin {
    readonly VideoDesk desk;
    internal readonly Window View;
    internal readonly TextBox Start=Box("0",67),End=Box("120",70);
-   internal readonly ComboBox Scope=Pick(["全部区间","图标节奏","同色飘字","出手与命中"],0,null,126);
+   internal readonly ComboBox Scope=Pick(["全部区间","图标节奏","同色飘字","出手与命中","按键时机","偏离较大"],0,null,126);
    internal readonly DataGrid Rows=Table(("队员","Actor",115),("动作","Action",106),("测量区间","Clock",179),
     ("实测 / 帧","Actual",84),("模拟","Expected",63),("偏差","Delta",66),("采样范围","Range",97),("复验","Validation",74),("结论","State",0));
    readonly TextBlock header=T("",White,15,true),sourceName=Para(""),status=Para("",Blue),
     detail=Para(""),trial=Para("",Green),notes=Para("");
    readonly TextBlock gateNote=Para("",Blue);
    readonly FrameworkElement gateBar;
-   readonly Button save,clear,from,to,stop,compare,early,paired;
+   readonly Button save,clear,from,to,release,stop,compare,early,paired;
    readonly Panel tools;
    internal Task Last=Task.CompletedTask;
    CancellationTokenSource work;
@@ -91,6 +91,10 @@ partial class MainWin {
     View.MinWidth=Math.Min(873,View.Width);View.MinHeight=Math.Min(520,View.Height);
     from=Btn("看起点",()=>Jump("from"));
     to=Btn("看终点",()=>Jump("to"));
+    release=Btn("看松开",()=>{
+     if(work!=null||closed||Point is not J point||point["releaseMs"]==null)return;
+     Visit(point["from"]);desk.Seek(point["releaseMs"].I());
+    },false,"定位到亮键后首个确认松开的画面。");
     early=Btn("看未配对 E",()=>Visit(Point?["gate"]?["first"]?["event"]),false,"定位最早未配到出手的 E 回显，遮挡或连按也可能导致漏配。");
     paired=Btn("看相邻 E",()=>Visit(Point?["gate"]?["pairedEvent"]),false,"定位出手前能单独配对的按键回显。");
     compare=Btn("两段同看…",Compare,false,"并排查看同一类测量的两段录像，按各自实际视频帧前后核对。");
@@ -102,9 +106,12 @@ partial class MainWin {
     Scope.ToolTip="图标节奏只量资源变化。同色飘字仍需核对归属。其他可见动作、图标就绪和命中放在出手与命中。";
     var top=Block(Col(Docked(header,right:Scope),sourceName,Docked(tools,right:stop),status),PanelBg,11);
     gateBar=Docked(gateNote,right:Row(early,paired));
-    var description=Block(Col(Docked(detail,right:Row(from,to,compare)),gateBar,trial,notes),Back,11);
+    var description=Block(Col(Docked(detail,right:Row(from,release,to,compare)),gateBar,trial,notes),Back,11);
     var bottom=Block(Docked(Para("1 帧约 16.67 毫秒。只用主录像计算候选值，再用另一场同一队序的战斗核对。"),right:Row(save,Btn("返回录像",View.Close))),PanelBg,10);
-    View.Content=Docked(Rows,top,Col(description,bottom));
+    var infoPane=new ScrollViewer{Content=description,MaxHeight=205,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,
+     HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};
+    View.SizeChanged+=(_,_)=>infoPane.MaxHeight=Math.Clamp(View.ActualHeight*.36,155,264);
+    View.Content=Docked(Rows,top,Col(infoPane,bottom));
     Rows.SelectionChanged+=(_,_)=>Select();
     Scope.SelectionChanged+=(_,_)=>ShowSamples((Rows.SelectedItem as Sample)?.Index??-1);
     View.Closed+=(_,_)=>{closed=true;work?.Cancel();};
@@ -176,7 +183,7 @@ partial class MainWin {
       secondary=scan.Events;timer=scan.Clock;
      }
      var bundle=new ObservationSet(desk.Observations,desk.clipCode,secondary,code,name,Clock:desk.clock,ValidationClock:timer,
-      Totals:desk.damageTotals,Duration:desk.ReadDuration());
+      Totals:desk.damageTotals,Duration:desk.ReadDuration(),Turns:desk.logTurns);
      desk.CheckSource(bundle);
      cts.Token.ThrowIfCancellationRequested();status.Text="正在对照区间并复算动作…";
      var data=await AdviceRun(desk.source,desk.Request(bundle),cts.Token,_=>{});
@@ -212,9 +219,12 @@ partial class MainWin {
     tools.IsEnabled=Scope.IsEnabled=idle;stop.Visibility=idle?Visibility.Collapsed:Visibility.Visible;
     clear.IsEnabled=desk.validation!=null;
     from.IsEnabled=to.IsEnabled=idle&&Point!=null;
+    release.Visibility=idle&&Point?["releaseMs"]!=null?Visibility.Visible:Visibility.Collapsed;
     var gate=Point?["gate"];
     gateBar.Visibility=gate==null?Visibility.Collapsed:Visibility.Visible;
     gateNote.Text=gate?["text"].Str()??"";
+    if(Point?["attemptGroup"] is J at&&Result["attempts"]?.At(at.I()) is J evidence)
+     gateNote.Text+="\n"+evidence["text"].Str();
     early.Visibility=gate?["first"]==null?Visibility.Collapsed:Visibility.Visible;
     paired.Visibility=gate?["pairedEvent"]==null?Visibility.Collapsed:Visibility.Visible;
     early.IsEnabled=idle&&gate?["first"]!=null;
@@ -233,13 +243,20 @@ partial class MainWin {
     if(p==null){detail.Text=samples.Count>0&&Rows.Items.Count==0?"这一类没有可比较的区间。可切回「全部区间」。":
      "选择一个测量区间查看起止时刻。只有估计起手或缺少命中的动作无法测量出手到命中。";Update();return;}
     var g=Result["groups"].At(p["group"].I());
-    string step=p["step"]==null?"":"第 "+p["step"]+" 步  ·  ";
+    string step=(p["outlier"].Yes()?"偏离较大  ·  ":"")+(p["step"]==null?"":"第 "+p["step"]+" 步  ·  ");
     string ctx=p["displayOnly"].Yes()?"飘字约 "+p["amount"]+"，"+p["readings"]+" 帧相符。点「看终点」核对来源。":
      p["axis"].Str()=="hitToHit"?"包含玩家接招等待，不能用来确定最早打断帧。":
      p["context"].Str().Length==0?"":p["context"]+"  ·  ";
+    string releaseNote="";
+    if(p["releaseToHitMs"]!=null){
+     int diff=p["releaseToHitMs"].I();
+     string offset=Math.Abs(diff)+" 毫秒（约 "+Math.Abs(p["releaseToHitFrames"].I())+" 帧）";
+     releaseNote="按住 "+p["heldMs"]+" 毫秒，"+(diff==0?"松开与首次命中同帧。":diff>0?
+      "松开后 "+offset+" 首次命中。":"首次命中后 "+offset+" 才松开。");
+    }
     detail.Text=step+ctx+Seconds(p["fromMs"].I())+" → "+Seconds(p["toMs"].I())+" 秒，间隔 "+p["ms"]+" 毫秒。"+
      (p["axis"].Str()=="inputToHit"&&p["castMs"]!=null?"其中 "+Seconds(p["castMs"].I())+" 秒可见出手。":"")+
-     "主样本 "+g["count"]+" 条，中位数 "+g["candidate"]+" 帧，中位绝对偏差 "+g["mad"]+" 帧。"+
+     releaseNote+"主样本 "+g["count"]+" 条，中位数 "+g["candidate"]+" 帧，中位绝对偏差 "+g["mad"]+" 帧。"+
      (g["validationCount"].I()==0?"":"复验 "+g["validationCount"]+" 条，"+g["validationLow"]+"–"+g["validationHigh"]+" 帧，首条从 "+Seconds(g["validationMs"].I())+" 秒开始。")+
      (HoldEdit is J edit?"本处常规 "+edit["before"]+" 帧，持续长按试算 "+(edit["after"]?.ToString()??"—")+" 帧。":"")+g["nextCheck"].Str();
     Update();
@@ -250,7 +267,8 @@ partial class MainWin {
      var p=data["points"].At(r.Index);
      return Scope.SelectedIndex switch{
       1=>p["hudOnly"].Yes(),2=>p["displayOnly"].Yes(),
-      3=>!p["hudOnly"].Yes()&&!p["displayOnly"].Yes(),_=>true};
+      3=>!p["hudOnly"].Yes()&&!p["displayOnly"].Yes(),4=>p["attemptGroup"]!=null,
+      5=>p["outlier"].Yes(),_=>true};
     }).ToList();
     var shown=visible.Select(r=>data["points"].At(r.Index)["group"].I()).Distinct().ToArray();
     header.Text="录像反向校准    "+(Scope.SelectedIndex>0?visible.Count+" / ":"")+samples.Count+" 个区间   ·   "+

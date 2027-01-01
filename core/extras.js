@@ -286,6 +286,11 @@ Object.assign(DB.character,{
     "model": "社区测试"
   }
 });
+for (const id of ["alyosha","chevreuse","flins","iansan","illuga","ineffa","kachina","mika","shenhe","thoma","yaoyao","yunjin","zhongli"]) {
+  const actor=DB.character[id];
+  if(!actor.a.includes("low_plunge"))actor.a.splice(actor.a.indexOf("skill"),0,"low_plunge");
+  actor.p.low_plunge=["collision"];
+}
 for (const id of ["ganyu","mona","diona"]) {
   const params=DB.character[id].p;
   params.skill=[...new Set([...(params.skill||[]),"retreat_cm"])];

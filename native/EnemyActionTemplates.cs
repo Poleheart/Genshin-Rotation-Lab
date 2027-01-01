@@ -230,7 +230,7 @@ static partial class EnemyActions {
     Link(area,"geometry",move,"geometry");
     for(int i=0;i<count;i++){
      var item=overrides[i];
-     var step=Add(HitPower,$"第 {item["part"]} 段",right+988+(i%3)*322,row+401+176*(i/3),item);
+     var step=Add(HitPower,$"第 {item["part"]} {(m["contactFrames"].I()>0?"次命中":"段")}",right+988+(i%3)*322,row+401+176*(i/3),item);
      Link(power,"impact",step,"impact");power=step;
     }
     Link(power,"impact",move,"impact");

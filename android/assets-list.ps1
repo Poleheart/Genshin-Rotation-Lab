@@ -5,7 +5,7 @@ $root = Join-Path (Split-Path $PSScriptRoot -Parent) 'examples'
 $dest = Join-Path $PSScriptRoot 'out/runtime/assets/examples'
 
 $examples = @(
-    '二维战场/triple-plan.json', '二维战场/pull-plan.json', '二维战场/turn-plan.json',
+    '二维战场/triple-plan.json', '二维战场/pull-plan.json', '二维战场/turn-plan.json', '二维战场/mavuika-exit-plan.json',
     '05A/summon-plan.json', '05A/realms-plan.json', '03G/compare-plan.json',
     '10/behavior-guard.enemy.json', '10/behavior-overlay.enemy.json', '10/behavior-chain.enemy.json',
     'inventory/equipped.GOOD.json', 'inventory/swap-one.GOOD.json', 'inventory/equipped-plan.json',
@@ -42,7 +42,11 @@ $tracks = @(
     '交互排轴/24 凯亚 · 普攻命中与重置.json',
     '交互排轴/25 宵宫 · 冲刺后的箭.json',
     '交互排轴/26 荒泷一斗 · 冲刺保留连段.json',
-    '交互排轴/27 招式记忆与换人.json'
+    '交互排轴/27 招式记忆与换人.json',
+    '交互排轴/28 追击、停步与重新索敌.json',
+    '交互排轴/29 同级权重、记忆与兜底.json',
+    '交互排轴/30 霸体、破韧与恢复.json',
+    '交互排轴/31 齐射与交替.json'
 )
 $mapping = [ordered]@{}
 foreach ($entry in $examples + $tracks) {

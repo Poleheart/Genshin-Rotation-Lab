@@ -97,6 +97,10 @@ func (m *BehaviorMove) partPower(part int) float64 {
 }
 
 type BehaviorMove struct {
+	ContinuousCharge bool `json:"continuousCharge,omitempty"` // one locked path for all contiguous contact windows
+	HaltOnHit        bool `json:"haltOnHit,omitempty"`        // auto only, keep the original recovery clock
+	ContactFrames    int  `json:"contactFrames,omitempty"`    // count contacts instead of scheduled parts for power
+
 	Command      *BehaviorCommand   `json:"command,omitempty"`
 	ArmorFrames  int                `json:"armorFrames,omitempty"`
 	Strategy     *BehaviorStrategy  `json:"strategy,omitempty"`
@@ -262,6 +266,15 @@ func validateProfileSlots(profiles []BehaviorProfile, limit int) error {
 			}
 			if m.Ram && m.Shape != "charge" {
 				return fmt.Errorf("敌人招式 %s 需要突进形状才能触发成员碰撞", m.Node)
+			}
+			if m.ContinuousCharge && (m.Shape != "charge" || m.Hits < 2 || m.Reaim || m.Active != m.Gap) {
+				return fmt.Errorf("敌人招式 %s 的连续突进要求突进形状、至少两段、段间隔等于有效帧且关闭每段重瞄", m.Node)
+			}
+			if m.HaltOnHit && !m.ContinuousCharge {
+				return fmt.Errorf("敌人招式 %s 的命中停判需要开启连续突进", m.Node)
+			}
+			if m.ContactFrames < 0 || m.ContactFrames > 10800 || m.ContactFrames > 0 && len(m.PartPowers) == 0 {
+				return fmt.Errorf("敌人招式 %s 的连击计时须为 0 至 10800 帧，启用时需要指定段倍率", m.Node)
 			}
 			if m.Leap && m.Shape != "site" {
 				return fmt.Errorf("敌人招式 %s 需要锁定落点形状才能跳跃至落点", m.Node)

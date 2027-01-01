@@ -9,7 +9,7 @@ const out = path.join(root, 'android/out')
 const assets = path.join(out, 'runtime/assets')
 const read = relative => fs.readFileSync(path.join(root,relative), 'utf8').replace(/^\uFEFF/,'').replace(/\r\n/g,'\n')
 const quote = JSON.stringify
-const entries = ['bridge', 'optimizer', 'live']
+const entries = ['bridge', 'optimizer', 'live', 'rotation-advice']
 const visited = new Set()
 const bundle = []
 function modify(source, key, replacement) {
@@ -56,7 +56,7 @@ function adapt(name, source) {
       edit(match[0], 'const api=(()=>{\n'+scripts+'\n;return {'+names.join(',')+'};\n})();')
       edit("if(q.cmd==='newAvatar')return api.newAvatar(q.id,q.base);",'')
       edit('process.versions.node', "'Android WebView'")
-      // The mobile bridge has no desktop recording or synchronous analysis worker.
+      // The mobile adapter calls the asynchronous analysis worker with progress.
       edit(",'rotation-advice']", "]")
       edit("if(q.cmd==='rotation-advice')return require('./rotation-advice.cjs').main(q)", '')
       asyncFunctions('execute ruleTools')
@@ -71,6 +71,58 @@ function adapt(name, source) {
     case 'macro-compare':
       asyncFunctions('compare one')
       awaitCalls('execute one')
+      break
+    case 'rotation-advice':
+      // Keep the shared option checks, fixed-seed setup, baselines and scoring.
+      // Phone requests always have an explicit focus. Exclude desktop
+      // workers before walking the dependency graph, including their Node imports.
+      edit("const energy=require('./advice-energy.cjs')\n",'')
+      edit('module.exports={main,parse,classify,readTarget,prepareConditions}', 'module.exports={main}')
+      edit(/function classify\(goal,events\)\{[\s\S]*?(?=function readTarget\()/,'')
+      edit(/ const validation=focus==='video'[\s\S]*?(?= const samples=)/," const validation=null\n")
+      edit(/ if\(focus==='energy'\)\{[\s\S]*?(?= if\(\(s.repeat\?\?o.repeat\))/,'')
+      edit(" if(options.focus==='energy')plan=energy.prepare(plan,summary)\n",'')
+      edit("  if(options.focus==='energy')energy.analyze(ctx)\n",'')
+      edit(/ const run=options.focus==='energy'[\s\S]*?(?=plan=>execute\(\{cmd:'run')/," const run=")
+      edit(/ const visible=recording[\s\S]*?(?= const explicitStep=)/,
+        " const focus=s.focus\n check(['damage','timing','encounter'].includes(focus),'请先选择手机分析方向')\n")
+      edit(/ if\(options.focus==='video'&&options.events==null&&q.desktopRecording\)[\s\S]*?(?= let plan=prepareConditions)/,'')
+      // Validate parsed options, including counts inferred from human-readable goals.
+      edit('const options=parse(p,q.settings,!!q.desktopRecording)',
+        "const options=parse(p,q.settings,!!q.desktopRecording)\n check(options.samples<=3&&options.budget<=(options.focus==='timing'?40:options.focus==='encounter'?8:12),'请减少本次手机分析的候选数或种子数')")
+      edit("if(options.focus==='video')require('./video-rotation.cjs').analyze(ctx)\n else{",'{')
+      asyncFunctions('main')
+      awaitCalls('run runTiming runDamage runEncounter')
+      break
+    case 'advice-timing':
+      asyncFunctions('runTiming')
+      awaitCalls('probe')
+      break
+    case 'advice-comparison':
+      asyncFunctions('runDamage verifyCutoff runEncounter')
+      edit('const left=run(extend).hits','const left=(run(extend)).hits')
+      edit('const right=run({...extend,steps:worst.steps}).hits','const right=(run({...extend,steps:worst.steps})).hits')
+      edit('const add=(report,m)=>{','const add=async (report,m)=>{')
+      edit('clearance.collect(ctx,','await clearance.collect(ctx,')
+      edit('add(base,mode)','await add(base,mode)')
+      edit('add(alt,other)','await add(alt,other)')
+      edit("add(run(alternate('auto'))","await add(run(alternate('auto'))")
+      edit('s.walk=walk.study(ctx,','s.walk=await walk.study(ctx,')
+      awaitCalls('verifyCutoff run execute')
+      // Cancellation is a property of the entire operation, never one bad candidate.
+      edit('}catch(err){',"}catch(err){if(err.code==='ROTATION_ENGINE')throw err;")
+      edit("catch{summary.notes.push('未能复核末秒命中", "catch(err){if(err.code==='ROTATION_ENGINE')throw err;summary.notes.push('未能复核末秒命中")
+      edit("catch{summary.notes.push('插入冲刺", "catch(err){if(err.code==='ROTATION_ENGINE')throw err;summary.notes.push('插入冲刺")
+      break
+    case 'encounter-clearance':
+      asyncFunctions('collect')
+      awaitCalls('run')
+      break
+    case 'encounter-walk':
+      asyncFunctions('study')
+      edit('ctx.run(base)','await ctx.run(base)')
+      edit(/ctx\.execute\(/g,'await ctx.execute(')
+      edit(/catch\{/g,"catch(err){if(err.code==='ROTATION_ENGINE')throw err;")
       break
     case 'artifact-panel':
       asyncFunctions('calibrate')
@@ -118,6 +170,9 @@ function pack(file) {
   for (const [,child] of source.matchAll(/require\(['"\x60]\.\/([a-z-]+\.(?:cjs|json))['"\x60]\)/g)) pack(child)
 }
 for (const entry of entries) pack(entry+'.cjs')
+for (const file of visited) {
+  if (/^(?:video-|advice-energy|energy-)/.test(file)) throw Error('Desktop worker in mobile bundle: '+file)
+}
 const examples = []
 for (const [folder, pattern] of [
   ['7.3',/^(?:anastasya-glory|anastasya-mercy|danica-cleaner|danica-guard|danica-trial|anastasya-706k)-plan\.json$/],

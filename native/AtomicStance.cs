@@ -12,6 +12,14 @@ sealed partial class AtomicActors {
   }
   void StanceAttack(J pkg,bool ice,string stance,string key,int[] rows,int[] marks,int length,string tag,string label){
     var g=Move(ActorLibrary.SlotName(key),length);
+    if(ice&&key=="low_plunge"&&DashGroup(id)?["after"] is J after){
+      var timing=g.Doc.Nodes.Single(n=>n.Type=="skillMotion");
+      int next=marks[0]+after.I();
+      timing.Timing.Cancel["dash"]=next;
+      var active=Has(g,stance);
+      g.Data(g.Choose(active,g.Const(length),g.Const(next),"奇谋期间保留专用时序"),timing,"after_dash");
+      g.Data(g.Choose(active,g.Const(length-1),g.Const(Math.Min(length-1,next))),timing,"queue");
+    }
     g.Resource(StanceAtStart,1,0,false,true);
     var start=g.Entry("锁定本击形态","begin");
     var mode=If(g,Has(g,stance),"按起手形态出招",g.Set(StanceAtStart,1),g.Set(StanceAtStart,0));

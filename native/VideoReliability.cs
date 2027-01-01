@@ -7,10 +7,10 @@ partial class MainWin {
    readonly VideoDesk desk;
    internal readonly Window View;
    internal readonly DataGrid Rows=Table(("版本","Mode",74),("步","Step",50),("队员 / 动作","Actor",162),
-    ("原片 / 秒","Time",92),("组数","Count",62),("首个种子","Seed",112),("首次受阻原因","Reason",0));
+    ("原片 / 秒","Time",92),("组数","Count",62),("首个种子","Seed",112),("首次受阻 / 校时等待","Reason",0));
    readonly ComboBox count=Pick(["8 组","16 组","32 组"],0,null,92);
    readonly TextBlock status=Para("",Blue),detail=Para(""),headline=T("校时版与顺序版",White,15,true);
-   readonly Button start,cancel,visit,delay,inspect,damage;
+   readonly Button start,cancel,visit,delay,inspect,damage,tune,fit,sequence;
    readonly ProgressBar bar=new(){Height=3,Maximum=1,Background=B(Back),Foreground=B(Green),BorderThickness=new Thickness(0)};
    bool closed;
    CancellationTokenSource work;
@@ -28,12 +28,18 @@ partial class MainWin {
      if(Rows.SelectedItem is Fault f&&f.Move>0)Last=Run(f);
     },false,"只推迟这一招，后面的输入帧保持不动。按同批种子和另一批新种子分别对照，原方案不变。");
     inspect=Btn("延后对照明细…",InspectDelay);
+    tune=Btn("试调估计起手",()=>Last=Run(tuning:true),false,"只改推测的起手，首组种子选帧，固定帧号再换种子验证。保留原校时版。");
+    sequence=Btn("连续等球",()=>Last=Run(chain:true),false,"按首批不同步骤的缺能量记录，最多依次试四处爆发。保留动作，固定帧号，再用同样多的新种子复测。");
+    fit=Btn("微调明细…",()=>{
+     if(work==null&&!closed&&desk.current()&&(Result?["fitTrial"] is Obj||Result?["sequenceTrial"] is Obj))
+      FitWindow(Result?["sequenceTrial"] is Obj).ShowDialog();
+    });
     damage=Btn("逐组伤害…",()=>{
      if(!closed&&work==null&&desk.current()&&Result?["damage"]?["paired"].I()>0)DamageWindow().ShowDialog();
     },false,"比较相同种子下两种输入的总伤和 DPS，包含受阻样本。");
-    var top=Block(Col(Docked(headline,right:Wrap(damage,count,start,cancel)),
+    var top=Block(Col(Docked(headline,right:Wrap(tune,sequence,fit,damage,count,start,cancel)),
      Para("固定队伍、装备、动作和战斗时长，每组只换随机种子。校时版按原定帧零缓冲执行，顺序版允许等待。每个版本每组只记第一次受阻。"),
-     status,bar),PanelBg,12);
+     new ScrollViewer{Content=status,MaxHeight=86,VerticalScrollBarVisibility=ScrollBarVisibility.Auto},bar),PanelBg,12);
     var bottom=Block(Col(new ScrollViewer{Content=detail,MaxHeight=112,VerticalScrollBarVisibility=ScrollBarVisibility.Auto},Docked(Para("相同时差至少出现两次时，可试延后一次爆发。原方案不变。"),
       right:Row(inspect,delay,visit,Btn("返回录像",View.Close)))),PanelBg,11);
     View.Content=Docked(Rows,top,bottom);
@@ -58,12 +64,24 @@ partial class MainWin {
     delay.IsEnabled=idle&&move>0&&desk.current()&&Result?["tested"].I()==(8<<count.SelectedIndex);
     inspect.Visibility=Result?["trial"]?["tested"].I()>0?Visibility.Visible:Visibility.Collapsed;
     inspect.IsEnabled=idle&&desk.current();
+    var video=desk.Result?["summary"]?["video"];
+    tune.Visibility=video?["estimates"].I()>0&&video["retimed"]?["maxShift"].I()>0&&video["inputs"].I()==0&&
+     video["restarts"].I()==0&&!desk.source["ignore"].Yes()?Visibility.Visible:Visibility.Collapsed;
+    tune.IsEnabled=idle&&desk.current();
+    sequence.Visibility=Result?["strict"]?["firstFailures"] is Arr failures&&failures.Any(f=>f["key"].Str()=="burst"&&
+     f["energy"]?["times"]?.At(0)?["count"].I()>=2)&&video?["restarts"].I()==0&&!desk.source["ignore"].Yes()?
+     Visibility.Visible:Visibility.Collapsed;
+    sequence.IsEnabled=idle&&desk.current();
+    fit.Visibility=Result?["fitTrial"] is Obj||Result?["sequenceTrial"] is Obj?Visibility.Visible:Visibility.Collapsed;
+    fit.Content=Result?["sequenceTrial"] is Obj?"等球明细…":"微调明细…";
+    fit.IsEnabled=idle&&desk.current();
     damage.IsEnabled=idle&&desk.current()&&Result?["damage"]?["paired"].I()>0;
-    if(Result!=null)detail.Text=Rows.SelectedItem is Fault row&&row.Energy.Length>0?
+    if(Result!=null)detail.Text=Rows.SelectedItem is Fault{Mode:"等球"} wait?wait.Energy:
+     Rows.SelectedItem is Fault row&&row.Energy.Length>0?
      row.Mode+"版第 "+row.Step+" 步    "+row.Actor+"    "+row.Count+" 组首先在此受阻。\n"+row.Energy:
      Rows.SelectedItem is Fault other?other.Mode+"版    "+other.Actor+"    "+other.Count+" 组首先在此受阻。"+other.Reason:
      Result["text"].Str();
-    if(Result?["trial"] is Obj test&&Rows.SelectedItem is Fault selected&&test["event"].I()==selected.Event){
+    if(Result?["trial"] is Obj test&&Rows.SelectedItem is Fault{Mode:"校时"} selected&&test["event"].I()==selected.Event){
      string Summary(J mode)=>mode["same"]["before"]+" → "+mode["same"]["after"]+" 组，新种子 "+
       mode["holdout"]["before"]+" → "+mode["holdout"]["after"]+" 组。";
      detail.Text="只延后第 "+test["step"]+" 步 "+test["frames"]+" 帧。选时样本打完 "+Summary(test)+
@@ -127,7 +145,7 @@ partial class MainWin {
     view.Content=Docked(grid,top,bottom);
     return view;
    }
-   void Render(){
+   internal void Render(){
     int n=Result["tested"].I();
     var list=new List<Fault>();
     foreach(var (key,title) in new[]{("strict","校时"),("queued","顺序")}){
@@ -140,33 +158,53 @@ partial class MainWin {
         fault["energy"]?["times"].At(0)?["count"].I()>=2?fault["energy"]["times"][0]["frames"].I():0));
      }
     }
+    int failures=list.Count;
+    if(Result["energyWaits"] is Arr waits)
+     foreach(var w in waits){
+      int e=w["event"].I(),slot=w["slot"].I();
+      list.Add(new("等球",w["step"].Str(),desk.names[slot-1]+" · 爆发",Seconds(w["ms"].I()),w["missing"].I(),
+       w["samples"]?.At(0)?["seed"].Str()??"—","校时等 "+w["wait"]+" 帧，原帧 "+w["missing"]+" 组能量不足",e,w["text"].Str(),0));
+     }
     Rows.ItemsSource=list;
     if(list.Count>0)Rows.SelectedItem=list.FirstOrDefault(f=>f.Event==Result["trial"]?["event"].I())??list[0];
     headline.Text="校时版 "+Result["strict"]["passed"]+" / "+n+"    ·    顺序版 "+Result["queued"]["passed"]+" / "+n;
     status.Text=Result["duration"]+" 秒    "+Result["steps"]+" 个动作    起始种子 "+Result["samples"].At(0)["seed"]+
-     (Result["trial"] is Obj t&&t["tested"].I()>0?"    第 "+t["step"]+" 步延后对照完成。":list.Count>0?"    选择一行定位第一次受阻。":"    两版均执行完整。");
+     (Result["trial"] is Obj t&&t["tested"].I()>0?"    第 "+t["step"]+" 步延后对照完成。":failures>0?"    选择一行定位第一次受阻。":"    两版均执行完整。");
     if(Result["damage"] is Obj d&&d["delta"]!=null)
      status.Text+="    顺序版平均 DPS 差 "+Signed(d["delta"])+(d["capped"].I()>0?"（含击败封顶）":"");
-    if(Result["suggestion"]!=null)status.Text+="\n"+Result["suggestion"].Str();
+    if((Result["fitTrial"]??Result["sequenceTrial"]) is Obj attempt)status.Text=attempt["text"].Str()+"\n"+status.Text;
+    else if(Result["suggestion"]!=null)status.Text+="\n"+Result["suggestion"].Str();
+    if(list.Count>failures)status.Text+="\n等球行单列校时时的等待，组数仅计原帧能量不足，不叠加到受阻次数。";
     Update();
    }
-   async Task Run(Fault target=null){
+   static bool SameSequence(J old,J updated){
+    var a=old?["sequenceTrial"];var b=updated?["sequenceTrial"];
+    if(a==null||b==null||b["tested"].I()!=64||!b["expanded"].Yes()||
+       !J.DeepEquals(a["seed"],b["seed"])||!J.DeepEquals(a["waits"],b["waits"])||
+       !J.DeepEquals(a["edits"],b["edits"])||!J.DeepEquals(a["same"],b["same"])||
+       a["holdout"]?["samples"] is not Arr before||b["holdout"]?["samples"] is not Arr after||
+       before.Count!=old["tested"].I()||before.Count+after.Count!=64)return false;
+    return before.Count<=after.Count&&before.Select((pair,i)=>J.DeepEquals(pair,after[i])).All(same=>same);
+   }
+   async Task Run(Fault target=null,bool tuning=false,bool chain=false,J expandedFrom=null){
     if(work!=null||closed||!desk.current())return;
     using var cts=new CancellationTokenSource(TimeSpan.FromSeconds(WorkTimeout));work=cts;Update();
     try{
-     int n=new[]{8,16,32}[count.SelectedIndex];
-     status.Text="正在核对校时版并复算 "+n+" 组…";bar.Value=0;
+     int n=expandedFrom?["tested"].I()??new[]{8,16,32}[count.SelectedIndex];
+     status.Text=expandedFrom==null?"正在核对校时版并复算 "+n+" 组…":
+      "沿用首批 "+n+" 组，复核选出的帧号后再用 "+(64-n)+" 组验证…";bar.Value=0;
      var req=desk.Request(new(desk.Observations,desk.clipCode,desk.validation,desk.validationCode,desk.validationName,
       Clock:desk.clock,ValidationClock:desk.validationClock,Totals:desk.damageTotals,Duration:desk.ReadDuration()));
-     req["goal"]=target==null?"录像换种子检查掉招":"录像第 "+target.Step+" 步试算等球";
+     req["goal"]=expandedFrom!=null?"录像连续等球，扩至 64 组":chain?"录像连续等球":tuning?"录像试调估计起手":target==null?"录像换种子检查掉招":"录像第 "+target.Step+" 步试算等球";
      req["budget"]=n;req["seed"]=desk.Result["summary"]["seed"].Copy();
      var data=await AdviceRun(desk.source,req,cts.Token,msg=>{
       if(closed||work!=cts)return;
       string stage=msg["stage"].Str();
-      int part=stage switch{"校时版与顺序版复算"=>0,"只延后一次爆发"=>1,"独立种子对照"=>2,_=>-1};
+      int part=stage switch{"校时版与顺序版复算"=>0,"只延后一次爆发" or "试调估计起手" or "逐处试等球"=>1,"独立种子对照" or "固定微调帧复测" or "新种子整轮复核"=>2,_=>-1};
       if(part<0)return;
-      bar.Value=Math.Clamp((part+msg["done"].D()/n)/(target==null?1:3),0,1);
-      status.Text=stage+"    "+msg["done"]+" / "+n+" 组";
+      int limit=Math.Max(1,msg["limit"].I(n));
+      bar.Value=Math.Clamp((part+msg["done"].D()/limit)/(target==null&&!tuning&&!chain?1:3),0,1);
+      status.Text=stage+"    "+msg["done"]+" / "+limit+" 组";
      });
      cts.Token.ThrowIfCancellationRequested();
      if(closed)return;
@@ -174,6 +212,8 @@ partial class MainWin {
      var result=data["summary"]?["video"]?["reliability"];
      if(result==null||result["tested"].I()!=n)
       throw new InvalidDataException(result?["text"].Str()??"本轮没有完成两版对照。");
+     if(chain&&result["sequenceTrial"] is not Obj)throw new InvalidDataException("本轮未返回连续等球结果。");
+     if(tuning&&result["fitTrial"] is not Obj)throw new InvalidDataException("本轮未返回微调结果。");
      if(target!=null&&(result["trial"]?["tested"].I()!=2*n||result["trial"]["frames"].I()!=target.Move||
         result["trial"]["event"].I()!=target.Event))
       throw new InvalidDataException(result["trial"]?["text"].Str()??"本轮没有完成延后对照。");
@@ -181,6 +221,11 @@ partial class MainWin {
      if(before.Count!=after.Count||before.Where((r,i)=>!J.DeepEquals(r["retimed"],after[i]["retimed"])||
         !J.DeepEquals(r["editor"],after[i]["editor"])).Any())
       throw new InvalidDataException("动作或帧号已变化，请重新复核草稿。");
+     if(expandedFrom!=null&&(expandedFrom!=Result||!SameSequence(expandedFrom,result)))
+      throw new InvalidDataException("扩展复测未能重现先前的帧号与逐组结果，未采用本次试验。");
+     if(chain&&result["sequenceTrial"]["canSave"].Yes())TrialCopy(result,true);
+     if(tuning&&result["fitTrial"]["canSave"].Yes())TrialCopy(result);
+     if(expandedFrom!=null)count.SelectedIndex=n==8?0:1;
      Result=result;bar.Value=1;Render();
     }catch(Exception e){
      status.Text=(cts.IsCancellationRequested?"复测已停止。":e.Message)+(Result==null?"":"表中保留上次完整结果。");

@@ -15,20 +15,7 @@ func (s *Simulation) ButtonState(who int) info.ButtonState {
 	}
 	u := p.ByIndex(who)
 	e, q := action.ActionSkill, action.ActionBurst
-	v := info.ButtonState{Charges: u.Charges(e), MaxCharges: 1, NextCharge: max(0, u.Cooldown(e)),
-		BurstCD: max(0, u.Cooldown(q)), BurstCost: u.EnergyMax, Value: u.Energy, Limit: u.EnergyMax,
-		IgnoreEnergy: s.C.Flags.IgnoreBurstEnergy || p.HasBurstPermit(who)}
-	if u.LabNormals != nil {
-		delay := 0
-		if who == p.Active() {
-			delay = p.NormalRecoveryFrames()
-		}
-		v.Normal = u.NormalState(delay)
-	}
-	if reader, ok := u.Character.(info.ButtonReader); ok {
-		reader.LabButtons(&v)
-	}
-	v.MaxCharges = max(1, v.MaxCharges, v.Charges)
+	v := s.observeButtons(who)
 	if p.Fallen(who) {
 		v.SkillBlock, v.BurstBlock = "队员已倒下", "队员已倒下"
 		return v
@@ -86,5 +73,27 @@ func (s *Simulation) ButtonState(who int) info.ButtonState {
 		v.BurstBlock = reason
 	}
 	v.Value, v.Limit, v.BurstCost = labRound(v.Value), labRound(v.Limit), labRound(v.BurstCost)
+	return v
+}
+
+// Read the displayed costs and resources without querying action readiness.
+func (s *Simulation) observeButtons(who int) info.ButtonState {
+	p := s.C.Player
+	u := p.ByIndex(who)
+	e, q := action.ActionSkill, action.ActionBurst
+	v := info.ButtonState{Charges: u.Charges(e), MaxCharges: 1, NextCharge: max(0, u.Cooldown(e)),
+		BurstCD: max(0, u.Cooldown(q)), BurstCost: u.EnergyMax, Value: u.Energy, Limit: u.EnergyMax,
+		IgnoreEnergy: s.C.Flags.IgnoreBurstEnergy || p.HasBurstPermit(who)}
+	if u.LabNormals != nil {
+		delay := 0
+		if who == p.Active() {
+			delay = p.NormalRecoveryFrames()
+		}
+		v.Normal = u.NormalState(delay)
+	}
+	if reader, ok := u.Character.(info.ButtonReader); ok {
+		reader.LabButtons(&v)
+	}
+	v.MaxCharges = max(1, v.MaxCharges, v.Charges)
 	return v
 }

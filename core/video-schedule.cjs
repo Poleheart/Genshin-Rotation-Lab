@@ -5,6 +5,15 @@
 // pool-adjacent-violators minimizes the squared shift in that family. Combat
 // state still changes with time, so only expose a file after a fresh run.
 const {prepare}=require('./action-macro.cjs')
+// A held skill may resolve while the key is still lit. Allow the same
+// short feedback delay as key-to-cast linking after a verified release.
+// This never classifies an unassigned damage tick as a hit.
+function sustainedSkill(events,input,ms){
+ return input?.kind==='input'&&input.key==='skill'&&input.hold===true&&!input.clippedStart&&
+  input.confidence!=='low'&&input.include!==false&&input.releaseMs>input.ms&&
+  input.releaseMs-input.ms<=12000&&ms>=input.ms&&ms-input.ms<=12000&&ms<=input.releaseMs+600&&
+  !events.some(e=>e.kind==='gap'&&e.ms>=input.ms&&e.ms<=Math.max(ms,input.releaseMs))
+}
 function project(offsets,weights){
  const blocks=[]
  for(let i=0;i<offsets.length;i++){
@@ -202,4 +211,4 @@ function reviewTiming(rows,video){
  return {event:prev.event,ms:prev.ms,endEvent:next.event,endMs:next.ms,
   kind:missing?'dashInterval':cut?'burstCut':jump?'wait':'shift',severe:!!severe,text}
 }
-module.exports={project,projectRecording,signalMatches,reviewTiming,actions,replayDuration,chargeForms}
+module.exports={sustainedSkill,project,projectRecording,feasibleStarts,signalMatches,reviewTiming,actions,replayDuration,chargeForms}

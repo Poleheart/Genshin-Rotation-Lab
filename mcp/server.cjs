@@ -195,12 +195,16 @@ const recordingEvent={type:'object',additionalProperties:false,required:['ms','k
   kind:{type:'string',enum:['cast','active','cooldown','input','hit','ready','gap','damage','estimate'],description:'仅实际可见按键用 input。hit 为首次命中，gap 为遮挡。damage 是未归属出伤，estimate 是非实测起手。'},
   source:{type:'string',enum:['agent','manual','hud','overlay','meter','floating']},confidence:{type:'string',enum:['high','medium','low']},
   windowMs:{type:'integer',minimum:0,maximum:1000},observedMs:{type:'integer',minimum:0,maximum:10800000},
+  confirmedMiss:{type:'boolean',description:'只适用于点按战技的 input。仅在已经人工确认未出手时填写 true，禁止从无配对、低置信或单次模拟失败推断。'},
+  releaseMs:{type:'integer',minimum:1,maximum:10800000,description:'仅供 input。亮键后首次确认不亮的原片毫秒。遮挡和片尾不可补填。'},
+  clippedStart:{type:'boolean',description:'仅供 input。开始时已经亮起或亮起前遭遮挡，无法认定按下时刻。只记录，不写入草稿。'},
+  untilMs:{type:'integer',minimum:1,maximum:10800000,description:'仅供 gap。恢复可见的原片时间，须晚于 ms。'},
   observedWindowMs:{type:'integer',minimum:1,maximum:1000,description:'画面证据前一采样到证据帧的间隔，区别于估计起手误差'},
   restart:{type:'boolean',description:'仅用于录像中安娜丝塔夏第三枪后停顿、下一次疑似第一枪的估计起手。显式试算重起，默认保留原连段。'},
   amount:{type:'integer',minimum:1,maximum:999999999},
   tint:{type:'string',enum:['frost','cyan','violet','white','orange','blue','green','gold','other']},
   readings:{type:'integer',minimum:1,maximum:65535},
-  cue:{type:'string',enum:['stance','recast','stamina','verdict1','verdict2','verdict3','spear1','spear2','spear3','spear4','spear5',
+  cue:{type:'string',enum:['toggle','stance','recast','stamina','verdict1','verdict2','verdict3','spear1','spear2','spear3','spear4','spear5',
    'shadow','phantasm','ordinary','dance0','dance1','dance2','dance3','normal1','normal2','normal3','normal4','normal5','normal6']},
   hold:{type:'boolean'},include:{type:'boolean'},note:{type:'string',maxLength:160}
 }};
@@ -209,11 +213,11 @@ const timerRuns={type:'array',minItems:1,maxItems:1600,items:schema({
  remaining:{type:'integer',minimum:0,maximum:5999}
 },['firstMs','lastMs','remaining']),description:'画面倒计时连续不变的首末毫秒、剩余整秒。用于检查变速和剪切，不改变录像时刻。'};
 const goalSchema=schema({
- goal:{type:'string',minLength:1,maxLength:300},focus:{type:'string',enum:['auto','damage','timing','encounter','video']},
+ goal:{type:'string',minLength:1,maxLength:300},focus:{type:'string',enum:['auto','damage','timing','energy','encounter','video']},
  step:{type:'integer',minimum:1},endStep:{type:'integer',minimum:1},cycle:{type:'integer',minimum:1,maximum:9999},
  slot:{type:'integer',minimum:1,maximum:4},repeat:{type:'integer',minimum:1,maximum:50},
- seed:{type:'integer',minimum:1,maximum:4294967295},budget:{type:'integer',minimum:1,maximum:96,description:'试算预算。问“录像只取计时段，第 24 步缺多少能量”按录像草稿逐次动作编号核对。两版使用相同种子，默认 8 组，最多 32 组。'},
- samples:{type:'integer',minimum:1,maximum:5,description:'DPS 与实战对照可复测多个种子。通关率默认三组。'},
+ seed:{type:'integer',minimum:1,maximum:4294967295},budget:{type:'integer',minimum:1,maximum:96,description:'试算预算。问“录像只取计时段，第 24 步缺多少能量”按录像草稿逐次动作编号核对。两版使用相同种子，默认 8 组，最多 32 组。连续等球可另说「扩至 64 组」，不改变选时组数。'},
+ samples:{type:'integer',minimum:1,maximum:5,description:'DPS、充能诊断与实战对照可复测多个种子。充能、走位与通关率默认三组。'},
  offsets:{type:'array',minItems:1,maxItems:20,uniqueItems:true,items:{type:'integer',minimum:-60,maximum:60}},
  shiftMode:{type:'string',enum:['single','tail','both']},pacing:{type:'string',enum:['auto','original','short','relaxed','measured']},
  events:{type:'array',minItems:1,maxItems:512,items:recordingEvent},
@@ -483,7 +487,7 @@ const TOOLS = [
   },['sessionId','documentId','profileId','section']),annotations:READ},
   {name:'list_workbench_studies',title:'查看优化、反演与背包试配参数',description:'查找 settings 各模式参数、合法副词条、固定帧和多目标、反演变量及独立验证组、背包试配与复核的字段说明。',inputSchema:schema({}),annotations:READ},
   workTool('start_workbench_study','运行优化、参数反演或背包试配','先用 list_workbench_studies 读取所选 mode 的 settings。当前方案可选换为待审提案或保留的 runId。用 get_job 查看进度和摘要，用 read_workbench_study 分页读取候选。仅生成副本。',{mode:{type:'string',enum:['fields','bounds','optimize','inputs','measure','fit','inventory','verify','advice']},settings:{type:'object'}},{...workRef,runId:identifier}),
-  {name:'analyze_rotation',title:'按目标诊断排轴或还原录像',description:'只需 goal，例如「前21步第一段裁灭后普攻容错」「提高 DPS」「对比首领自主行为」。自动绑定已授权的当前工作台，只试算。步骤和槽位从 1 起。在桌面「录像转排轴」点过「供 MCP 分析」后可只传录像目标，默认沿用桌面的参照选项。也可显式提供 events，遮挡用 unknown，不推定按键。返回建议和明细或任务查询参数，stale 时勿套用。',inputSchema:goalSchema,annotations:{...LOCAL,idempotentHint:false}},
+  {name:'analyze_rotation',title:'按目标诊断排轴或还原录像',description:'只需 goal，例如「前21步第一段裁灭后普攻逐帧容错」「第3、5步组合试排，稳定优先」「对比首领自主行为」「谁缺充能」「第 2 轮行秋能少带多少充能」。充能诊断用 energy，在副本检查能量，逐次区分缺能、冷却和未轮到。summary.energy 给出实测档位。可问「全队试降充能，另验 8 组」，另验 1 至 16 组只查固定降幅，见 summary.energy.validation。请检查原轴受阻、未跑满和掉伤。充能百分点仅试算，不可保存为配装。逐帧区间只含连续通过的模拟帧，单键与整段分别报告。组合默认3组同种子对照，双步改动只可整组预览，收益不能相加。自动绑定已授权的当前工作台，只试算。步骤和槽位从 1 起。在桌面「录像转排轴」点过「供 MCP 分析」后可只传录像目标，默认沿用桌面的参照选项。「录像试调估计起手」只对无按键画面微调估计帧。首组拟合，其他种子检验，返回 video.reliability.fitTrial。需说明退化样本，canSave 时可用 study.candidate 索引 5 预览独立试验。「录像连续等球」按首批提出最多四处爆发等待，默认用同样多的新种子复测。「连续等球，8 组种子，扩至 64 组」固定选时，用另外 56 组查退化，结果在 sequenceTrial。仅 canSave 时用索引 6 预览。也可显式提供 events，遮挡用 unknown，不推定按键。返回建议和明细或任务查询参数，stale 时勿套用。',inputSchema:goalSchema,annotations:{...LOCAL,idempotentHint:false}},
   {name:'read_workbench_study',title:'查看实验字段、样本和候选',description:'读取已完成实验。fields 中的 field 可作为目标。inventory 的候选经 verify 复算后，使用 preview_workbench 的 study.candidate 提交。按返回的 index 选行。',inputSchema:schema({
    sessionId:identifier,documentId:identifier,jobId:identifier,query:{type:'string',maxLength:128},offset:revision,limit:{type:'integer',minimum:1,maximum:100}
   },['sessionId','documentId','jobId']),annotations:READ},
@@ -498,8 +502,8 @@ const TOOLS = [
   {name:'read_workbench_preferences',title:'读取首选项与取值范围',description:'可查全部可调项或填 query。外观、配色、输入、快捷键和新建方案默认值。',inputSchema:schema({query:{type:'string',maxLength:128}}),annotations:READ},
   workTool('apply_workbench_preferences','应用首选项','完全同意时可用，先读 version。values 为键值对象，使用读取返回的 id。变更整体提交，保留前值。',{version:revision,values:{type:'object'}}),
   {name:'read_workbench_files',title:'读取当前会话所选文件与保存能力',description:'只列本人选择、助手在本次会话交付的文件与用途，返回 shelfId。不浏览其他文件。',inputSchema:schema({sessionId:identifier,documentId:identifier},['sessionId','documentId']),annotations:READ},
-  workTool('workbench_file','项目、模组、布局与报告交付','完全同意时使用 read_workbench_files 返回的 shelfId。新建和打开保留档位，旧会话到期。请重新读取 get_context.workbench，使用新的 sessionId 和 documentId。只新建文件，name 不带扩展名。对照曲线用相同 ids 的两次运行。gapReview 用空档任务 jobId，differenceReview 用基准 runId 和当前 rightRunId，保存本修订的匿名离线 HTML。导入模组须选择工作台发布包，保留已有对象。',{
-    shelfId:identifier,action:{type:'string',enum:['new','open','plan','layout','layoutImport','bundle','import','curveCsv','curvePng','report','frame','verification','gapReview','differenceReview']}
+  workTool('workbench_file','项目、模组、布局与报告交付','完全同意时使用 read_workbench_files 返回的 shelfId。新建和打开保留档位，旧会话到期。请重新读取 get_context.workbench，使用新的 sessionId 和 documentId。只新建文件，name 不带扩展名。对照曲线用相同 ids 的两次运行。energyReview 用充能诊断的 jobId，gapReview 用空档任务 jobId，differenceReview 用基准 runId 和当前 rightRunId，保存本修订的匿名离线 HTML。导入模组须选择工作台发布包，保留已有对象。',{
+    shelfId:identifier,action:{type:'string',enum:['new','open','plan','layout','layoutImport','bundle','import','curveCsv','curvePng','report','frame','verification','energyReview','gapReview','differenceReview']}
    },{name:{type:'string',minLength:1,maxLength:80},fileId:identifier,copy:{type:'boolean'},all:{type:'boolean'},jobId:identifier,runId:identifier,rightRunId:identifier,frame:revision,first:revision,last:revision,
    ids:{type:'array',items:{type:'string',maxLength:1024},minItems:1,maxItems:16},entryIds:{type:'array',items:identifier,minItems:1,maxItems:128}}),
 ];

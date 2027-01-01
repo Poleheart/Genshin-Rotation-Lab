@@ -47,7 +47,7 @@
 
 ## 交给助手复盘
 
-先在桌面选「完全同意」和交付文件夹。完成 `run_workbench` 后，`workbench_file` 的 `gapReview` 可保存空档试排，`differenceReview` 可保存两次模拟的逐秒对照。报告为本地 HTML，自动隐藏自定义名称。[查看参数与示例](../docs/使用/MCP本机助手.md#离线复盘报告)。
+先在桌面选「完全同意」和交付文件夹。用 `analyze_rotation` 询问「谁缺充能」或「第 2 轮行秋能少带多少充能」。也可问「全队试降充能，另验 8 组」。新种子不参加选档，按原轴与固定降幅成对复测。见 `summary.energy.validation`，次数和掉伤分开看。以返回的 `jobId` 调用 `workbench_file` 的 `energyReview` 可保存逐次爆发、同种子试算与多人联合复核。调整的充能效率只用于分析。完成 `run_workbench` 后，`workbench_file` 的 `gapReview` 可保存空档试排，`differenceReview` 可保存两次模拟的逐秒对照。报告为本地 HTML，自动隐藏自定义名称。[查看参数与示例](../docs/使用/MCP本机助手.md#离线复盘报告)。
 
 ## 边界
 

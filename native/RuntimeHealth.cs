@@ -82,7 +82,7 @@ static class RuntimeHealth {
    string[] Read(string id)=>j[id] is Arr a&&a.Count<=512&&a.All(x=>x?.GetValueKind()==JsonValueKind.String)?
     a.Select(x=>x.Str()).Distinct().ToArray():[];
    if(key=="engine")return EnginePart(Read("flags").Concat(Read("features").Where(f=>EnemyFeatures.Contains(f)||FeedbackFeatures.Contains(f)||
-    f is "enemy-decisions" or "enemy-memory" or "enemy-targeting" or "enemy-strategy" or "enemy-poise" or "enemy-coordination" or "scene-defeat-particles" or "normal-restart")).ToArray(),version,false);
+    f is "enemy-decisions" or "enemy-memory" or "enemy-targeting" or "enemy-strategy" or "enemy-poise" or "enemy-coordination" or "enemy-contact-windows" or "scene-defeat-particles" or "normal-restart")).ToArray(),version,false);
    if(key=="commands"){
     var tools=Read("tools");
     if(j["protocol"]?.GetValueKind()!=JsonValueKind.Number||j["protocol"].D()!=PipeProtocol)return Error(key,"本机通信协议不匹配。",version);
@@ -192,6 +192,10 @@ static class RuntimeHealth {
    throw new RuntimeMismatch("本关卡含击破产球，当前引擎不支持。请更新 engine/gcsim.exe 后重新模拟。");
   if(plan?["enemyBehavior"]?["mode"].Str() is "auto" or "fixed"){
    var behaviors=plan["enemyBehavior"]?["graph"]?["program"]?["behaviors"]??plan["enemyBlueprint"]?["program"]?["behaviors"];
+   if(!report.Engine.Has("enemy-contact-windows")&&(behaviors==null&&plan["monster"]?["id"].I()==9||
+    behaviors is Arr attacks&&attacks.Any(a=>a["moves"] is Arr moves&&moves.Any(m=>
+     m["continuousCharge"]!=null||m["haltOnHit"]!=null||m["contactFrames"]!=null))))
+    throw new RuntimeMismatch("本方案含敌人连续突进或连击倍率，当前引擎不支持。请更新 engine/gcsim.exe 后重新模拟。");
    if(!report.Engine.Has("enemy-poise")&&behaviors is Arr actors&&actors.Any(a=>
     a["poiseLimit"].D()>0||a["poiseDelay"].D()>0||a["poiseRegen"].D()>0||a["poiseBreak"].D()>0||
     a["moves"] is Arr moves&&moves.Any(m=>m["armorFrames"].D()>0)))

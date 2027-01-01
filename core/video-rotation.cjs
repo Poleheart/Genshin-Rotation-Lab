@@ -2,12 +2,12 @@
 // Observation times are independent of the simulation. Never fill an occluded
 // interval with actions from the reference. A cooldown or hit is not a keypress.
 const {prepare}=require('./action-macro.cjs')
-const {projectRecording,signalMatches,replayDuration}=require('./video-schedule.cjs')
+const {projectRecording,signalMatches,replayDuration,sustainedSkill}=require('./video-schedule.cjs')
 const labels={swap:'切人',skill:'战技',burst:'爆发',attack:'普攻',charge:'重击',dash:'冲刺',jump:'跳跃',
  aim:'瞄准',low_plunge:'低空下落',high_plunge:'高空下落',unknown:'待核对'}
 const kinds={input:'按键',cast:'可见动作',active:'前台变化',cooldown:'冷却出现',hit:'首次命中',ready:'图标就绪',gap:'遮挡',
  damage:'未归属出伤',estimate:'估计起手'}
-const allowed=new Set(['slot','key','ms','kind','confidence','note','hold','source','include','windowMs','observedMs','observedWindowMs','amount','cue','restart','tint','readings'])
+const allowed=new Set(['slot','key','ms','kind','confidence','note','hold','source','include','confirmedMiss','releaseMs','clippedStart','untilMs','windowMs','observedMs','observedWindowMs','amount','cue','restart','tint','readings'])
 function check(test,message){if(!test)throw Error(message)}
 const frame=ms=>Math.round(ms*60/1000)
 function normalize(events,size){
@@ -22,6 +22,12 @@ function normalize(events,size){
   check(typeof key==='string'&&Object.hasOwn(labels,key)&&typeof kind==='string'&&Object.hasOwn(kinds,kind),where+' 动作或证据类型未知')
   check(Number.isInteger(e.slot)&&e.slot>=1&&e.slot<=size||e.slot==null&&key==='unknown',where+' 请核对当前队伍槽位')
   check(['high','medium','low'].includes(confidence)&&['manual','agent','hud','overlay','meter','floating'].includes(e.source??'agent'),where+' 来源或置信等级无效')
+  if(e.confirmedMiss!=null)check(typeof e.confirmedMiss==='boolean'&&kind==='input'&&key==='skill'&&!e.hold&&!e.clippedStart,
+   where+' 未出手标记只用于点按战技的输入回显')
+  if(e.releaseMs!=null)check(kind==='input'&&Number.isSafeInteger(e.releaseMs)&&e.releaseMs>e.ms&&e.releaseMs<=10800000,
+   where+' 松开时间仅用于按键，应晚于亮起且在录像范围内')
+  if(e.clippedStart!=null)check(kind==='input'&&typeof e.clippedStart==='boolean',where+' 起点截断仅用于按键')
+  if(e.untilMs!=null)check(kind==='gap'&&Number.isSafeInteger(e.untilMs)&&e.untilMs>e.ms&&e.untilMs<=10800000,where+' 遮挡结束时间应晚于起点且在录像范围内')
   if(e.windowMs!=null)check(Number.isSafeInteger(e.windowMs)&&e.windowMs>=0&&e.windowMs<=1000,where+' 采样间隔需为 0 至 1000 毫秒')
   if(e.observedMs!=null)check(kind==='estimate'&&Number.isSafeInteger(e.observedMs)&&e.observedMs>=0&&e.observedMs<=10800000&&
    Math.abs(e.observedMs-e.ms)<=2500,where+' 请核对估计起手与画面证据时间')
@@ -34,7 +40,7 @@ function normalize(events,size){
   if(e.cue!=null)check(typeof e.cue==='string'&&(key==='skill'&&/^(?:stance|recast|verdict[123]|shadow|dance[0-3])$/.test(e.cue)||
    key==='charge'&&['phantasm','ordinary'].includes(e.cue)||
    key==='attack'&&(/^spear[1-5]$/.test(e.cue)||kind==='estimate'&&/^normal[1-6]$/.test(e.cue))||
-   key==='dash'&&e.cue==='stamina'),where+' 画面特征与动作不符')
+   key==='aim'&&e.cue==='toggle'&&kind==='input'||key==='dash'&&e.cue==='stamina'),where+' 画面特征与动作不符')
   check(e.note==null||typeof e.note==='string'&&e.note.length<=160,where+' 备注最多 160 字')
   check(e.include==null||typeof e.include==='boolean',where+' 请明确是否采用')
   check(e.restart==null||typeof e.restart==='boolean'&&e.cue==='spear1'&&kind==='estimate',where+' 只有第一枪的估计起手可试算重起')
@@ -45,7 +51,7 @@ function normalize(events,size){
    (e.source!=='meter'||['estimate','hit','damage'].includes(kind))&&
    (kind!=='ready'||['skill','burst'].includes(key))&&(kind!=='hit'||!['swap','jump','dash'].includes(key))&&
    (kind!=='cooldown'||['skill','burst'].includes(key)),where+' 动作与证据不符')
-  return {...e,kind,confidence,source:e.source??'agent'}
+  return {...e,kind,confidence:e.clippedStart||e.cue==='toggle'?'low':confidence,source:e.source??'agent'}
  })
 }
 // Ordered edit alignment. A missing action is cheaper than matching the wrong
@@ -180,8 +186,9 @@ function associate(events,rows,refs){
   for(let j=index.get(e)-1;j>=0;j--){
    const a=events[j]
    if(a.include===false)continue
-   if(a.kind==='gap'||a.key==='swap'||e.ms-a.ms>5000)break
+   if(a.kind==='gap'||a.key==='swap'||e.ms-a.ms>12000)break
    if(e.key!==a.key||e.slot!==a.slot||!['input','cast','cooldown','estimate'].includes(a.kind))continue
+   if(e.ms-a.ms>5000&&!sustainedSkill(events,a.kind==='input'?a:events[rows[j].linkedInput-1],e.ms))break
    if(e.cue&&a.cue&&e.cue!==a.cue)continue
    if(a.kind==='estimate'&&a.observedMs!=null&&a.observedMs!==e.ms)continue
    if(!rows[j].candidate&&!rows[j].relatedToInput)continue
@@ -207,7 +214,7 @@ function associate(events,rows,refs){
  return {index,pairs,seen}
 }
 function draft(events,team=[]){
- const use=e=>e.key!=='unknown'&&!['hit','ready','gap'].includes(e.kind)&&
+ const use=e=>!e.clippedStart&&e.cue!=='toggle'&&e.key!=='unknown'&&!['hit','ready','gap'].includes(e.kind)&&
   e.include!==false&&(e.include||e.confidence!=='low')
  const first=events.find(use)
  const start=first?.ms??events[0].ms,initial=first?.slot??null
@@ -219,7 +226,14 @@ function draft(events,team=[]){
   const row={kind:'video',event:i+1,ms:e.ms,slot:e.slot??null,key:e.key,frame:at<1?null:at,source:e.source,
    confidence:e.confidence,evidence:e.kind,action:(e.slot?e.slot+' 号位 · ':'')+labels[e.key]+(e.hold?'（长按）':''),
    note:e.note||'',status:'仅记录',detail:kinds[e.kind]}
-  for(const field of ['cue','windowMs','amount','observedMs','observedWindowMs','hold','tint','readings'])if(e[field]!=null)row[field]=e[field]
+  for(const field of ['cue','releaseMs','clippedStart','untilMs','windowMs','amount','observedMs','observedWindowMs','hold','tint','readings'])if(e[field]!=null)row[field]=e[field]
+  if(e.releaseMs!=null){
+   if(!e.clippedStart)row.heldMs=e.releaseMs-e.ms
+   row.detail+='，松开画面 '+e.releaseMs+' ms'
+  }
+  if(e.clippedStart)row.detail+='，按下时刻不明，仅用于定位'
+  if(e.cue==='toggle')row.action=e.slot+' 号位 · R 开关瞄准'
+  if(e.confirmedMiss)row.confirmedMiss=true
   if(e.kind==='damage')row.action=e.slot?e.slot+' 号位 · 出伤 +'+e.amount:'飘字约 '+e.amount
   if(e.cue?.startsWith('normal'))row.action+='第 '+e.cue.at(-1)+' 段'
   if(e.cue==='ordinary')row.action=e.slot+' 号位 · 普通重击'
@@ -228,7 +242,8 @@ function draft(events,team=[]){
   if(e.kind==='gap'&&e.include!==false){lastGap=row.event;lastAction=null}
   if(!use(e)){
    if(e.include===false)row.status='已忽略'
-   else if(e.kind==='gap'||e.confidence==='low')row.status='待核对'
+   else if(e.cue==='toggle')row.status='仅记录'
+   else if(e.kind==='gap'||e.confidence==='low'||e.clippedStart)row.status='待核对'
    continue
   }
   const press=['cast','cooldown','active'].includes(e.kind)&&presses.findLast(p=>
@@ -255,16 +270,17 @@ function draft(events,team=[]){
    continue
   }
   // A low-rate picture can reveal the new party slot and its first
-  // cooldown at once. Only separate that specific ordered HUD pair in
+  // cooldown or stance at once. Only separate that ordered HUD pair in
   // the draft. Keep both raw timestamps for review and calibration.
-  if(at===prev&&e.kind==='cooldown'&&e.source==='hud'&&e.windowMs>=25&&
+  const stance=e.kind==='cast'&&e.cue==='stance'&&e.hold&&team[e.slot-1]?.id==='anastasya'
+  if(at===prev&&(e.kind==='cooldown'||stance)&&e.source==='hud'&&e.windowMs>=25&&
      lastAction?.kind==='active'&&lastAction.source==='hud'&&lastAction.slot===e.slot&&
      lastAction.windowMs>=25&&lastAction.ms===e.ms&&steps.at(-1)?.key==='swap'&&
      (steps.at(-2)?.at??0)<at-1){
    const swap=rows.findLast(r=>r.candidate===steps.at(-1))
    swap.observedFrame=at
    swap.frame=swap.candidate.at=--prev
-   swap.detail+='，同一画面还出现冷却，仅将草稿切人前移 1 帧'
+   swap.detail+='，同一画面还出现'+(stance?'姿态变化':'冷却')+'，仅将草稿切人前移 1 帧'
    row.detail+='，与切人同画面，实际间隔未知'
   }
   if(at<=prev){row.status='帧冲突';row.detail+='，请区分同帧动作';continue}
@@ -305,12 +321,26 @@ function draft(events,team=[]){
    }
   }
  }
+ // The next visible key can overlap this one even if it was never cast.
+ // This annotation is deliberately independent of the reconstructed steps.
+ let next
+ for(let i=rows.length-1;i>=0;i--){
+  const r=rows[i]
+  if(r.evidence==='gap'){next=null;continue}
+  if(r.evidence!=='input'||r.status==='已忽略')continue
+  if(r.heldMs!=null&&next&&next.ms<r.releaseMs){
+   const delta=next.ms-r.ms
+   r.overlap={event:next.event,key:next.key,ms:next.ms,intervalMs:delta,frames:frame(delta)}
+   r.detail+='，'+(delta?'约 '+frame(delta)+' 帧后':'同一帧')+'另有'+next.action+'亮键'
+  }
+  next=r.clippedStart?null:r
+ }
  return {rows,steps,start,initial}
 }
 // An editable, untimed list is deliberately a separate output. Keep each
 // observed switch and every attempted key. Only contiguous normals of the
 // same actor are represented as a repeat count.
-function ordered(rows){
+function ordered(rows,team=[]){
  const steps=[]
  let previous=null
  for(const row of rows){
@@ -323,6 +353,11 @@ function ordered(rows){
    previous.times++
   else{
    previous={who:item.who,key:item.key,params:item.params,times:1,zone:0}
+   if(!steps.length&&item.key==='swap'){
+    const initial=rows.find(r=>r.status==='初始前台'&&r.evidence==='active'&&r.event<row.event)
+    const from=team[initial?.slot-1]?.id
+    if(from&&from!==team[item.who]?.id)previous.openingFrom=from
+   }
    row.editor=previous
    steps.push(previous)
   }
@@ -372,7 +407,7 @@ function checkHypothesis(events,rows,video,plan,run,budget){
    if(!edited.candidate||field==='restart'&&!edited.restart||
       alt.steps.length!==video.steps+(field==='include'?1:0))continue
    const current={...plan,steps:alt.steps,cycles:1,duration:video.duration,interactive:{version:1,initial:alt.initial-1}}
-   const editor={...current,steps:ordered(alt.rows)}
+   const editor={...current,steps:ordered(alt.rows,plan.team)}
    delete editor.interactive
    const after=projectRecording({rows:alt.rows,editor,replay:run(editor),current,run,
     limit:video.durationSource==='automatic'?null:video.duration,manual:video.durationSource==='manual'}).report
@@ -458,6 +493,7 @@ function analyze({options:o,plan,summary,rows,run,execute,api,progress}){
  const used=d.rows.filter(r=>r.status!=='已忽略')
  video.evidence={
   controls:used.filter(r=>r.evidence==='input').length,
+  releases:used.filter(r=>r.releaseMs!=null).length,overlaps:used.filter(r=>r.overlap).length,
   meter:used.filter(r=>r.source==='meter'&&['damage','hit'].includes(r.evidence)).length,
   labels:used.filter(r=>r.source==='floating'&&r.evidence==='damage').length,
   fromLabels:used.filter(r=>r.source==='floating'&&r.evidence==='estimate'&&r.candidate).length,
@@ -488,7 +524,7 @@ function analyze({options:o,plan,summary,rows,run,execute,api,progress}){
  video.restarts=d.rows.filter(r=>r.restart).length
  if(video.restarts)summary.notes.push('本次有 '+video.restarts+' 处按第三枪后的实测间隔试算重起，仅作用于草稿。没有据此修改原连段规则。')
  if(video.estimates)summary.notes.push('有 '+video.estimates+' 个起手由体力弧、资源变化或连段出伤估算，只用于试排，不参与技能时序拟合。')
- if(video.floating)summary.notes.push('飘字只能说明画面出现了数字，不能区分前后台和攻击目标。仅按完整连段推测起手，不用飘字自动校准命中。')
+ if(video.floating)summary.notes.push('飘字只能说明画面出现了数字，不能区分前后台和攻击目标。普攻连段和中途切招只列候选，不用飘字自动校准命中。')
  else if(video.unassigned)summary.notes.push('另有 '+video.unassigned+' 次前台累计伤害变化，未归属动作。')
  if(plan.steps.length&&o.reference!==false){
   try{
@@ -552,7 +588,8 @@ function analyze({options:o,plan,summary,rows,run,execute,api,progress}){
    if(totals&&video.accepted===d.steps.length&&!r.why.unrequested?.length&&r.why.actions.length===d.steps.length)
     verified={mode:'candidate',hits:r.hits,duration:current.duration}
   }catch(e){summary.notes.push('草稿未通过模拟复核，请检查起始状态、动作和技能参数。')}
-  const editor=ordered(rows)
+  const editor=ordered(rows,plan.team)
+  if(editor[0]?.openingFrom)summary.notes.push('顺序版从画面确认的 '+d.initial+' 号位开始，保留第一次切人。')
   try{
    const untimed={...current,steps:editor}
    delete untimed.interactive
@@ -599,6 +636,10 @@ function analyze({options:o,plan,summary,rows,run,execute,api,progress}){
   ...inspect(events,rows,mainClock,window?.endMs),secondary:confirm?inspect(confirm,draft(confirm,plan.team).rows,checkClock):null,
   plan:calibrationRefs?.length?plan:editorPlan,basis:calibrationRefs?.length?'reference':editorPlan?'editor':'observations',
   execute,timingWarning,goal:o.goal,elements:plan.team.map(m=>api?.chars?.[m.id]?.el)})
+ for(const r of rows)if(r.confirmedMiss&&r.status!=='已忽略'){
+  r.status=r.canMarkMiss?'确认未出手':'标记冲突'
+  r.detail+=r.canMarkMiss?'。已人工核对这次战技未出手':'。未出手标记与现有证据不匹配，未用于边界判断'
+ }
  if(calibration.points.length||confirm||calibration.request){
   video.calibration=calibration
   if(!timingWarning&&calibration.points.some(p=>p.axis==='skillToPhantasm')){
@@ -635,6 +676,8 @@ function analyze({options:o,plan,summary,rows,run,execute,api,progress}){
    step:suspect.step??null,frame:suspect.frame,readyMs:suspect.readyMs,beforeReadyMs:suspect.beforeReadyMs,
    reason:suspect.hypothesis?.detail||suspect.timingWarning||(suspect.shiftWarning||suspect.formMismatch?suspect.detail:suspect.simulationReason||suspect.detail)}
  }
+ require('./video-review.cjs').build(video,rows,events)
+ if(video.checkCount)summary.notes.push('按优先级整理了 '+video.checkCount+' 处疑点。'+(video.chainCount?'其中 '+video.chainCount+' 组普攻可回看片段后整组试采。':''))
  const fit=video.retimed
  const adjusted=fit&&fit.executed===d.steps.length&&fit.steps===fit.executed
  const gap=video.referenceGaps?.find(g=>g.action?.includes('裁灭'))
@@ -663,13 +706,15 @@ function analyze({options:o,plan,summary,rows,run,execute,api,progress}){
  }
  const replayRisk=/(?:换种子|多种子|稳定性|稳不稳|容错|掉招|漏招|断轴|充能够不够|能量风险|能量缺口|[差缺]多少(?:点)?能量|能量(?:差多少|够不够|不足|不够|何时补足)|等球多久|(?:爆发|大招|Q).{0,6}(?:放不出|没放出))/i
  const waits=require('./video-delay.cjs')
- const delay=waits.requested(o.goal)
+ const sequence=require('./video-wait-sequence.cjs').requested(o.goal)
+ const delay=!sequence&&waits.requested(o.goal)
+ const tune=require('./video-fit-trial.cjs').requested(o.goal)
  const pairs=require('./video-paired-damage.cjs').requested(o.goal)
- if((delay||pairs||replayRisk.test(o.goal))&&!/(?:不要|不用|无需|不做|不必|不想|不需要|别|不)\s*(?:再)?(?:复测|换种子|多种子)/.test(o.goal)&&
+ if((delay||pairs||tune||sequence||replayRisk.test(o.goal))&&!/(?:不要|不用|无需|不做|不必|不想|不需要|别|不)\s*(?:再)?(?:复测|换种子|多种子)/.test(o.goal)&&
     !new RegExp('(?:不要|不用|无需|不做|不必)\\s*(?:检查|分析|复测)?\\s*'+replayRisk.source,'i').test(o.goal)){
   try{
    video.reliability=require('./video-reliability.cjs').analyze({plan,video,rows,run,progress,budget:o.budget,step:o.step,
-    delay,frames:delay?waits.offset(o.goal):undefined})
+    delay,tune,sequence,expand:o.expand,frames:delay||sequence?waits.offset(o.goal):undefined})
   }catch{video.reliability={tested:0,text:'换种子复算中断，未统计不完整样本。请缩短片段或减少组数再试。'}}
   summary.notes.push(video.reliability.text)
   summary.advice=video.reliability.text+summary.advice

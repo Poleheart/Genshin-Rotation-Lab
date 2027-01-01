@@ -4,6 +4,7 @@ import (
 	"errors"
 
 	"github.com/genshinsim/gcsim/internal/frames"
+	"github.com/genshinsim/gcsim/internal/template/polearm"
 	"github.com/genshinsim/gcsim/pkg/core/action"
 	"github.com/genshinsim/gcsim/pkg/core/attacks"
 	"github.com/genshinsim/gcsim/pkg/core/attributes"
@@ -96,12 +97,12 @@ func (c *char) lowPlungeXY(p map[string]int) action.Info {
 		c.makeC1CB(),
 	)
 
-	return action.Info{
+	return polearm.ApplyDash(action.Info{
 		Frames:          frames.NewAbilFunc(lowPlungeFrames),
 		AnimationLength: lowPlungeFrames[action.InvalidAction],
 		CanQueueAfter:   lowPlungeFrames[action.ActionAttack],
 		State:           action.PlungeAttackState,
-	}
+	}, c.CharBody, lowPlungeHitmark)
 }
 
 // High Plunge attack damage queue generator

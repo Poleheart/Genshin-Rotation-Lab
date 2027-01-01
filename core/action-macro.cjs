@@ -2,6 +2,7 @@
 // Compile an observed action stream to finite, paired inputs. No OS access.
 // The renderer receives neither a plan nor a string of executable commands.
 const track=require('./interactive.cjs')
+const audit=require('./macro-audit.cjs')
 const check=(v,m)=>{if(!v)throw Error(m)}
 const int=(v,a,b,name)=>{check(Number.isSafeInteger(v)&&v>=a&&v<=b,name+'须为 '+a+' 至 '+b+' 的整数');return v}
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k)
@@ -349,7 +350,9 @@ function timeline(tape,options={}){
  // interval; later events follow it without repeated integer rounding.
  const margins={}
  for(const key of ['skill','burst','swap'])margins[key]=int(options[key+'Gap']??0,0,120,'额外衔接帧')
- let drift=0,previous=null
+ const keepHolds=options.keepHolds??false
+ check(typeof keepHolds==='boolean','请明确是否保留按住时长')
+ let drift=0,previous=null,heldUntil=0
  const start=frame=>pre+Math.round(((frame-origin)*100/scale+drift)*1000/60)
  const strokes=[],seen=new Map(),assignments={}
  let active=first?.active??tape.initial
@@ -386,12 +389,23 @@ function timeline(tape,options={}){
   const burst=q&&q.zone===a.zone&&q.cycle===a.cycle?q.at:null
   const {pad,timing:reason}=guard({row:a,prev:previous,last,mode,options:royal,at,match,first:burst,base})
   drift+=pad+margin+fine
-  const intended=start(int(a.frame,0,tape.end,'施放帧'))
+  let intended=start(int(a.frame,0,tape.end,'施放帧'))
   const minDown=strokes.at(-1)?.down??0
   if(intended<minDown||previous&&intended===minDown&&a.frame!==previous.frame){
    errors.add('第 '+(a.index+1)+' 步 · 修正后会早于或碰到前一次按键，请增大间隔')
   }
   if(intended<pre)errors.add('第 '+(a.index+1)+' 步 · 不能早于开始等待，请减小提前量')
+  // Preserve explicit simultaneous inputs on different keys. Otherwise
+  // extend the gap by the minimum number of full 60 Hz frames, including
+  // the longest of the keys pressed together. Recompute the risk and
+  // trial frame from the absolute clock, without accumulating rounding.
+  let holdPad=0
+  if(keepHolds&&last&&intended>minDown&&intended<=heldUntil){
+   holdPad=Math.max(1,Math.floor((heldUntil+1-intended)*.06))
+   drift+=holdPad
+   while(start(a.frame)<=heldUntil){drift++;holdPad++}
+   intended=start(a.frame)
+  }
   const down=Math.max(pre,minDown,intended)
   const tryAt=origin+Math.round((down-pre)*.06)
   const {detail,risk}=assess(a,previous,match,tryAt,last,burst)
@@ -417,6 +431,11 @@ function timeline(tape,options={}){
    label:a.label,frame:a.frame,button,key,down,up:down+duration,gesture,requested:duration,note:note||'',
    ordinal:a.ordinal,kind:a.kind,originKey:a.originKey,request:a.request,ready:a.ready,hits:a.hits,stage:a.stage,
    pad,timing,risk,linked:a.linked,contacts:a.contacts,lance:a.lance,energyEdge:a.energyEdge,margin,fine,drift,tryAt}
+  if(holdPad){
+   stroke.holdPad=holdPad
+   stroke.note=[stroke.note,'为保留前一组按住时间，顺延 '+holdPad+' 帧'].filter(Boolean).join('。')
+  }
+  heldUntil=Math.max(heldUntil,stroke.up)
   if(a.timingTrial)stroke.timingTrial=a.timingTrial
   strokes.push(stroke)
   assignments[button]=stroke
@@ -456,7 +475,11 @@ function timeline(tape,options={}){
  const edgeCount=strokes.filter(s=>s.energyEdge).length
  if(risks>1)warnings.add(`共有 ${risks} 处衔接早于 04 起手参考，试按后可逐项查看`)
  const padded=strokes.filter(s=>s.pad>0).length
- return {format,strokes,events,total,manual,absent,drift,pacing:mode,risks,padded,edgeCount,beyond:beyond.length,overFrames,initial:first?.active??tape.initial,origin,tail:Math.max(0,total-(events.at(-1)?.at??0)),errors:[...errors],warnings:[...warnings],bindings,codebook}
+ const out={format,strokes,events,total,manual,absent,drift,pacing:mode,risks,padded,edgeCount,beyond:beyond.length,overFrames,initial:first?.active??tape.initial,origin,tail:Math.max(0,total-(events.at(-1)?.at??0)),errors:[...errors],warnings:[...warnings],bindings,codebook}
+ out.audit=audit.summary(tape,rows,out,pre,scale,keepHolds)
+ if(out.audit.preserved)out.warnings.push('保留按住时长，已顺延 '+out.audit.preserved+' 处，共 '+out.audit.addedFrames+' 帧。请重新核对后续衔接')
+ if(out.audit.roundingMs!=null&&out.audit.roundingMs>.501)out.errors.push('换算误差超过半毫秒，请核对时序')
+ return out
 }
 function render(tape,options={},save){
  const out=timeline(tape,options)
@@ -466,6 +489,7 @@ function render(tape,options={},save){
   if(save.format==='timing')out.file=require('./macro-files.cjs').timing(out)
   else if(save.format==='synapse4')out.file=require('./macro-files.cjs').razer(out,save.name,save.id)
   else throw Error('请选择可用的宏格式')
+  out.verified=require('./macro-files.cjs').verify(out,out.file,save.format)
  }
  delete out.events
  return out

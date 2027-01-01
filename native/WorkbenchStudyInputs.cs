@@ -23,7 +23,7 @@ partial class MainWin {
   var budget=WorkInt("budget","搜索预算",1,mode=="inventory"?512:5000);
   var pieces=WorkListArg("pieces","圣遗物",1,20,true);
   return mode switch{
-   "advice"=>[WorkString("goal","分析目标",300,true),WorkString("focus","方向",12,false,["auto","timing","damage","encounter","video"]),
+   "advice"=>[WorkString("goal","分析目标",300,true),WorkString("focus","方向",12,false,["auto","timing","damage","energy","encounter","video"]),
     seed,WorkInt("samples","对照种子数",1,5),WorkInt("budget","最多试算次数",1,96),WorkInt("step","动作步数，从 1 起",1,100000),
     WorkInt("endStep","检查起手到第几步",1,100000),WorkInt("slot","队伍位置，从 1 起",1,4),WorkInt("cycle","轮次",1,9999),
     WorkInt("repeat","动作内次数",1,50),WorkListArg("offsets","偏移帧",1,20),

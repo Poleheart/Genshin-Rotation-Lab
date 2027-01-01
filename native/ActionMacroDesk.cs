@@ -183,6 +183,8 @@ sealed class ActionMacroDesk {
   Field("swapGap","切人之后",0,0,120);
   inputs.Children.Add(Para("没有预输入时，可先增加 3 帧（50 ms）再试按。点表中一行可单独改这一键。"));
   inputs.Children.Add(Group("时序　·　毫秒"));
+  inputs.Children.Add(Check("保留按住时长，顺延后续按键",options["keepHolds"].Yes(),on=>{options["keepHolds"]=on;Update();}));
+  inputs.Children.Add(Para("默认优先保持下一次按下时刻。启用后按整帧让出松键时间，后续按键也会推迟。"));
   Field("pre","开始前等待",0,0,60000);
   Field("speed","速度 %",100,25,200);
   Field("tap","点按",45,1,2000);
@@ -394,6 +396,35 @@ sealed class ActionMacroDesk {
    bufferSummary.Foreground=B(result["beyond"].I()+result["risks"].I()>0?Gold:Dim);
    issues.Children.Clear();issues.Children.Add(trialLog);issues.Children.Add(Group("核对本次导出"));
    issues.Children.Add(Para($"需要手动完成 {manual} 次　未执行 {absent} 次"));
+   if(result["audit"] is Obj audit){
+    int cuts=audit["clipped"].I(),pads=audit["preserved"].I();
+    if(cuts>0||pads>0){
+     bufferSummary.Text+=cuts>0?$"　缩短 {cuts} 键":$"　保留时长顺延 {audit["addedFrames"]} 帧";
+     bufferSummary.Foreground=B(Gold);
+    }
+    issues.Children.Add(Para($"开始前等待 {audit["pre"]} ms　末尾等待 {audit["tailMs"]} ms　总长 {audit["totalMs"]} ms"));
+    if(audit["roundingMs"]!=null)
+     issues.Children.Add(Para($"按 {audit["speed"]}% 速度换算，末键调整 {audit["lastDeltaMs"]} ms，最大取整误差 {F(audit["roundingMs"].D(),3)} ms。"));
+    if(audit["overrunMs"].I()>0)
+     issues.Children.Add(Para($"文件末尾比原模拟终点晚 {audit["overrunMs"]} ms，含松键时间。",Gold));
+    if(cuts>0){
+     issues.Children.Add(Para($"缩短了 {cuts} 次按住，共 {audit["removedMs"]} ms。若影响长按判定，可在「时间与范围」勾选保留按住时长。",Gold));
+    }
+    if(pads+cuts>0){
+     int index=0;
+     foreach(var sample in result["strokes"].AsArray()){
+      int pos=index++;
+      if(sample["clippedMs"]==null&&sample["holdPad"]==null)continue;
+      var action=sample["clippedMs"]!=null?$"按住 {sample["requested"]} → {sample["up"].I()-sample["down"].I()} ms":$"顺延 {sample["holdPad"]} 帧";
+      issues.Children.Add(Btn($"第 {sample["index"].I()+1} 步　{sample["key"]}　{action}",()=>Jump(pos)));
+      if(issues.Children.Count>=17){issues.Children.Add(Para("其余改动可在右侧逐键查看。"));break;}
+     }
+    }
+    if(audit["omitted"] is Arr skipped&&skipped.Count>0){
+     issues.Children.Add(Para("需手动操作的步骤只保留时间，不生成按键。",Gold));
+     foreach(var miss in skipped.Take(6))issues.Children.Add(Para($"第 {miss["index"].I()+1} 步　F{miss["frame"]}　{miss["reason"]}"));
+    }
+   }
    alerts.ToolTip=$"{errors.Count} 处冲突　{warnings.Count} 条提示";
    foreach(var s in errors)AddIssue(s.Str(),"#FF9789");
    foreach(var s in warnings)AddIssue(s.Str(),Gold);
@@ -486,11 +517,15 @@ sealed class ActionMacroDesk {
    var expected=preview;var revision=stamp;
    var saved=await Export(tape,options,name,csv,confirm.IsChecked==true,token);
    if(token.IsCancellationRequested||revision!=stamp)return;
-   if(!current()||!J.DeepEquals(saved["strokes"],expected["strokes"]))throw new InvalidDataException("预览已变化，请重新核对后再导出。");
+   if(!current()||!J.DeepEquals(saved["strokes"],expected["strokes"])||!J.DeepEquals(saved["audit"],expected["audit"])||
+     saved["verified"]?["format"].Str()!=(csv?"timing":"synapse4")||
+     saved["verified"]?["events"].I()!=expected["audit"]["events"].I()||
+     saved["verified"]?["totalMs"].I()!=expected["total"].I())
+    throw new InvalidDataException("文件与预览不一致，请重新核对后再导出。");
    var text=saved["file"].Str();
    if(text.Length==0)throw new InvalidDataException("没有生成有效内容。");
    Atomic(pick.FileName,text);
-   message.Text="已保存 "+Path.GetFileName(pick.FileName)+(csv?"":"　·　在 Synapse 4 的「宏」中选择「导入」。");
+   message.Text="已核对按键和时长，已保存 "+Path.GetFileName(pick.FileName)+(csv?"":"　·　在 Synapse 4 的「宏」中选择「导入」。");
    message.Foreground=B(Green);
   }catch(Exception ex){if(!token.IsCancellationRequested){message.Text=ex.Message;message.Foreground=B(Gold);}}
   finally{busy=false;if(!token.IsCancellationRequested)Enable();}

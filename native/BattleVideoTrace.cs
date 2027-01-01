@@ -20,6 +20,7 @@ internal sealed class BattleVideoTrace {
  int next;
  BattleVideoNumbers floating;
  readonly BattleVideoClock clock=new();
+ readonly BattleVideoLog log=new();
  readonly BattleVideoTotals totals=new();
  readonly BattleVideoViewport viewport=new();
  internal BattleVideoTrace(int teamSize,int from,bool readButtons,string[] ids=null){
@@ -27,6 +28,7 @@ internal sealed class BattleVideoTrace {
  }
  internal void Read(BattleVideoReader.Frame f){
   f=viewport.Locate(f,size);
+  log.Observe(f);
   if(keys)buttons.Add(BattleVideoKeys.Observe(f));
   var h=BattleVideoHud.Observe(f,size);
   bool lunar=h.Slot>0&&(party==null||h.Slot<=party.Length&&party[h.Slot-1] is "nefer" or "lauma");
@@ -73,7 +75,7 @@ internal sealed class BattleVideoTrace {
   return result;
  }
  static int Ms(Obj e)=>e["ms"].GetValue<int>();
- static int Slot(Obj e)=>e["slot"].GetValue<int>();
+ static int Slot(Obj e)=>e["slot"]?.GetValue<int>()??0;
  static string Kind(Obj e)=>e["kind"].ToString();
  static string Key(Obj e)=>e["key"].ToString();
  static Obj Event(int ms,int slot,string key,string kind,string note,string confidence="medium")=>
@@ -104,6 +106,40 @@ internal sealed class BattleVideoTrace {
    while(j>0&&ms-samples[j-1].Ms<=100&&Visible(samples[j-1]))j--;
    e["ms"]=samples[j].Ms;
    if(j>0)e["windowMs"]=Math.Clamp(samples[j].Ms-samples[j-1].Ms,1,1000);
+  }
+ }
+ // At half resolution the pale leading ring can fall below the strong
+ // threshold. Only reclassify an existing low-confidence HUD observation
+ // after a verified switch and a sustained change of the centre glyph.
+ internal static void StanceAfterSwap(List<Obj> list,IReadOnlyList<Point> samples,Func<int,string> id){
+  foreach(var hint in list.Where(e=>Skill(e)&&Kind(e)=="cast"&&e["confidence"]?.ToString()=="low"
+   &&e["cue"]==null&&e["source"]?.ToString()=="hud"&&id(Slot(e))=="anastasya")){
+   int slot=Slot(hint),mark=Ms(hint);
+   var swap=list.FindLast(e=>Active(e)&&Slot(e)==slot&&mark-Ms(e) is >=90 and <=370);
+   if(swap==null)continue;
+   int entered=Ms(swap);
+   if(list.Any(e=>e!=hint&&e!=swap&&Ms(e)>=entered&&Ms(e)<=mark+115&&
+    (Active(e)||Skill(e)||Key(e)=="burst"||Kind(e)=="gap")))continue;
+   int i=0;
+   while(i<samples.Count&&samples[i].Ms<entered)i++;
+   if(i==0||i>=samples.Count||samples[i].Ms!=entered||samples[i-1].Slot==slot||
+      samples[i-1].Slot<=0||entered-samples[i-1].Ms>50)continue;
+   int until=i;
+   while(until<samples.Count&&samples[until].Slot==slot&&samples[until].Ms-entered<=75&&samples[until].Pink<16)until++;
+   if(until>=samples.Count||samples[until].Ms-entered>75)continue;
+   int start=samples[until].Ms,bright=until;
+   bool Same(int k)=>k<samples.Count&&samples[k].Slot==slot&&samples[k].Ms-samples[k-1].Ms is >0 and <=50;
+   while(Same(bright)&&samples[bright].Pink>=16&&samples[bright].E.White is >=8 and <=19&&
+    samples[bright].E.Saturated<12&&samples[bright].Ms-start<310)bright++;
+   if(!Same(bright)||bright-until<3||samples[bright].Ms-start is <90 or >300||
+      Math.Abs(samples[bright].Ms-mark)>90||samples[bright].Pink<21||
+      samples[bright].E.White-samples[bright-1].E.White<6||samples[bright].E.Center-samples[bright-1].E.Center<7)continue;
+   int j=bright;
+   while(Same(j)&&samples[j].E.White is >=21 and <=39&&samples[j].E.Saturated<22&&samples[j].Ms-samples[bright].Ms<=210)j++;
+   if(j-bright<4||samples[j-1].Ms-samples[bright].Ms<83||samples[j-1].Pink>=16)continue;
+   hint["ms"]=start;hint["windowMs"]=start-samples[until-1].Ms;
+   hint["cue"]="stance";hint["hold"]=true;hint["confidence"]="medium";
+   hint["note"]="切人后战技外圈由浅变亮，中心图案持续切换。按长按姿态试排，无法读出实际按住时间。";
   }
  }
  void Stance(List<Obj> list,Func<int,string> id){
@@ -193,11 +229,38 @@ internal sealed class BattleVideoTrace {
   while(end>start&&frames[end].Slot==0)end--;
   void Gap(int ms,int until,string name){
    if(until-ms<=700)return;
-   list.Add(new Obj{["ms"]=ms,["key"]="unknown",["kind"]="gap",["source"]="hud",["confidence"]="low",
+   list.Add(new Obj{["ms"]=ms,["untilMs"]=until,["key"]="unknown",["kind"]="gap",["source"]="hud",["confidence"]="low",
     ["note"]=name+"看不到队伍栏，至 "+until+" ms。请检查裁切、特写或转场。"});
   }
   Gap(frames[0].Ms,frames[start].Ms,"片头");
   if(end+1<frames.Count)Gap(frames[end+1].Ms,frames[^1].Ms,"片尾");
+ }
+ // Preserve short blackouts that disappear between two coarse samples
+ // of the same actor. Never turn the hidden interval into an input. A
+ // verified burst transition already explains its own cut.
+ internal static void Blackouts(List<Obj> list,IReadOnlyList<Point> frames){
+  int before=-1;
+  for(int i=0;i<frames.Count;i++){
+   if(frames[i].Slot<=0)continue;
+   int old=before;before=i;
+   if(old<0)continue;
+   int until=frames[i].Ms,from=old+1<i?frames[old+1].Ms:frames[old].Ms+1;
+   if(until-from<240)continue;
+   // The coarse edge may have been moved earlier by Refine. Attach
+   // the first visible frame as the end without inventing a duration.
+   var existing=list.FirstOrDefault(e=>Kind(e)=="gap"&&Ms(e)>=from-85&&Ms(e)<until);
+   if(existing!=null){existing["untilMs"]=until;continue;}
+   if(list.Any(e=>Key(e)=="burst"&&Kind(e) is "cast" or "cooldown"&&
+      Ms(e)>=from-150&&Ms(e)<=until+140))continue;
+   bool noSamples=i==old+1;
+   if(!noSamples&&until-from>700)continue;
+   // Require corroboration on either side. Adjacent transitions and
+   // noisy, unrecognisable HUDs are not useful as separate checkpoints.
+   if(old==0||i+1>=frames.Count||frames[old-1].Slot!=frames[old].Slot||
+     frames[i+1].Slot!=frames[i].Slot||frames[old].Ms-frames[old-1].Ms>90||frames[i+1].Ms-until>90)continue;
+   list.Add(new Obj{["ms"]=from,["untilMs"]=until,["key"]="unknown",["kind"]="gap",["source"]="hud",["confidence"]="low",
+    ["note"]=(noSamples?"解码时间不连续":"短时看不到前台标志")+"，约 "+(until-from)+" ms。请检查是否切镜、掉帧或遮挡。"});
+  }
  }
  // At capacity retain every action, attempted input, gap and assigned hit.
  // Subsample only unassigned observations, across the entire clip. Keep
@@ -221,12 +284,13 @@ internal sealed class BattleVideoTrace {
   var list=hud.OfType<Obj>().ToList();
   var hits=ReadPulses(samples);
   Refine(list);BattleVideoLunar.QuickBursts(list,samples,Id);
-  Stance(list,Id);Recast(list,hits,Id);
+  Blackouts(list,samples);
+  Stance(list,Id);StanceAfterSwap(list,samples,Id);Recast(list,hits,Id);
   list.Sort((a,b)=>Ms(a).CompareTo(Ms(b)));
   hud.Clear();
   foreach(var e in list)hud.Add(e);
-  int inputs=0;
-  if(keys)(hud,inputs)=BattleVideoKeys.Combine(hud,BattleVideoKeys.Select(buttons),size);
+  int inputs=0;string layout="";
+  if(keys)(hud,inputs)=BattleVideoKeys.Combine(hud,BattleVideoKeys.Select(buttons,out layout),size);
   list=hud.OfType<Obj>().ToList();
   var labels=floating?.Labels();
   BattleVideoLunar.Detect(list,samples,hits,Id,inputs>0,labels);
@@ -249,6 +313,6 @@ internal sealed class BattleVideoTrace {
   // the same decoded frame. Preserve the timestamp and the party order.
   foreach(var e in list.OrderBy(Ms).ThenBy(e=>inputs==0&&Kind(e)=="active"?0:1))hud.Add(e);
   return new(hud,coarse.Count,coarse.Count(f=>f.Hud&&f.Slot>0),coarse[0].Ms,coarse[^1].Ms,inputs,skipped,clock.Finish(),
-   viewport.ContentWidth,viewport.ContentHeight,totals.Finish());
+   viewport.ContentWidth,viewport.ContentHeight,totals.Finish(),layout,log.Finish());
  }
 }

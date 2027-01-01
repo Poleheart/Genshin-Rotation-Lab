@@ -109,7 +109,9 @@ partial class MainWin {
     Profile=from!=null?mcpJobs[from].Profile:draft?.Profile,Plan=input,TimeoutSeconds=WorkTimeout};
    if(job.Profile!=null)WorkSelected(g,job.Profile.Id);
    if(mode is not ("verify" or "inputs")){
-    settings["samples"]??=1;settings["seed"]??=input["fixedSeed"]?.Copy()??(mode=="advice"?74581:12345);
+    // Advice chooses the sample count from the goal unless explicitly supplied.
+    if(mode!="advice")settings["samples"]??=1;
+    settings["seed"]??=input["fixedSeed"]?.Copy()??(mode=="advice"?74581:12345);
     if(mode is "optimize" or "bounds")WorkRequire(settings["seed"].D()<=int.MaxValue,"副词条优化种子应在 1 至 2147483647 之间，请显式传 seed");
    }
    BagStudy bag=null;J selected=null;Obj request=null;
@@ -131,7 +133,7 @@ partial class MainWin {
     if(bag!=null)await RunBagStudy(job,bag,selected,token);else await RunWorkStudy(job,request,token);
     job.Summary["mode"]=mode;job.Summary["rows"]=job.StudyRows.Count;job.Summary["previewOnly"]=true;
     job.Summary["inputDigest"]=job.InputDigest;
-    if(settings["seed"]!=null){job.Summary["seed"]=settings["seed"].Copy();job.Summary["samples"]=settings["samples"].Copy();}
+    if(settings["seed"]!=null&&mode!="advice"){job.Summary["seed"]=settings["seed"].Copy();job.Summary["samples"]=settings["samples"].Copy();}
    });
   });
  }
@@ -146,7 +148,7 @@ partial class MainWin {
   return McpObj(("mode",job.Study),("summary",job.Summary.Copy()),("stale",planRevision!=job.Revision),("items",items),("total",count),("nextOffset",McpNextOffset(offset,items.Count,count)));
  }
  void RegisterWorkStudy(Action<PlanOp> add){
-  add(new("study.candidate","采纳已复核的实验候选","优化与反演",[WorkString("jobId","实验任务",96,true),WorkInt("index","试排行号，录像用 0 时间版、1 顺序版、2 校时版、3 独立复验命中参数",0,999),
+  add(new("study.candidate","采纳已复核的实验候选","优化与反演",[WorkString("jobId","实验任务",96,true),WorkInt("index","试排行号，录像用 0 时间版、1 顺序版、2 校时版、3 独立复验命中参数、4 持续长按、5 微调起手试验、6 连续等球试验",0,999),
     WorkBool("restoreSource","一并恢复实验输入方案")],(p,a)=>{
     var study=WorkStudyJob(workGrant,a["jobId"].Str());int i=a["index"].I();
     WorkRequire(study.Revision==planRevision,"方案已更改，请重新实验","revision_conflict");

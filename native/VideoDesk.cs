@@ -10,7 +10,7 @@ partial class MainWin {
   internal readonly TextBox Start=Box("0",67),End=Box("120",68);
   internal readonly TextBox ReplaySeconds=Box("",45);
   internal readonly ComboBox Member;
-  internal readonly CheckBox Keys=Check("识别右上角按键显示",false,_=>{});
+  internal readonly CheckBox Keys=Check("识别录像按键",false,_=>{});
   internal readonly CheckBox Reference=Check("对齐当前排轴",true,_=>{});
   readonly ComboBox evidence=Pick(["可见出手","按键回显","首次命中"],0,null,104);
   internal J Result;
@@ -28,8 +28,8 @@ partial class MainWin {
   readonly Slider cursor=new(){Minimum=0,Maximum=120000,IsMoveToPointEnabled=true,Margin=new Thickness(4)};
   readonly ProgressBar bar=new(){Height=3,Maximum=1,Background=B(Back),Foreground=B(Green),BorderThickness=new Thickness(0)};
   readonly Button stop,scan,refresh,save,order,report,inspect,export,confirm,remove,retime,undo,play,exclude,retries,
-   calibrated,retimed,showEvidence,restart,assign,correct,trimEnd,trimBattle;
-  internal readonly ComboBox filter=Pick(["全部记录","仅看动作","仅看命中","需核对","估计起手","飘字推测","待选普攻"],0,null,116);
+   calibrated,retimed,showEvidence,restart,assign,correct,trimEnd,trimBattle,nextIssue,edge,acceptGroup,markMiss;
+  internal readonly ComboBox filter=Pick(["全部记录","仅看动作","仅看命中","需核对","估计起手","飘字推测","待选普攻","仅看按键","按键重叠","长按 ≥ 300 ms"],0,null,144);
   internal readonly TextBox JumpNumber=Box("",46);
   readonly Panel header,edit,jump;
   readonly Stack<ObservationSet> history=new();
@@ -77,12 +77,16 @@ partial class MainWin {
    calibrated=Btn("反向校准…",()=>{Pause();new CalibrationDesk(this).View.ShowDialog();},false,"查看可见出手到命中的时间。另选一段独立录像，验证主录像的候选值。");
    compareDamage=Btn("木桩对照…",()=>{Pause();new DamageDesk(this).View.ShowDialog();},false,"比较录像和模拟的累计伤害。选择一个区间查看队员明细，回到原片核对。");
    reliability=Btn("掉招复测…",()=>{Pause();new ReliabilityDesk(this).View.ShowDialog();},false,"换一组随机种子，同时复算校时版和顺序版。按最先受阻的步骤回看原片。");
-   showEvidence=Btn("看依据",()=>{if(Selected is Entry e)Seek(Observations[e.Index]["observedMs"].I());});
+   showEvidence=Btn("看依据",()=>{if(Selected is Entry e)Seek((Observations[e.Index]["releaseMs"]??Observations[e.Index]["observedMs"]).I());});
    restart=Btn("试从第一枪重起",()=>Last=TryHypothesis(),true);
    assign=Btn("标为首次命中…",Assign,true,"确认出伤的角色和招式。只记录命中时刻，保留原数字。");
    correct=Btn("修正动作…",Correct,false,"修正角色、招式或段数，保留录像时刻。估计起手仍是估计。");
    report=Btn("保存报告…",()=>{try{if(Result!=null&&SaveAdviceFile(View,"录像核对报告",Result))status.Text="已导出对照报告。";}catch(Exception ex){status.Text=ex.Message;}});
-   inspect=Btn("定位疑点",Inspect);
+   inspect=Btn("定位疑点",Inspect,false,"定位优先核对的第一处疑点。");
+   nextIssue=Btn("下一处",NextIssue,false,"按优先级逐处查看疑点。再点一次可回到第一处。");
+   edge=Btn("区间末尾",JumpEdge,false,"切换到这处疑点的另一端。保留当前选中的观察。");
+   markMiss=Btn("确认未出手",()=>Last=ToggleMiss(),false,"核对原片后，标明这次点按战技确实未出手。缺少图标反馈时请先排除遮挡和连续按键。保留原输入。");
+   acceptGroup=Btn("试采这组",()=>Last=TryNormals(),false,"仅将这组已观测的普攻候选放入录像草稿复算，保留原排轴。可用撤销恢复。");
    retries=Btn("暂忽略连点",()=>Last=TrimRetries(),false,"只忽略 235 毫秒内重复、没有关联画面且模拟未执行的按键。观察仍保留，可撤销。");
    trimEnd=Btn("暂忽略计时后动作",()=>Last=TrimEnd(),false,"从木桩计时持续归零的第一帧起忽略后续动作和出伤。保留原观察，可撤销。");
    trimBattle=Btn("只取计时段",()=>Last=TrimBattle(),true,"忽略首招之前和计时归零后的观察，再按木桩时长校时。原观察可撤销恢复。");
@@ -93,7 +97,7 @@ partial class MainWin {
    remove=Btn("删除",()=>Mark("delete",null));
    undo=Btn("撤销",Undo);
    play=Btn("播放",Toggle);
-   Keys.ToolTip="可选。适用于 16∶9 录像右上角带青绿色亮键的紧凑键鼠面板，仅识别画面中的战斗键。连点会逐次记录。";
+   Keys.ToolTip="可选。适用于 16∶9 录像右上角或左下角带青绿色亮键的键鼠面板。只读录像内的战斗键，连点逐次记录，选中后可跳到松开画面。";
    Reference.IsChecked=Reference.IsEnabled=!recordingOnly&&p["steps"] is Arr actions&&actions.Count>0;
    Reference.ToolTip="取消勾选后，复核只使用队伍、环境和录像记录。现有动作不参与对齐。";
    Reference.Click+=(_,_)=>{Result=null;Render(Selected?.Index??0);};
@@ -123,7 +127,8 @@ partial class MainWin {
    preview.HorizontalAlignment=HorizontalAlignment.Center;preview.VerticalAlignment=VerticalAlignment.Center;
    var panel=new Grid{Background=B("#101318"),ClipToBounds=true,MinHeight=110};
    panel.Children.Add(player);panel.Children.Add(preview);
-   var transport=Col(Playback(),cursor,Wrap(play,Btn("−1 帧",()=>Step(-1),false,"回看上一帧原片"),Btn("+1 帧",()=>Step(1),false,"查看下一帧原片"),stamp));
+   recent=Btn("出伤登记…",OpenLog,false,"按木桩「近期出伤顺序」的换行画面逐条核对。可对照累计计数并补记首次命中。");
+   var transport=Col(Playback(),cursor,Wrap(play,Btn("−1 帧",()=>Step(-1),false,"回看上一帧原片"),Btn("+1 帧",()=>Step(1),false,"查看下一帧原片"),stamp,recent));
    Button Add(string name,string key,bool hold=false)=>Btn(name,()=>Insert(key,hold));
    edit=Col(Wrap(T("补记",White,14,true),Member,evidence),
     Wrap(Add("切人","swap"),Add("普攻","attack"),Add("战技","skill"),Add("长按 E","skill",true),Add("爆发","burst")),
@@ -134,7 +139,7 @@ partial class MainWin {
    JumpNumber.PreviewKeyDown+=(_,e)=>{if(e.Key==Key.Enter){e.Handled=true;JumpStep();}};
    jump=Row(JumpNumber,Btn("按步定位",JumpStep,false,JumpNumber.ToolTip.ToString()));
    var right=Docked(Rows,Block(Docked(hint,right:Col(filter,jump)),Back,9),
-    Block(Col(Wrap(inspect,showEvidence,restart,assign,correct,confirm,exclude,retime,remove,retries,trimBattle,trimEnd,undo),
+    Block(Col(Wrap(inspect,nextIssue,edge,acceptGroup,markMiss,showEvidence,restart,assign,correct,confirm,exclude,retime,remove,retries,trimBattle,trimEnd,undo),
       new ScrollViewer{Content=info,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,MaxHeight=74}),PanelBg,9));
    View.Content=Docked(Split(true,left,right,.37,312,448),top,
     Block(Docked(Para(fromGood?"临时队伍仅在此窗口有效。请另存并打开方案后再供 MCP 分析。":recordingOnly?"先导出记录，再在配好队伍的方案中导入。":"保留原方案。时间版保留观测，顺序版自动排队，校时版逐步复算。"),right:Row(export,report,save,order,retimed,Btn("关闭",View.Close))),PanelBg,9));
@@ -249,7 +254,7 @@ partial class MainWin {
      MessageBoxButton.OKCancel,MessageBoxImage.Information)!=MessageBoxResult.OK)return;
    Pause();opened=false;neighbourhood=[];player.Source=null;path=file;title.Text=Path.GetFileName(path);
    pausedUpdate=true;cursor.Maximum=120000;cursor.Value=0;pausedUpdate=false;Start.Text="0";End.Text="120";adjustEnd=true;
-   history.Clear();Observations=new();Result=null;Rows.ItemsSource=null;bar.Value=0;JumpNumber.Clear();SetDuration(null);
+   logTurns=[];history.Clear();Observations=new();Result=null;Rows.ItemsSource=null;bar.Value=0;JumpNumber.Clear();SetDuration(null);
    SetPlayback();
    validation=clock=validationClock=damageTotals=null;validationName="";clipCode=identity;validationCode=null;filter.SelectedIndex=0;
    localFiles.Clear();localFiles[identity]=file;
@@ -270,10 +275,13 @@ partial class MainWin {
   void Update(){
    bool idle=work==null&&!closed,any=Observations.Count>0;
    UpdateRecording(idle);
+   recent.Visibility=path!=null&&logTurns.Length>0?Visibility.Visible:Visibility.Collapsed;
+   recent.Content="出伤登记 "+logTurns.Length+"…";recent.IsEnabled=idle;
    header.IsEnabled=edit.IsEnabled=idle;stop.IsEnabled=work!=null;
    play.IsEnabled=scan.IsEnabled=path!=null;refresh.IsEnabled=any;undo.IsEnabled=idle&&history.Count>0;
    export.IsEnabled=idle&&any;
-   inspect.IsEnabled=idle&&Result?["summary"]?["video"]?["inspect"]!=null;
+   inspect.IsEnabled=idle&&(Result?["summary"]?["video"]?["inspect"]!=null||Checkpoints?.Count>0);
+   UpdateIssue(idle);
    int repeated=Result?["summary"]?["video"]?["retries"].I()??0;
    retries.IsEnabled=idle&&repeated>0;retries.Visibility=repeated>0?Visibility.Visible:Visibility.Collapsed;
    retries.Content="暂忽略连点 "+repeated;
@@ -308,8 +316,13 @@ partial class MainWin {
    bool selected=idle&&Selected!=null;
    assign.Visibility=selected&&Observations.At(Selected.Index)?["kind"].Str()=="damage"?Visibility.Visible:Visibility.Collapsed;
    correct.Visibility=selected&&Observations.At(Selected.Index)?["key"].Str()!="unknown"?Visibility.Visible:Visibility.Collapsed;
-   showEvidence.Visibility=selected&&Observations.At(Selected.Index)?["observedMs"]!=null?Visibility.Visible:Visibility.Collapsed;
+   var evidence=selected?Observations.At(Selected.Index):null;
+   showEvidence.Content=evidence?["releaseMs"]!=null?"看松开":"看依据";
+   showEvidence.Visibility=(evidence?["releaseMs"]??evidence?["observedMs"])!=null?Visibility.Visible:Visibility.Collapsed;
    var suggestion=selected?Result?["rows"].At(Selected.Index):null;
+   bool marked=selected&&Observations.At(Selected.Index)?["confirmedMiss"].Yes()==true;
+   markMiss.Visibility=marked||suggestion?["canMarkMiss"].Yes()==true?Visibility.Visible:Visibility.Collapsed;
+   markMiss.IsEnabled=idle&&current();markMiss.Content=marked?"撤掉未出手标记":"确认未出手";
    bool active=selected&&Observations.At(Selected.Index)?["restart"].Yes()==true;
    bool extra=suggestion?["hypothesis"]?["field"].Str()=="include";
    restart.Visibility=active||extra||suggestion?["restartGap"].I()>0&&suggestion["formMismatch"].Yes()&&Result["summary"]["video"]["inputs"].I()==0?Visibility.Visible:Visibility.Collapsed;
@@ -318,7 +331,7 @@ partial class MainWin {
     "仅本次按两次起手相隔 "+suggestion?["restartGap"]+" 帧试算，不改变其他连段，也不添加冲刺或切人。";
    confirm.Visibility=extra?Visibility.Collapsed:Visibility.Visible;
    remove.IsEnabled=retime.IsEnabled=exclude.IsEnabled=selected;
-   confirm.IsEnabled=selected&&Observations.At(Selected.Index)?["key"].Str()!="unknown"&&
+   confirm.IsEnabled=selected&&evidence?["key"].Str()!="unknown"&&evidence?["cue"].Str()!="toggle"&&evidence?["clippedStart"].Yes()!=true&&
     Observations.At(Selected.Index)?["kind"].Str() is not ("ready" or "hit" or "gap");
    save.IsEnabled=idle&&Result?["summary"]?["video"]?["steps"].I()>0&&Result["summary"]["video"]["notExecuted"]!=null&&current();
   }
@@ -361,9 +374,75 @@ partial class MainWin {
    await Review(next);
   }
   void Inspect(){
-   if(Result?["summary"]?["video"]?["inspect"] is not Obj target)return;
+   if(Result?["summary"]?["video"]?["inspect"] is not Obj target){NextIssue();return;}
    FocusEvent(target["event"].I());
    Seek(target["ms"].I());
+  }
+  Arr Checkpoints=>Result?["summary"]?["video"]?["checkpoints"] as Arr;
+  J CurrentIssue{
+   get{
+    if(Selected is not Entry row||Checkpoints is not Arr all)return null;
+    int id=Result["rows"].At(row.Index)?["checkpoint"].I()??0;
+    return id>0?all.FirstOrDefault(x=>x["event"].I()==id):null;
+   }
+  }
+  string IssueText(J issue){
+   int index=Checkpoints.IndexOf(issue);
+   int from=issue["fromMs"].I(),to=issue["toMs"].I();
+   return (index+1)+" / "+Checkpoints.Count+"   "+issue["category"].Str()+"   "+Seconds(from)+
+    (to>from?"–"+Seconds(to):"")+" 秒    "+issue["reason"].Str();
+  }
+  void UpdateIssue(bool idle){
+   var all=Checkpoints;var issue=CurrentIssue;
+   nextIssue.Visibility=all?.Count>1?Visibility.Visible:Visibility.Collapsed;
+   nextIssue.IsEnabled=idle;
+   nextIssue.Content=issue!=null?"下一处 "+(all.IndexOf(issue)+1)+"/"+all.Count:"查看 "+(all?.Count??0)+" 处";
+   edge.Visibility=issue!=null&&issue["toMs"].I()>issue["fromMs"].I()?Visibility.Visible:Visibility.Collapsed;
+   edge.IsEnabled=idle;
+   edge.Content="切换两端";
+   var list=issue?["events"] as Arr;
+   acceptGroup.Visibility=list?.Count>=3?Visibility.Visible:Visibility.Collapsed;
+   acceptGroup.IsEnabled=idle&&current();acceptGroup.Content="试采 "+list?.Count+" 次普攻";
+  }
+  void NextIssue(){
+   if(work!=null||Checkpoints is not {Count:>0} all)return;
+   int index=CurrentIssue is J currentItem?all.IndexOf(currentItem):-1;
+   var item=all[(index+1)%all.Count];
+   FocusEvent(item["event"].I());Seek(item["fromMs"].I());
+  }
+  void JumpEdge(){
+   if(work!=null||CurrentIssue is not J item)return;
+   int from=item["fromMs"].I(),to=item["toMs"].I();
+   Seek(Math.Abs(TimeMs-from)<=Math.Abs(TimeMs-to)?to:from);
+  }
+  internal async Task ToggleMiss(){
+   if(work!=null||Selected is not Entry row||!current())return;
+   int i=row.Index;
+   var next=Observations.Copy().AsArray();
+   if(next[i]["confirmedMiss"].Yes())next[i].AsObject().Remove("confirmedMiss");
+   else if(Result?["rows"]?.At(i)?["canMarkMiss"].Yes()==true)next[i]["confirmedMiss"]=true;
+   else return;
+   await Review(next);
+   if(!closed&&ReferenceEquals(Observations,next))FocusEvent(i+1);
+  }
+  internal async Task TryNormals(){
+   if(work!=null||!current()||CurrentIssue is not J issue||issue["events"] is not Arr ids||ids.Count is <3 or >6)return;
+   var next=Observations.Copy().AsArray();
+   for(int i=0;i<ids.Count;i++){
+    int n=ids[i].I()-1;
+    if(n<0||n>=next.Count||next[n] is not Obj e||e["key"].Str()!="attack"||e["cue"].Str()!="normal"+(i+1)||
+       e["source"].Str()!="floating"||e["include"]!=null||e["slot"].I()!=issue["slot"].I()||
+       e["confidence"].Str()!="low"||e["observedMs"].I()<=e["ms"].I()||e["kind"].Str()!="estimate")return;
+    e["include"]=true;
+   }
+   int before=Result["summary"]["video"]["steps"].I();
+   await Review(next);
+   if(closed||!ReferenceEquals(next,Observations)||Result==null)return;
+   FocusEvent(ids[0].I());
+   var after=Result["summary"]["video"];
+   int added=after["steps"].I()-before;
+   status.Text="试采 "+ids.Count+" 次普攻，草稿增加 "+added+" 步。"+
+    (added==ids.Count?"请核对段数与出手。":"有动作未能进入草稿，请核对帧冲突。")+"可撤销，原排轴未修改。";
   }
   void JumpStep(){
    if(work!=null||Result?["rows"] is not Arr records)return;
@@ -390,6 +469,7 @@ partial class MainWin {
     var e=Observations.At(r.Index);
     if(e==null)return;
     info.Text=r.Detail;
+    if(CurrentIssue is J issue)info.Text=IssueText(issue)+"\n"+info.Text;
     JumpNumber.Text=r.Step?.ToString()??"";
     if(e["slot"].I()>0)Member.SelectedIndex=e["slot"].I()-1;
     if(!tracking)Seek(e["ms"].I());
@@ -408,6 +488,7 @@ partial class MainWin {
    if(cue.StartsWith("verdict"))return "裁灭 "+cue[^1];
    if(cue.StartsWith("spear"))return e["restart"].Yes()?"重起 1":"枪击 "+cue[^1];
    if(cue.StartsWith("normal"))return "普攻 "+cue[^1];
+   if(cue=="toggle")return "R 开关瞄准";
    if(cue=="shadow")return "战技 · 次数消耗";
    if(cue=="phantasm")return "重击 · 幻戏";
    if(cue=="ordinary")return "普通重击";
@@ -418,16 +499,27 @@ partial class MainWin {
   void Render(int index){
    var report=Result?["rows"] as Arr;
    bool showTiming=Result?["summary"]?["video"] is Obj video&&!video["reference"].Yes()&&video["retimed"]!=null;
+   var overlaps=new HashSet<int>();
+   int? upcoming=null;
+   for(int i=Observations.Count-1;i>=0;i--){
+    var e=Observations[i];
+    if(e["kind"].Str()=="gap"){upcoming=null;continue;}
+    if(e["kind"].Str()!="input"||e["include"]?.Yes()==false)continue;
+    if(!e["clippedStart"].Yes()&&upcoming<e["releaseMs"].I())overlaps.Add(i);
+    upcoming=e["clippedStart"].Yes()?null:e["ms"].I();
+   }
    Rows.Columns[^1].Header=showTiming?"校时帧 / 调整":"与原轴比较";
    var items=Observations.Select((e,i)=>{
     int slot=e["slot"].I();var r=report?.At(i);
     var state=e["include"]?.Yes()==false?"已忽略":r?["status"].Str()??(recordingOnly?(e["confidence"].Str()=="low"?"待核对":"仅记录"):"待复核");
     var confidence=e["confidence"].Str() switch{"high"=>"高","low"=>"低",_=>"中"};
     var origin=e["source"].Str() switch{"hud"=>"画面识别","meter"=>"木桩计数","floating"=>"中央飘字","overlay"=>"录屏按键","manual"=>"手动标记",_=>"Agent"};
+    if(e["releaseMs"]!=null)origin+=" · "+(e["clippedStart"].Yes()?"可见至少 ":"按住 ")+(e["releaseMs"].I()-e["ms"].I())+" ms";
     var detail=origin+"  ·  置信度"+confidence+"  ·  "+(r?["detail"].Str()??Kind(e))+
       (e["note"].Str()==""?"":"  /  "+e["note"].Str());
     if(r?["outsideWindow"].Yes()==true)state="时长范围外";
     else if(r?["afterTimer"].Yes()==true)state="计时结束后";
+    else if(e["confirmedMiss"].Yes())state=r?["canMarkMiss"].Yes()==true?"未出手":"标记冲突";
     else if(r?["timingWarning"]!=null)state="优先回看";
     else if(r?["formMismatch"].Yes()==true)state="段数不符";
     else if(r?["energyWait"].I()>0)state="等待能量";
@@ -441,11 +533,14 @@ partial class MainWin {
    }).Where(item=>filter.SelectedIndex switch{
     1=>report?.At(item.Index)?["candidate"]!=null||report==null&&Observations[item.Index]["kind"].Str() is not ("hit" or "damage" or "ready" or "gap"),
     2=>item.Evidence is "首次命中" or "未归属出伤",
-    3=>item.State is "需复核" or "待核对" or "帧冲突" or "段数不符" or "时差偏大" or "仅按键" or "超出范围" or "优先回看" or "计时结束后" or "等待能量",
+    3=>item.State is "需复核" or "待核对" or "帧冲突" or "段数不符" or "时差偏大" or "仅按键" or "超出范围" or "优先回看" or "计时结束后" or "等待能量" or "标记冲突",
     4=>item.Evidence=="估计起手",
     5=>item.Evidence=="估计起手"&&Observations[item.Index]["source"].Str()=="floating",
     6=>Observations[item.Index]["cue"].Str().StartsWith("normal")&&Observations[item.Index]["include"]==null&&
        Observations[item.Index]["confidence"].Str()=="low"&&item.State!="时长范围外",
+    7=>Observations[item.Index]["kind"].Str()=="input",
+    8=>overlaps.Contains(item.Index),
+    9=>Observations[item.Index] is Obj held&&!held["clippedStart"].Yes()&&held["releaseMs"].I()-held["ms"].I()>=300,
     _=>true
    }).ToList();
    SetPlayback();Rows.ItemsSource=items;
@@ -464,13 +559,13 @@ partial class MainWin {
    }
    int? duration=ReadDuration(false);
    history.Push(new(Observations,clipCode,validation,validationCode,validationName,screenOrder,clock,validationClock,damageTotals,
-    duration>0?duration:null));
+    duration>0?duration:null,logTurns));
   }
   void Edit(Arr events,int index){
    Remember();Observations=events;Result=null;bar.Value=0;Render(index);
    status.Text=recordingOnly?"已更新观察，可随时导出记录。":"已更新观察。可继续标记，也可复核后另存。";
   }
-  void Undo(){
+  internal void Undo(){
    if(work!=null||history.Count==0)return;
    Apply(history.Pop());Result=null;Render(Selected?.Index??0);
    status.Text="已恢复上一次观察记录。";
@@ -525,7 +620,7 @@ partial class MainWin {
    if(op!="delete"){
     e[op]=value;
     if(op=="ms"){
-     e["source"]="manual";e.AsObject().Remove("observedMs");e.AsObject().Remove("windowMs");e.AsObject().Remove("observedWindowMs");
+     e["source"]="manual";e.AsObject().Remove("confirmedMiss");e.AsObject().Remove("untilMs");e.AsObject().Remove("releaseMs");e.AsObject().Remove("clippedStart");e.AsObject().Remove("observedMs");e.AsObject().Remove("windowMs");e.AsObject().Remove("observedWindowMs");
      e.AsObject().Remove("tint");e.AsObject().Remove("readings");
      i=next.TakeWhile(x=>x["ms"].I()<=value.I()).Count();
     }
@@ -546,6 +641,7 @@ partial class MainWin {
     int? duration=imported==null?ReadDuration():imported.Duration;
     var events=incoming??Observations;
     Arr scanClock=null,scanTotals=null;
+    BattleVideoLog.Turn[] scanned=null;
     if(read){
      int from=Millis(Start.Text),to=Millis(End.Text);
      status.Text="正在本机扫描，请稍候…";
@@ -564,17 +660,20 @@ partial class MainWin {
      if(scan.Omitted>0)stats+=" 另有 "+scan.Omitted+" 条未归属的伤害跳数或飘字未列出。可缩短区间查看。";
      if(keys){
       var weak=scan.Events.Count(e=>e["kind"].Str()=="input"&&e["confidence"].Str()=="low");
-      stats+=scan.Inputs==0?" 没检测到匹配的按键显示，仅用战斗界面。":" 按键回显 "+scan.Inputs+" 次。"+
+      stats+=scan.KeyboardLayout==""?" 未识别到按键面板，仅用战斗界面。":
+       scan.Inputs==0?" 检测到"+scan.KeyboardLayout+"按键面板，缺少可关联的按键或队伍信息。":
+       " "+scan.KeyboardLayout+"按键回显 "+scan.Inputs+" 次。"+
        (weak>0?"其中 "+weak+" 次待核对。":"");
      }
      if(scan.Visible==0)stats+=" 看不到队伍栏。请检查是否为原速电脑横屏，或手动标记。";
      if(scan.Events.Count==0)throw new InvalidDataException(stats+" 未发现可用动作，可缩小区间。已有记录保留。");
-     events=scan.Events;scanClock=scan.Clock;scanTotals=scan.Totals;
+     events=scan.Events;scanClock=scan.Clock;scanTotals=scan.Totals;scanned=scan.Log;
+     if(scanned?.Length>0)stats+=" 可查看 "+scanned.Length+" 处木桩换行。";
     }
     if(events.Count==0)throw new InvalidDataException("请先扫描或标记至少一个动作。");
     bar.Value=.9;status.Text=Reference.IsChecked==true?"正在复核动作并对齐原轴…":"正在按录像动作独立复算…";
-    var bundle=imported??(read?new ObservationSet(events,FileCode(path),Order:newOrder,Clock:scanClock,Totals:scanTotals,Duration:duration):
-     new ObservationSet(events,clipCode,validation,validationCode,validationName,Clock:clock,ValidationClock:validationClock,Totals:damageTotals,Duration:duration));
+    var bundle=imported??(read?new ObservationSet(events,FileCode(path),Order:newOrder,Clock:scanClock,Totals:scanTotals,Duration:duration,Turns:scanned):
+     new ObservationSet(events,clipCode,validation,validationCode,validationName,Clock:clock,ValidationClock:validationClock,Totals:damageTotals,Duration:duration,Turns:logTurns));
     CheckSource(bundle);
     if(recordingOnly){
      if(!read||closed||!current())return;

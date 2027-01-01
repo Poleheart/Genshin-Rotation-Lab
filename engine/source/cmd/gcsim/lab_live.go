@@ -319,6 +319,8 @@ func (l *liveSession) boundary(s *simulation.Simulation, row []any, done bool) e
 	case c.F == 0:
 		b.Stop = "start"
 	case b.Stop != "": // target loss and rejections take priority over readiness
+	case l.req.Until == "cast" && s.SequentialCastThisFrame():
+		b.Stop = "cast"
 	case l.req.Until == "hit" && len(b.Hits) > 0:
 		b.Stop = "hit"
 	case l.req.Until == "event" && (len(scene.Attacks) > l.attack || len(b.Receipts) > 0):

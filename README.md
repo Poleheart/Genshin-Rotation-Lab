@@ -2,7 +2,7 @@
 
 由粉丝制作的战斗模拟工具。在手机上拖动技能、调整配装，在桌面上逐帧核对命中、附着和增益。两端可以通过排轴 JSON 交换方案。
 
-[**Windows 安装版**](https://github.com/Poleheart/Genshin-Rotation-Lab/releases/download/v0.11.0/Genshin-Rotation-Lab-v0.11.0-win-x64-setup.exe)　·　[**Windows 便携版**](https://github.com/Poleheart/Genshin-Rotation-Lab/releases/download/v0.11.0/Genshin-Rotation-Lab-v0.11.0-win-x64-portable.zip)　·　[**安卓 APK**](https://github.com/Poleheart/Genshin-Rotation-Lab/releases/download/v0.11.0/Genshin-Rotation-Lab-android-0.11.0-dev.11.apk)　·　[全部版本与校验文件](https://github.com/Poleheart/Genshin-Rotation-Lab/releases)　·　[中文手册](docs/README.md)
+[**Windows 安装版**](https://github.com/Poleheart/Genshin-Rotation-Lab/releases/download/v0.11.1/Genshin-Rotation-Lab-v0.11.1-win-x64-setup.exe)　·　[**Windows 便携版**](https://github.com/Poleheart/Genshin-Rotation-Lab/releases/download/v0.11.1/Genshin-Rotation-Lab-v0.11.1-win-x64-portable.zip)　·　[**安卓 APK**](https://github.com/Poleheart/Genshin-Rotation-Lab/releases/download/v0.11.1/Genshin-Rotation-Lab-android-0.11.1-dev.13.apk)　·　[全部版本与校验文件](https://github.com/Poleheart/Genshin-Rotation-Lab/releases)　·　[中文手册](docs/README.md)
 
 ![二维战场中的三目标命中判定](docs/images/battlefield.png)
 
@@ -10,13 +10,22 @@
 
 Windows 安装版和便携版适用于 Windows 10 / 11 x64，均含运行库。安卓触控版支持具有系统 WebView 的 Android 8.0 及以上 64 位设备（ARM64、x86_64）。解压或安装后即可离线模拟，无需启动游戏或登录账号。GitHub 自动生成的 Source code 压缩包供自行编译使用。
 
+## 这一轮的大招为什么晚了？
+
+在 Windows 的「动作编辑器 → … → 排轴分析」输入「谁缺充能，哪些大招没放出来」。选中一次爆发，可以核对按键时的能量、技能冷却和实际出手帧。[查看操作方法](docs/使用/排轴分析与录像还原.md#找到卡住的大招)
+
+- 想调整配装，输入「零能量开局，全队能少带多少充能，另验 8 组」。软件先逐人和全队试算，再用[另外一批随机种子](docs/使用/排轴分析与录像还原.md#换一批种子验证降档)比较原轴和同一组降幅。实际换装时其他属性也会变化，换好后请再算一次。
+- 想在手机上找出损失，打开「工具 → [分析当前排轴](docs/使用/安卓触控版.md#分析当前排轴)」。选一行查按键容错，或挑两行比较各改一处和同时修改的 DPS。交互排轴还能[复核走位](docs/使用/实战走位复核.md)，看看躲开攻击后有没有漏招。
+
 ## 录像里少打了一枪，问题出在哪一步？
 
 1. 在 Windows 的「动作编辑器 → … → 录像转排轴」选一轮战斗。没有按键显示也能从画面提取线索。先核对队员顺序，再看每个动作对应的画面。手头有录制时的 GOOD 文件，可以直接用它组队。
 2. 打开[排轴分析与录像还原](docs/使用/排轴分析与录像还原.md)，对照出手、命中和换人时点。试着把可疑的按键前后挪几帧，检查哪次命中消失、整队少了多少伤害。看不清的动作需手动确认，录像无法直接给出最早可打断帧。
 3. 桌面和安卓都能[导出按键宏](docs/使用/动作宏.md)。先用 CSV 核对间隔，再按需导出供雷蛇 Synapse 4 导入的 XML。文件不会自动执行。
 
-想查敌人为什么换招，可以打开练习 27「招式记忆与换人」。桌面练习 28 至 31 还可分别观察追击、选招、破韧和协同攻击，详见[敌人行动](docs/使用/敌人行动.md)。
+在中文木桩场景中，可跳到[近期出伤登记](docs/使用/排轴分析与录像还原.md#找到木桩登记伤害的那一帧)，逐帧核对按下、松开和伤害出现的顺序。换行提示只帮助定位，伤害数值和归属需要对照画面确认。
+
+想查敌人为什么换招，可以打开练习 27「招式记忆与换人」。桌面和安卓的练习 28 至 31 还可分别观察追击、选招、破韧和协同攻击，详见[敌人行动](docs/使用/敌人行动.md)。
 
 ## 连点了五下，打出了几次普攻？
 
@@ -42,9 +51,9 @@ Windows 安装版和便携版适用于 Windows 10 / 11 x64，均含运行库。�
 | --- | --- | --- |
 | 安装版 · EXE | 按向导安装，从开始菜单打开「原神排轴」 | 资料位于 `%LOCALAPPDATA%\GenshinRotationLab\Desktop`。升级前关闭程序，在原位置安装。卸载保留个人资料。 |
 | 便携版 · ZIP | 完整解压到可写目录，打开「原神排轴.exe」 | 资料位于程序旁的 `Data`。更新时解压到新目录，关闭程序后将旧版的 `Data` 复制过去。保留 `portable.flag`。 |
-| 安卓触控版 · APK | 在手机上安装，首次打开可以直接模拟 | 测试版 0.11.0-dev.11。先导出重要资料，再用同签名的安装包覆盖更新。 |
+| 安卓触控版 · APK | 在手机上安装，首次打开可以直接模拟 | 测试版 0.11.1-dev.13。先导出重要资料，再用同签名的安装包覆盖更新。 |
 
-安装版与便携版的存档独立，能用方案、模组包和布局文件互相导入。Windows 程序与安装器未做发布者数字签名。安卓 APK 使用本项目的测试签名。可用 PowerShell 的 `Get-FileHash -Algorithm SHA256` 核对下载文件与 [SHA256SUMS.txt](https://github.com/Poleheart/Genshin-Rotation-Lab/releases/download/v0.11.0/SHA256SUMS.txt)。
+安装版与便携版的存档独立，能用方案、模组包和布局文件互相导入。Windows 程序与安装器未做发布者数字签名。安卓 APK 使用本项目的测试签名。可用 PowerShell 的 `Get-FileHash -Algorithm SHA256` 核对下载文件与 [SHA256SUMS.txt](https://github.com/Poleheart/Genshin-Rotation-Lab/releases/download/v0.11.1/SHA256SUMS.txt)。
 
 ## 安卓触控版
 
@@ -56,7 +65,7 @@ Windows 安装版和便携版适用于 Windows 10 / 11 x64，均含运行库。�
 
 长按单个动作排序，拖动分组手柄移动整段。点动作改次数、角色或施放参数。战斗时间轴、逐击表和战场可以全屏查看。武器和圣遗物按每件装备的星级显示底色。
 
-[读手机手册](docs/使用/安卓触控版.md) · [下载离线图文指南](https://github.com/Poleheart/Genshin-Rotation-Lab/releases/download/v0.11.0/Genshin-Rotation-Lab-android-0.11.0-dev.11-guide.html) · [安卓构建说明](android/tooling/README.md)
+[读手机手册](docs/使用/安卓触控版.md) · [下载离线图文指南](https://github.com/Poleheart/Genshin-Rotation-Lab/releases/download/v0.11.1/Genshin-Rotation-Lab-android-0.11.1-dev.13-guide.html) · [安卓构建说明](android/tooling/README.md)
 
 手机可导入、查看和运行桌面制作的蓝图。节点编辑、网络同步和本机 MCP 服务在桌面使用。安卓端不申请联网权限。
 

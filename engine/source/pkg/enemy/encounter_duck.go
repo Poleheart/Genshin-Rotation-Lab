@@ -99,6 +99,11 @@ func (s *duckFight) deploy() {
 	s.wave++
 	s.cleared = false
 	s.live, s.pending = devices, 0
+	if e.behavior != nil {
+		// The firing order is local to this generation of five devices.
+		// Do not skip the first slots because their predecessors just fired.
+		e.behavior.party.nextDuck = 0
+	}
 	name := "全装甲歼灭鸭"
 	if b.Mode == "W9" {
 		name = "歼灭鸭"

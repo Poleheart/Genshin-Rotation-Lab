@@ -1,4 +1,4 @@
-原神排轴    v0.11.0    Windows x64
+原神排轴    v0.11.1    Windows x64
 由粉丝制作，与米哈游及其关联公司无隶属或合作关系。模拟结果仅供参考。
 
 第一次使用
@@ -13,6 +13,11 @@
     没有按键显示时，先核对队序和不确定的动作，再另存为新方案。
     打开「排轴分析 · 容错、DPS 与实战」输入想核对的问题，比较改动前后的命中。
     「导出按键宏」可保存 CSV 或雷蛇 Synapse 4 的 XML，先检查键位与间隔。
+
+核对充能与掉招
+    在「排轴分析」输入「谁缺充能，哪些大招没放出来」，检查各轮能量、冷却和出手时点。
+    需要调整时，试试「全队试降充能，另验 8 组」。试算不改原方案，实际换装后请重新比对。
+    用木桩录像复核时，跳到近期出伤登记附近再逐帧确认，不能把每次换行都当成一次命中。
 
 先看连段与首领机制
     打开交互练习 25，比较 F53 的打断与 F63 的箭矢命中。
@@ -47,4 +52,4 @@
     开源声明位于「帮助 → 开源许可」、LICENSE.txt 和 third_party 目录。
     修改版 gcsim 源码及构建方式见 engine\source.zip，适用 engine\LICENSE。
     项目与更新    https://github.com/Poleheart/Genshin-Rotation-Lab
-    版本源码      https://github.com/Poleheart/Genshin-Rotation-Lab/tree/v0.11.0
+    版本源码      https://github.com/Poleheart/Genshin-Rotation-Lab/tree/v0.11.1

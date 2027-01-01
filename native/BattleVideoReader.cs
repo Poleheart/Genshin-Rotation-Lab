@@ -8,6 +8,7 @@ internal static class BattleVideoReader {
  static readonly Guid Processing=new("fb394f3d-ccf1-42ee-bbb3-f9b845d5681d"),Major=new("48eba18e-f8c9-4687-bf11-0a74c9f96a8f"),
   Video=new("73646976-0000-0010-8000-00aa00389b71"),Subtype=new("f7e34c9a-42e8-4714-b74b-cb29d72c35e5"),
   Nv12=new("3231564e-0000-0010-8000-00aa00389b71"),Rgb32=new("00000016-0000-0010-8000-00aa00389b71"),
+  MinimumAperture=new("d7388766-18fe-48c6-a177-ee894867c8c4"),GeometricAperture=new("66758743-7e5f-400d-980a-aa8596c85696"),
   Size=new("1652c33d-d6b2-4012-b834-72030849a37d"),
   Stride=new("644b4e48-1e02-4516-b0eb-c01ca9d49ac6");
  [DllImport("mfplat.dll",ExactSpelling=true)] static extern int MFStartup(uint version,uint flags);
@@ -27,11 +28,15 @@ internal static class BattleVideoReader {
   void GetUInt64(in Guid key,out ulong value);
   void GetDouble();void GetGuid(in Guid key,out Guid value);
   void GetStringLength();void GetString();void GetAllocatedString();void GetBlobSize();
-  void GetBlob();void GetAllocatedBlob();void GetUnknown();void SetItem();void DeleteItem();void DeleteAllItems();
+  [PreserveSig] int GetBlob(in Guid key,out VideoArea area,int size,out int written);
+  void GetAllocatedBlob();void GetUnknown();void SetItem();void DeleteItem();void DeleteAllItems();
   void SetUInt32(in Guid key,uint value);void SetUInt64();void SetDouble();void SetGuid(in Guid key,in Guid value);
  }
  [ComImport,Guid("44ae0fa8-ea31-4109-8d2e-4cae4997c555"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
  interface IType {}
+ // MFVideoArea (mfobjects.h). Each MFOffset stores the fractional word first.
+ [StructLayout(LayoutKind.Sequential)]
+ struct VideoArea {public ushort XFraction;public short X;public ushort YFraction;public short Y;public int Width,Height;}
  [StructLayout(LayoutKind.Explicit,Size=24)]
  struct Value { [FieldOffset(0)] public ushort Type;[FieldOffset(8)]public long Number; }
  [ComImport,Guid("70ae66f2-c809-4e4f-8915-bdcb406b7993"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -73,6 +78,15 @@ internal static class BattleVideoReader {
    int bytes=checked(Math.Abs(stride)*(planar?height+height/2:height));
    if(Pixels?.Length!=bytes)Pixels=new byte[bytes];
   }
+  // The decoder may pad a picture (e.g. 1080 lines stored in 1088).
+  // Crop only the visible view, never shift the UV plane or change the buffer size.
+  internal bool Display(int x,int y,int width,int height){
+   if(x<0||y<0||width<64||height<64||width>Width-x||height>Height-y)return false;
+   left+=x;top+=y;Width=width;Height=height;
+   return true;
+  }
+  internal int LumaRow(int y)=>(top+y)*StrideBytes+left;
+  internal int ChromaRow(int y)=>(planeHeight+(top+y)/2)*StrideBytes+(left&~1);
   // A borrowed view is only valid during the current sample callback.
   // Chroma and bottom-up RGB still use the ORIGINAL frame's geometry.
   internal void Center(Frame raw,int x,int y){
@@ -105,6 +119,11 @@ internal static class BattleVideoReader {
    int w=(int)(size>>32),h=(int)size;
    if(props.GetUInt32(Stride,out var stride)<0)stride=format==Nv12?w:-4*w;
    frame.Format(w,h,stride,format==Nv12);
+   foreach(var key in new[]{MinimumAperture,GeometricAperture}){
+    int bytes=Marshal.SizeOf<VideoArea>();
+    if(props.GetBlob(key,out var area,bytes,out int written)>=0&&written==bytes&&area.XFraction==0&&area.YFraction==0&&
+       frame.Display(area.X,area.Y,area.Width,area.Height))break;
+   }
   }finally{Drop(current);}
  }
  internal static void Read(string file,int startMs,int endMs,int stepMs,Action<Frame> sample,CancellationToken token,

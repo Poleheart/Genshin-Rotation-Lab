@@ -66,7 +66,7 @@ partial class MainWin {
   string[] optional=action switch{
    "new"=>["name"],"open" or "layoutImport"=>["fileId"],"import"=>["fileId","copy"],"layout"=>["name","all"],
    "plan" or "verification" or "report"=>["name","runId"],"frame"=>["name","runId","frame"],
-   "gapReview"=>["name","jobId"],"differenceReview"=>["name","runId","rightRunId"],
+   "energyReview" or "gapReview"=>["name","jobId"],"differenceReview"=>["name","runId","rightRunId"],
    "curveCsv" or "curvePng"=>["name","runId","rightRunId","ids","first","last"],"bundle"=>["name","entryIds","runId"],_=>[]};
   WorkRequire(args.All(p=>p.Key is "sessionId" or "documentId" or "instanceId" or "baseRevision" or "requestId" or "_client" or "shelfId" or "action"||optional.Contains(p.Key)),
    "此文件操作不接受所给的多余参数","unknown_field");
@@ -129,7 +129,7 @@ partial class MainWin {
    WorkRequire(shelf.Folder!=null,"请在「AI 连接」选择交付文件夹","folder_not_selected");
    string name=McpEditCommands.Text(args,"name",80),ext=".json";byte[] bytes;
    var job=args["runId"]!=null?WorkRun(g,McpEditCommands.Text(args,"runId")):null;
-   WorkRequire(job!=null||action is "plan" or "bundle" or "layout" or "gapReview","需要已完成的工作台试算 runId");
+   WorkRequire(job!=null||action is "plan" or "bundle" or "layout" or "energyReview" or "gapReview","需要已完成的工作台试算 runId");
    static byte[] Json(J value)=>JsonSerializer.SerializeToUtf8Bytes(value,Pretty);
    switch(action){
     case "layout":bytes=Encoding.UTF8.GetBytes(SerializeLayoutGroup(McpFlag(args,"all")?null:currentTab));ext=".workspaces.json";break;
@@ -139,6 +139,15 @@ partial class MainWin {
     }
     case "curveCsv":case "curvePng":
      bool png=action=="curvePng";ext=png?".png":".csv";bytes=WorkChart(g,job,args,png);break;
+    case "energyReview":{
+     var study=WorkStudyJob(g,McpEditCommands.Text(args,"jobId",96));
+     WorkRequire(study.Study=="advice"&&study.Summary?["focus"].Str()=="energy",
+      "需要本次授权下已完成的充能诊断。","job_not_found");
+     WorkRequire(study.Revision==planRevision,"方案已变化，请重新做充能诊断。","revision_conflict");
+     // Use all rows from the local job, never the agent's paged subset or supplied data.
+     bytes=Encoding.UTF8.GetBytes(ReviewPage.Energy(new Obj{["summary"]=study.Summary.Copy(),["rows"]=study.StudyRows.Copy()}));
+     ext=".html";break;
+    }
     case "gapReview":{
      string task=McpEditCommands.Text(args,"jobId",96);
      if(!mcpJobs.TryGetValue(task,out var gap)||gap.Owner!=g.Owner||gap.WorkSession!=g.Id||gap.DocumentId!=WorkDocument||
