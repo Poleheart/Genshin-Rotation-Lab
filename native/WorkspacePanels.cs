@@ -44,6 +44,8 @@ partial class MainWin {
  }
  UIElement TimelineControls(Timeline t,TextBlock location,CheckBox numbers,ComboBox mode=null,NumericField frame=null){
    var unit=t.UnitChoice();
+   numbers.ToolTip??="在命中点旁显示或隐藏伤害数值，保留时间轴上的命中标记。";
+   if(mode!=null)mode.ToolTip??="选择同时查看动作和出伤，或只显示其中一类。";
    var zoom=Row(QuietAction("−",()=>t.Magnify(.75),"缩小时间轴"),QuietAction("＋",()=>t.Magnify(1.4),"放大时间轴"));
    var fit=QuietAction("全览",t.Fit,"显示完整时间轴");
    var formats=Row();
@@ -54,8 +56,8 @@ partial class MainWin {
    var position=Row();Button before=null,after=null;
    var time=Row(location);
    if(frame!=null){
-     before=QuietAction("上一击",()=>Jump(-1),"上次命中");
-     after=QuietAction("下一击",()=>Jump(1),"下次命中");
+     before=QuietAction("上一击",()=>Jump(-1),"跳到上一次命中的判定帧，联动当前帧详情。");
+     after=QuietAction("下一击",()=>Jump(1),"跳到下一次命中的判定帧，联动当前帧详情。");
      position.Children.Add(before);
      position.Children.Add(T("F",Dim,12,true));
      frame.ToolTip="帧号　·　点击两端逐帧调整，左右拖动或点击数字输入。方向键前后移动一帧。";
@@ -109,6 +111,7 @@ partial class MainWin {
  }
  static FrameworkElement TeamHeading(string group,Button link=null){
    var name=T(group,Dim,12,true);name.Margin=M(8,5);
+   name.TextTrimming=TextTrimming.CharacterEllipsis;
    var row=Docked(name,right:link);row.Background=B(PanelBg);
    var head=Block(row,PanelBg);head.Margin=new Thickness(2,3,2,1);
    return head;
@@ -119,9 +122,11 @@ partial class MainWin {
    button.Padding=M(7,4);button.Margin=M(6,1);button.Background=B("#292D32");
    System.Windows.Automation.AutomationProperties.SetName(button,tip);
    var heading=T(name,color,13,true);
+   heading.TextTrimming=TextTrimming.CharacterEllipsis;
    var tag=T(note,Dim,11);
    tag.Margin=M(3,0);heading.Margin=M(3,0);
    var meta=T(planDetails,Dim,11);
+   meta.TextTrimming=TextTrimming.CharacterEllipsis;
    meta.Margin=new Thickness(3,2,3,0);
    var text=Col(Docked(heading,right:tag),meta);
    ((DockPanel)text.Children[0]).Background=Brushes.Transparent;
@@ -137,7 +142,9 @@ partial class MainWin {
      int index=i;var c=Team[i];string id=c["id"].Str();
      var name=Name(id);var weapon=WeaponLabel(c);
      var member=TeamChoice(name,ColorOf(id),$"Lv.{c["level"]}  ·  {weapon}",c["cons"]+" 命",()=>Character(index),
-       $"{name}　等级 {c["level"]}　{c["cons"]} 命　{weapon}\n点击调整角色和装备，右键交换队伍位置",(i+1).ToString());
+       $"{name}　等级 {c["level"]}　{c["cons"]} 命　{weapon}\n从练度库拖入角色以替换，拖动队员或右键可换位",(i+1).ToString());
+     TeamTarget(member,index);
+     DragSource(member,()=>MovingMember(index,c));
      if(Team.Count>1){
        var menu=new ContextMenu();
        for(int n=0;n<Team.Count;n++){
@@ -153,6 +160,9 @@ partial class MainWin {
      }
      col.Children.Add(member);
    }
-   if(Team.Count<4)col.Children.Add(QuietAction("＋  添加队员",()=>Choose(Team.Count),"选择新队员",true));
+   if(Team.Count<4){
+    var add=QuietAction("＋  添加队员",()=>Choose(Team.Count),"选择新队员，或从练度库拖入角色",true);
+    TeamTarget(add,Team.Count);col.Children.Add(add);
+   }
  }
 }

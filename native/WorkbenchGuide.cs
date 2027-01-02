@@ -58,8 +58,10 @@ partial class MainWin {
   "analysis" or "log" or "sources" or "targets" or "energy" or "phases" or "reactions"=>"read_workbench_report · list_hits · list_reactions",
   "timeline" or "damage" or "frame"=>"read_frame · list_hits · arrange_workbench / view.seek",
   "optimizer" or "inversion"=>"list_workbench_studies · start_workbench_study · read_workbench_study",
+  "advice"=>"analyze_rotation · read_workbench_study",
+  "video"=>"analyze_rotation · 在桌面选择供 MCP 分析的录像观察记录",
   "blueprint" or "skills"=>"read_graph · read_timeline · preview_edits · preview_workbench_mod / graph",
-  "mods" or "enemy" or "elements" or "rules"=>"read_workbench_mods · preview_workbench_mod · apply_workbench_mod",
+  "actor" or "mods" or "enemy" or "elements" or "rules"=>"read_workbench_mods · preview_workbench_mod · apply_workbench_mod",
   "debug"=>"trace_hit · read_frame · focus_item","curves"=>"read_workbench_series · workbench_file / curveCsv, curvePng",
   "battlefield"=>"read_workbench_field · arrange_workbench / view.battlefield","interactive"=>"preview_workbench · run_workbench",
   "inventory"=>"read_workbench_library · start_workbench_study","manual"=>"read_workbench_guide · arrange_workbench / view.guide",
@@ -77,6 +79,7 @@ partial class MainWin {
   "blueprint.search"=>"search_node_types · describe_node_type","blueprint.mute"=>"preview_edits / set_node.muted",
   "command.find" or "help.shortcuts"=>"list_workbench_capabilities","run"=>"run_workbench · cancel_job",
   "tools.optimizer" or "tools.inversion"=>"start_workbench_study","tools.debug"=>"trace_hit · focus_item",
+  "tools.analysis"=>"analyze_rotation · read_workbench_study",
   "help.runtime"=>"inspect_workbench / runtime · get_context.workbench.runtime",
   "help.manual" or "help.quick"=>"read_workbench_guide · arrange_workbench / view.guide",
   "workspace.add"=>"arrange_workbench / workspace.new","workspace.manage"=>"read_workbench_view",
@@ -92,7 +95,12 @@ partial class MainWin {
   _=>null
  };
  static string DesktopAction(string id)=>id switch{
+  "area.left" or "area.right"=>"在桌面临时收放当前工作区的分区。按 T 收放左侧，按 N 收放右侧，布局和排轴保持不变。",
+  "tools.video"=>"本机选择录像并预览识别的动作，确认后再带入排轴。",
+  "tools.macro"=>"本机预览并导出按键宏，保存路径由用户选择。",
   "file.recent"=>"只打开本次选择的文件，不读取最近文件记录。",
+  "file.lunaris"=>"本机选择 Lunaris 记录、加载蓝图并确认带入副本。助手可用 inspect_lunaris 只读核对已提供的 JSON。",
+  "file.lunaris.compare"=>"在桌面并排查看原始逐击与当前方案。助手可用 inspect_lunaris 与 list_hits 分别读取两边。",
   "inventory.open" or "inventory.import"=>"账号选择、原始背包写入和导入确认留在桌面。可按授权档案试配。",
   "inventory.miyoushe" or "inventory.phone"=>"登录验证及手机读入由本人在桌面操作。",
   "tools.mcp"=>"授权与连接由本人控制。","tools.script"=>"不接受外部任意脚本。","mods.volume"=>"分卷归档与冲突修复需在桌面预览。",

@@ -3,7 +3,17 @@ package character
 
 // LabMods returns registered, unexpired effects. Conditions can still apply.
 func (c *CharWrapper) LabMods() map[string]int {
-	v := map[string]int{}
+	return c.LabModsInto(nil)
+}
+
+// LabModsInto reuses a private scratch map. Never pass an earlier frame's
+// published modifiers, as delayed observers may still retain them.
+func (c *CharWrapper) LabModsInto(v map[string]int) map[string]int {
+	if v == nil {
+		v = make(map[string]int, len(c.mods))
+	} else {
+		clear(v)
+	}
 	for _, m := range c.mods {
 		end := m.Expiry()
 		if end == -1 || end > *c.f {

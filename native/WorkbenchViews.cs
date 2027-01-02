@@ -10,6 +10,7 @@ partial class MainWin {
  }
  static bool RetainWorkArea(Area a)=>a.Frozen!=null||a.Live?.Content switch{
   BlueprintPane doc=>doc.Session.Dirty||doc.WorkspaceChildren().Any()||doc.EditingChildOrDragging,
+  StudyWorkspace study=>study.HasWork,
   InteractivePane input=>input.IsOwner&&(input.desk.Changed||input.desk.Recording||input.Walk!=null||input.Aiming!=null),
   _=>false
  };

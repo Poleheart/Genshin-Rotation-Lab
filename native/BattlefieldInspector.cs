@@ -51,7 +51,9 @@ partial class MainWin {
      string name=scene.Caption(t,f);
      var ink=scene.Tint(t,f);
      LineItem(name,t.TypeText+(pos.Primary?" · 主目标":""),ink,Dim,section:true,click:()=>map.Select(t.Id,true),tip:name+" · 单击居中");
-     LineItem("中心坐标",Coord(pos.Center));
+     LineItem(t.Kind is "enigma" or "manifest"?"判定中心":"中心坐标",Coord(pos.Center));
+     if(t.Kind=="enigma")LineItem("待显化",pos.Count+" 枚 · 共用主目标中心",ink:ink,tip:"蓝图按池内数量记录元虚，圆环仅标注显化中心，不影响碰撞。");
+     if(t.Kind=="manifest")LineItem("显化时点",$"F{f} · {f/60d:0.000} 秒",ink:ink);
      if(pos.R>0)LineItem("碰撞半径",$"{pos.R:0.###} m");
      if(t.Kind is "player" or "enemy"&&(pos.DX!=0||pos.DY!=0))
        LineItem("朝向",$"{FieldScene.Bearing(pos.DX,pos.DY):0.##}°",tip:"正 Y 为 0°，顺时针方向增加");
@@ -150,7 +152,7 @@ partial class MainWin {
          if((area.Center-pos.Center).Length>.001)LineItem("范围起点",Coord(area.Center));
          if(area.Kind is "fan" or "box")LineItem("范围朝向",$"{area.Bearing:0.#}°");
        }
-       if(pos.Members is {} members)LineItem("当前成员",string.Join("、",members.Select(id=>scene.Caption(id,f))));
+       if(pos.Members is {} members)LineItem(t.Kind is "enigma" or "manifest"?"定位目标":"当前成员",string.Join("、",members.Select(id=>scene.Caption(id,f))));
        if(t.Start>0||t.End<scene.End)
          LineItem("帧末在场区间",$"F{t.Start} – F{t.End}",click:()=>Go(t.Start),tip:"单击定位第一次记录，最后一帧可能是样本截止帧");
      }
@@ -185,7 +187,7 @@ partial class MainWin {
            ToggleSolo,"单击或按 S 切换显示方式，PageUp / PageDown 切换同帧判定");
        for(int i=0;i<map.Batch.Length;i++){
          var v=map.Batch[i];
-         LineItem(map.Batch.Length>1?$"{i+1} · {v.Name}":v.Name,v.Outcome,v.Color,v.Lands==0?Gold:Green,v==a,
+         LineItem(map.Batch.Length>1?$"{i+1} · {v.DisplayName}":v.DisplayName,v.Outcome,v.Color,v.Lands==0?Gold:Green,v==a,
            ()=>map.FocusAttack(v),$"判定 #{v.Number} · {scene.Publisher(v)} · {v.Name} · {v.Element} · {(v.Selection?.View==null?v.Shape.Title:"取景名单")}");
        }
        LineItem(scene.Publisher(a),a.Element,a.Hostile?"#FF998E":scene.ActorColor(a.Actor),a.Color);

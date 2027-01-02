@@ -326,14 +326,18 @@ function rotationScript(p){
   if(p.custom&&p.cycles>1)r='for let cycle = 0; cycle < '+p.cycles+'; cycle = cycle + 1 {\n'+r+'\n}';
   return r;
 }
-function config(p,trialActions,erTrial){
+// Keep portable configs and their published hashes independent of the host.
+// The native runner supplies the actual worker count for its private input.
+function config(p,trialActions,erTrial,workers=4){
   validate(p);
+  if(!Number.isInteger(workers)||workers<1||workers>32)throw Error('模拟并行数应在 1 到 32 之间');
   const track=trialActions?{version:1,actions:trialActions,gestures:[]}:p.interactive?require('./interactive.cjs').compile(p):null;
   if(!track&&!p.custom&&!p.steps.length)throw Error('请先添加动作');
   // Omit the opt-out for existing plans, including exports for older engines.
   const displacement=p.simulateDisplacement===false?' disable_skill_movement=true':'';
-  const lines=['options iteration='+p.iterations+' workers=4 duration='+p.duration+' swap_delay='+p.delay+' hitlag='+p.hitlag+' ignore_burst_energy='+p.ignore+displacement+';'];
-  for(let c of p.team){
+  const lines=['options iteration='+p.iterations+' workers='+workers+' duration='+p.duration+' swap_delay='+p.delay+' hitlag='+p.hitlag+' ignore_burst_energy='+p.ignore+displacement+';'];
+  const replayHp=p.lunarisHp?require('./lunaris-hp.cjs').active(p,chars):[];
+  for(const [slot,c] of p.team.entries()){
     let {values,counts}=totals(c),id=c.id;
     // Only a private paired replay supplies this argument. Never round-trip a
     // simulated ER bonus through the inventory or re-roll existing substats.
@@ -344,10 +348,23 @@ function config(p,trialActions,erTrial){
     let customPieces=0
     for(const [set,n] of Object.entries(counts)){
       if(equippedMod(c,set,'set')||(set==='labblueprintset'&&n>=2))customPieces+=n
-      else if(n>=2||isCircletSet(set))lines.push(id+' add set="'+set+'" count='+n+';')
+      else if(n>=2||isCircletSet(set)){
+        // The regular roster is still 7.3. Only members that actually have
+        // an active Enlightened trait in their blueprint receive the 7.4 buff.
+        let params=''
+        if(set==='empyreansojourn'&&n>=4){
+          const mask=p.team.reduce((bits,m,i)=>m.avatar?.traitSlots?.some(
+            t=>t.name?.startsWith('启玄·')&&m.avatar.traits?.[t.id]&&activeTrait(m,t.id)
+          )?bits|(1<<i):bits,0)
+          if(mask)params=' +params=[enlightened='+mask+']'
+        }
+        lines.push(id+' add set="'+set+'" count='+n+params+';')
+      }
     }
     if(customPieces)lines.push(id+' add set="labblueprintset" count='+customPieces+';')
     lines.push(id+' add stats '+Object.entries(values).map(([k,v])=>k+'='+rounded(flat.includes(k)?v:v/100)).join(' ')+';');
+    // Keep this visible in exported configs and separate from artifact stats.
+    if(replayHp.includes(slot))lines.push(id+' add stats hp%=-0.25 label=lunarishp;');
   }
   const slots=enemySlots(p);
   const immune=p.petrifyImmune??(p.monster?.id<29||!!p.enemyBlueprint);

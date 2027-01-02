@@ -108,6 +108,7 @@ sealed partial class BlueprintPane {
     if(s.Doc.Gear!=null){
       var copy=BehaviorGraph.Target(s.Doc,kind);
       copy.Id=Blueprint.NewObjectId();copy.Name+=" · 角色动作";
+      if(!w.MayReplaceBlueprint(s))return;
       s.LoadTemplate(copy);selected.Clear();Fit();
     }else{
       s.Edit(()=>{s.Doc.Kind=kind;if(kind=="skill")s.Doc.Ability??=new();});

@@ -1,6 +1,8 @@
 'use strict'
 // Every counterfactual starts from the frozen input. Deltas from different
 // candidates overlap; they are never added to form a "total recoverable DPS".
+const trials=require('./trial-pool.cjs')
+const actionKeys=['start','state','key','actor','index','repeat','cycle','cancelled']
 const duo=require('./advice-pairs.cjs')
 const round=n=>Math.round(n*100)/100
 const mean=v=>v.reduce((a,b)=>a+b,0)/v.length
@@ -28,7 +30,7 @@ function firstChange(r,s){
  const a=actions(r),b=actions(s)
  for(let i=0;i<Math.max(a.length,b.length);i++){
   const x=a[i],y=b[i]
-  if(!x||!y||['start','state','key','actor','index','repeat','cycle','cancelled'].some(k=>x[k]!==y[k]))
+  if(!x||!y||actionKeys.some(k=>x[k]!==y[k]))
    return {step:(x??y).index>=0?(x??y).index+1:null,before:x?.start??null,after:y?.start??null,
     keyBefore:x?.key??null,keyAfter:y?.key??null}
  }
@@ -143,6 +145,60 @@ function verifyCutoff(ctx,worst){
  }
  if(late.length)return {seed:plan.fixedSeed,limit,extraSeconds:1,late}
 }
+function changedSteps(plan,group){
+ const steps=plan.steps.slice()
+ for(const change of group)steps[change.step-1]={...steps[change.step-1],times:change.to}
+ return steps
+}
+// Workers return paired deltas. Only seed zero needs contacts for the
+// optional one-second cutoff check. Frame grids and logs stay in the worker.
+function damageTrial({plan,groups,seeds,bases,initial,protect,keepThird,target},index,run=require('./bridge.cjs').damageReplay){
+ const j=index%seeds.length,fixedSeed=seeds[j],b=bases[j]
+ const steps=changedSteps(plan,groups[Math.floor(index/seeds.length)])
+ try{
+  const trial=run({...plan,steps,fixedSeed}),f=facts(trial)
+  const saved=b.facts.defeatFrame!=null&&f.defeatFrame!=null?b.facts.defeatFrame-f.defeatFrame:null
+  const row={seed:fixedSeed,dps:trial.dps-b.dps,damage:trial.total-b.total,saved,sources:trial.sources,
+   killed:f.defeatFrame!=null,wasKilled:b.facts.defeatFrame!=null,bursts:f.bursts-b.facts.bursts,deaths:f.deaths-b.facts.deaths,
+   lostAction:protect&&duo.protectedLoss(b.protected,trial),
+   reached:target?(target.metric==='damage'?trial.total:trial.dps)>=target.value:false,
+   lostShot:keepThird&&lostShots(b.third,thirdShots(trial)),truncated:f.truncated>b.facts.truncated}
+  if(!j){
+   row.firstChange=firstChange(initial,trial)
+   row.sample=f
+   row.hits=trial.hits.filter(h=>h[7]>0).map(h=>h.slice(0,8))
+  }
+  return row
+ }catch{return {seed:fixedSeed,failed:true}}
+}
+if(require.main===module)trials.serve(damageTrial)
+
+function comparePhase(spec,jobs,pool,run,step,score){
+ if(!jobs.length)return
+ const payload={...spec,groups:jobs.map(job=>job.group)}
+ const width=spec.seeds.length
+ if(!pool){
+  for(const [k,job] of jobs.entries()){
+   const rows=[]
+   for(let j=0;j<width;j++){
+    step()
+    const row=damageTrial(payload,k*width+j,run)
+    rows.push(row)
+    if(row.failed)break
+   }
+   score(job,rows)
+  }
+  return
+ }
+ // The arrival order must not decide which candidates advance to pairs.
+ const rows=Array(jobs.length*width)
+ pool.batch(payload,rows.length,({index,result})=>{
+  if(result?.seed!==spec.seeds[index%width])throw Error('伤害复测的种子与候选不一致')
+  rows[index]=result
+  step()
+ })
+ for(const [k,job] of jobs.entries())score(job,rows.slice(k*width,(k+1)*width))
+}
 function runDamage(ctx){
  const {plan,options:o,summary,base,rows,run,progress}=ctx
  const baseline=facts(base),a=baseline.longestWait
@@ -184,37 +240,16 @@ function runDamage(ctx){
  }else summary.notes.push('独立修改一行，循环区每轮同步改变。各行收益不可相加。首次变化与招数均取第一组种子。')
  if(seeds.length===1)summary.notes.push('仅对照一个种子，暴击与随机事件会受时序影响，采纳前建议多种子复核。')
  const measured=new Map()
- for(let k=0;k<jobs.length||k===candidates.length&&slots;k++){
-  if(k===candidates.length){
-   const pairs=duo.combinations(rows,slots,capped,o.robust)
-   summary.comparison.search.pairs=pairs.length
-   for(const controls of pairs)jobs.push({group:controls.map(a=>a.change),controls})
-   if(pairs.length<slots)summary.notes.push('部分单改未能完成，已跳过缺少对照的组合。')
-   if(!pairs.length)break
-  }
-  const {group,controls}=jobs[k]
-  const steps=plan.steps.slice()
-  for(const change of group)steps[change.step-1]={...steps[change.step-1],times:change.to}
+ function score({group,controls},pairs){
   const item=duo.task(group)
   rows.push(item)
-  const pairs=[]
-  let firstHits
-  try{
-   for(const [j,fixedSeed] of seeds.entries()){
-    step()
-    const trial=run({...plan,steps,fixedSeed}),f=facts(trial)
-    const b=bases[j]
-    const saved=b.facts.defeatFrame!=null&&f.defeatFrame!=null?b.facts.defeatFrame-f.defeatFrame:null
-    pairs.push({seed:fixedSeed,dps:trial.dps-b.dps,damage:trial.total-b.total,saved,sources:trial.sources,
-     killed:f.defeatFrame!=null,wasKilled:b.facts.defeatFrame!=null,bursts:f.bursts-b.facts.bursts,deaths:f.deaths-b.facts.deaths,
-     lostAction:o.paired&&!capped&&duo.protectedLoss(b.protected,trial),
-     reached:o.target?(o.target.metric==='damage'?trial.total:trial.dps)>=o.target.value:false,
-     lostShot:keepThird&&lostShots(b.third,thirdShots(trial)),truncated:f.truncated>b.facts.truncated})
-    if(!j){item.firstChange=firstChange(base,trial);item.sample=f;firstHits=trial.hits}
-   }
-  }catch(err){
+  if(!pairs[0].failed){
+   item.firstChange=pairs[0].firstChange
+   item.sample=pairs[0].sample
+  }
+  if(pairs.some(p=>p.failed)){
    item.status='无法比较';item.detail='该改动未能完成所有试算，请检查动作和模拟条件。'
-   continue
+   return
   }
   const delta=mean(pairs.map(x=>x.dps)),damage=mean(pairs.map(x=>x.damage))
   const saved=pairs.every(p=>p.saved!=null)?mean(pairs.map(p=>p.saved)):null
@@ -246,8 +281,22 @@ function runDamage(ctx){
    }
    if(o.robust)item.detail+=capped?(saved==null?'':'，最差组提前 '+item.minimumSavedFrames+' 帧'):'，最差组 '+nominal(item.minimumDeltaDps)+' DPS'
   }
-  if(!capped&&item.deltaDps<(worst?.item.deltaDps??0))worst={item,hits:firstHits,steps}
+  if(!capped&&item.deltaDps<(worst?.item.deltaDps??0))worst={item,hits:pairs[0].hits,steps:changedSteps(plan,group)}
  }
+ const initial={why:{actions:actions(base).map(a=>Object.fromEntries(actionKeys.map(key=>[key,a[key]])))}}
+ const spec={plan,seeds,bases,initial,protect:o.paired&&!capped,keepThird,target:o.target}
+ const lanes=run===require('./bridge.cjs').damageReplay?trials.capacity(plan,jobs.length*seeds.length,{minSeconds:20}):1
+ const pool=trials.parallel(lanes,__filename,'伤害复测')
+ try{
+  comparePhase(spec,jobs,pool,run,step,score)
+  if(slots){
+   const pairs=duo.combinations(rows,slots,capped,o.robust)
+   summary.comparison.search.pairs=pairs.length
+   if(pairs.length<slots)summary.notes.push('部分单改未能完成，已跳过缺少对照的组合。')
+   const combined=pairs.map(controls=>({group:controls.map(a=>a.change),controls}))
+   comparePhase(spec,combined,pool,run,step,score)
+  }
+ }finally{pool?.close()}
  const ranking=r=>capped?r.savedFrames:r.deltaDps
  summary.comparison.candidates=rows.length
  if(o.paired){

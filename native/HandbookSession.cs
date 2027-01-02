@@ -104,8 +104,11 @@ partial class MainWin {
     if(manualSeed==null){Help();return;}
     var session=ManualSession;
     session.PointTo(at);
-    var dock=(maximized??workspace)?.Leaves().Select(x=>x.Live?.Content).OfType<GuideReader>().FirstOrDefault(x=>x.IsVisible&&!x.Pinned);
-    if(!separate&&dock!=null&&(source==null||source==this)){dock.Visit(session.Latest);return;}
+    if(!separate&&!InLesson&&(source==null||source==this)){
+      var target=OpenEditorWorkspace("使用手册",a=>a.Live?.Content is not GuideReader {Pinned:true});
+      if(target?.Live?.Content is GuideReader reader)reader.Visit(session.Latest);
+      return;
+    }
     bool reuse=manualWindow?.IsVisible==true&&!manualReader.Pinned;
     if(!reuse){
       var view=new GuideReader(session,true);

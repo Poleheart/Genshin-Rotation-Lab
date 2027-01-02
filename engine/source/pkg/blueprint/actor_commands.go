@@ -2,6 +2,7 @@ package blueprint
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 
@@ -992,14 +993,6 @@ func (o *abilityOverride) attachContribution(a CharAction, c *Command, read func
 		if valid(u.Index()) {
 			o.port.bus.help(o.owner.Index(), u.Index(), aidStat, 0, c.Key)
 		}
-		values := func() []float64 {
-			if !valid(u.Index()) {
-				return nil
-			}
-			v := make([]float64, attributes.EndStatType)
-			v[stat] = amount()
-			return v
-		}
 		switch c.Op {
 		case "healBonus":
 			u.AddHealBonusMod(character.HealBonusMod{Base: b, Amount: func() float64 {
@@ -1009,7 +1002,20 @@ func (o *abilityOverride) attachContribution(a CharAction, c *Command, read func
 				return amount()
 			}})
 		case "stat":
-			u.AddStatMod(character.StatMod{Base: b, Extra: c.Extra, AffectedStat: stat, Amount: values})
+			// The expression may depend on time, targets or a resource. Always
+			// evaluate it. Reuse just the immutable vector for identical reads.
+			var last []float64
+			u.AddStatMod(character.StatMod{Base: b, Extra: c.Extra, AffectedStat: stat, Amount: func() []float64 {
+				if !valid(u.Index()) {
+					return nil
+				}
+				v := amount()
+				if last == nil || math.Float64bits(last[stat]) != math.Float64bits(v) {
+					last = make([]float64, attributes.EndStatType)
+					last[stat] = v
+				}
+				return last
+			}})
 		case "attack":
 			u.AddAttackMod(character.AttackMod{Base: b, Amount: func(atk *info.AttackEvent, t info.Target) []float64 {
 				if atk == nil || !acceptsTag(c.Tag, atk.Info) {

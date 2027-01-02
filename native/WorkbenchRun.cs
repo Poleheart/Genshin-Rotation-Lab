@@ -4,17 +4,17 @@ partial class MainWin {
  const int WorkTimeout=600,WorkReportBytes=160_000_000;
  static Obj WorkBudget()=>McpObj(("maxSeconds",MaxPlanSeconds),("maxIterations",NumberLimits("iterations").Max),("maxFrames",MaxPlanFrames),
   ("maxCycles",NumberLimits("cycles").Max),("maxTargets",NumberLimits("targets").Max),("concurrent",1),("timeoutSeconds",WorkTimeout),("retainedJobs",4),("maxResultBytes",WorkReportBytes));
- static Task<J> RunPlanModel(J snapshot,CancellationToken token,Obj capture=null,string tempRoot=null)=>
-  Bridge(capture==null?"run":"debug",snapshot,new Obj{["series"]=true,["spatial"]=true,["debug"]=capture?.Copy()},token,tempRoot,WorkReportBytes);
+ static Task<J> RunPlanModel(J snapshot,CancellationToken token,Obj capture=null,string tempRoot=null,bool workerInfo=false)=>
+  Bridge(capture==null?"run":"debug",snapshot,new Obj{["series"]=true,["spatial"]=true,["debug"]=capture?.Copy(),["workerInfo"]=workerInfo},token,tempRoot,WorkReportBytes);
  void PauseReportViews(){
   if(workspace!=null)foreach(var area in workspace.Leaves())if(area.Live?.Content is BattlefieldPane field)field.Pause();
  }
- void InstallReport(J snapshot,J data,string before,long document,TraceRun recorded=null){
+ void InstallReport(J snapshot,J data,string before,long document,TraceRun recorded=null,string timing=""){
   actual=snapshot;result=data;reportedDocument=document;BindReport(recorded);RuleResult?.Invoke();
   dirty=plan.ToJsonString()!=before||planDocument!=document;
   string warn=string.Join("、",data["warnings"].AsArray().Select(s=>s.Str()));
   status.Foreground=B(dirty||warn.Length>0?Gold:Green);
-  status.Text=dirty?"运行期间方案已修改，需重新运行":$"已模拟 {data["seconds"].D():0.##} 秒   ·   {data["iterations"]} 次    {warn}";
+  status.Text=dirty?"运行期间方案已修改，需重新运行":$"已模拟 {data["seconds"].D():0.##} 秒   ·   {data["iterations"]} 次{timing}    {warn}";
   if(recording!=null&&!dirty)status.Text+="   ·   "+recording.Summary;
   if(!dirty)Save();
  }

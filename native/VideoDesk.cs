@@ -5,6 +5,32 @@ partial class MainWin {
  // are sent to the same local analysis process used by the workbench.
  sealed partial class VideoDesk {
   internal readonly Window View;
+  internal readonly Border Surface=new(){ClipToBounds=true,Background=B(PanelBg)};
+  internal bool Busy=>work!=null;
+  internal bool HasData=>path!=null||Observations.Count!=0;
+  Obj exported;
+  bool Exported(){
+   if(exported==null||ReadDuration(false)<0)return false;
+   return J.DeepEquals(exported,ExportEvents());
+  }
+  internal bool ConfirmDiscard(){
+   if(Observations.Count==0||Exported())return true;
+   if(Busy)return MessageBox.Show(View,"录像仍在分析，当前观察记录尚未导出。要停止并退出吗？","退出前确认",
+     MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)==MessageBoxResult.Yes;
+   var answer=MessageBox.Show(View,"当前录像还有未导出的观察记录。是否先导出？\n选择“否”将放弃这页记录。",
+    "保留录像记录",MessageBoxButton.YesNoCancel,MessageBoxImage.Question,MessageBoxResult.Cancel);
+   if(answer==MessageBoxResult.No)return true;
+   if(answer!=MessageBoxResult.Yes)return false;
+   SaveEvents();
+   return Exported();
+  }
+  internal void PausePreview()=>Pause();
+  internal void RefreshAvailability()=>Update();
+  internal void StartWithGood()=>Last=OpenGood();
+  internal void Release(){
+   if(closed)return;
+   closed=true;work?.Cancel();Pause();player.Source=null;
+  }
   internal readonly DataGrid Rows=Table(("步","Step",46),("秒","Time",79),("队员","Actor",110),("动作","Move",80),
     ("依据","Evidence",88),("状态","State",91),("草稿帧","Frame",76),("与原轴比较","Drift",0));
   internal readonly TextBox Start=Box("0",67),End=Box("120",68);
@@ -58,15 +84,15 @@ partial class MainWin {
     throw new InvalidDataException("请输入 0 至 10800 之间的秒数。");
    return Convert.ToInt32(v*1000);
   }
-  internal VideoDesk(Window owner,J p,string[] labels,Func<bool> fresh,int slots=0,bool temporary=false){
+  internal VideoDesk(Window owner,J p,string[] labels,Func<bool> fresh,int slots=0,bool temporary=false,bool docked=false){
    if(slots is <0 or >4)throw new ArgumentOutOfRangeException(nameof(slots));
    recordingOnly=slots>0;
    if(recordingOnly)labels=Enumerable.Range(1,slots).Select(n=>"槽位 "+n).ToArray();
    source=p;names=labels;current=fresh;fromGood=temporary;
    screenOrder=Enumerable.Range(0,names.Length).ToArray();
    DescribeOrder();
-   View=Dialog(owner,"录像转排轴",Math.Min(1230,SystemParameters.WorkArea.Width-32),Math.Min(772,SystemParameters.WorkArea.Height-46));
-   View.MinWidth=Math.Min(932,View.Width);View.MinHeight=Math.Min(583,View.Height);
+   View=docked?owner:Dialog(owner,"录像转排轴",Math.Min(1230,SystemParameters.WorkArea.Width-32),Math.Min(772,SystemParameters.WorkArea.Height-46));
+   if(!docked){View.MinWidth=Math.Min(932,View.Width);View.MinHeight=Math.Min(583,View.Height);}
    Member=Pick(labels.Select((s,i)=>(i+1)+"  "+s),0,null,142);
    scan=Btn("扫描画面",()=>Last=Scan(),true,"读取队伍栏、技能图标和体力弧。能读到木桩伤害时同时核对命中。重扫后可以撤销。");
    stop=Btn("停止",()=>work?.Cancel());
@@ -109,21 +135,36 @@ partial class MainWin {
    if(fromGood||host==null){good.IsEnabled=false;good.Visibility=Visibility.Collapsed;}
    var slotsOnly=Btn("只记槽位…",()=>{Pause();CaptureSlots(View,source,current);},false,"暂时没有对应队伍时先按槽位记录，再到配好的方案里导入。");
    if(fromGood){
-    View.Title="录像转排轴 · GOOD 临时队伍";
+    if(!docked)View.Title="录像转排轴 · GOOD 临时队伍";
     slotsOnly.Visibility=Reference.Visibility=Visibility.Collapsed;
    }
    if(recordingOnly){
-    View.Title="录像转排轴 · 只记槽位";
+    if(!docked)View.Title="录像转排轴 · 只记槽位";
     Rows.Columns[0].Visibility=Visibility.Collapsed;
     foreach(var c in Rows.Columns.Skip(6))c.Visibility=Visibility.Collapsed;
     foreach(var c in new UIElement[]{import,mapOrder,slotsOnly,Reference,refresh,calibrated,inspect,report,order,retimed,save})
      c.Visibility=Visibility.Collapsed;
    }
-   header=Col(Docked(title,right:Row(Keys,Btn("打开录像…",Open,true),good,import)),
-    Wrap(T("区间 / 秒"),Start,Btn("设为起点",()=>Start.Text=Seconds(TimeMs)),T("—"),End,
-      Btn("设为终点",()=>End.Text=Seconds(TimeMs)),T("复算 / 秒"),ReplaySeconds,Reference,scan,refresh,calibrated,compareDamage,reliability),
-    Docked(lineup,right:Row(provide,mapOrder,slotsOnly)));
-   var top=Block(Col(header,Docked(status,right:stop),bar),PanelBg,9);
+   var open=Btn("打开录像…",Open,true,"选择本机录像。");
+   var setStart=Btn("设为起点",()=>Start.Text=Seconds(TimeMs));
+   var setEnd=Btn("设为终点",()=>End.Text=Seconds(TimeMs));
+   if(!docked){
+     header=Col(Docked(title,right:Row(Keys,open,good,import)),
+       Wrap(T("区间 / 秒"),Start,setStart,T("—"),End,setEnd,T("复算 / 秒"),ReplaySeconds,Reference,scan,refresh,calibrated,compareDamage,reliability),
+       Docked(lineup,right:Row(provide,mapOrder,slotsOnly)));
+   }else{
+     var commands=host.LibraryMenus("video",
+       ("文件",[LibraryCommand.From(good),LibraryCommand.From(import),LibraryCommand.From(export),LibraryCommand.From(report)]),
+       ("队伍",[LibraryCommand.From(mapOrder),LibraryCommand.From(slotsOnly),LibraryCommand.From(provide)]),
+       ("区间",[LibraryCommand.From(setStart),LibraryCommand.From(setEnd),LibraryCommand.From(trimBattle),LibraryCommand.From(trimEnd)]),
+       ("校准",[LibraryCommand.From(calibrated),LibraryCommand.From(compareDamage),LibraryCommand.From(reliability)]));
+     header=Col(Wrap(commands,open,scan,refresh,Keys,Reference),
+       Wrap(T("区间 / 秒"),Start,T("—"),End,T("复算 / 秒"),ReplaySeconds),
+       Docked(title,right:lineup));
+     lineup.MaxWidth=380;lineup.TextTrimming=TextTrimming.CharacterEllipsis;
+     lineup.TextWrapping=TextWrapping.NoWrap;
+   }
+   var top=Block(Col(header,Docked(status,right:stop),bar),PanelBg,docked?4:9);
    preview.HorizontalAlignment=HorizontalAlignment.Center;preview.VerticalAlignment=VerticalAlignment.Center;
    var panel=new Grid{Background=B("#101318"),ClipToBounds=true,MinHeight=110};
    panel.Children.Add(player);panel.Children.Add(preview);
@@ -138,11 +179,60 @@ partial class MainWin {
    JumpNumber.ToolTip="输入录像草稿的步号，按回车回看这一招。连续普攻逐次编号。";
    JumpNumber.PreviewKeyDown+=(_,e)=>{if(e.Key==Key.Enter){e.Handled=true;JumpStep();}};
    jump=Row(JumpNumber,Btn("按步定位",JumpStep,false,JumpNumber.ToolTip.ToString()));
-   var right=Docked(Rows,Block(Docked(hint,right:Col(filter,jump)),Back,9),
-    Block(Col(Wrap(inspect,nextIssue,edge,acceptGroup,markMiss,showEvidence,restart,assign,correct,confirm,exclude,retime,remove,retries,trimBattle,trimEnd,undo),
-      new ScrollViewer{Content=info,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,MaxHeight=74}),PanelBg,9));
-   View.Content=Docked(Split(true,left,right,.37,312,448),top,
-    Block(Docked(Para(fromGood?"临时队伍仅在此窗口有效。请另存并打开方案后再供 MCP 分析。":recordingOnly?"先导出记录，再在配好队伍的方案中导入。":"保留原方案。时间版保留观测，顺序版自动排队，校时版逐步复算。"),right:Row(export,report,save,order,retimed,Btn("关闭",View.Close))),PanelBg,9));
+   var reviewActions=docked?
+     Wrap(host.LibraryMenus("video.review",
+       ("核对",[LibraryCommand.From(edge),LibraryCommand.From(acceptGroup),LibraryCommand.From(markMiss),LibraryCommand.From(showEvidence),LibraryCommand.From(restart)]),
+       ("编辑",[LibraryCommand.From(assign),LibraryCommand.From(correct),LibraryCommand.From(retime),LibraryCommand.From(remove),LibraryCommand.From(retries)])),
+       inspect,nextIssue,confirm,exclude,undo):
+     Wrap(inspect,nextIssue,edge,acceptGroup,markMiss,showEvidence,restart,assign,correct,confirm,exclude,retime,remove,retries,trimBattle,trimEnd,undo);
+   var right=Docked(Rows,Block(docked?Col(Wrap(filter,jump),hint):Docked(hint,right:Col(filter,jump)),Back,docked?4:9),
+     Block(Col(reviewActions,new ScrollViewer{Content=info,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,MaxHeight=74}),PanelBg,docked?4:9));
+   if(docked){
+     var grid=Split(true,left,right,.40,0,0);
+     var divider=grid.Children.OfType<GridSplitter>().Single();
+     int page=0;
+     Button previewTab=null,dataTab=null;
+     bool narrow=false;
+     previewTab=Btn("画面",()=>Show(0),true,"预览和补记录像。");
+     dataTab=Btn("记录",()=>Show(1),false,"核对动作与伤害记录。");
+     var tabs=Row(previewTab,dataTab);
+     GridLength share=grid.ColumnDefinitions[0].Width;
+     void Show(int index){
+       page=index;
+       if(!narrow)return;
+       if(index==1)Pause();
+       grid.ColumnDefinitions[0].Width=new GridLength(index==0?1:0,GridUnitType.Star);
+       grid.ColumnDefinitions[2].Width=new GridLength(index==1?1:0,GridUnitType.Star);
+       MainWin.Display(left,index==0);MainWin.Display(right,index==1);
+       previewTab.Background=B(index==0?"#396AA3":Bar);dataTab.Background=B(index==1?"#396AA3":Bar);
+     }
+     void Layout(){
+       double width=UiUnits(Surface.ActualWidth);
+       bool stack=width<852;
+       MainWin.Display(tabs,stack);MainWin.Display(divider,!stack);
+       MainWin.Display(lineup,width>=682);
+       grid.ColumnDefinitions[1].Width=new GridLength(stack?0:5);
+       if(stack!=narrow){
+         if(stack)share=grid.ColumnDefinitions[0].Width;
+         narrow=stack;
+         if(stack){
+           grid.ColumnDefinitions[0].MinWidth=grid.ColumnDefinitions[2].MinWidth=0;
+           Show(page);
+         }else{
+           MainWin.Display(left,true);MainWin.Display(right,true);
+           grid.ColumnDefinitions[0].Width=share;
+           grid.ColumnDefinitions[2].Width=new GridLength(Math.Max(.2,1-share.Value),GridUnitType.Star);
+         }
+       }
+       if(!stack){
+         grid.ColumnDefinitions[0].MinWidth=310;grid.ColumnDefinitions[2].MinWidth=390;
+       }
+     }
+     Surface.SizeChanged+=(_,_)=>Layout();Surface.Loaded+=(_,_)=>Layout();
+     var bottom=Wrap(tabs,recordingOnly?export:save,order,retimed);
+     Surface.Child=Docked(grid,top,Block(bottom,PanelBg,4));
+   }else Surface.Child=Docked(Split(true,left,right,.37,312,448),top,
+     Block(Docked(Para(fromGood?"临时队伍仅在此窗口有效。请另存并打开方案后再供 MCP 分析。":recordingOnly?"先导出记录，再在配好队伍的方案中导入。":"保留原方案。时间版保留观测，顺序版自动排队，校时版逐步复算。"),right:Row(export,report,save,order,retimed,Btn("关闭",View.Close))),PanelBg,9));
    filter.SelectionChanged+=(_,_)=>Render(Selected?.Index??0);
    cursor.ValueChanged+=(_,_)=>{
     stamp.Text=Seconds(TimeMs)+" 秒";
@@ -159,7 +249,8 @@ partial class MainWin {
      Observations.Count>0?"复算时长已变更。点「复核草稿」即可重新计算，无需重扫录像。":"区间只决定扫描哪些画面。复算按首招或已记录的起点计时。";
    };
    Rows.SelectionChanged+=(_,_)=>Select();
-   View.Closed+=(_,_)=>{closed=true;work?.Cancel();Pause();player.Source=null;};
+   if(!docked){View.Content=Surface;View.Closed+=(_,_)=>Release();}
+   else Surface.Unloaded+=(_,_)=>Pause();
    Update();
   }
   static BitmapSource Snapshot(BattleVideoReader.Frame frame,int width=896){
@@ -278,7 +369,7 @@ partial class MainWin {
    recent.Visibility=path!=null&&logTurns.Length>0?Visibility.Visible:Visibility.Collapsed;
    recent.Content="出伤登记 "+logTurns.Length+"…";recent.IsEnabled=idle;
    header.IsEnabled=edit.IsEnabled=idle;stop.IsEnabled=work!=null;
-   play.IsEnabled=scan.IsEnabled=path!=null;refresh.IsEnabled=any;undo.IsEnabled=idle&&history.Count>0;
+   play.IsEnabled=path!=null;scan.IsEnabled=path!=null&&current();refresh.IsEnabled=any&&current();undo.IsEnabled=idle&&history.Count>0;
    export.IsEnabled=idle&&any;
    inspect.IsEnabled=idle&&(Result?["summary"]?["video"]?["inspect"]!=null||Checkpoints?.Count>0);
    UpdateIssue(idle);
@@ -709,7 +800,10 @@ partial class MainWin {
   void SaveEvents(){
    if(work!=null||Observations.Count==0)return;
    try{
-    if(SaveAdviceFile(View,"录像观察记录",ExportEvents()))status.Text="已导出时间与动作记录，不包含视频。";
+    var copy=ExportEvents();
+    if(SaveAdviceFile(View,"录像观察记录",copy)){
+     exported=copy;status.Text="已导出时间与动作记录，不包含视频。";
+    }
    }catch(Exception ex){status.Text=ex.Message;}
   }
   async Task SaveDraft(int variant){

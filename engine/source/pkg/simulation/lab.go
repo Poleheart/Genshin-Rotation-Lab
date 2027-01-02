@@ -40,7 +40,8 @@ func (s *Simulation) labFrame() {
 		s.observeSpace(view)
 	}
 	p := c.Player
-	var team, targets, shields, motion []any
+	team := make([]any, 0, len(p.Chars()))
+	var targets, shields, motion []any
 	self, _ := c.Combat.Player().(interface {
 		CharacterAura(int, a.Element) info.Durability
 	})
@@ -48,10 +49,15 @@ func (s *Simulation) labFrame() {
 		st := u.SelectStat(false, a.BaseHP, a.HPP, a.HP, a.BaseATK, a.ATKP, a.ATK, a.BaseDEF, a.DEFP, a.DEF, a.EM, a.ER, a.CR, a.CD, a.MoveSpeed, a.DamageTaken,
 			a.PyroDurationReduction, a.HydroDurationReduction, a.ElectroDurationReduction, a.CryoDurationReduction)
 		hp := st.MaxHP()
-		row := []any{labRound(u.CurrentHPRatio() * hp), labRound(hp), labRound(u.Energy), labRound(u.EnergyMax), max(0, u.Cooldown(action.ActionSkill)), max(0, u.Cooldown(action.ActionBurst)), u.Charges(action.ActionSkill), labRound(u.CurrentHPDebt()), labRound(st.TotalATK()), labRound(st.TotalDEF()), labRound(st[a.EM]), labRound(st[a.ER] * 100), labRound(st[a.CR] * 100), labRound(st[a.CD] * 100)}
-		mods := u.LabMods()
+		row := make([]any, 0, 18)
+		row = append(row, labRound(u.CurrentHPRatio()*hp), labRound(hp), labRound(u.Energy), labRound(u.EnergyMax), max(0, u.Cooldown(action.ActionSkill)), max(0, u.Cooldown(action.ActionBurst)), u.Charges(action.ActionSkill), labRound(u.CurrentHPDebt()), labRound(st.TotalATK()), labRound(st.TotalDEF()), labRound(st[a.EM]), labRound(st[a.ER]*100), labRound(st[a.CR]*100), labRound(st[a.CD]*100))
+		mods := u.LabModsInto(s.labScratch)
+		s.labScratch = mods
 		var captions map[string]string
 		if s.FrameBoundary != nil || s.LabFrames != nil || s.labLast[i] == nil || !maps.Equal(mods, s.labLast[i]) {
+			// The recorded row takes ownership. Only unchanged dictionaries
+			// may be refilled on the next character or frame.
+			s.labScratch = nil
 			row = append(row, mods)
 			s.labLast[i] = mods
 			if s.LabFrames == nil {
@@ -180,6 +186,12 @@ func (s *Simulation) labFrame() {
 	if s.FrameBoundary != nil {
 		s.lastRow = row
 		return
+	}
+	if s.LabDamageTrial {
+		// Keep the same panel reads and their order. A DPS trial needs action
+		// state, changes and target HP on every boundary, but never exports
+		// party panels. Do not retain those vectors in the replay log.
+		row[6] = []any{}
 	}
 	evt := c.Log.NewEvent("lab.frame", glog.LogDebugEvent, -1)
 	if len(c.LabRecasts) > 0 {

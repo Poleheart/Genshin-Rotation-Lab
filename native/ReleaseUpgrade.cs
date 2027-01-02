@@ -61,7 +61,7 @@ sealed class ReleaseUpgrade(ModCatalog catalog,J db,bool resetBreaking=false) {
     ReleaseInputs.Merge(before,after,path,Notes,resetBreaking);
     PreserveGroups(before["modifiers"] as Arr,after["modifiers"] as Arr,path);
   }
-  void PreserveActor(J before,J after,string at){
+  internal void PreserveActor(J before,J after,string at){
     if(before["type"].Str()!=after["type"].Str())throw new InvalidDataException(at+" 武器类型改变，请先调整装备。");
     foreach(var (slot,group) in before["publicInputs"].Pairs()){
       var target=after["publicInputs"]?[slot];

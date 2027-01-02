@@ -5,6 +5,7 @@ partial class MainWin {
  void OpenActionMacro(int[] rows,bool preferRows){
   if(!FinishWorkspaceInput())return;
   if(plan["custom"].Yes()){status.Text="请切换到动作编辑器后再导出按键宏。";return;}
+  RecordCommandUse("tools.macro");
   long rev=planRevision;
   var p=plan.Copy();
   var names=p["team"].AsArray().Select(m=>WorkActor(m)["name"].Str()).ToArray();

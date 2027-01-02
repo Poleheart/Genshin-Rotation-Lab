@@ -58,17 +58,17 @@ partial class MainWin {
    }catch(Exception ex){if(Current())syncStatus.Text=ex.Message;}
    finally{quickApplying=false;}
   }
-  static bool ProtectedSlot(J p,int i){
+  internal static bool ProtectedSlot(J p,int i,bool protectActor=true){
    var old=p["team"].At(i);
-   return old!=null&&(old["avatar"]!=null||old["equipment"] is Obj {Count:>0}||old["weapon"].Str()=="labblueprint"||
+   return old!=null&&((protectActor&&old["avatar"]!=null)||old["equipment"] is Obj {Count:>0}||old["weapon"].Str()=="labblueprint"||
     old["pieces"] is Arr pieces&&pieces.Any(x=>x["set"].Str()=="labblueprintset")||
     p["blueprints"] is Arr mounts&&mounts.Any(x=>x["who"].I(-1)==i||x["who"].Str()==old["id"].Str()));
   }
-  void CommitTeam(J candidate,string message){
+  void CommitTeam(J candidate,string message,bool keepOpen=false){
    win.WorkAtomic(()=>{win.plan=candidate;win.Mark();win.Reload();});
    win.WorkPlanChanged();
    win.status.Text=status.Text=message+"  排轴已更新，可撤销。";
-   close?.Invoke();
+   if(!keepOpen)close?.Invoke();
   }
   int PreferredSlot(string id){
    var same=Enumerable.Range(0,win.Team.Count).FirstOrDefault(i=>win.Team[i]["id"].Str()==id,-1);
@@ -84,13 +84,15 @@ partial class MainWin {
    if(build==null||!build.Ready)return build?.Summary??"档案缺少可用的配装。";
    return build.Reserved(candidate);
   }
-  internal async Task<bool> QuickEquip(InventoryLine row,int slot,bool synced){
+  internal async Task<bool> QuickEquip(InventoryLine row,int slot,bool synced,bool keepOpen=false){
    if(quickApplying||!IsLoaded||Selected==null||TableView.SelectedItem!=row||row.Type!="characters")return false;
+   if(win.busy||!win.FinishWorkspaceInput()){QuickNotice("当前排轴暂不能调整，请稍后再试。");return false;}
    var snapshot=Snapshot;var uid=SelectedUid;int request=ticket,choice=choiceVersion;
    var revision=win.planRevision;var document=win.planDocument;var before=win.plan.ToJsonString();
    bool Current()=>IsLoaded&&choiceVersion==choice&&ticket==request&&Snapshot==snapshot&&SelectedUid==uid&&TableView.SelectedItem==row;
    bool Fresh(){
     if(!Current())return false;
+    if(win.busy){QuickNotice("模拟正在运行，未改变队伍。");return false;}
     if(revision!=win.planRevision||document!=win.planDocument||before!=win.plan.ToJsonString()){
      status.Text="排轴已变化，请重新选择队员。";return false;
     }
@@ -118,22 +120,51 @@ partial class MainWin {
     QuickNotice("正在核对 "+row.Name+" 的配装…");
     await Bridge("check",candidate);
     if(!Fresh())return false;
-    CommitTeam(candidate,$"已将{row.Name}的{(synced?"同步":"背包")}配装带入第 {slot+1} 位。");
+    CommitTeam(candidate,$"已将{row.Name}的{(synced?"同步":"背包")}配装带入第 {slot+1} 位。",keepOpen);
     return true;
    }catch(Exception ex){if(Current())status.Text=ex.Message;return false;}
    finally{quickApplying=false;}
   }
+  readonly UniformGrid partyStrip=new();
+  bool showingSync;
+  void RefreshParty(){
+   if(TableView.SelectedItem is InventoryLine {Type:"characters"} row)ShowCharacter(row,showingSync);
+  }
+  RoleDrag StartRole(){
+   if(quickApplying||Selected==null||TableView.SelectedItem is not InventoryLine {Type:"characters"} row)return null;
+   var version=choiceVersion;var request=ticket;var revision=win.planRevision;
+   bool sync=showingSync;
+   string id=row.Item["key"].Str();
+   string Why(int slot)=>!IsLoaded||request!=ticket||choiceVersion!=version||TableView.SelectedItem!=row||
+    revision!=win.planRevision?"档案、配装或队伍已变化，请重新拖动。":
+    BlockReason(win.plan,slot,id,equipment?.GetValueOrDefault(id),sync);
+   async Task Apply(int slot){
+    if(Why(slot) is string warning){QuickNotice(warning);return;}
+    await QuickEquip(row,slot,sync,keepOpen:true);
+   }
+   return new RoleDrag(row.Name,-1,Why,Apply,QuickNotice);
+  }
   void ShowCharacter(InventoryLine row,bool synced){
    if(TableView.SelectedItem!=row)return;
+   showingSync=synced;
+   win.FillTeamStrip(partyStrip);partyTargets.Visibility=Visibility.Visible;
    void Changed(){
     choiceVersion++;
     if(quickMessage!=null&&status.Text==quickMessage)status.Text=accountHint.Text;
     quickMessage=null;
    }
    Changed();
-   details.Children.Clear();
+   CancelPanel();
+   details.Children.Clear();info.ScrollToTop();
    string id=row.Item["key"].Str();
-   details.Children.Add(T(row.Name,win.people.ContainsKey(id)?win.ColorOf(id):Gold,16,true));
+   // The list is hidden in the compact detail view. Keep the current build
+   // draggable from here without requiring a return to the grid.
+   var title=Docked(T(row.Name,win.people.ContainsKey(id)?win.ColorOf(id):Gold,16,true),
+    right:T("拖入队伍",Dim,11));
+   title.Background=Brushes.Transparent;title.Cursor=Cursors.SizeAll;
+   title.ToolTip="拖动 "+row.Name+" 到下方或主窗口的队伍位置，可添加、替换或更新配装。";
+   win.DragSource(title,StartRole);
+   details.Children.Add(title);
    if(row.Sync!=null&&!row.SyncedOnly){
     details.Children.Add(Wrap(Btn("背包配装",()=>ShowCharacter(row,false),!synced),
      Btn("同步配装",()=>ShowCharacter(row,true),synced)));
@@ -162,20 +193,27 @@ partial class MainWin {
    pos.SelectionChanged+=(_,_)=>{Changed();Update();};Update();
    details.Children.Add(Wrap(T("位置",Dim,12),pos));
    details.Children.Add(reason);
-   details.Children.Add(synced?Wrap(action):Wrap(action,Btn("核对已装备配装",()=>Equipped(id),false,"核对逐件差异、试算，或检查缺件。")));
+   action.MinHeight=32;
+   details.Children.Add(action);
+   if(!synced)details.Children.Add(Btn("核对已装备配装",()=>Equipped(id),false,"核对逐件差异、试算，或检查缺件。"));
    if(!synced){
-    details.Children.Add(Para(win.InventoryDetail(row.Item),White));
-    if(build!=null)foreach(var part in build.Gear.Where(x=>x!=null)){
+    details.Children.Add(Para($"{row.Value}    {row.Who}\n基础天赋   "+string.Join(" / ",row.Item["talents"].AsArray().Select(n=>n.Str()))));
+    if(build?.Gear[5] is J weapon)details.Children.Add(Para($"{weapon["name"]}   Lv.{weapon["level"]}   精{weapon["refine"]}"));
+    CharacterPanel(build?.Member??build?.GapBaseline,null,build?.Missing.Length>0,build?.Summary);
+    if(build!=null)foreach(var part in build.Gear.Take(5).Where(x=>x!=null)){
      var item=new InventoryLine(win,part);
      details.Children.Add(Para(item.Name+"  "+item.Value,Blue));
     }
+    details.Children.Add(new Expander{Header="来源与练度明细",Foreground=B(Dim),Content=Para(win.InventoryDetail(row.Item),White),Margin=M(4,6)});
     return;
    }
    var description="Lv."+c["level"]+"   "+c["cons"]+" 命\n"+win.db["weapons"][c["weapon"].Str()]["name"]+
-    "   Lv."+c["wl"]+"   精"+c["refine"]+"\n天赋   "+string.Join(" / ",c["talents"].AsArray().Select(x=>x.Str()))+"\n\n"+
-    string.Join("\n",c["pieces"].AsArray().Select((a,i)=>win.db["parts"][i]+"   "+(win.db["sets"][a["set"].Str()].Str() is {Length:>0} s?s:"散件")+
-    "\n"+win.db["stats"][a["main"].Str()]+"   "+a["value"]))+"\n\n"+string.Join("  ",row.Sync["notes"].AsArray().Select(n=>n.Str()));
-   var text=Para("");BattleColors.Highlight(text.Inlines,description);details.Children.Add(text);
+    "   Lv."+c["wl"]+"   精"+c["refine"]+"\n天赋   "+string.Join(" / ",c["talents"].AsArray().Select(x=>x.Str()));
+   details.Children.Add(Para(description));
+   CharacterPanel(c,row.Sync["panel"],row.Sync["count"].I()<5||row.Sync["notes"].AsArray().Any(n=>n.Str().Contains("未识别")||n.Str().Contains("未知套装")));
+   var equipmentText=string.Join("\n",c["pieces"].AsArray().Select((a,i)=>win.db["parts"][i]+"   "+(win.db["sets"][a["set"].Str()].Str() is {Length:>0} s?s:"散件")+
+    "\n"+win.InventStat(a["main"].Str(),a["value"])))+"\n\n"+string.Join("  ",row.Sync["notes"].AsArray().Select(n=>n.Str()));
+   var text=Para("");BattleColors.Highlight(text.Inlines,equipmentText.TrimEnd());details.Children.Add(text);
   }
  }
 }

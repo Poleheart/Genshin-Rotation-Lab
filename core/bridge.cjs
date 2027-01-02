@@ -41,7 +41,7 @@ function catalog(){
 }
 const seedRx=/^(?:dendro core |blueprint dendro core|bountiful core |nefer seeds? of deceit |hyperbloom triggered|burgeon triggered)/;
 const ownAuraElements=['火','水','雷','冰','草'].map(el=>[el,'自身'+el+'元素附着量 U']);
-function result(p,sample,out,manifest,series=false,survival=false,traceEnergy=false){
+function result(p,sample,out,manifest,series=false,survival=false,traceEnergy=false,damageTrial=false){
  const display=elementTools.view(api,p),{cnEvent,cnHitRx}=display
  const rawEnergy=traceEnergy?sample.logs:null
  const r=api.makeReport(p,out,sample),st=r.st,ids=r.team.map(c=>c.id),name=i=>chars[ids[i]]?.name||'系统';
@@ -74,13 +74,20 @@ function result(p,sample,out,manifest,series=false,survival=false,traceEnergy=fa
    const record=a.rule_trace;delete a.rule_trace;
    ruleHits.push({...record,index,label:cnEvent(r,h),character:name(i)});
   }
-  return [h.frame,i,a.encounter_feedback?h.msg:cnEvent(r,h),display.cnEle(a.ele,true),cnHitRx(h),a.crit,a.target,a.damage,details(cnData(h).concat(h.calc?cnData({logs:h.calc,phaseFormula:!!a.phase_role}):[],api.cnMods(ids[i],a))),...(extra?[extra]:[])]});
+  const row=[h.frame,i,a.encounter_feedback?h.msg:cnEvent(r,h),display.cnEle(a.ele,true),cnHitRx(h),a.crit,a.target,a.damage]
+  if(damageTrial)return row
+  row.push(details(cnData(h).concat(h.calc?cnData({logs:h.calc,phaseFormula:!!a.phase_role}):[],api.cnMods(ids[i],a))))
+  if(extra)row.push(extra)
+  return row
+ });
  // Each raw event keeps its index for replay. A core can be changed by
  // another actor in the birth frame. Link by core key, never by clock alone.
  const coreBirths=new Map(),pickups=[]
  const {inputLog,markerLog}=require('./input-report.cjs')
  const defeats=new Map()
- const events=r.events.map(l=>{
+ // A private damage comparison only reads deaths from the display log.
+ // Keep the complete raw events, including indices for action contacts.
+ const events=(damageTrial?r.events.filter(l=>l.logs?.actor_fallen):r.events).map(l=>{
    if(l.logs?.actor_fallen){
      const i=l.char_index
      if(!defeats.has(i))defeats.set(i,'F'+l.frame+' '+name(i)+'倒下，复苏前将跳过该队员的动作。')
@@ -155,7 +162,7 @@ function result(p,sample,out,manifest,series=false,survival=false,traceEnergy=fa
  const behavior=behaviorTools.report(p,r.events)
  const collision=behavior.enemyActions?.some(a=>a.state==='成员碰撞')
  const selfAuraFrames=ids.map(()=>({}));
- const frames=r.frames.map((x,f)=>{
+ const frames=damageTrial&&!p.monster?[]:r.frames.map((x,f)=>{
   const u=x.party.map((a,j)=>{
    if(f===0||a[14]!==r.frames[f-1].party[j][14]){
     last[j]=mods.length;mods.push(Object.entries(a[14]).map(([k,v])=>[a[16]?.[k]||cnEffect(ids[j],k),v]));
@@ -237,6 +244,14 @@ function ruleTools(request){
 // An internal call only. A plan, replay or JSON command can never opt into
 // synthetic stats or request engine-internal event data.
 const energyStudy=Symbol('energyStudy')
+const damageStudy=Symbol('damageStudy')
+function damageReplay(plan){
+ // Only the fields consumed by the paired DPS analysis escape this call.
+ // Partial panels must never be published as a desktop or MCP replay.
+ const {dps,total,hits,why,events,sources,enemyDefeat,warnings}=
+  execute({cmd:'run',plan,spatial:false,decisions:false,[damageStudy]:true})
+ return {dps,total,hits,why,events,sources,enemyDefeat,warnings}
+}
 function energyReplay(plan,trial){
  const points=new Map()
  for(const row of trial==null?[]:Array.isArray(trial)?trial:[trial]){
@@ -250,7 +265,8 @@ function energyReplay(plan,trial){
 function execute(q){
  if(q.cmd==='capabilities')return {format:'rotationlab/bridge',contract:1,version:'18B.1',runtime:process.versions.node,
   features:['enemy-encounter','interactive-feedback','normal-history','normal-forms','normal-targets','enemy-decisions','enemy-memory','enemy-targeting','enemy-strategy','enemy-poise','enemy-coordination','enemy-contact-windows','scene-defeat-particles','normal-restart'],
-  commands:['catalog','run','debug','rules','replay','inventory','track','check','release-proof','enemy-behavior','artifact-stats','panel-calibrate','macro','macro-source','macro-probe','macro-compare','rotation-advice']}
+  commands:['catalog','run','debug','rules','replay','inventory','track','check','release-proof','enemy-behavior','artifact-stats','panel-calibrate','macro','macro-source','macro-probe','macro-compare','rotation-advice','lunaris']}
+ if(q.cmd==='lunaris')return require('./lunaris.cjs').handle(api,execute,q)
  if(q.cmd==='rotation-advice')return require('./rotation-advice.cjs').main(q)
  if(q.cmd==='macro')return require('./action-macro.cjs').render(q.tape,q.options,q.save)
  if(q.cmd==='macro-compare')return require('./macro-compare.cjs').compare(execute,q)
@@ -305,8 +321,10 @@ function execute(q){
   return true
  }
  if(q.cmd==='release-proof'&&(!Number.isSafeInteger(p.fixedSeed)||p.iterations!==1))throw Error('发布对照需要固定种子和一次样本')
- const conf=api.config(p,probe?.actions,q[energyStudy]);
- if(q.cmd==='config')return conf;
+ if(q.cmd==='config')return api.config(p);
+ const {workers,env}=require('./compute.cjs').budget(p?.iterations)
+ const conf=api.config(p,probe?.actions,q[energyStudy],workers);
+ const portable=debug||q.cmd==='release-proof'?api.config(p):null
  const doc=documentFor(p,debug)
  if(q.decisions===false&&doc.behavior?.mode==='auto')doc.behavior.omitDecisions=true
  const manifest=doc.rules?ruleTools({op:'manifest',document:doc}):null
@@ -318,15 +336,17 @@ function execute(q){
    fs.writeFileSync(path.join(dir,'query.json'),JSON.stringify(debug.query))
    args.push('-lab-trace','query.json')
   }
-  const invoke=flags=>spawnSync(path.resolve(__dirname,'../engine/gcsim.exe'),flags,{cwd:dir,encoding:'utf8',timeout:150000,windowsHide:true,maxBuffer:8388608})
+  const invoke=flags=>spawnSync(path.resolve(__dirname,'../engine/gcsim.exe'),flags,{cwd:dir,env,encoding:'utf8',timeout:150000,windowsHide:true,maxBuffer:8388608})
   let spatial=q.spatial===true
-  let run=invoke(spatial?[...args,'-lab-spatial','spatial.json']:args)
+  const compact=q[damageStudy]&&!p.enemyBlueprint&&!p.interactive
+  let run=invoke(spatial?[...args,'-lab-spatial','spatial.json']:compact?[...args,'-lab-damage-trial']:args)
   // A source build of the desktop may be running alongside the 06 engine.
   // Only retry an explicit flag-parse failure, before simulation starts.
   if(spatial&&!run.error&&run.status===2&&/^flag provided but not defined: -lab-spatial\r?$/m.test(run.stderr)){
    spatial=false
    run=invoke(args)
   }
+  if(compact&&!run.error&&run.status===2&&/^flag provided but not defined: -lab-damage-trial\r?$/m.test(run.stderr))run=invoke(args)
   if(run.error)throw run.error;
   if(run.status!==0||!fs.existsSync(path.join(dir,'sample.json'))){
    const details=(run.stderr+run.stdout).trim().slice(0,850)
@@ -342,7 +362,9 @@ function execute(q){
   }
   const read=k=>JSON.parse(fs.readFileSync(path.join(dir,k+'.json'),'utf8'));
   const sample=read('sample'),out=read('stats'),raw=sample.logs
-  const report=result(p,sample,out,manifest,q.series===true,q.survival===true,energyStudy in q)
+  const report=result(p,sample,out,manifest,q.series===true,q.survival===true,energyStudy in q,compact)
+  if(p.lunaris?.version===1&&report.frames.length)report.lunarisHealth=require('./lunaris-hp.cjs').health(p,chars,report)
+  if(q.workerInfo===true)report.simulationWorkers=out.simulator_settings?.number_of_workers
   const choices=path.join(dir,'sample.json.decisions')
   if(fs.existsSync(choices)){
    const rows=JSON.parse(fs.readFileSync(choices,'utf8'))
@@ -371,7 +393,7 @@ function execute(q){
   }
   if(probe)return require('./macro-probe.cjs').finish(probe,report)
   if(q.cmd==='macro-source')return require('./action-macro.cjs').prepare(p,report)
-  if(q.cmd==='release-proof')return require('./release-proof.cjs').proof(p,doc,conf,report,sample)
+  if(q.cmd==='release-proof')return require('./release-proof.cjs').proof(p,doc,portable,report,sample)
   if(q.spatial===true&&!spatial){
    report.spatialWarning='当前引擎不支持二维战场，请更新同一版本的 engine/gcsim.exe'
    report.warnings.push(report.spatialWarning)
@@ -396,9 +418,28 @@ function execute(q){
    }
    report.spatial=scene
   }
-  if(debug)return require('./trace.cjs').attach(report,sample,raw,out,doc,debug,JSON.parse(fs.readFileSync(path.join(dir,'sample.json.trace'),'utf8')),conf)
+  if(debug)return require('./trace.cjs').attach(report,sample,raw,out,doc,debug,JSON.parse(fs.readFileSync(path.join(dir,'sample.json.trace'),'utf8')),portable)
   return report;
  }finally{fs.rmSync(dir,{recursive:true,force:true})}
 }
-module.exports={api,execute,blueprintArgs,ruleTools,energyReplay};
-if(require.main===module)try{process.stdout.write(JSON.stringify(execute(JSON.parse(fs.readFileSync(0,'utf8').replace(/^\uFEFF/,'')))))}catch(e){process.stderr.write(e.message);process.exitCode=1}
+module.exports={api,execute,blueprintArgs,ruleTools,energyReplay,damageReplay};
+// The desktop can consume the replay while the engine host is still
+// formatting it. Keep one JSON value per frame; JSON string escaping
+// guarantees that even embedded line breaks are unambiguous. The public
+// bridge protocol and sandboxed MCP requests keep their single JSON object.
+async function output(){
+ const request=JSON.parse(fs.readFileSync(0,'utf8').replace(/^\uFEFF/,''))
+ const report=execute(request)
+ if(process.argv[2]!=='--desktop-replay'||request.cmd!=='run'||!Array.isArray(report.frames)){
+  process.stdout.write(JSON.stringify(report))
+  return
+ }
+ const {once}=require('node:events')
+ const frames=report.frames
+ if(!process.stdout.write(JSON.stringify({...report,frames:frames.length})+'\n'))await once(process.stdout,'drain')
+ for(let i=0;i<frames.length;i+=128){
+  const block=frames.slice(i,i+128).map(row=>JSON.stringify(row)).join('\n')+'\n'
+  if(!process.stdout.write(block))await once(process.stdout,'drain')
+ }
+}
+if(require.main===module)output().catch(e=>{process.stderr.write(e.message);process.exitCode=1})

@@ -1,10 +1,32 @@
 namespace Rotation;
 
 partial class MainWin {
+ // Only count the launch of these dialogs/commands. No arguments, paths, UID,
+ // searches, document names, timestamps, or destructive actions enter the ranking.
+ static readonly string[] frequentCommands=[
+   "file.open","inventory.import","tools.analysis","file.saveAs","inventory.open","tools.video",
+   "tools.optimizer","tools.macro","file.export","inventory.workspace","inventory.miyoushe","file.lunaris",
+   "inventory.phone","tools.debug","tools.inversion","tools.mcp","mods.actor","mods.enemy","file.new"];
+ int CommandFrequency(string id)=>workspaceBook.FixedCommandOrder?0:workspaceBook.CommandUses.GetValueOrDefault(id);
+ void RecordCommandUse(string id){
+   if(workspaceBook==null||workspaceReadOnly||workspaceBook.FixedCommandOrder||InLesson||!frequentCommands.Contains(id))return;
+   var uses=workspaceBook.CommandUses;
+   // Keep counters bounded and allow a change in habits to displace old preferences.
+   if(uses.GetValueOrDefault(id)>=1000){
+    foreach(var key in uses.Keys.ToArray()){
+     if(uses[key]<2)uses.Remove(key);else uses[key]/=2;
+    }
+   }
+   uses[id]=uses.GetValueOrDefault(id)+1;
+ }
+ IEnumerable<WorkCommand> SuggestedCommands(Dictionary<string,WorkCommand> commands)=>
+    frequentCommands.Where(id=>!workspaceBook.Favorites.Contains(id)&&commands.ContainsKey(id))
+     .OrderByDescending(CommandFrequency).Select(id=>commands[id]);
  sealed record WorkCommand(string Id,string Title,string Menu,string Scope,Action Run,string Keys="",string Reason="",string Aliases=""){
    internal string Path=>Menu+"  ›  "+Title;
    internal bool Enabled=>string.IsNullOrEmpty(Reason);
-   internal string Tip=>Path+"　·　"+Scope+(Keys==""?"":"　"+Keys)+(Enabled?"":"\n"+Reason);
+   internal string Help=>CommandHelp(Id,Title,Aliases);
+   internal string Tip=>(Help is {Length:>0} hint?hint+"\n":"")+Path+"　·　"+Scope+(Keys==""?"":"　"+Keys)+(Enabled?"":"\n"+Reason);
  }
  Area lastWorkspaceArea;
  Area CommandArea(){
@@ -65,6 +87,9 @@ partial class MainWin {
    if(FeatureAction("NewBlankPlan") is {} create)
      yield return new("file.new","新建空白方案","文件",planScope,create,"",job);
    yield return new("file.open","打开方案…","文件",planScope,LoadPlan,"Ctrl+O",job,"载入 文件");
+   yield return new("file.lunaris","导入 Lunaris 战斗记录…","文件",app,PickLunaris,"",job,"lunaris-run JSON 逐击 还原 排轴");
+   if(plan?["lunaris"] is Obj)
+     yield return new("file.lunaris.compare","对照 Lunaris 原记录…","文件",planScope,CompareLunaris,"",job,"本地模拟 原始伤害 逐击");
    if(WorkspaceFeature("RecentPlans")!=null&&WorkspaceFeature("OpenRecentPlan",typeof(string))!=null)
      yield return new("file.recent","最近打开  ›","文件",app,OpenRecentMenu,"",job,"记录");
    yield return new("file.saveAs","另存方案…","文件",planScope,SavePlan,"Ctrl+Shift+S","","保存 导出方案");
@@ -81,17 +106,18 @@ partial class MainWin {
    yield return new("plan.ignoreEnergy","定位「忽略能量限制」","编辑",planScope,LocateIgnoreEnergy,"","","忽略元素爆发能量限制 忽略能量");
    if(FeatureAction("OpenPreferences") is {} prefs)
      yield return new("preferences","首选项…","编辑",app,prefs,ShortcutLabel("preferences","Ctrl+,"),"","设置 默认值 选项");
-   yield return new("inventory.open","打开练度库…","练度库",app,Accounts,"","","UID 背包 公开展柜");
+   yield return new("inventory.open","打开练度库","练度库",app,Accounts,"","","UID 背包 公开展柜");
+   const string formats="导入练度 导入背包 GOOD JSON CSV Kamera GenshinData 扫描目录 莫娜 原魔 材料 预检";
+   if(FeatureAction("OpenArtifactImport") is {} import)
+     yield return new("inventory.import","导入圣遗物与背包…","练度库",app,import,"","",formats);
+   else yield return new("inventory.import","导入圣遗物与背包…","练度库",app,Accounts,"","此版本未提供背包导入。",formats);
    yield return new("inventory.miyoushe","米游社扫码…","练度库",app,OpenMiyoushe,"","","国服 角色同步 扫码登录 练度");
    yield return new("inventory.phone","从手机详情页导入…","练度库",app,()=>OpenSync(true),"","","米游社 安卓 ADB 角色详情");
-   if(FeatureAction("OpenArtifactImport") is {} import)
-     yield return new("inventory.import","导入圣遗物…","练度库",app,import,"","","GOOD 背包 预检");
-   else yield return new("inventory.import","导入圣遗物…","练度库",app,Accounts,"","此版本未提供背包导入。","GOOD 背包 预检");
-   if(inventoryPane!=null)yield return new("inventory.workspace","练度与背包工作区","练度库",app,()=>ActivateWorkspace("inventory"));
+   if(inventoryPane!=null)yield return new("inventory.workspace","练度与背包工作区","练度库",app,()=>OpenEditorWorkspace("练度与背包"));
 
    yield return new("mods.open","模组管理器","模组",part,ShowMods,"","","管理 注册 导入装备");
-   yield return new("mods.actor","角色工坊…","模组",app,ActorWorkshop,"","","创建角色 导入角色");
-   yield return new("mods.enemy","敌人蓝图…","模组",app,OpenEnemyEditor);
+   yield return new("mods.actor","角色工坊","模组",app,ActorWorkshop,"","","创建角色 导入角色");
+   yield return new("mods.enemy","怪物工坊","模组",app,OpenEnemyEditor,Aliases:"敌人蓝图 怪物库 敌人库 阶段");
    yield return new("mods.publish","迁移与发布…","模组",app,()=>new ReleaseDesk(this).View.ShowDialog(),"","","批量升级 导入预检 回退");
    yield return new("mods.volume","分卷发布…","模组",app,()=>new ReleaseDesk(this).ShowVolume(),"","","分卷压缩 预检 合集");
    var mods=workspace.Leaves().Select(a=>a.Live?.Content).OfType<ModManager>().FirstOrDefault(m=>m.IsVisible);
@@ -104,6 +130,12 @@ partial class MainWin {
      needGraph!=""?needGraph:bp.WorkspaceCanMute?"":"请先在蓝图中选中可禁用的节点。","静音 禁用节点");
    yield return new("command.find","查找命令…","工具",app,()=>FindWorkspaceCommand(area),ShortcutLabel("command.find","Ctrl+Shift+P"),"","命令搜索");
    yield return new("run",busy?"停止模拟":"运行模拟","工具",planScope,ToggleSimulation,ShortcutLabel("run","Ctrl+Enter"),"","运行模拟 取消 停止");
+   if(!InLesson){
+     var reason=plan["custom"].Yes()?"请先退出高级脚本模式。":Steps.Count==0?"请先添加动作。":"";
+     yield return new("tools.analysis","排轴分析","工具",planScope,()=>OpenRotationAdvice(false),"",reason,"容错 DPS 损失 充能 实战");
+     yield return new("tools.video","录像转排轴","工具",planScope,()=>OpenRotationAdvice(true),"","","战斗视频 导入录像 识别 反向校准");
+     yield return new("tools.macro","导出按键宏…","工具",planScope,()=>OpenActionMacro([],false),"",reason,"雷蛇 Razer Synapse XML");
+   }
    yield return new("tools.optimizer","圣遗物优化","工具",planScope,OpenOptimizer);
    yield return new("tools.inversion","参数反演","工具","实验副本",()=>OpenModArea("参数反演"));
    yield return new("tools.debug","逐帧调试","工具","上次模拟",()=>OpenDebug(),"","","诊断");
@@ -144,6 +176,10 @@ partial class MainWin {
 
    if(area==null)yield break;
    yield return new("area.menu","更换编辑器…","区域",part,()=>OpenAreaMenu(area));
+   if(CanFoldWorkspace&&OuterSplit(workspace,true)!=null){
+     yield return new("area.left",OuterFolded(true)?"展开左侧分区":"收起左侧分区","区域",view,()=>FoldWorkspaceSide(true),"T");
+     yield return new("area.right",OuterFolded(false)?"展开右侧分区":"收起右侧分区","区域",view,()=>FoldWorkspaceSide(false),"N");
+   }
    yield return new("area.options","当前视图选项","区域",part,()=>LocalOptions(area,AreaButton(area,"area.options")),"",
      area.Frozen==null&&HasLocalOptions(area)?"":"当前分区没有可调整的局部选项。","显示列 网格 曲线分轴 图层");
    yield return new("area.pin",area.Frozen==null?"固定当前帧对照":"取消固定","区域",part,()=>ToggleComparison(area),"",PinRestriction(area),"图钉 样本 固定对照帧");
@@ -169,7 +205,10 @@ partial class MainWin {
    var command=CommandList(area).FirstOrDefault(c=>c.Id==id);
    if(command==null)return false;
    if(!command.Enabled){status.Text=command.Reason;return false;}
-   command.Run();return true;
+   command.Run();
+   // These windows also have direct entry points in the team and action editors.
+   if(id is not ("inventory.open" or "inventory.import" or "tools.analysis" or "tools.video" or "tools.macro"))RecordCommandUse(id);
+   return true;
  }
  internal FrameworkElement WorkspaceAnchor(string id){
    if(workspace==null||string.IsNullOrEmpty(id))return null;
@@ -206,7 +245,6 @@ partial class MainWin {
      add=workspace.Leaves().FirstOrDefault(a=>a.Live?.Content is AddPanel);
    }
    if(add==null){add=CommandArea();ChangeArea(add,"添加动作");}
-   if(maximized!=null&&maximized!=add){maximized=add;DrawWorkspace();}
    RevealArea(add);
    if(add?.Live?.Content is AddPanel pane){
      pane.PickReturn();pane.Count.Focus();

@@ -49,12 +49,32 @@ func (h *Handler) StartOrbit(owner int, name string, m Orbit, radius float64, em
 	}
 	record := h.Scene.Orbit(owner, name)
 	locks := make(map[info.TargetKey]orbitContact)
+	// Only the offset repeats. The live player and all target checks still
+	// run at every tick. Fill lazily for an orbit cut short by the time limit.
+	var offsets []info.Point
+	if m.Duration > m.Period {
+		offsets = make([]info.Point, m.Period)
+	}
+	var probe *info.Circle
 	elapsed := 0
 	var tick func()
 	tick = func() {
-		offset := info.DegreesToDirection(m.Phase + step*float64(elapsed%m.Period)).Scale(m.Radius)
+		var offset info.Point
+		if elapsed < m.Period {
+			offset = info.DegreesToDirection(m.Phase + step*float64(elapsed)).Scale(m.Radius)
+			if offsets != nil {
+				offsets[elapsed] = offset
+			}
+		} else {
+			offset = offsets[elapsed%m.Period]
+		}
 		pos := info.CalcOffsetPoint(h.player.Pos(), offset, dir)
-		ap := NewCircleHitOnTarget(pos, nil, radius)
+		if probe == nil {
+			probe = new(info.Circle)
+		}
+		probe.Reset(pos, radius, info.DefaultDirection(), 360)
+		ap := info.AttackPattern{Shape: probe}
+		ap.SkipTargets[info.TargettablePlayer] = true
 		if record != nil {
 			record(ap.Shape)
 		}
@@ -83,6 +103,8 @@ func (h *Handler) StartOrbit(owner int, name string, m Orbit, radius float64, em
 			consider(gadget)
 		}
 		if len(ap.Selected) > 0 {
+			// A deferred strike may keep the pattern. Only reuse misses.
+			probe = nil
 			emit(ap)
 		}
 		elapsed++

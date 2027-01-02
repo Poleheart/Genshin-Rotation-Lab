@@ -3,7 +3,7 @@ namespace Rotation;
 
 // 目录、快照和版本标识均在本机生成，导入的编号不参与路径构造。
 sealed record InventoryProfile(string Id,string Uid,string Name,string Revision,string Head,int Count,string Updated);
-sealed record InventorySnapshot(InventoryProfile Profile,Obj State,Arr History,Obj Batch){
+sealed record InventorySnapshot(InventoryProfile Profile,Obj State,Arr History,Obj Batch,bool Pending=false){
  public Arr Items=>State["items"].AsArray();
  public Obj ForBridge()=>State.Copy().AsObject();
 }
@@ -97,6 +97,12 @@ static class InventoryStore {
   }
   return result.OrderBy(p=>p.Uid).ThenBy(p=>p.Name).ThenBy(p=>p.Id).ToList();
  }
+ static Obj EmptyHeader(string id,string uid,string name,string revision)=>new(){{"version",Version},{"id",id},{"uid",uid},{"name",name},{"revision",revision},{"head",""},{"count",0},{"history",new Arr()}};
+ // A showcase-only account gets a bag only once its first batch is ready.
+ internal static InventorySnapshot PendingBag(string uid){
+  if(!Regex.IsMatch(uid??"",@"\A[0-9]{9,10}\z"))throw new InvalidDataException("请先选择有效的展柜 UID。");
+  return Read(EmptyHeader(NewId(),uid,"",NewId())) with {Pending=true};
+ }
  public static InventorySnapshot Create(string uid,string name){
   uid=uid?.Trim()??"";name=name?.Trim()??"";
   if(uid!=""&&!Regex.IsMatch(uid,@"\A[0-9]{9,10}\z"))throw new InvalidDataException("请输入 9 或 10 位 UID，离线档案请留空。");
@@ -104,7 +110,7 @@ static class InventoryStore {
   if(uid==""&&name=="")throw new InvalidDataException("请为离线档案填写一个本机名称。");
   using var gate=Lock();
   if(uid!=""&&List().Any(p=>p.Uid==uid))throw new InvalidOperationException("此 UID 已有背包，请手工选择已有档案。");
-  var id=NewId();var m=new Obj{{"version",Version},{"id",id},{"uid",uid},{"name",name},{"revision",NewId()},{"head",""},{"count",0},{"history",new Arr()}};
+  var id=NewId();var m=EmptyHeader(id,uid,name,NewId());
   Directory.CreateDirectory(DirectoryOf(id));Atomic(Header(id),m.ToJsonString());
   return Read(m);
  }
@@ -141,7 +147,7 @@ static class InventoryStore {
   foreach(var path in paths){
    token.ThrowIfCancellationRequested();
    var full=LocalInput(path);
-   if(Path.GetExtension(full).ToLowerInvariant() is not (".json" or ".csv"))throw new InvalidDataException("仅接受 JSON 或工作台 CSV。");
+   if(Path.GetExtension(full).ToLowerInvariant() is not (".json" or ".csv"))throw new InvalidDataException("请选择扫描器导出的 GOOD、莫娜、原魔或材料 JSON，或使用材料 CSV。");
    using var s=new FileStream(full,FileMode.Open,FileAccess.Read,FileShare.Read);
    total+=s.Length;
    if(s.Length>16*1024*1024||total>32*1024*1024)throw new InvalidDataException("每个文件上限 16 MiB，单批总计上限 32 MiB。");
@@ -157,7 +163,13 @@ static class InventoryStore {
   if(preview["profile"].Str()!=original.Profile.Id||preview["revision"].Str()!=original.Profile.Revision)throw new InvalidOperationException("预览与当前档案或版本不符，请重新预检。");
   token.ThrowIfCancellationRequested();
   using var gate=Lock();
-  var profile=original.Profile;var m=Current(profile);
+  var profile=original.Profile;
+  Obj m;
+  if(original.Pending){
+   if(profile.Uid==""||profile.Head!=""||Directory.Exists(DirectoryOf(profile.Id))||List().Any(p=>p.Uid==profile.Uid))
+    throw new InvalidOperationException("该 UID 已有背包，请刷新后重新导入。");
+   m=EmptyHeader(profile.Id,profile.Uid,profile.Name,profile.Revision);
+  }else m=Current(profile);
   var head=NewId();var stamp=Time();var file=SnapshotPath(profile.Id,head);
   var batch=preview["batch"].Copy().AsObject();
   batch["files"]=preview["files"].Copy();batch["counts"]=preview["counts"].Copy();batch["reviewCount"]=preview["reviewCount"].I();
@@ -169,6 +181,7 @@ static class InventoryStore {
   m["revision"]=NewId();m["head"]=head;m["count"]=items.Count;m["updated"]=stamp;
   bool published=false,created=false;
   try{
+   if(original.Pending)Directory.CreateDirectory(DirectoryOf(profile.Id));
    using(var output=new FileStream(file,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
      created=true;
      using(var zip=new GZipStream(output,CompressionLevel.Fastest,true))JsonSerializer.Serialize(zip,doc);
@@ -180,7 +193,11 @@ static class InventoryStore {
    Atomic(Header(profile.Id),m.ToJsonString());
    published=true;
    return verified;
-  }finally{if(created&&!published&&File.Exists(file))File.Delete(file);}
+  }finally{
+   if(created&&!published&&File.Exists(file))File.Delete(file);
+   if(original.Pending&&!published&&Directory.Exists(DirectoryOf(profile.Id)))
+    try{Directory.Delete(DirectoryOf(profile.Id),false);}catch(IOException){}
+  }
  }
  public static InventorySnapshot Undo(InventorySnapshot current){
   using var gate=Lock();

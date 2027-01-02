@@ -81,8 +81,8 @@ static partial class Handbook {
         p.Add("当前图作者填写的参数提示",n.ParameterHint.Length>3000?n.ParameterHint[..3000]+"…":n.ParameterHint);
     }
     if(EnemyActions.Parts.ContainsKey(type)){
-      if(type==EnemyActions.Overlay)p.Add("如何应用","放在敌人蓝图顶层，保留一个方案入口。在「敌人库」挂载到当前对手，再启用固定轴或自主行为。点「移除行动方案」恢复该敌人的原有招式。");
-      p.Add("远近选招练习","打开练习 16，先看 F89 的远距落雷，再看 F199 的近身横扫。到敌人库读取方案源图，修改感知距离、招式条件或前摇后重新演练。");
+      if(type==EnemyActions.Overlay)p.Add("如何应用","放在敌人蓝图顶层，保留一个方案入口。在「怪物工坊」应用到当前对手，再启用固定轴或自主行为。点「怪物 → 移除行动方案」恢复原有招式。");
+      p.Add("远近选招练习","打开练习 16，先看 F89 的远距落雷，再看 F199 的近身横扫。在怪物工坊筛选「排轴快照」并打开方案源图，修改感知距离、招式条件或前摇后重新演练。");
       p.Files.Add("examples/交互排轴/16 蓝图远近选招.json");
       if(type is EnemyActions.Patrol or EnemyActions.Tempo or EnemyActions.Sense){
        p.Files.Add("examples/交互排轴/18 冰莲诱敌与范围判定.json");

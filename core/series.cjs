@@ -19,8 +19,9 @@ function step(t,f,v){
   const a=t.data
   // Late appearance and expiration of a buff, an aura or a shield follow
   // optimizer semantics: an absent value within the run contributes zero.
-  if(a.length&&t.last+1<f&&a.at(-1)!==0)a.push(t.last+1,0)
-  if(v!==(a.at(-1)??0))a.push(f,v)
+  let last=a.length?a[a.length-1]:0
+  if(last!==0&&t.last+1<f){a.push(t.last+1,0);last=0}
+  if(v!==last)a.push(f,v)
   t.last=f
 }
 function impulse(t,f,v,sum=true){
@@ -127,7 +128,8 @@ function frames(c,r,api,strikes){
   const people=r.team.map((_,i)=>({
     values:base.map(([name,u],k)=>c.frame([6,i,k],'role',k>=8?'战斗属性':k>=4&&k<=6?'技能冷却':'生命与能量',name,u,i)),
     front:role(i,'front','在场','开关','在场与动作'),time:role(i,'time','累计站场时间','秒','在场与动作'),
-    hp:role(i,'hp','生命值比例','%'),energy:role(i,'energy','能量比例','%'),n:0,mods:new Map(),resources:new Map()
+    hp:role(i,'hp','生命值比例','%'),energy:role(i,'energy','能量比例','%'),n:0,
+    mods:new Map(),activeMods:[],resources:new Map(),actions:new Map()
   }))
   for(let f=0;f<=c.end;f++){
     const x=r.frames[f]
@@ -148,22 +150,36 @@ function frames(c,r,api,strikes){
     for(let i=0;i<x.party.length;i++){
       const a=x.party[i],p=people[i],front=x.active===i
       if(!p)continue
-      p.values.forEach((t,k)=>step(t,f,a[k]))
+      for(let k=0;k<p.values.length;k++)step(p.values[k],f,a[k])
       step(p.hp,f,ratio(a[0],a[1]));step(p.energy,f,ratio(a[2],a[3]))
       step(p.front,f,+front);step(p.time,f,p.n/60);if(front)p.n++
       if(front&&x.state){
-        const label=api.cnAction(r.team[i].id,x.state)
-        step(c.extra(['act',i,x.state],'role','在场与动作',label&&label!=='—'?label:x.state,'开关',i,'step',x.state),f,1)
-      }
-      for(const [k,end]of Object.entries(a[14]||{})){
-        let m=p.mods.get(k)
-        if(!m){
-          const label=a[16]?.[k]||api.cnEffect(r.team[i].id,k)||k
-          m=[c.frame([6,i,14,k],'role','效果到期帧',label,'帧',i,'step',k+' · 常驻为 −1'),
-             c.extra(['buff',i,k],'role','效果生效状态',label,'开关',i,'step',k),
-             c.extra(['remain',i,k],'role','效果剩余帧',label,'帧',i,'step',k+' · 常驻为 −1')]
-          p.mods.set(k,m)
+        let track=p.actions.get(x.state)
+        if(!track){
+          const label=api.cnAction(r.team[i].id,x.state)
+          track=c.extra(['act',i,x.state],'role','在场与动作',label&&label!=='—'?label:x.state,'开关',i,'step',x.state)
+          p.actions.set(x.state,track)
         }
+        step(track,f,1)
+      }
+      // makeReport keeps the same immutable dictionary between modifier
+      // changes. Bind tracks once per change, still sample every duration.
+      if(p.modSet!==a[14]){
+        p.modSet=a[14]
+        p.activeMods.length=0
+        for(const [k,end] of Object.entries(a[14]||{})){
+          let m=p.mods.get(k)
+          if(!m){
+            const label=a[16]?.[k]||api.cnEffect(r.team[i].id,k)||k
+            m=[c.frame([6,i,14,k],'role','效果到期帧',label,'帧',i,'step',k+' · 常驻为 −1'),
+               c.extra(['buff',i,k],'role','效果生效状态',label,'开关',i,'step',k),
+               c.extra(['remain',i,k],'role','效果剩余帧',label,'帧',i,'step',k+' · 常驻为 −1')]
+            p.mods.set(k,m)
+          }
+          p.activeMods.push({m,end})
+        }
+      }
+      for(const {m,end} of p.activeMods){
         step(m[0],f,end);step(m[1],f,1);step(m[2],f,end<0?-1:Math.max(0,end-f))
       }
       if(a[17]){
@@ -185,7 +201,7 @@ function frames(c,r,api,strikes){
           write('targets','最近普攻已命中目标数','个',n.last?.targets||0)
         }
       }
-      for(const [k,v]of Object.entries(a[15]||{})){
+      if(a[15])for(const [k,v]of Object.entries(a[15])){
         if(!numeric(v))continue
         if(!p.resources.has(k))p.resources.set(k,c.frame([6,i,15,k],'role','角色资源与状态',k,unitOf(k),i))
         step(p.resources.get(k),f,v)

@@ -47,11 +47,9 @@ func writeTrackedSample(query string, batch uint64, first, output, config string
 		return err
 	}
 	blueprint.DebugPaths()
-	sample, err := simulator.GenerateTrackedSample(cfg, seed, opts, tape)
-	if err != nil {
+	if err = simulator.SaveSample(cfg, seed, opts, tape, output, gz); err != nil {
 		return err
 	}
-	sample.Save(output, gz)
 	file, err := os.Create(output + ".trace")
 	if err != nil {
 		return err

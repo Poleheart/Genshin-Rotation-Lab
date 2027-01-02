@@ -3,7 +3,7 @@ namespace Rotation;
 static partial class EnemyGraph {
   internal static BlueprintDoc Template(string type){
     var d=new BlueprintDoc{Id=Blueprint.NewObjectId(),Name=type switch{
-      "empty"=>"新敌人","reinforce"=>"护卫与转阶段",_=>"血线木桩"},Kind="enemy"};
+      "empty"=>"新怪物","reinforce"=>"护卫与转阶段",_=>"血线木桩"},Kind="enemy"};
     BlueprintNode Node(string key,string op,int x,int y,string name=null,double? value=null){
       var n=new BlueprintNode{Type=op,Id=key,X=x,Y=y,Name=name??Blueprint.Title(op)};
       Init(n);
@@ -53,6 +53,7 @@ sealed class EnemyLibrary {
   internal readonly BlueprintSession Session;
   internal string Error {get;private set;}="";
   internal event Action Opened;
+  internal event Action CatalogChanged;
   static string Id(string id)=>Regex.IsMatch(id??"","\\A[a-zA-Z0-9_-]{1,64}\\z")?id:throw new InvalidDataException("敌人编号只允许字母、数字、下划线和短横线。");
   string FileFor(string prefix,string id)=>Path.Combine(folder,prefix+"-"+Id(id)+".json");
   bool resetting;
@@ -84,6 +85,7 @@ sealed class EnemyLibrary {
         }
       }catch(Exception ex){Errors.Add(Path.GetFileName(file)+" · "+ex.Message);}
     }
+    CatalogChanged?.Invoke();
     return recent.OrderByDescending(x=>x.time).FirstOrDefault().doc;
   }
   internal void Detached(string id){
@@ -99,6 +101,8 @@ sealed class EnemyLibrary {
     var copy=Blueprint.Parse(saved);
     Atomic(FileFor("draft",doc.Id),saved);
     Drafts[doc.Id]=copy;
+    // Session edits already notify all open graph and list views.
+    if(doc!=Session.Doc)CatalogChanged?.Invoke();
   }
   internal void SaveDraft(){
     try{
@@ -153,6 +157,7 @@ sealed class EnemyLibrary {
     }else if(old!=null)throw new InvalidDataException("原注册文件已移走，请先另存副本。");
     ModStorage.Publish(file,pkg.ToJsonString(Pretty));
     Registered[doc.Id]=pkg;
+    CatalogChanged?.Invoke();
     return pkg.Copy();
   }
   internal J Import(J pkg){
@@ -190,7 +195,7 @@ sealed class EnemyLibrary {
     target.AsObject().Remove("previousMonster");
     target.AsObject().Remove("previousSettings");
     if(pkg["program"]["overlay"].Yes()){
-      if(active?["program"]?["behaviors"]!=null)throw new InvalidDataException("当前敌人已有内嵌行动。请从敌人库读取排轴中的版本，直接编辑其行动节点。");
+      if(active?["program"]?["behaviors"]!=null)throw new InvalidDataException("当前敌人已有内嵌行动。请在「怪物工坊」筛选「排轴快照」，直接编辑其行动节点。");
       if(pkg["program"]["behaviors"].AsArray().Any(a=>a["slot"].I()>p["targets"].I()))throw new InvalidDataException("行动主体编号超出当前目标数。请先切到相应敌人或修改成员编号。");
       var old=OverlayOf(p);
       var before=old!=null?old["previousSettings"]:p["enemyBehavior"];

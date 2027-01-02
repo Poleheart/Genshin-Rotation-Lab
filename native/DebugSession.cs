@@ -12,20 +12,8 @@ partial class MainWin {
    foreach(var p in DebugViews().ToArray())if(p.IsLoaded)update(p);
  }
  void OpenDebug(Action<DebugPane> afterOpen=null){
-   var leaf=workspace.Leaves().FirstOrDefault(a=>a.Kind=="逐帧调试");
-   if(leaf==null){
-     leaf=workspace.Leaves().FirstOrDefault(a=>a.Kind=="综合分析")??workspace.Leaves()
-       .Where(x=>x.Kind is not ("战斗规则" or "蓝图编辑器" or "技能时间轴" or "圣遗物优化" or "参数反演" or "模组管理器"))
-       .OrderByDescending(a=>(a.Panel?.ActualWidth??0)*(a.Panel?.ActualHeight??0)).FirstOrDefault();
-     if(leaf==null){
-       var area=workspace.Leaves().First();
-       DivideArea(area,false,"逐帧调试");leaf=area.B;if(leaf==null)return;
-     }
-     ChangeArea(leaf,"逐帧调试");if(leaf.Kind!="逐帧调试")return;
-   }
-   if(maximized!=leaf&&(maximized!=null||leaf.Panel==null||leaf.Panel.ActualHeight<430||leaf.Panel.ActualWidth<840)){
-     maximized=leaf;DrawWorkspace();
-   }
+   var leaf=OpenEditorWorkspace("逐帧调试");
+   if(leaf==null)return;
    leaf.Live?.Content.Focus();
    if(afterOpen!=null&&leaf.Live?.Content is DebugPane debug){
      var run=recording;

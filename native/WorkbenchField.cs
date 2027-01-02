@@ -29,6 +29,7 @@ partial class MainWin {
     var pos=t.At(f);
     return McpObj(("id",t.Id),("kind",t.Kind),("name",scene.Caption(t,f)),("owner",t.Owner),("slot",t.Slot),("start",t.Start),("end",t.End),
      ("generation",t.Generation),("x",pos.X),("y",pos.Y),("radius",pos.R),("dx",pos.DX),("dy",pos.DY),
+     ("enigmaCount",t.Kind=="enigma"?(J)pos.Count:null),("anchor",t.Kind is "enigma" or "manifest"?"primary":null),
      ("bearing",FieldScene.Bearing(pos.DX,pos.DY)),("primary",pos.Primary),("area",WorkShape(pos.Area)),("intent",pos.Intent is {} act?McpObj(("state",act.State),("node",act.Node),("move",act.Move),("start",act.Start),("lock",act.Lock),("strike",act.Strike),("end",act.End),("part",act.Part),("aimX",act.X),("aimY",act.Y)):null),("members",McpStrings(pos.Members??[])));
    }).ToArray();
    output["items"]=McpArr(rows);output["total"]=list.Length;output["nextOffset"]=McpNextOffset(offset,rows.Length,list.Length);
@@ -41,12 +42,13 @@ partial class MainWin {
   bool partial=misses&&McpFlag(args,"includePartial",false);
   var items=new Arr();int total=0;
   foreach(var attack in scene.Attacks){
-   if(attack.F<f||attack.F>hi||actor>=0&&attack.Actor!=actor||!Match(attack.Name??""))continue;
+   if(attack.F<f||attack.F>hi||actor>=0&&attack.Actor!=actor||!Match(attack.Name??"")&&!Match(attack.DisplayName??""))continue;
    var tests=attack.Tests.Where(t=>target<0||t.Key==target);
    if(partial)tests=tests.Where(t=>!t.Landed&&t.Kind!="gadget");
    if((target>=0||partial)&&!tests.Any()||misses&&!partial&&(target>=0?tests.Any(x=>x.Landed):attack.Lands>0))continue;
    if(total++<offset||items.Count>=limit)continue;
    items.Add(McpObj(("frame",attack.F),("number",attack.Number),("name",attack.Name),("slot",attack.Actor),("hostile",attack.Hostile),("source",attack.Source),
+     ("manifestId",attack.Manifest?.Id),("manifestName",attack.Manifest?.Name),
     ("element",attack.Element),("shape",WorkShape(attack.Shape)),("outcome",attack.Outcome),("selectionFrame",attack.Selection?.F),
     ("tests",McpArr(tests.Select(t=>McpObj(("targetKey",t.Key),("kind",t.Kind),("landed",t.Landed),("state",t.State),("label",t.Label),("x",t.X),("y",t.Y),("radius",t.R),
      ("hit",t.Hit),("contactAngle",t.Contact?.Angle),("contactPart",t.Contact?.Part),("measurement",JsonSerializer.SerializeToNode(scene.Measure(attack,t).Export()))))))));

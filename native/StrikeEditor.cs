@@ -20,7 +20,7 @@ sealed partial class BlueprintPane {
     props.Children.Add(T("旧版攻击  ·  "+old+" 处",Gold,12,true));
     props.Children.Add(Btn("预览攻击迁移…",PreviewStrikes,false,"查看目标、快照、附着与追击的映射。原文件仍可运行。"));
   }
-  void PreviewStrikes(){
+  internal void PreviewStrikes(){
     if(s.Fragment||!StrikeMigration.Has(s.Doc))return;
     var plan=StrikeMigration.Preview(s.Doc);
     var dialog=Dialog(Window.GetWindow(this)??w,"旧版攻击  /  转换预览",780,530);
@@ -46,6 +46,7 @@ sealed partial class BlueprintPane {
       previous.Id=copy.Id=Blueprint.NewObjectId();
       previous.Name=copy.Name=copy.Name+" · 发射攻击副本";
       previous.Gear=copy.Gear=null;
+      if(!w.MayReplaceBlueprint(s))return;
       s.LoadTemplate(previous);
     }
     selected.Clear();

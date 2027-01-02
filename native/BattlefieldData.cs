@@ -69,6 +69,7 @@ sealed class FieldShape {
 }
 
 class FieldPose {
+ public int Count {get;set;}
  public int F {get;set;}
  public double X {get;set;}
  public double Y {get;set;}
@@ -98,6 +99,7 @@ sealed class FieldTrack {
  internal int Occurrence;
  internal int Key=>Id[0]=='t'?int.Parse(Id.AsSpan(1)):-1;
  internal string TypeText=>Kind switch{
+  "enigma"=>"待显化的元虚","manifest"=>"元虚显化",
   "player"=>"前台","enemy"=>"敌人","danger"=>"危险区域","core"=>"草原核","field"=>"领域","orbit"=>"环绕攻击","summon"=>"召唤物","construct"=>"岩造物","pickup"=>"拾取物",_=>"场上物件"};
  internal bool Visible(BattlefieldSettings o)=>Kind switch{
    "player" or "enemy"=>true,"danger"=>o.Threats,"field"=>o.Fields,_=>o.Objects};
@@ -203,6 +205,8 @@ sealed class FieldAttack {
  public FieldSelection Selection {get;set;}
  public FieldTest[] Checks {get;set;}
  internal int Number;
+ internal FieldTrack Manifest;
+ internal string DisplayName=>Aura&&Manifest!=null?Manifest.Name+" · 单独附着":Name;
  internal FieldTest[] Tests;
  internal int Lands=>Tests.Count(x=>x.Landed&&x.Kind!="gadget");
  internal int Candidates=>Tests.Count(x=>x.Kind!="gadget");
@@ -267,6 +271,7 @@ sealed partial class FieldScene {
    if(data?["enemyActions"] is Arr actions)
     foreach(var g in actions.Where(a=>a["frame"].I()<=s.Last).GroupBy(a=>a["frame"].I()))s.incoming[g.Key]=g.ToArray();
    s.Ticks=s.groups.Keys.Order().ToArray();
+   s.IndexEnigmas();
    s.seconds=Enumerable.Range(0,s.End/60+1).Select(_=>new List<FieldTrack>()).ToArray();
    var bounds=Rect.Empty;
    foreach(var t in s.Tracks){
@@ -311,6 +316,8 @@ sealed partial class FieldScene {
  internal string Who(int i)=>i>=0&&i<Names.Length?Names[i]:"系统";
  internal string ActorColor(int i)=>i>=0&&i<Colors.Length?Colors[i]:White;
  internal string Caption(FieldTrack t,int f){
+   if(t.Kind=="enigma")return $"元虚 ×{t.At(f)?.Count??0}";
+   if(t.Kind=="manifest")return "显化 · "+t.Name;
    if(t.Kind=="player")return Who(Active(f));
    if(t.Kind=="enemy"){
      var name=Target(t.Key,f).At(10).Str();
@@ -329,6 +336,7 @@ sealed partial class FieldScene {
    return id.StartsWith('t')?"目标 #"+id[1..]:id;
  }
  internal string Tint(FieldTrack t,int f)=>t.Kind switch{
+   "enigma"=>"#68E6FF","manifest"=>t.Name switch{"山中亭"=>"#F7CD81","树下琴"=>"#BEA7FF",_=>"#72F0C3"},
    "player"=>Preferences.Current.Changed("battle.ally")?"@battle.ally":ActorColor(Active(f)),"enemy"=>"@battle.enemy","construct"=>"#F6CA77",
    "pickup"=>"#8ECCFF","core"=>BattleColors.Reaction(t.Name)??"#B7E87F",
    "danger"=>"#FF8765","field"=>"#55D9C3","summon" or "orbit"=>t.Owner>=0?ActorColor(t.Owner):"#B4A1FF",
@@ -341,7 +349,7 @@ sealed partial class FieldScene {
      var p=t.At(f);
      return new{编号=t.Id,名称=Caption(t,f),种类=t.TypeText,归属=t.Owner<0?null:Who(t.Owner),
        首帧=t.Start,末帧=t.End,槽位=t.Slot,登场代次=t.Generation,最低触达高度=t.Height,上次变化帧=p.F,p.X,p.Y,p.DX,p.DY,碰撞半径=p.R,主目标=p.Primary,
-       作用范围=p.Area,敌人行动=p.Intent,成员=p.Members?.Select(id=>new{编号=id,名称=Caption(id,f)})};
+       作用范围=p.Area,敌人行动=p.Intent,元虚数量=t.Kind=="enigma"?p.Count:(int?)null,成员=p.Members?.Select(id=>new{编号=id,名称=Caption(id,f)})};
    }),
    敌方行动与受击=ThreatsAt(f),
    当帧判定=At(f).Select(a=>new{

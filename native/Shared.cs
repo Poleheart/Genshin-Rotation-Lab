@@ -31,10 +31,19 @@ static class Store {
      !File.Exists(Path.Combine(p.FullName,"RELEASE.json"))&&!File.Exists(Path.Combine(p.FullName,"engine","gcsim.exe")))p=p.Parent;
    return p?.FullName??AppContext.BaseDirectory;
  }
- public static string Str(this J j)=>j?.ToString()??"";
- public static double D(this J j,double fallback=0)=>double.TryParse(j.Str(),CultureInfo.InvariantCulture,out var n)&&double.IsFinite(n)?n:fallback;
- public static int I(this J j,int fallback=0)=>(int)j.D(fallback);
- public static bool Yes(this J j)=>j.Str().Equals("true",StringComparison.OrdinalIgnoreCase);
+ // Engine reports contain typed JSON. Avoid formatting every point as a
+ // string and parsing it again when drawing long timelines. Older imports
+ // and editable fields can still supply their values as text.
+ public static string Str(this J j)=>j is JsonValue v&&v.TryGetValue<string>(out var text)?text??"":j?.ToString()??"";
+ public static double D(this J j,double fallback=0){
+   if(j is JsonValue v){
+     if(v.TryGetValue<double>(out var d))return double.IsFinite(d)?d:fallback;
+     if(v.TryGetValue<int>(out var i))return i;
+   }
+   return double.TryParse(j.Str(),CultureInfo.InvariantCulture,out var n)&&double.IsFinite(n)?n:fallback;
+ }
+ public static int I(this J j,int fallback=0)=>j is JsonValue v&&v.TryGetValue<int>(out var n)?n:(int)j.D(fallback);
+ public static bool Yes(this J j)=>j is JsonValue v&&v.TryGetValue<bool>(out var b)?b:j.Str().Equals("true",StringComparison.OrdinalIgnoreCase);
  public static J At(this J j,int n)=>j is Arr a&&a.Count>n&&n>=0?a[n]:null;
  public static IEnumerable<KeyValuePair<string,J>> Pairs(this J j)=>j is Obj o?o:Enumerable.Empty<KeyValuePair<string,J>>();
  public static J Copy(this J n)=>n?.DeepClone();
@@ -49,6 +58,39 @@ static class Store {
    info.Environment.Remove("NODE_OPTIONS");info.Environment.Remove("NODE_PATH");
    return info;
  }
+ public static void ApplySimulationBudget(ProcessStartInfo info){
+   // Preferences belong to this process only. In particular, never edit the
+   // parent environment or put hardware-specific settings in a shared plan.
+   var limit=Preferences.Saved.Number("compute.workers");
+   if(limit>0)info.Environment["ROTATION_WORKERS"]=limit.ToString(CultureInfo.InvariantCulture);
+ }
+ // The local desktop replay starts with the report and its frame count,
+ // followed by each frame as a separate JSON value. Build the normal tree
+ // before binding it and reject truncated or duplicate streams. An older
+ // bridge sends the complete report in the first value.
+ internal static async Task<J> ReadDesktopReplay(Stream input,CancellationToken token){
+   Obj report=null;Arr frames=null;int count=0;
+   var preparation=Task.CompletedTask;
+   try{
+    await foreach(var value in JsonSerializer.DeserializeAsyncEnumerable<J>(input,topLevelValues:true,cancellationToken:token)){
+     if(report==null){
+       report=value as Obj??throw new InvalidDataException("回放报告格式不正确");
+       if(report["frames"] is Arr legacy&&legacy.Count is >0 and <=MaxPlanFrames+1)continue;
+       if(report["frames"] is not JsonValue size||!size.TryGetValue<int>(out count)||count<1||count>MaxPlanFrames+1)
+         throw new InvalidDataException("回放帧数无效");
+       report["frames"]=frames=new Arr();
+       preparation=ReportFrameIndex.Prepare(report,token);
+     }else{
+       if(frames==null||frames.Count>=count||value is not Arr)throw new InvalidDataException("回放帧格式不正确");
+       frames.Add(value);
+     }
+    }
+   }finally{
+     await preparation;
+   }
+   if(report==null||frames!=null&&frames.Count!=count)throw new InvalidDataException("回放数据不完整");
+   return report;
+ }
  public static async Task<J> Bridge(string cmd,J plan=null,Obj extra=null,CancellationToken token=default,string tempRoot=null,int maxBytes=32_000_000){
    token.ThrowIfCancellationRequested();
    await RuntimeHealth.Require(cmd,token,plan?["interactive"] is Obj ix&&ix["enabled"]?.Yes()!=false,plan);
@@ -56,21 +98,44 @@ static class Store {
    if(cmd=="check"&&EnemyLibrary.OverlayOf(plan) is J overlay)EnemyLibrary.Unpack(overlay);
    Obj q=extra??new();q["cmd"]=cmd;q["plan"]=plan.Copy();
    var info=StartInfo(Path.Combine(Root,"engine/js/node.exe"),Root,"--max-old-space-size=3072","core/bridge.cjs");
+   var streamReplay=tempRoot==null&&cmd=="run";
+   if(streamReplay)info.ArgumentList.Add("--desktop-replay");
+   ApplySimulationBudget(info);
    if(tempRoot!=null)info.Environment["TEMP"]=info.Environment["TMP"]=tempRoot;
    using var p=Process.Start(info);
    using var cancel=token.Register(()=>{try{p.Kill(true);}catch{}});
+   // The desktop response can contain tens of thousands of frames. Parse
+   // the pipe as UTF-8 off the UI thread, without a second UTF-16 report.
+   // For sandboxed requests keep enforcing the byte budget before parsing.
+   var output=Task.Run(async ()=>{
+    if(tempRoot==null){
+      var pipe=p.StandardOutput.BaseStream;
+      try{
+        return streamReplay?await ReadDesktopReplay(pipe,token):await J.ParseAsync(pipe,cancellationToken:token);
+      }catch(Exception error)when(error is JsonException or InvalidDataException){
+        // Validation can fail before the child reaches EOF. Keep draining
+        // so it can finish writing diagnostics and the exit wait can't hang.
+        await pipe.CopyToAsync(Stream.Null,token);
+        throw;
+      }
+    }
+    var json=await p.StandardOutput.ReadToEndAsync(token);
+    if(Encoding.UTF8.GetByteCount(json)>maxBytes)throw new McpException("budget_exceeded",$"结果超过 {maxBytes/1000000} MB，请缩短时长");
+    return J.Parse(json);
+   },token);
    try{
-    var output=p.StandardOutput.ReadToEndAsync();var errors=p.StandardError.ReadToEndAsync();
+    var errors=p.StandardError.ReadToEndAsync();
     await p.StandardInput.WriteAsync(q.ToJsonString());p.StandardInput.Close();
     await p.WaitForExitAsync();token.ThrowIfCancellationRequested();
     if(p.ExitCode!=0)throw new Exception((await errors).Trim());
-    var json=await output;
-    if(tempRoot!=null&&Encoding.UTF8.GetByteCount(json)>maxBytes)throw new McpException("budget_exceeded",$"结果超过 {maxBytes/1000000} MB，请缩短时长");
-    return await Task.Run(()=>J.Parse(json),token);
+    return await output;
    }finally{
     // A cancelled write can fail before WaitForExitAsync. Let the owner
     // clean up the sandbox only once the child has actually exited.
     if(!p.HasExited){try{p.Kill(true);}catch(InvalidOperationException){}await p.WaitForExitAsync();}
+    // If the child failed, surface its diagnostic instead of a secondary
+    // parse error from a partial/empty response. Always finish the reader.
+    if(!output.IsCompletedSuccessfully)await ((Task)output).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
    }
  }
  public static string RosterPath(string uid){
@@ -91,7 +156,9 @@ static class Store {
      if(string.IsNullOrEmpty(id)){skipped++;continue;}
      var old=d["characters"][id];
      if(old!=null && (row["count"].I()<old["count"].I() || row["notes"].ToJsonString().Length>2 && old["notes"].AsArray().Count==0 && row["notes"].AsArray().Any(v=>v.Str().Contains("未识别")||v.Str().Contains("缺少")))){skipped++;continue;}
-     d["characters"][id]=new Obj{{"c",c.Copy()},{"notes",row["notes"].Copy()},{"count",row["count"].I()},{"source",source},{"time",DateTime.Now.ToString("yyyy-MM-dd HH:mm")}};
+     var entry=new Obj{{"c",c.Copy()},{"notes",row["notes"].Copy()},{"count",row["count"].I()},{"source",source},{"time",DateTime.Now.ToString("yyyy-MM-dd HH:mm")}};
+     if(row["panel"] is Obj panel)entry["panel"]=panel.Copy();
+     d["characters"][id]=entry;
      count++;
    }
    if(count>0)Atomic(RosterPath(uid),d.ToJsonString(Pretty));
@@ -167,7 +234,18 @@ static class Ui {
  }
  public static DataGrid Table(params (string title,string key,double width)[] fields){
   var g=new PreferenceGrid{IsReadOnly=true,SelectionMode=DataGridSelectionMode.Single,CanUserAddRows=false,CanUserReorderColumns=true,CanUserResizeRows=false,AutoGenerateColumns=false,HeadersVisibility=DataGridHeadersVisibility.Column,RowHeight=28,GridLinesVisibility=DataGridGridLinesVisibility.Horizontal,HorizontalGridLinesBrush=B("#30343A"),Background=B(PanelBg),Foreground=B(White),RowBackground=B(PanelBg),AlternatingRowBackground=B("#272B31"),BorderThickness=new Thickness(0),EnableRowVirtualization=true};
-  foreach(var (name,key,w) in fields)g.Columns.Add(new BattleColumn(key){Header=name,Binding=new Binding(key),Width=w<=0?new DataGridLength(1,DataGridLengthUnitType.Star):new DataGridLength(w),MinWidth=w==0?110:30});
+  var caption=Application.Current?.TryFindResource("AdaptiveColumnTitle") as DataTemplate;
+  bool perHit=fields.Any(f=>f.key=="Critical");
+  foreach(var (name,key,w) in fields){
+    double minimum=key switch{
+      "Frame"=>51,"Who" when perHit=>44,"Amount" when perHit=>84,"SourceDps"=>78,"SourceShare"=>60,
+      "Skill" when perHit=>65,"Reaction" when perHit=>32,"Target" when perHit=>33,
+      "Who" when name is "角色" or "归属"=>44,
+      _=>w==0?110:30
+    };
+    g.Columns.Add(new BattleColumn(key){Header=name,HeaderTemplate=caption,Binding=new Binding(key),
+      Width=w<=0?new DataGridLength(1,DataGridLengthUnitType.Star):new DataGridLength(w),MinWidth=minimum});
+  }
   PreferenceTables.Register(g);return g;
  }
  public static GridSplitter Divider(bool vertical)=>new(){ShowsPreview=true,PreviewStyle=Application.Current?.TryFindResource("AreaResizePreview") as Style,Background=B("#101215"),ResizeDirection=vertical?GridResizeDirection.Columns:GridResizeDirection.Rows,ResizeBehavior=GridResizeBehavior.PreviousAndNext,VerticalAlignment=VerticalAlignment.Stretch,HorizontalAlignment=HorizontalAlignment.Stretch};

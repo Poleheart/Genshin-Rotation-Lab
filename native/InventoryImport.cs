@@ -13,7 +13,7 @@ partial class MainWin {
   readonly CheckBox missing,clear,subtract,repeat;
   readonly TextBox search=Box("",142);
   internal readonly DataGrid GridView=Table(("处理","Status",82),("类别","Kind",66),("名称 / 路径","Name",0),("数值","Value",160),("装备者","Who",90),("原因","Reason",210));
-  readonly TextBlock message=Para("选择一个或多个本机文件，也可以拖入此窗口。预检不会修改已保存的背包。",Blue);
+  readonly TextBlock message=Para("先预检，再确认导入。预检不会修改练度库或当前排轴。",Blue);
   readonly TextBlock summary=Para("仅导入有效记录。遇到重塑、强化、同部位占用或来源冲突时，需要逐件确认。",Dim);
   readonly TextBlock info=Para("",White);
   readonly StackPanel detail=Col(),actions=Col();
@@ -62,7 +62,7 @@ partial class MainWin {
   bool closing,writing;
   internal J Report{get;private set;}
   internal InventorySnapshot Saved{get;private set;}
-  internal InventoryImport(MainWin main,Window owner,InventorySnapshot snapshot,string[] paths=null,Arr input=null,int flow=0){
+  internal InventoryImport(MainWin main,Window owner,InventorySnapshot snapshot,string[] paths=null,Arr input=null,int flow=0,KameraFiles packet=null){
    win=main;original=snapshot;startPaths=paths;files=input;
    fromRoster=files?.At(0)?["roster"]!=null;
    manual=files!=null&&!fromRoster;
@@ -71,9 +71,13 @@ partial class MainWin {
    FontFamily=owner.FontFamily;FontSize=13;Foreground=B(White);Background=B(PanelBg);UseLayoutRounding=true;
    Width=Math.Min(1280,DesktopBounds.Visible.Width);Height=Math.Min(838,DesktopBounds.Visible.Height);
    MinWidth=512;MinHeight=350;ShowInTaskbar=false;WindowStartupLocation=WindowStartupLocation.CenterOwner;
-   choose=Btn("选择文件",PickFiles,true);
+   choose=Btn("选择文件",PickFiles,true,"选择一个或多个 JSON / CSV 文件  ·  Ctrl+O");
+   folder=Btn("扫描目录…",PickFolder,false,"按时间选择 Inventory Kamera 导出的 GenshinData 文件  ·  Ctrl+Shift+O");
+   help=Btn("支持的文件",()=>ToggleGuide(true),false,"查看格式和文件名示例，保留本次预检。");
+   back=Btn("返回预检",()=>ToggleGuide(false),true);
+   cancel=Btn("关闭",Close);
    run=Btn("重新预检",async()=>await Prepare());
-   stop=Btn("停止",()=>running?.Cancel());stop.IsEnabled=false;
+   stop=Btn("停止",()=>running?.Cancel(),false,"停止当前操作  ·  Esc");
    commit=Btn("确认导入",async()=>await Save(),true);commit.IsEnabled=false;
    mode.SelectedIndex=flow;
    scope=Labels.Select(v=>Check(v,true,_=>InvalidatePreview())).ToArray();
@@ -95,14 +99,26 @@ partial class MainWin {
     InvalidatePreview();
    };
    foreach(var b in new[]{format,mode})b.SelectionChanged+=(_,_)=>InvalidatePreview();
-   choose.IsEnabled=input==null;format.IsEnabled=input==null;subtract.IsEnabled=!fromRoster&&!manual;mode.IsEnabled=!fromRoster;
-   var heading=Wrap(T("目标档案",Dim,12),T(win.InventoryProfileText(original.Profile),Gold,14,true),
-    T("  预检 → 逐件核对 → 保存批次",Dim,12));
-   var folder=Btn("扫描目录…",PickFolder,false,"按时间选择 Inventory Kamera 导出的 GenshinData 文件，或直接拖入目录。");folder.IsEnabled=input==null;
-   options=Col(heading,Wrap(choose,folder,format,traveler,mode,subtract,repeat),Wrap(T("范围"),scope[0],scope[1],scope[2],scope[3],missing,clear));
+   if(input!=null)format.Visibility=subtract.Visibility=Visibility.Collapsed;
+   if(fromRoster)mode.Visibility=Visibility.Collapsed;
+   var profile=Para(win.InventoryProfileText(original.Profile),Gold);
+   profile.FontWeight=FontWeights.SemiBold;
+   var heading=Docked(profile,left:T("目标档案",Dim,12),right:Row(previewSources,help,back));
+   heading.Background=B(Bar);
+   extraOptions=Col(Wrap(format,mode,subtract,repeat),Wrap(missing,clear));
+   extraOptions.Visibility=manual||flow!=0?Visibility.Visible:Visibility.Collapsed;
+   toggleOptions=Btn("导入选项 ▾",()=>{
+    extraOptions.Visibility=extraOptions.Visibility==Visibility.Visible?Visibility.Collapsed:Visibility.Visible;
+    UpdateOptions();
+   },false,"格式、材料流水、重复文件与全量盘点");
+   if(manual)traveler.Visibility=Visibility.Collapsed;
+   options=Col(Wrap(T("导入范围",Dim),scope[0],scope[1],scope[2],scope[3],traveler,toggleOptions),extraOptions,optionNote);
+   UpdateOptions();
    var fileInfo=Scroll(Block(info,Back,5));fileInfo.MaxHeight=84;
-   var controls=Wrap(run,stop,filter,T("筛选"),search);
-   search.ToolTip="名称、装备者、词条或复核原因";
+   var controls=Wrap(filter,T("搜索"),search,Btn("清除筛选",()=>{
+    section="";filter.SelectedIndex=0;search.Clear();ShowSections();Filter();
+   }));
+   search.ToolTip="名称、装备者、词条或复核原因  ·  Ctrl+F";
    search.TextChanged+=(_,_)=>Filter();filter.SelectionChanged+=(_,_)=>Filter();
    tabs.Visibility=Visibility.Collapsed;
    var header=Block(Col(options,fileInfo,sections,tabs,summary),Bar,6);
@@ -113,17 +129,29 @@ partial class MainWin {
    };
    GridView.Columns[3].SortMemberPath="Rank";
    Correction.MaxLength=16384;Correction.VerticalScrollBarVisibility=ScrollBarVisibility.Auto;Correction.MaxHeight=220;
-   var side=Scroll(Block(Col(detail,actions,T("可纠正的原始字段",Blue,12,true),Correction,
+   toggleCorrection=Btn("纠正原始字段 ▾",ToggleCorrection,false,"查看并纠正当前行的 JSON，原文件保持不变。");
+   correctionPane=Col(Correction,
     Wrap(Btn("校验并采用纠正",async()=>await Correct(),true),Btn("恢复原始行",async()=>{
      if(GridView.SelectedItem is InventoryLine r&&r.Token!=""){fixes.Remove(r.Token);decisions.Remove(r.Token);takeover.Remove(r.Token);await Prepare(r.Token);}
-    })),Para("点上方按钮后才采用纠正，原文件保持不变。GOOD 与原魔按显示百分数，莫娜按比例填写。")),PanelBg,8));
-   var footer=Block(Wrap(commit,Btn("取消并关闭",Close),T("无法识别及未确认的冲突会跳过。排轴快照不会随库存变化。",Dim,12)),Bar,6);
+    })),Para("点上方按钮后才采用纠正，原文件保持不变。GOOD 与原魔按显示百分数，莫娜按比例填写。"));
+   correctionPane.Visibility=Visibility.Collapsed;
+   side=Scroll(Block(Col(detail,actions,toggleCorrection,correctionPane),PanelBg,8));
+   var feedback=Scroll(message);feedback.MaxHeight=76;feedback.VerticalContentAlignment=VerticalAlignment.Center;
+   var footer=Docked(feedback,right:Row(stop,run,cancel,commit));footer.Background=B(Back);
    listPane=Docked(Split(true,GridView,side,.69,486,304),controls);body.Children.Add(listPane);
-   Content=Fit(Docked(body,header,Col(Block(message,Back,5),footer)),852,630);
-   AllowDrop=input==null;
-   Drop+=async(_,e)=>{if(running==null&&e.Data.GetData(DataFormats.FileDrop) is string[] list){e.Handled=true;await Open(list);}};
+   guide=BuildGuide();
+   var notice=Col(noticeTitle,noticeBody);notice.MaxWidth=540;notice.Margin=M(18,16);
+   notice.VerticalAlignment=VerticalAlignment.Center;
+   pending=notice;pending.Tag="inventory-pending";
+   var resultPane=new Grid();resultPane.Children.Add(body);resultPane.Children.Add(pending);
+   preview=Fit(Docked(resultPane,header),852,560);
+   var center=new Grid();center.Children.Add(guide);center.Children.Add(preview);
+   Content=Docked(center,Block(heading,Bar,7),Block(footer,Back,7));
+   RefreshImportView();
+   KeyDown+=ImportKeys;
+   AllowDrop=true;
    Loaded+=async(_,_)=>{
-     if(startPaths!=null)await Open(startPaths);
+     if(startPaths!=null)await Open(startPaths,packet:packet);
      else if(files!=null)await Prepare();
    };
    Closing+=(_,e)=>{
@@ -131,41 +159,59 @@ partial class MainWin {
     closing=true;running?.Cancel();ResetKamera();
    };
   }
-  void InvalidatePreview(){
-   commit.IsEnabled=false;Report=null;ShowSections();dateChoices.Clear();RefreshKamera();
+  void InvalidatePreview(bool keepEdit=false){
+   Report=null;ShowSections();dateChoices.Clear();
+   if(!keepEdit){
+    rows.Clear();Filter();summary.Text="";info.Text=string.Join("、",names);
+    noticeTitle.Text="导入条件已改变";
+    noticeBody.Text="调整好范围或选项后，点右下角「重新预检」。上次结果已清除，当前档案保持不变。";
+   }
+   UpdateOptions();RefreshKamera();
    if(files!=null)message.Text="导入条件已改变，请重新预检。";
   }
   async void PickFiles(){
-   var dialog=new Microsoft.Win32.OpenFileDialog{Multiselect=true,Title="选择圣遗物或背包导出文件",Filter="原神背包与材料|*.json;*.csv|JSON|*.json|材料 CSV|*.csv"};
+   if(running!=null)return;
+   var dialog=new Microsoft.Win32.OpenFileDialog{Multiselect=true,Title="选择背包文件（可多选，Inventory Kamera 优先选 genshinData_GOOD）",
+    Filter="可导入的文件（JSON、材料 CSV）|*.json;*.csv|Inventory Kamera 主文件|genshinData_GOOD_*.json|背包或圣遗物（GOOD、莫娜、原魔）|*.json|材料 CSV|*.csv"};
    if(dialog.ShowDialog(this)==true)await Open(dialog.FileNames);
   }
   void Busy(bool busy){
-   options.IsEnabled=body.IsEnabled=tabs.IsEnabled=!busy;run.IsEnabled=!busy&&files is not {Count:0};stop.IsEnabled=busy;commit.IsEnabled=!busy&&!WalletVisible&&Report?["state"]!=null;
-   actions.IsEnabled=!busy;Correction.IsEnabled=!busy;GridView.IsEnabled=!busy;
+   preview.IsEnabled=!busy;
+   RefreshImportView();
   }
-  async Task Open(string[] paths){
-   if(running!=null)return;
-   if(paths.Length==1){
+  internal bool AcceptsFiles=>!manual&&!fromRoster;
+  internal string DropLabel=>win.InventoryProfileText(original.Profile);
+  internal bool DefaultDropOptions=>format.SelectedIndex==0&&mode.SelectedIndex==0&&
+   scope.All(c=>c.IsChecked==true)&&traveler.SelectedIndex==0&&
+   new[]{missing,clear,repeat,subtract}.All(c=>c.IsChecked!=true);
+  internal async Task Open(string[] paths,bool dropped=false,KameraFiles packet=null){
+   if(running!=null||manual||fromRoster||closing)return;
+   if(paths.Length==1&&packet==null){
     try{
      var path=InventoryStore.LocalInput(paths[0]);
      if(Directory.Exists(path)){
       paths=await PickBatch(path);
       if(paths==null||closing)return;
      }
-    }catch(Exception e){message.Text=e.Message;return;}
+    }catch(Exception e){
+     if(files!=null)ToggleGuide(true);
+     message.Text=e.Message;return;
+    }
    }
-   filter.SelectedIndex=0;search.Clear();summary.Text="";
+   showGuide=false;filter.SelectedIndex=0;search.Clear();summary.Text="";
    files=null;Report=null;section="";ShowSections();rows.Clear();Filter();fixes.Clear();decisions.Clear();takeover.Clear();expandToken="";info.Text="";
    names=[];ResetKamera();
    using var cts=running=new CancellationTokenSource();Busy(true);
    try{
     message.Text="正在只读载入…";
-    var packet=await Task.Run(()=>KameraFiles.Open(paths,cts.Token));
+    packet??=await Task.Run(()=>KameraFiles.Open(paths,cts.Token));
     cts.Token.ThrowIfCancellationRequested();if(closing)return;
     files=packet.Files;names=packet.Labels;Wallet=packet.Wallet;
    }catch(Exception e){files=null;message.Text=cts.IsCancellationRequested?"读取已停止。":e.Message;}
    finally{running=null;Busy(false);}
    if(files!=null&&!closing)await Prepare();
+   if(dropped&&!closing&&Wallet==null&&DefaultDropOptions&&OnlyNewInventory(Report))
+    await Save();
   }
   internal async Task Prepare(string prefer=null){
    if(running!=null)return;
@@ -174,7 +220,9 @@ partial class MainWin {
     info.Text="检测到独立货币文件 · 数值不保存";summary.Text="未选择背包数据。";message.Text="仅查看，无需导入。";RefreshKamera();return;
    }
    using var cts=running=new CancellationTokenSource();
-   Report=null;ShowSections();Busy(true);summary.Text="正在与本机快照逐件对照…";message.Text="可随时停止。";
+   noticeTitle.Text="正在预检";noticeBody.Text="正在与本机快照逐件对照…";
+   Report=null;ShowSections();Busy(true);summary.Text="";message.Text="可随时停止。";
+   info.Text=string.Join("、",names);
    try{
     var hint=new[]{"auto","good","mona","genmo","csv"}[format.SelectedIndex];
     foreach(var file in files)file["hint"]=hint;
@@ -212,11 +260,14 @@ partial class MainWin {
      int errors=days["unmatched"].I()+days["missing"].I()+days["review"].I();
      if(errors>0)notice+=$"　{errors} 条日期提示，详见「获取日期」。";
     }
-    message.Text=(changes==0?"没有待写入的变化。":$"确认后将写入 {changes} 处变化。")+notice;
+    message.Text=(changes==0?"没有待写入的变化。":$"确认后将写入 {changes} 处变化。")+notice+
+     (report["reviewCount"].I()>0||report["counts"]["无法识别"].I()>0?" 未确认或无法识别的记录将跳过。":"");
     Filter(prefer);
    }catch(Exception e){
-    Report=null;rows.Clear();Filter();RefreshKamera();summary.Text="未通过预检，原记录保留。";
-    message.Text=cts.IsCancellationRequested?"已停止预检。":e.Message;
+    Report=null;rows.Clear();Filter();RefreshKamera();
+    noticeTitle.Text=cts.IsCancellationRequested?"已停止预检":"未通过预检";
+    noticeBody.Text=cts.IsCancellationRequested?"点「重新预检」可以再次核对。":FileProblem(e.Message);
+    message.Text="当前档案保持不变。"+(manual||fromRoster?"":"可更换文件，或点「支持的文件」查看格式示例。");
    }finally{running=null;Busy(false);}
   }
   void Filter(string prefer=null){
@@ -224,14 +275,22 @@ partial class MainWin {
     var shown=rows.Where(r=>(section==""||r.Type==section)&&words.All(w=>r.Search.Contains(w,StringComparison.OrdinalIgnoreCase))&&filter.SelectedIndex switch{
       1=>r.Status is "复核" or "无法识别",2=>r.Status=="新增",3=>r.Status=="沿用",4=>r.Status=="更新",5=>r.Status=="重复",
       6=>r.Status is "未扫描到" or "标记未找到",7=>r.Status=="跳过",8=>r.Type=="artifacts"&&r.Item?["usable"]?.Yes()==false&&r.Token!=""&&r.Status!="跳过",_=>true}).ToList();
+    var previous=GridView.SelectedItem as InventoryLine;
     GridView.ItemsSource=shown;
-    GridView.SelectedItem=shown.FirstOrDefault(r=>r.Token==prefer)??shown.FirstOrDefault();
+    GridView.SelectedItem=(prefer==null&&previous!=null&&shown.Contains(previous)?previous:shown.FirstOrDefault(r=>r.Token==prefer))??shown.FirstOrDefault();
     if(GridView.SelectedItem!=null)GridView.ScrollIntoView(GridView.SelectedItem);
     ShowRow();
   }
   void ShowRow(){
+    side.ScrollToTop();
+    toggleCorrection.Visibility=Visibility.Collapsed;
+    if(GridView.SelectedItem is not InventoryLine {Token.Length:>0} selected||selected.Preview["excluded"].Yes()){
+     correctionPane.Visibility=Visibility.Collapsed;toggleCorrection.Content="纠正原始字段 ▾";
+    }
     detail.Children.Clear();actions.Children.Clear();Correction.Clear();Correction.IsReadOnly=true;
-    if(GridView.SelectedItem is not InventoryLine row){detail.Children.Add(Para("选择一行对照原始记录和换算结果。"));return;}
+    if(GridView.SelectedItem is not InventoryLine row){
+     detail.Children.Add(Para(rows.Count>0?"没有符合当前条件的记录。点「清除筛选」查看全部。":"选择一行对照原始记录和换算结果。"));return;
+    }
     var r=row.Preview;
     detail.Children.Add(T(row.Status+"  ·  "+row.Kind,row.Status is "无法识别" or "复核"?Gold:Green,15,true));
     if(row.Token!="")detail.Children.Add(Para("文件 "+(r["file"].I()+1)+"　"+r["path"]));
@@ -245,6 +304,7 @@ partial class MainWin {
     var prior=original.Items.FirstOrDefault(v=>v["id"].Str()==r["target"].Str());
     if(prior!=null&&row.Status is "更新" or "复核")detail.Children.Add(Para("原记录\n"+win.InventoryDetail(prior),Dim));
     if(row.Token==""||r["excluded"].Yes())return;
+    toggleCorrection.Visibility=Visibility.Visible;
     Correction.IsReadOnly=false;Correction.Text=r["raw"]?.ToJsonString(Pretty)??"{}";
     var choices=Wrap(Btn(row.Status=="跳过"?"恢复导入":"跳过此行",async()=>await Decide(row,row.Status=="跳过"?"":"skip")));
     if(r["occupied"]!=null){
@@ -267,7 +327,8 @@ partial class MainWin {
     if(Correction.Text.Length>16384||J.Parse(Correction.Text,documentOptions:new JsonDocumentOptions{AllowDuplicateProperties=false,MaxDepth=32}) is not Obj)
      throw new InvalidDataException("请输入一条 JSON 对象，最多 16384 个字符。");
    }catch(Exception e)when(e is JsonException or InvalidDataException or ArgumentException){
-    InvalidatePreview();
+    InvalidatePreview(keepEdit:true);
+    if(correctionPane.Visibility!=Visibility.Visible)ToggleCorrection();
     message.Text="这次纠正尚未采用，请修正后重试。"+e.Message;
     return;
    }

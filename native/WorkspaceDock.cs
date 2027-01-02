@@ -72,8 +72,8 @@ partial class MainWin {
    }
    var best=Overlap(keep)>Overlap(move)?keep:move;
    if(Overlap(best)>=(larger.Width-1)*(larger.Height-1))return best;
-   if((Math.Abs(a.Y-b.Y)<1.1&&Math.Abs(a.Bottom-b.Bottom)<1.1)||
-      (Math.Abs(a.X-b.X)<1.1&&Math.Abs(a.Right-b.Right)<1.1)){
+   if(!OuterFolded(true)&&!OuterFolded(false)&&((Math.Abs(a.Y-b.Y)<1.1&&Math.Abs(a.Bottom-b.Bottom)<1.1)||
+      (Math.Abs(a.X-b.X)<1.1&&Math.Abs(a.Right-b.Right)<1.1))){
      var tiles=workspace.Leaves().Where(x=>x!=target).ToDictionary(x=>x,x=>x==source?larger:BoundsOf(x.Panel));
      var aligned=Repartition(tiles,workspace.Across);
      if(aligned!=null&&ValidArea(aligned))return aligned;
@@ -82,7 +82,7 @@ partial class MainWin {
  }
  void DockPreview(DockDrag d,ModifierKeys keys){
    if(!WorkspaceRect.Contains(d.Last)||(!d.Menu&&(d.Last-d.Start).Length<8))return;
-   var target=workspace.Leaves().FirstOrDefault(a=>a.Panel!=null&&BoundsOf(a.Panel).Contains(d.Last));
+   var target=workspace.Leaves().FirstOrDefault(a=>a.Panel?.IsVisible==true&&BoundsOf(a.Panel).Contains(d.Last));
    var source=d.Source;
    if(d.Menu)target??=source;
    if(target==null)return;
@@ -148,7 +148,7 @@ partial class MainWin {
  bool Fits(Area root)=>Minimum(root,true)<=rootGrid.ActualWidth+1&&Minimum(root,false)<=rootGrid.ActualHeight+1;
  void EdgeMenu(AreaEdge edge,Point p){
    if(areaPopup!=null)areaPopup.IsOpen=false;
-   Area Nearest(Area group)=>group.Leaves().MinBy(a=>{
+   Area Nearest(Area group)=>group.Leaves().Where(a=>a.Panel?.IsVisible==true).MinBy(a=>{
      var r=BoundsOf(a.Panel);
      return Math.Abs(p.X-Math.Clamp(p.X,r.Left,r.Right))+Math.Abs(p.Y-Math.Clamp(p.Y,r.Top,r.Bottom));
    });

@@ -130,7 +130,7 @@ partial class MainWin {
      items.Add(bookmark);RefreshLabel();w.SaveWorkspace();return bookmark;
    }
    internal void Recall(HitBookmark item){
-     ApplyTableView(new(grid),new(){Columns=item.Columns},false);
+     w.ApplyTableView(new(grid),new(){Columns=item.Columns},false);
      Apply(item.Conditions);w.SaveWorkspace();
    }
    internal void Bookmarks(){

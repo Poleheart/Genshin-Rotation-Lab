@@ -56,7 +56,7 @@ partial class MainWin {
    var unpin=StripButton("取消固定",()=>ToggleComparison(a),"area.pin","取消固定并跟随当前样本");
    return Docked(image,Docked(label,right:unpin));
  }
- bool HasLocalOptions(Area area)=>area.Kind is "数据曲线" or "二维战场" or "蓝图编辑器" or "技能时间轴"||
+ bool HasLocalOptions(Area area)=>area.Kind is "数据曲线" or "二维战场"||area.Live?.Content is BlueprintPane||
    ChartFor(area)!=null||TablesFor(area).Any();
  void LocalOptions(Area area,Button anchor){
    var content=area.Live.Content;

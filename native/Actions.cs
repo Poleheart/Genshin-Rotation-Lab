@@ -48,14 +48,15 @@ partial class MainWin {
   grid.SelectionMode=DataGridSelectionMode.Extended;
   grid.SelectionUnit=DataGridSelectionUnit.FullRow;
   grid.Columns.Add(new StepIndexColumn{Header="序",Width=47,MinWidth=40,Binding=new Binding("Index")});
-  grid.Columns.Add(new BattleColumn("Zone"){Header="区域",Width=55,MinWidth=44,Binding=new Binding("Zone")});
-  grid.Columns.Add(new BattleColumn("Who"){Header="队员",Width=84,MinWidth=54,Binding=new Binding("Who")});
-  grid.Columns.Add(new StepActionColumn(this,editHost){Header="动作",Width=new DataGridLength(1,DataGridLengthUnitType.Star),MinWidth=80,Binding=new Binding("Action")});
-  grid.Columns.Add(new VerdictColumn(this){Header="动作判定",Width=106,MinWidth=56});
-  grid.Columns.Add(new StepCountColumn(this){Header="次数 / 帧",Width=91,MinWidth=80});
+  grid.Columns.Add(new StepLabelColumn(false){Header="区域",Width=55,MinWidth=29,Binding=new Binding("Zone")});
+  grid.Columns.Add(new StepLabelColumn(true){Header="队员",Width=84,MinWidth=43,Binding=new Binding("Who")});
+  grid.Columns.Add(new StepActionColumn(this,editHost){Header="动作",Width=new DataGridLength(1,DataGridLengthUnitType.Star),MinWidth=60,Binding=new Binding("Action")});
+  grid.Columns.Add(new VerdictColumn(this){Header="动作判定",Width=106,MinWidth=46});
+  grid.Columns.Add(new StepCountColumn(this){Header="次数 / 帧",Width=91,MinWidth=72});
   grid.Columns[0].CanUserReorder=false;grid.Columns[0].CanUserResize=false;
   foreach(var c in grid.Columns)c.CanUserSort=false;
   grid.ItemsSource=Steps.Select((s,i)=>new StepRow(i+1,Areas[Zone(s)],s["key"].Str()=="wait"?"—":Name(Id(s["who"].I())),ActionTitle(s),s)).ToList();
+  _=new ActionColumnLayout(grid,previous,grid.Items.Cast<StepRow>().Select(r=>r.Who),Team.Select(t=>Name(t["id"].Str())));
   KeepStepScroll(previous,grid);
   if(selected>=0&&selected<Steps.Count){grid.SelectedIndex=selected;grid.ScrollIntoView(grid.SelectedItem);}
   editHost.Child=ActionListView(editHost,grid);

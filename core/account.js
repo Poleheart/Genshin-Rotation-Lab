@@ -28,6 +28,15 @@ function enkaRow(x){
       set:f.setId||f.icon.match(/_(\d+)_/)?.[1],main:[f.reliquaryMainstat.mainPropId,'',f.reliquaryMainstat.statValue],
       subs:(f.reliquarySubstats||[]).map(v=>[v.appendPropId,'',v.statValue])}))};
 }
+// Keep only the display totals returned by the showcase. They are not base
+// stats, and must never be added to the equipment used in a simulation.
+function showcasePanel(props){
+  if(!props)return null;
+  const values=[2000,2001,2002,28,20,22,23].map(k=>props[k]);
+  if(!values.every(Number.isFinite)||values[0]<=0||values[1]<=0||values[2]<=0)return null;
+  const [hp,atk,def,em,cr,cd,er]=values;
+  return {hp,atk,def,em,cr:cr*100,cd:cd*100,er:er*100};
+}
 function buildRecord(raw,showcase=false,subtract=false){
   let a=showcase?enkaRow(raw):raw;
   const el={fire:'pyro',electric:'electro',water:'hydro',wind:'anemo',grass:'dendro',rock:'geo',ice:'cryo'}[String(a.element).toLowerCase()]||String(a.element).toLowerCase();
@@ -65,5 +74,6 @@ function buildRecord(raw,showcase=false,subtract=false){
   }
   if(count<5)notes.push('空部位按零属性计算');
   const test=preset(3);test.team=[c];validate(test);
-  return {c,notes:[...new Set(notes)],count};
+  const panel=showcase&&showcasePanel(raw.fightPropMap);
+  return {c,notes:[...new Set(notes)],count,...(panel?{panel}:{})};
 }

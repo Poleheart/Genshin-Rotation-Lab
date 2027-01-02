@@ -18,79 +18,7 @@ partial class MainWin {
   p["steps"]=preview;
   return p;
  }
- void ActorWorkshop(){
-  var d=Dialog(this,"角色工坊   /   节点角色",940,650);
-  var list=Col();
-  var status=Para("",Gold);
-  var choices=db["people"].AsArray().Where(p=>!p["id"].Str().StartsWith("labactor")).OrderBy(p=>p["name"].Str()).ToArray();
-  var pick=Pick(choices.Select(c=>c["name"].Str()),Array.FindIndex(choices,c=>c["id"].Str()=="lisa"),null,158);
-  async void Start(string parent){
-    try{EditActor(d,StrikePackages.Template(parent is "@overlap" or "@sanctuary"?await ObjectExamples.FieldActor(parent=="@sanctuary"):parent is "@summon" or "@dragon" or "@flame"?await ObjectExamples.Actor(parent[1..]):parent=="@ice"?await IceBlueprint.Create():parent=="@ember"?await EmberBlueprint.Create():parent=="@lineup"?await LineupBlueprint.Create():parent=="@salon"?await FurinaBlueprint.Create():parent=="@full"?await SandroneBlueprint.Create():parent=="@motion"?await MotionExample():parent==null?await ActorExample():await ActorLibrary.Blank(parent)),Refresh);}catch(Exception e){status.Text=e.Message;}
-  }
-  void Toggle(J original){
-    try{
-     actors.Toggle(original);Refresh();RefreshMods();
-     status.Text="已更新角色图鉴。已入队的角色仍使用原有快照。";
-    }catch(Exception e){status.Text=e.Message;}
-  }
-  void UseActor(string id){
-    var index=Team.Select(c=>c["id"].Str()).ToList().IndexOf(id);
-    if(index<0 && Team.Count>=4){status.Text="队伍已满。请在角色图鉴中替换一名队员。";return;}
-    var m=ReleaseInputs.NewMember(actors.Members[id].Copy());
-    if(index>=0){
-     if(m["avatar"]["type"].Str()!=Team[index]["avatar"]["type"].Str()){
-       status.Text="武器类型已变更。请在角色图鉴重新选择角色与装备。";return;
-     }
-     var updated=Team[index].Copy();updated["avatar"]=m["avatar"].Copy();m=updated;
-    }
-    if(SetMember(index<0?Team.Count:index,m))d.Close();
-  }
-  async void Import(){
-    var dialog=new Microsoft.Win32.OpenFileDialog{Filter="角色包|*.json"};
-    if(dialog.ShowDialog(d)!=true)return;
-    try{
-     var input=J.Parse(File.ReadAllText(dialog.FileName));
-     var pkg=await actors.Save(input,true);
-     Refresh();status.Text=input["actor"]["id"].Str()==pkg["actor"]["id"].Str()?"已导入 "+pkg["actor"]["name"]:"编号已存在，已另存为独立副本。";
-    }catch(Exception e){status.Text=e.Message;}
-  }
-  async Task Export(J pkg){
-   try{
-    var save=new Microsoft.Win32.SaveFileDialog{Filter="角色包|*.json",FileName="角色-"+pkg["actor"]["id"].Str()[^8..]+".json"};
-    if(save.ShowDialog(d)==true){var portable=await ActorLibrary.Portable(pkg);Atomic(save.FileName,portable.ToJsonString(Pretty));status.Text="已导出角色、蓝图源文件与安卓可用的技能快照。";}
-   }catch(Exception e){status.Text=e.Message;}
-  }
-  void Refresh(){
-   RefreshActors();list.Children.Clear();
-   foreach(var (id,pkg) in actors.Packages.OrderByDescending(kv=>kv.Value["enabled"].Yes()).ThenBy(kv=>kv.Value["actor"]["name"].Str())){
-    var a=pkg["actor"];var enabled=pkg["enabled"].Yes();string parent=a["base"].Str();
-    var meta=a["stars"]+"★   "+db["elements"][a["el"].Str()]+"元素    "+db["types"][a["type"].Str()]+"    "+(parent==""?"独立角色":"原型 · "+Name(parent));
-    var current=Team.FirstOrDefault(c=>c["id"].Str()==id);
-    var buttons=Wrap(Btn("编辑",()=>EditActor(d,actors.Draft(pkg)??pkg.Copy(),Refresh)),Btn("复制",()=>EditActor(d,ActorLibrary.Duplicate(pkg),Refresh)),
-      Btn("导出",async()=>await Export(pkg)),Btn(enabled?"停用":"启用",()=>Toggle(pkg)));
-    if(enabled)buttons.Children.Add(Btn("单人试排",()=>{
-      if(busy){status.Text="请等当前模拟结束后再试排。";return;}
-      d.Close();Use(SingleActorPlan(ReleaseInputs.NewMember(actors.Members[id].Copy())));
-    },false,"切换到该角色的独立测试方案并运行，可撤销回到原排轴"));
-    if(enabled)buttons.Children.Add(Btn(current==null?"加入队伍":"更新队内版本",()=>UseActor(id),true));
-    var item=Block(Col(Wrap(T(a["name"].Str(),Palette[a["el"].Str()],16,true),T("v"+a["revision"]+"  ·  "+(enabled?"已启用":"已停用"),enabled?Blue:Dim),T(meta)),
-      Docked(buttons,left:T(id,Dim,11))),PanelBg,9);
-    item.Margin=M(0,3);list.Children.Add(item);
-   }
-   if(actors.Packages.Count==0)list.Children.Add(Block(Col(T("还没有自定义角色",White,16,true),
-     Para("点击「新建角色」设置成长、技能和命之座，也可以选择原型并创建副本。保存后可从这里入队，或在角色图鉴中按「自定义」筛选。")),PanelBg,20));
-   status.Text=string.Join("\n",actors.Errors);
-  }
-  var top=Col(T("角色工坊",White,19,true),Wrap(Btn("新建角色",()=>Start(""),true),Btn("芙宁娜 · 完整节点",()=>Start("@salon"),false,"四名召唤物、荒芒切换、气氛值、固有天赋与六层命之座。"),Btn("桑多涅 · 完整节点",()=>Start("@full"),false,"载入可拆解的独立角色，包含战斗天赋与六层命之座。"),Btn("动作状态示例",()=>Start("@motion"),false,"战技松手或再按收尾，重击等待草露。"),Btn("霜印示例",()=>Start(null),false,"战技获得 2 枚霜印，重击消耗 1 枚，上限 3 枚。"),T("原型",Dim),pick,Btn("复制内置角色",()=>Start(choices[pick.SelectedIndex]["id"].Str())),Btn("导入角色包",Import),
-    Btn("刷新",async()=>{await actors.Read();Refresh();})),
-    Wrap(T("05E / 05F",Blue),Btn("遐蝶 · 改编节点",()=>Start("@ice"),false,"战技消耗队员生命。新蕊充满后施放爆发，重击指挥死龙吐息。"),Btn("白厄 · 改编节点",()=>Start("@ember"),false,"火种充足时施放元素爆发。变身后点按战技反击，hold=1 消耗毁伤弹射。"),Btn("换人与强制前台",()=>Start("@lineup"),false,"连按两次战技，换至下一位队员。元素爆发限制其他队员上场，普通攻击接重击提前解除。")),
-    Wrap(T("05A 机制样例",Blue),Btn("召唤物周期",()=>Start("@summon")),Btn("白厄 · 境界",()=>Start("@flame")),
-      Btn("遐蝶 · 境界",()=>Start("@dragon")),T("仅验证存续与互斥，完整技能另行验收",Dim,11)),
-    Wrap(T("05B 机制样例",Blue),Btn("双领域 · 双目标",()=>Start("@overlap")),Btn("遐蝶 · 境界减抗",()=>Start("@sanctuary")),T("打开对应技能图可改范围、授予与叠加方式",Dim,11)),
-    Para("保存更新图鉴。已入队的角色保留版本快照，点「更新队内版本」才会应用修改。停用不影响历史排轴。"));
-  d.Content=Block(Docked(Scroll(list),Block(top,Bar,9),Docked(status,right:Btn("关闭",d.Close))),Back,10);
-  Refresh();d.ShowDialog();
- }
+ void ActorWorkshop()=>OpenEditorWorkspace("角色工坊");
 
  void EditActor(Window workshop,J pkg,Action refresh,string attachedSlot=null)=>ActorWindow(workshop,pkg,refresh,attachedSlot).ShowDialog();
  internal Window ActorWindow(Window workshop,J pkg,Action refresh,string attachedSlot=null,EvidenceNote focus=null){
@@ -241,7 +169,7 @@ partial class MainWin {
     }
     void FromFile(){
      try{
-      var open=new Microsoft.Win32.OpenFileDialog{Filter="蓝图|*.json",InitialDirectory=Blueprints().Folder};
+      var open=new Microsoft.Win32.OpenFileDialog{Filter="蓝图|*.json",InitialDirectory=BlueprintFolder};
       if(open.ShowDialog(d)==true)Link(Blueprint.Parse(File.ReadAllText(open.FileName)));
      }catch(Exception e){status.Text=e.Message;}
     }
@@ -261,7 +189,9 @@ partial class MainWin {
     var row=Wrap(Btn(raw==null?"新建蓝图":composite?"编辑组合":"编辑蓝图",()=>{
      if(composite){Members();return;}
      try{EditActorGraph(d,slot,Label(slot),raw,isPassive?null:a["moves"][slot]??ActorLibrary.OptionalMove(slot,a["el"].Str()),Link);}catch(Exception e){status.Text=e.Message;}
-    },true),Btn("挂当前图",()=>{try{Link(Blueprints().Doc);}catch(Exception e){status.Text=e.Message;}}),Btn("从文件选择",FromFile));
+    },true));
+    if(blueprints!=null)row.Children.Add(Btn("挂当前图",()=>{try{Link(blueprints.Doc);}catch(Exception e){status.Text=e.Message;}},false,blueprints.Doc.Name));
+    row.Children.Add(Btn("从文件选择",FromFile));
     if(isPassive){
      Button fromLibrary=null;
      fromLibrary=Btn("挂载库中组",()=>{

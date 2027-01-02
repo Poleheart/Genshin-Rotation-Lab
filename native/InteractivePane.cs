@@ -78,8 +78,10 @@ partial class MainWin {
    readyAction=Tool("可接招",()=>Run(()=>desk.Play(Math.Max(Remaining,1),"ready",KeyName,Member)),"前台队员等到动作可接招，后台队员等到可以切换上场");
    nextEvent=Tool("下个事件",()=>Run(()=>desk.Play(Math.Max(Remaining,1),"event")));
    Add(command,Tool("方案 ▾",Menu),state,frame,saveDraft,returnToTip,back,forward,readyAction,nextHit,nextEvent,play,rate,undo,redo,take,finish,apply);
-   Add(tools,Tool("动作",()=>{leftState=first.Width.Value>0?-1:1;ArrangePane();}),
-       Tool("适配",map.Fit),FeedbackTool(),Tool("轨道",()=>{showTracks=!showTracks;ArrangePane();}),Tool("详情",()=>{rightState=last.Width.Value>0?-1:1;ArrangePane();}));
+   Add(tools,Tool("动作",()=>ToggleSidebar(true),"选择队员和下一步动作。T 收放左栏。"),
+       Tool("适配",map.Fit,"缩放到当前战场范围。"),FeedbackTool(),
+       Tool("轨道",()=>{showTracks=!showTracks;ArrangePane();},"显示或隐藏底部的动作轨道。"),
+       Tool("详情",()=>ToggleSidebar(false),"查看战斗状态与判定详情。N 收放右栏。"));
    var toolbar=Docked(command,right:tools);toolbar.Margin=M(4,4);
    Put(this,Block(Col(toolbar,compactHud),"#252D37"),0,0,3);Put(this,map,1,1);
    Put(this,choices,1);Put(this,details,1,2);
@@ -110,6 +112,16 @@ partial class MainWin {
    if(IsOwner)return;
    var prior=desk.Owner;
    prior?.Pause();prior?.ResetPreview();desk.Owner=this;ResetPreview();desk.Notice(true);
+  }
+  internal void ToggleSidebar(bool left){
+   if(left){
+    leftState=first.Width.Value>0?-1:1;
+    if(leftState==1&&ActualWidth<760)rightState=-1;
+   }else{
+    rightState=last.Width.Value>0?-1:1;
+    if(rightState==1&&ActualWidth<760)leftState=-1;
+   }
+   ArrangePane();
   }
   void ArrangePane(){
    double width=ActualWidth;

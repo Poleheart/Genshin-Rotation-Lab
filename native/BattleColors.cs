@@ -51,10 +51,11 @@ public static class BattleColors {
    return null;
  }
  static Run Ink(string text,string color)=>PreferenceTheme.Ink(text,color);
- public static void AddName(InlineCollection runs,string name,bool dot=false){
-   if(!Names.TryGetValue(name,out var color)){runs.Add(new Run(name));return;}
+ public static void AddName(InlineCollection runs,string name,bool dot=false,string display=null){
+   display??=name;
+   if(!Names.TryGetValue(name,out var color)){runs.Add(new Run(display));return;}
    if(dot){var mark=Ink("●  ",PreferenceTheme.BaseColor(color));mark.FontSize=9;mark.BaselineAlignment=BaselineAlignment.Center;runs.Add(mark);}
-   runs.Add(Ink(name,color));
+   runs.Add(Ink(display,color));
  }
  public static void Highlight(InlineCollection runs,string text){
    if(matcher==null){runs.Add(new Run(text));return;}
@@ -68,21 +69,70 @@ public static class BattleColors {
  public static TextBlock Paragraph(string value){
    var t=Para("",White);Highlight(t.Inlines,value);return t;
  }
- public static void Cell(TextBlock t,string key,string value){
+ public static void Cell(TextBlock t,string key,string value,string display=null){
+   display??=value;
    t.Inlines.Clear();
-   if(key=="Who"||key=="Name"){AddName(t.Inlines,value,true);return;}
-   if(key=="Element"||key=="El"){t.Inlines.Add(Ink(value,Elements.GetValueOrDefault(value,White)));return;}
+   if(key=="Who"||key=="Name"){AddName(t.Inlines,value,true,display);return;}
+   if(key=="Element"||key=="El"){t.Inlines.Add(Ink(display,ElementCellColor(value)));return;}
    if(key=="Reaction"||key=="Kind"){
-     t.Inlines.Add(Ink(value,Reaction(value)??(value=="—"?Dim:White)));return;
+     t.Inlines.Add(Ink(display,Reaction(value)??(value=="—"?Dim:White)));return;
    }
    Highlight(t.Inlines,value);
+ }
+ internal static bool KnownMember(string name)=>Names.ContainsKey(name);
+ internal static string MemberColor(string name)=>Names.GetValueOrDefault(name);
+ internal static string ElementCellColor(string value)=>Elements.GetValueOrDefault(value,White);
+ internal static void Highlight(FormattedText label,string text){
+   if(matcher==null)return;
+   foreach(Match m in matcher.Matches(text))label.SetForegroundBrush(B(words[m.Value]),m.Index,m.Length);
  }
 }
 
 // Bind separately from TextBlock.Text so that colored runs survive row virtualization.
 sealed class BattleColumn(string field):DataGridTextColumn {
+ readonly Dictionary<string,string> shortNames=new();
+ // Recycled cells mostly display the same few party members, elements
+ // and reactions. Measure each styled label once per column and font.
+ readonly Dictionary<string,double> widths=new();
+ (FontFamily Font,double Size,FontWeight Weight,double Dpi,int Theme) measured;
+ internal double MeasureCaption(TextBlock label,string text,Func<double> measure){
+   var style=(label.FontFamily,label.FontSize,label.FontWeight,VisualTreeHelper.GetDpi(label).PixelsPerDip,PreferenceTheme.Revision);
+   if(measured!=style){widths.Clear();measured=style;}
+   if(widths.TryGetValue(text,out double width))return width;
+   if(widths.Count>=128)widths.Clear();
+   return widths[text]=measure();
+ }
+ Dictionary<string,string> roster;
+ internal static void UseRoster(DataGrid grid,Dictionary<string,string> initials){
+   foreach(var col in grid.Columns.OfType<BattleColumn>()){
+     if(col.roster==initials)continue;
+     col.roster=initials;col.shortNames.Clear();
+   }
+ }
+ internal string Short(string text){
+   if(text.Length<2)return text;
+   if(field=="Who"){
+     if(roster?.TryGetValue(text,out var member)==true)return member;
+     if(!BattleColors.KnownMember(text))return text;
+     if(shortNames.TryGetValue(text,out var known))return known;
+     var parts=StringInfo.GetTextElementEnumerator(text.Split('·','（','(')[0].Trim());
+     while(parts.MoveNext()){
+       string letter=parts.GetTextElement();
+       if(!string.IsNullOrWhiteSpace(letter)&&!shortNames.ContainsValue(letter))return shortNames[text]=letter;
+     }
+     return text;
+   }
+   return text switch{
+     "超载"=>"载","超导"=>"导","超激化"=>"激","超绽放"=>"超","蔓激化"=>"蔓",
+     "原激化"=>"原","烈绽放"=>"烈","感电"=>"感","结晶"=>"晶",
+     _=>StringInfo.GetNextTextElement(text)
+   };
+ }
  static readonly DependencyProperty LabelProperty=DependencyProperty.RegisterAttached(
    "Label",typeof(string),typeof(BattleColumn),new PropertyMetadata(null,(o,e)=>{
+     if(o is MainWin.AdaptiveCaption concise&&concise.Tag is BattleColumn col){
+       var value=e.NewValue as string??"";concise.Set(value,col.Short(value));return;
+     }
      var t=(TextBlock)o;BattleColors.Cell(t,(string)t.Tag,e.NewValue as string??"");
    }));
  protected override FrameworkElement GenerateElement(DataGridCell cell,object item){
@@ -90,6 +140,27 @@ sealed class BattleColumn(string field):DataGridTextColumn {
      return new PreferenceNumber(item,field);
    if(field is not ("Name" or "Who" or "Element" or "El" or "Reaction" or "Skill" or "Desc" or "Kind"))
      return base.GenerateElement(cell,item);
+   if(field is "Who" or "Element" or "El" or "Reaction"){
+     var brief=new MainWin.AdaptiveCaption(field:field){Tag=this};
+     // Report items are immutable. Populate the cell on creation as well as
+     // recycling, even while the grid is being attached to a new frame.
+     if(field=="Who"&&item is Item or MainWin.FrameMember||item is Hit){
+       void Show(object context){
+         string text=context switch{
+           Item row=>row.Who,MainWin.FrameMember member=>member.Who,
+           Hit h when field=="Who"=>h.Who,Hit h when field=="Reaction"=>h.Reaction,Hit h=>h.Element,
+           _=>null
+         };
+         if(text!=null)brief.Set(text,Short(text));
+       }
+       brief.DataContextChanged+=(_,e)=>Show(e.NewValue);
+       brief.Loaded+=(_,_)=>Show(brief.DataContext);
+       Show(item);
+       return brief;
+     }
+     brief.SetBinding(LabelProperty,Binding);
+     return brief;
+   }
    var label=new TextBlock{Tag=field,VerticalAlignment=VerticalAlignment.Center,TextTrimming=TextTrimming.CharacterEllipsis};
    label.SetBinding(LabelProperty,Binding);label.SetBinding(FrameworkElement.ToolTipProperty,Binding);
    return label;

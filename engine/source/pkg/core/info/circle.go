@@ -16,11 +16,19 @@ type Circle struct {
 }
 
 func NewCircle(center Point, r float64, dir Point, fanAngle float64) *Circle {
+	c := new(Circle)
+	c.Reset(center, r, dir, fanAngle)
+	return c
+}
+
+// Reset reuses a private shape for a new contact check. Rebuild bounds from
+// the absolute centre instead of accumulating rounding error across frames.
+func (c *Circle) Reset(center Point, r float64, dir Point, fanAngle float64) {
 	var segments []Point
 	if fanAngle > 0 && fanAngle < 360 {
 		segments = calcSegments(center, r, dir, fanAngle)
 	}
-	c := &Circle{
+	*c = Circle{
 		center:   center,
 		r:        r,
 		dir:      dir,
@@ -29,7 +37,6 @@ func NewCircle(center Point, r float64, dir Point, fanAngle float64) *Circle {
 		aabbBuf:  [2]Point{{X: center.X - r, Y: center.Y - r}, {X: center.X + r, Y: center.Y + r}},
 	}
 	c.aabb = c.aabbBuf[:]
-	return c
 }
 
 func (c *Circle) Pos() Point {

@@ -1,10 +1,11 @@
 namespace Rotation;
 
 partial class MainWin {
- static readonly string[] workspaceMenus=["文件","编辑","练度库","模组","工具","帮助"];
+ static readonly string[] workspaceMenus=["文件","编辑","练度库","工具","模组","帮助"];
  readonly Dictionary<string,Button> menuButtons=[];
  readonly Dictionary<string,FrameworkElement> workspaceControls=[];
  readonly StackPanel toolbar=Row(),favoriteButtons=Row(),historyButtons=Row();
+ readonly TextBlock frequentCaption=T("常用",White,12);
  readonly TextBlock changedPlan=T("",Gold,12,true),sampleState=T("",Green,12,true),currentFrameText=T("",Blue,12,true);
  readonly TextBlock unofficial=T(AboutInfo.Badge,Dim,11),selectionNotice=T("",Gold,11);
  readonly TextBlock compactConnection=T("",Blue,11,true),planName=T("",White,13,true),searchCaption=T("查找命令",Dim,12);
@@ -40,6 +41,7 @@ partial class MainWin {
  void BuildWorkspaceShell(){
    foreach(var menu in workspaceMenus){
      var button=FlatTool(menu,()=>OpenWorkspaceMenu(menu),"menu."+menu);
+     button.ToolTip=MenuHelp(menu);
      button.Padding=M(8,5);
      menuButtons.Add(menu,button);toolbar.Children.Add(button);
    }
@@ -70,15 +72,15 @@ partial class MainWin {
    }
    undoButton=Quick("\uE7A7","undo","撤销方案修改");
    redoButton=Quick("\uE7A6","redo","重做方案修改");
-   historyButtons.Children.Add(undoButton);historyButtons.Children.Add(redoButton);historyButtons.Children.Add(ToolRule(6));
+   historyButtons.Children.Add(ToolRule(6));historyButtons.Children.Add(undoButton);historyButtons.Children.Add(redoButton);
    findCommand=Quick("\uE721","command.find","查找命令");
    findCommand.Content=Row(ToolGlyph("\uE721",White),searchCaption);
-   favoriteList=GlyphTool("\uE735",ShowPinnedMenu,"favorites","已固定的常用命令");
-   favoriteList.Content=ToolGlyph("\uE735",Gold);
+   favoriteList=GlyphTool("\uE735",ShowPinnedMenu,"favorites","常用命令  ·  固定项优先，右键可固定或取消固定");
+   favoriteList.Content=Row(ToolGlyph("\uE735",Gold),frequentCaption);
    run=StripButton("",()=>ExecuteWorkspaceCommand("run"),"run","运行模拟",true);
    run.Padding=M(12,5);run.Margin=M(6,1);run.MinHeight=29;
    workspaceControls["run"]=run;
-   var actions=Row(favoriteButtons,favoriteList,historyButtons,findCommand);
+   var actions=Row(favoriteButtons,favoriteList,findCommand);
    if(FeatureAction("OpenMcp")!=null){
      mcStatus=WorkspaceFeature("McpStatusText")?.CreateDelegate<Func<string>>(this);
      connectButton=FlatTool("",()=>ExecuteWorkspaceCommand("tools.mcp"),"tools.mcp","查看 MCP 连接与授权");
@@ -87,7 +89,7 @@ partial class MainWin {
      Activated+=(_,_)=>RefreshWorkspaceConnection();
      RefreshWorkspaceConnection();
    }
-   actions.Children.Add(run);
+   actions.Children.Add(historyButtons);actions.Children.Add(run);
    commandBar=Docked(workspaceStrip,left:toolbar,right:actions);
    commandBar.LastChildFill=true;commandBar.Background=B(PanelBg);commandBar.Margin=new Thickness(6,0,0,0);
    commandBar.MinHeight=38;
@@ -183,10 +185,10 @@ partial class MainWin {
    sampleState.ToolTip=busy?"正在运行当前任务，切换工作区不会中止。":
      dirty?"方案已修改。当前样本来自上一次运行。":"时间轴显示当前样本，汇总指标显示本批次均值。";
    run.Background=B(busy?"#965341":"#396AA3");
-   run.ToolTip=(busy?"停止模拟":"运行模拟")+"   "+ShortcutLabel("run","Ctrl+Enter");
-   undoButton.ToolTip="撤销方案修改   "+ShortcutLabel("undo","Ctrl+Z");
-   redoButton.ToolTip="重做方案修改   "+ShortcutLabel("redo","Ctrl+Y");
-   findCommand.ToolTip="查找命令   "+ShortcutLabel("command.find","Ctrl+Shift+P");
+   run.ToolTip=CommandHelp("run",busy?"停止模拟":"运行模拟")+"   "+ShortcutLabel("run","Ctrl+Enter");
+   undoButton.ToolTip=CommandHelp("undo")+"   "+ShortcutLabel("undo","Ctrl+Z");
+   redoButton.ToolTip=CommandHelp("redo")+"   "+ShortcutLabel("redo","Ctrl+Y");
+   findCommand.ToolTip=CommandHelp("command.find")+"   "+ShortcutLabel("command.find","Ctrl+Shift+P");
    System.Windows.Automation.AutomationProperties.SetName(run,busy?"停止模拟":"运行模拟");
    RefreshComparisonLabels();RefreshFavoriteLabels();ReflowToolbar();
  }
@@ -220,22 +222,29 @@ partial class MainWin {
    double width=UiUnits(commandBar.ActualWidth);
    // Space is reserved for the active layout, add button and run/stop before
    // offering direct shortcuts. Neither job state nor label lengths wrap this row.
-   int count=width>=880?6:width>=758?4:width>=650?2:width>=558?1:0;
+   int count=width>=880?6:width>=758?4:width>=690?3:width>=650?2:width>=558?1:0;
    for(int i=0;i<workspaceMenus.Length;i++)Display(menuButtons[workspaceMenus[i]],i<count);
    Display(toolbarMore,count<workspaceMenus.Length);
    toolbarMore.Content=width<315?"菜单":count==0?"菜单 ▾":"更多 ▾";
    Display(connectButton,width>=1140);
-   Display(historyButtons,width>=1030);
+   Display(historyButtons,width>=930);
    Display(findCommand,width>=565);Display(searchCaption,width>=1250);
    run.Content=busy?width<450?"■ 停止":"■  停止模拟":width<450?"▶ 运行":"▶  运行模拟";
    run.Padding=M(width<550?6:12,5);
    run.MinWidth=width<450?66:92;
    SetTabDensity(width);
-   double favoritesWidth=0;
-   foreach(FrameworkElement item in favoriteButtons.Children){item.Measure(new Size(double.PositiveInfinity,double.PositiveInfinity));favoritesWidth+=item.DesiredSize.Width;}
-   bool any=favoriteButtons.Children.Count>0;
-   bool inline=any&&width>=1360&&favoritesWidth+1280*Math.Max(1,PreferenceTheme.FontRatio)<=commandBar.ActualWidth;
-   Display(favoriteButtons,inline);Display(favoriteList,any&&!inline&&width>=575);
+   double budget=commandBar.ActualWidth-1110*Math.Max(1,PreferenceTheme.FontRatio);
+   bool inline=false,pinsFit=true;
+   foreach(FrameworkElement item in favoriteButtons.Children){
+     Display(item,true);
+     item.Measure(new Size(double.PositiveInfinity,double.PositiveInfinity));
+     budget-=item.DesiredSize.Width;
+     if(budget<0&&item.Tag is string id&&workspaceBook.Favorites.Contains(id))pinsFit=false;
+     Display(item,budget>=0);inline|=budget>=0;
+   }
+   // Keep a pinned group together. Recommendations can shrink one at a time.
+   Display(favoriteButtons,inline&&pinsFit);
+   Display(favoriteList,width>=575);Display(frequentCaption,width>=1090);
    ReflowMetrics();
    RefreshFrameStatus();
  }
@@ -247,14 +256,31 @@ partial class MainWin {
  }
  void AddPinnedCommands(StackPanel rows,Area area){
    var commands=CommandList(area).ToDictionary(c=>c.Id);
+   if(workspaceBook.Favorites.Any(commands.ContainsKey))rows.Children.Add(T("已固定",Gold,12,true));
    foreach(var id in workspaceBook.Favorites)
      if(commands.TryGetValue(id,out var c))rows.Children.Add(CommandButton(c,area));
-   if(rows.Children.Count==0)rows.Children.Add(T("没有可用的固定命令",Dim,12));
+   if(rows.Children.Count>0)rows.Children.Add(MenuSeparator());
+   rows.Children.Add(T(!workspaceBook.FixedCommandOrder&&workspaceBook.CommandUses.Count>0?"常用命令  ·  按使用频率":"常用命令",Blue,12,true));
+   foreach(var cmd in SuggestedCommands(commands).Take(6))rows.Children.Add(CommandButton(cmd,area));
+   rows.Children.Add(MenuSeparator());
+   var sort=Check("按本机使用频率排序",!workspaceBook.FixedCommandOrder,on=>{
+     HideWorkspacePopup();workspaceBook.FixedCommandOrder=!on;RefreshFavorites();SaveWorkspace();
+   });
+   sort.ToolTip="只在本机记录常用命令的调用次数。关闭后停止计数，恢复默认排序。固定项始终优先。";
+   rows.Children.Add(sort);
+   if(workspaceBook.CommandUses.Count>0){
+    var reset=FlatTool("清除使用次数",()=>{
+      HideWorkspacePopup();workspaceBook.CommandUses.Clear();RefreshFavorites();SaveWorkspace();
+    },"favorites.clearCounts","恢复默认顺序，保留已固定命令和快捷键");
+    reset.HorizontalAlignment=HorizontalAlignment.Left;
+    rows.Children.Add(reset);
+   }
  }
  void OpenToolbarMore(){
    var rows=Col();
    foreach(var menu in workspaceMenus.Where(m=>menuButtons[m].Visibility!=Visibility.Visible)){
      var button=FlatTool(menu,()=>{HideWorkspacePopup();OpenWorkspaceMenu(menu,toolbarMore);},"menu."+menu,menu);
+     button.ToolTip=MenuHelp(menu);
      var row=Docked(T(menu),right:ToolGlyph("\uE76C",Dim,11));row.Background=Brushes.Transparent;row.Width=260;
      button.Content=row;rows.Children.Add(button);
    }
@@ -263,7 +289,7 @@ partial class MainWin {
      rows.Children.Add(MenuSeparator());
      rows.Children.Add(CommandButton(CommandList(focus).First(c=>c.Id=="command.find"),focus));
    }
-   if(workspaceBook.Favorites.Count>0&&favoriteList.Visibility!=Visibility.Visible&&favoriteButtons.Visibility!=Visibility.Visible){
+   if(favoriteList.Visibility!=Visibility.Visible){
      rows.Children.Add(MenuSeparator());
      AddPinnedCommands(rows,focus);
    }
@@ -275,19 +301,27 @@ partial class MainWin {
    bool reflow=false;
    foreach(var button in favoriteButtons.Children.OfType<Button>()){
      if(button.Tag is not string id||!commands.TryGetValue(id,out var cmd))continue;
-     if((string)button.Content!=cmd.Title){button.Content=cmd.Title;reflow=true;}
-     button.ToolTip=cmd.Tip+"\n右键取消固定";
+     var caption=FavoriteCaption(cmd);
+     if((string)button.Content!=caption){button.Content=caption;reflow=true;}
+     button.IsEnabled=cmd.Enabled||workspaceBook.Favorites.Contains(cmd.Id);
+     button.ToolTip=FavoriteTip(cmd);
      System.Windows.Automation.AutomationProperties.SetName(button,cmd.Title);
    }
    if(reflow)ReflowToolbar();
  }
+ string FavoriteTip(WorkCommand cmd)=>cmd.Tip+(workspaceBook.Favorites.Contains(cmd.Id)?"\n右键取消固定":"\n右键固定到常用栏");
+ static string FavoriteCaption(WorkCommand cmd)=>cmd.Id=="inventory.import"?"导入背包…":cmd.Title;
  void RefreshFavorites(){
    if(commandBar==null)return;
    favoriteButtons.Children.Clear();
-   foreach(var id in workspaceBook.Favorites){
-     var cmd=CommandList().FirstOrDefault(c=>c.Id==id);
-     if(cmd==null)continue;
-     var b=FlatTool(cmd.Title,()=>ExecuteWorkspaceCommand(id),id,cmd.Tip+"\n右键取消固定");
+   var commands=CommandList().ToDictionary(c=>c.Id);
+   // Stable while editing. Only rebuild on launch or an explicit pin/sort change.
+   var pinned=workspaceBook.Favorites.Where(commands.ContainsKey).Select(id=>commands[id]).ToArray();
+   var shortcuts=pinned.Concat(SuggestedCommands(commands).Take(Math.Max(0,3-pinned.Length)));
+   foreach(var cmd in shortcuts){
+     var id=cmd.Id;
+     var b=FlatTool(FavoriteCaption(cmd),()=>ExecuteWorkspaceCommand(id),id,FavoriteTip(cmd));
+     b.IsEnabled=cmd.Enabled||workspaceBook.Favorites.Contains(cmd.Id);
      b.Tag=id;b.ToolTipOpening+=(_,_)=>RefreshFavoriteLabels();
      b.MouseRightButtonUp+=(_,e)=>{e.Handled=true;PinCommand(id);};
      favoriteButtons.Children.Add(b);
@@ -316,9 +350,9 @@ partial class MainWin {
  void OpenWorkspaceMenu(string menu,Button anchor=null){
    var focus=CommandArea();
    var list=Col();
-   foreach(var cmd in CommandList(focus).Where(c=>c.Menu==menu)){
+   foreach(var cmd in CommandList(focus).Where(c=>c.Menu==menu&&c.Id!="inventory.workspace")){
      if(list.Children.Count>0&&cmd.Id is "file.saveAs" or "workspace.import" or "layout.undo" or "action.return" or "preferences" or
-        "inventory.workspace" or "mods.publish" or "blueprint.group.delete" or "tools.optimizer" or "tools.mcp" or "help.shortcuts" or "help.licenses")
+        "inventory.miyoushe" or "inventory.workspace" or "mods.publish" or "blueprint.group.delete" or "tools.analysis" or "tools.optimizer" or "tools.mcp" or "help.shortcuts" or "help.licenses")
        list.Children.Add(MenuSeparator());
      list.Children.Add(CommandButton(cmd,focus));
    }

@@ -39,22 +39,24 @@ func New(maxWorker int, respCh chan stats.Result, errCh chan error) *Pool {
 	return p
 }
 
+// Simulation builds a fresh core and evaluator from the job's private copies.
+func (job Job) Simulation() (*simulation.Simulation, error) {
+	c, err := simulation.NewCore(job.Seed, false, job.Cfg)
+	if err != nil {
+		return nil, err
+	}
+	ev, err := eval.NewEvaluator(job.File, job.Actions, c)
+	if err != nil {
+		return nil, err
+	}
+	return simulation.New(job.Cfg, ev, c)
+}
+
 func (p *Pool) worker() {
 	for {
 		select {
 		case job := <-p.QueueCh:
-			// fmt.Printf("got job: %s\n", job.Cfg.PrettyPrint())
-			c, err := simulation.NewCore(job.Seed, false, job.Cfg)
-			if err != nil {
-				p.errCh <- err
-				break
-			}
-			eval, err := eval.NewEvaluator(job.File, job.Actions, c)
-			if err != nil {
-				p.errCh <- err
-				break
-			}
-			s, err := simulation.New(job.Cfg, eval, c)
+			s, err := job.Simulation()
 			if err != nil {
 				p.errCh <- err
 				break

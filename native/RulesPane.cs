@@ -80,7 +80,7 @@ sealed partial class RulesPane:Border {
    message.ToolTip="战斗规则";
    Child=Docked(body,Block(bar,Bar,1),Block(Docked(message,right:hint),PanelBg,2));
    delay.Tick+=(_,_)=>{delay.Stop();_=Preview();};
-   Loaded+=(_,_)=>{Ready=Start();};
+   Loaded+=(_,_)=>{parked=bookPending=reportPending=previewPending=false;Ready=Start();};
    Unloaded+=(_,_)=>{delay.Stop();previewJob++;book.Changed-=OnBook;w.RuleResult-=FromReport;};
    SizeChanged+=(_,e)=>{
      bool Cross(double from,double to,double limit)=>from<1||(from>=limit)!=(to>=limit);
@@ -131,7 +131,21 @@ sealed partial class RulesPane:Border {
    working=true;
    try{await work();}catch(Exception e){Report(e);}finally{working=false;}
  }
+ bool parked,bookPending,reportPending,previewPending;
+ internal void Park(){
+   parked=true;
+   previewPending|=delay.IsEnabled;
+   delay.Stop();
+ }
+ internal void Resume(bool reportChanged){
+   parked=false;
+   if(bookPending)OnBook();
+   if(reportPending||reportChanged&&!book.Embedded)FromReport();
+   if(previewPending)QueuePreview();
+   bookPending=reportPending=previewPending=false;
+ }
  void OnBook(){
+   if(parked){bookPending=true;return;}
    usage=null;
    PlannedPaths=null;
    if(group==null)canvas.Group=Id(List(doc,"groups").FirstOrDefault());
@@ -141,6 +155,7 @@ sealed partial class RulesPane:Border {
    if(book.Notice!="")Say(book.Notice,Gold);else QueuePreview();
  }
  void QueuePreview(){
+   if(parked){previewPending=true;return;}
    previewJob++;delay.Stop();delay.Start();
  }
  void SetTab(int index){if(ActualWidth<780)leftOpen=false;rightOpen=true;tab=index;Reflow();Inspector();}
@@ -149,23 +164,36 @@ sealed partial class RulesPane:Border {
    Button Button(string s,Action click,string tip="",bool accent=false){
      var btn=Btn(s,click,accent,tip==""?s:tip);btn.Padding=M(7,4);bar.Children.Add(btn);return btn;
    }
-   if(!book.Embedded)Button("规则集 ▾",Files);
-   PreferenceTheme.BindNodeKeys(Button("＋ 节点",()=>NodeMenu(canvas.Center)),ToolTipProperty,"{search}");
-   Button("↶",()=>book.History(true),"撤销 Ctrl + Z");Button("↷",()=>book.History(false),"重做 Ctrl + Y");
-   Button("校验",()=>_=Preview());
-   if(book.Embedded){
-     Button("试算输入",()=>SetTab(3));
-     Button("应用到对象",()=>_=ConfirmFormula(),"Ctrl + S    校验后返回对象，不更改当前排轴",true);
-   }else{
-   Button("发布版本",()=>_=Publish(),"发布不可变副本，保留旧排轴");
-   Button("接管清单",()=>_=CheckPaths(),"核对当前草稿的蓝图步骤、装备替代与保留原生的路径");
-   Button("对照副本",()=>_=Trial(),"用当前草稿试算，不改变方案",true);
-   Button("绑定只读",()=>_=Bind("compare"),"冻结当前规则草稿到方案，使用原生结算");
-   Button("局部启用",()=>_=Bind("local"),"先对照，再在方案中采用当前草稿的普通直伤公式。反应、怪物机制与扣血仍由原生结算。");
-   Button("切回原生",()=>_=Bind("native"));Button("元素与反应",()=>w.OpenModArea("元素与反应"));
+   var views=new List<MainWin.LibraryCommand>{
+     new("全览",canvas.Fit,"缩放至整个规则图可见。Home"),
+     new("对象",()=>Fold(true),"收放左侧规则对象。T",null,()=>leftOpen?"✓ 对象":"对象"),
+     new("属性",()=>Fold(false),"收放右侧属性面板。N",null,()=>rightOpen?"✓ 属性":"属性")
+   };
+   if(!book.Embedded)views.Add(new("命中",()=>{showHits=!showHits;Reflow();},"显示或隐藏逐击对照。",null,()=>showHits?"✓ 命中":"命中"));
+   var menus=new List<(string,MainWin.LibraryCommand[])>{
+     ("编辑",[
+       new("撤销",()=>book.History(true),"撤销规则修改。Ctrl + Z"),
+       new("重做",()=>book.History(false),"重做规则修改。Ctrl + Y")]),
+     ("视图",views.ToArray())
+   };
+   if(!book.Embedded){
+     Button("规则集 ▾",Files,"新建、导入或导出规则，打开已发布的规则集。");
+     menus.Add(("运行",[
+       new("对照副本",()=>_=Trial(),"用当前草稿试算，保留当前方案。"),
+       new("接管清单",()=>_=CheckPaths(),"检查各步骤和装备使用的结算路径。"),
+       new("绑定只读",()=>_=Bind("compare"),"冻结规则草稿到当前方案，继续使用原生结算。"),
+       new("局部启用",()=>_=Bind("local"),"对照后启用本草稿的普通直伤公式。原生结算继续处理反应、怪物机制和扣血。"),
+       new("切回原生",()=>_=Bind("native"),"解绑规则并用原生结算。"),null,
+       new("发布版本",()=>_=Publish(),"发布新版本，旧排轴保留原有版本。Ctrl + S"),
+       new("元素与反应",()=>w.OpenModArea("元素与反应"),MainWin.EditorHelp("elements"))]));
    }
-   Button("全览",canvas.Fit,"Home");Button("对象",()=>{leftOpen=!leftOpen;if(leftOpen&&ActualWidth<780)rightOpen=false;Reflow();});
-   Button("属性",()=>{rightOpen=!rightOpen;if(rightOpen&&ActualWidth<780)leftOpen=false;Reflow();});if(!book.Embedded)Button("命中",()=>{showHits=!showHits;Reflow();});
+   bar.Children.Add(w.LibraryMenus("rules",menus.ToArray()));
+   PreferenceTheme.BindNodeKeys(Button("＋ 节点",()=>NodeMenu(canvas.Center)),ToolTipProperty,"{search}");
+   Button("校验",()=>_=Preview(),"校验当前节点图，更新试算结果。",!book.Embedded);
+   if(book.Embedded){
+     Button("试算输入",()=>SetTab(3),"修改这次公式试算的参数。");
+     Button("应用到对象",()=>_=ConfirmFormula(),"校验并返回对象，保留当前排轴。Ctrl + S",true);
+   }
    var list=List(doc,"groups");
    var select=Pick(list.Select(Title),list.IndexOf(group),i=>OpenGroup(Id(list[i])),151);
    var marker=T(book.Embedded?"公式":book.Dirty?"草稿":"已发布",book.Dirty?Gold:Green,11);
@@ -174,7 +202,9 @@ sealed partial class RulesPane:Border {
    var route=Row(marker,select);
    if(canvas.Trail.TryPeek(out var parent))route.Children.Insert(0,Btn("‹ "+Title(Find(doc,"groups",parent.Group)),()=>canvas.Enter(null),false,"返回上级    Tab"));
    var modeHint=PreferenceTheme.BindNodeKeys(T("",Dim,11),TextBlock.TextProperty,book.Embedded?"纯公式  ·  {mute} 禁用":"只读公式  ·  {mute} 禁用");
-   crumb.Children.Add(Docked(label,left:route,right:modeHint));
+   var path=Docked(label,left:route,right:modeHint);
+   path.SizeChanged+=(_,e)=>modeHint.Visibility=e.NewSize.Width>=482?Visibility.Visible:Visibility.Collapsed;
+   crumb.Children.Add(path);
  }
  void Select(string id,bool enter=false){
    var n=Node(doc,id);
@@ -202,11 +232,16 @@ sealed partial class RulesPane:Border {
  void Remove(){
    try{book.Delete(canvas.Selection);}catch(Exception e){Report(e);}
  }
+ void Fold(bool first){
+   if(first){leftOpen=!leftOpen;if(leftOpen&&ActualWidth<780)rightOpen=false;}
+   else{rightOpen=!rightOpen;if(rightOpen&&ActualWidth<780)leftOpen=false;}
+   Reflow();
+ }
  internal bool HandleKey(KeyEventArgs e){
     if(doc==null||Keyboard.FocusedElement is TextBoxBase or ComboBox||!IsLoaded)return false;
     if(Keyboard.Modifiers==ModifierKeys.Control&&e.Key==Key.S)_=book.Embedded?ConfirmFormula():Publish();
-    else if(Keyboard.Modifiers==ModifierKeys.None&&e.Key==Key.N){rightOpen=!rightOpen;Reflow();}
-    else if(Keyboard.Modifiers==ModifierKeys.None&&e.Key==Key.T){leftOpen=!leftOpen;Reflow();}
+    else if(Keyboard.Modifiers==ModifierKeys.None&&e.Key==Key.N){if(!e.IsRepeat)Fold(false);}
+    else if(Keyboard.Modifiers==ModifierKeys.None&&e.Key==Key.T){if(!e.IsRepeat)Fold(true);}
     else return canvas.Editor.HandleKey(e);
     e.Handled=true;return true;
  }

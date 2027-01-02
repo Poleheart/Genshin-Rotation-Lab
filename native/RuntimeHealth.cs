@@ -16,6 +16,7 @@ sealed record RuntimeReport(RuntimePart Engine,RuntimePart Adapter,RuntimePart C
   ["parts"]=new Arr(Parts.Select(x=>(J)x.Describe()).ToArray())};
  internal string Problem(string operation,bool track=false,bool behavior=false){
   if(!Adapter.Ready)return Adapter.Name+" · "+Adapter.Message;
+  if(operation=="lunaris")return Adapter.Has(operation)?null:"当前数据接口不支持 Lunaris 战斗记录，请同步更新 core 文件夹。";
   if(operation=="rotation-advice"&&!Adapter.Has(operation))return "缺少排轴分析接口，请更新 core 文件夹。";
   if(operation is "macro" or "macro-source" or "macro-compare"&&!Adapter.Has(operation))return "当前数据接口不支持动作宏，请同步 core 文件夹。";
   if(operation=="commands")return Commands.Ready?null:Commands.Message;
@@ -39,6 +40,7 @@ static class RuntimeHealth {
  // installs in the component report without blocking old plans or playback.
  internal static readonly string[] FeedbackFeatures=["enemy-encounter","interactive-feedback","normal-history","normal-forms","normal-targets"];
  internal const string Engine="engine/gcsim.exe",Node="engine/js/node.exe",Adapter="core/bridge.cjs",Server="mcp/server.cjs";
+ static readonly string[] Helpers=["core/live.cjs","core/optimizer.cjs","core/compute.cjs","core/trial-pool.cjs"];
  internal sealed record Output(int Exit,string Text,string Error);
  internal static string Label(string flag)=>flag switch{
   "lab-track"=>"轨道回放","lab-live"=>"交互排轴","lab-spatial"=>"二维战场","lab-trace"=>"逐帧调试","lab-eval"=>"圣遗物优化",_=>flag
@@ -142,7 +144,7 @@ static class RuntimeHealth {
     token.ThrowIfCancellationRequested();
     var part=Parse(key,response);
     if(part.Status=="ready"&&key=="engine"){
-     var missing=new[]{"core/live.cjs","core/optimizer.cjs"}.Where(f=>!File.Exists(Path.Combine(root,f))).ToList();
+     var missing=Helpers.Where(f=>!File.Exists(Path.Combine(root,f))).ToList();
      if(missing.Count>0)return part with {Status="partial",Message="缺少 "+string.Join("、",missing)+"。请恢复 core 文件夹。"};
     }
     return part;
@@ -163,7 +165,7 @@ static class RuntimeHealth {
  internal static RuntimeReport Latest=>cached.report;
  static string Stamp(string root){
   var mark=new StringBuilder(root);
-  foreach(var file in new[]{Engine,Node,Adapter,Server,"core/live.cjs","core/optimizer.cjs"}){
+  foreach(var file in new[]{Engine,Node,Adapter,Server}.Concat(Helpers)){
    try{
     var info=new FileInfo(Path.Combine(root,file));
     mark.Append('|').Append(info.Exists?info.LastWriteTimeUtc.Ticks:0).Append(':').Append(info.Exists?info.Length:0);

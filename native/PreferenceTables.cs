@@ -69,6 +69,7 @@ internal static class PreferenceTables {
         c.Width=new DataGridLength(original.Value*width/100);
       }
       state.Scale=width;
+      if(table.Tag is MainWin.ActionColumnLayout layout)layout.Fit();
     }
     if(state.Frozen!=frozen){table.FrozenColumnCount=frozen;state.Frozen=frozen;}
     if(table.Columns.All(c=>c.SortMemberPath!="Damage")||table.ItemsSource==null)return;
@@ -98,6 +99,9 @@ internal sealed record PreferenceTotal(string Prefix,double Value){
 }
 
 internal sealed class PreferenceNumber:TextBlock {
+  internal static string HitAmount(Hit hit)=>hit.Separate
+    ?(hit.Kind=="shield"?"盾 ":"机关 ")+PreferenceTables.Damage(hit.DisplayDamage,1)
+    :PreferenceTables.Damage(hit.Damage,1);
   readonly string field;
   internal PreferenceNumber(object item,string key){
     field=key;VerticalAlignment=VerticalAlignment.Center;TextTrimming=TextTrimming.CharacterEllipsis;
@@ -114,7 +118,7 @@ internal sealed class PreferenceNumber:TextBlock {
     Text=field=="SourceShare"?PreferenceTables.Percent(value):PreferenceTables.Damage(value,field=="SourceDps"?0:1);
     ToolTip=value.ToString("R",CultureInfo.InvariantCulture);
     if((item??DataContext) is Hit hit&&hit.Separate){
-     Text=(hit.Kind=="shield"?"盾 ":"机关 ")+PreferenceTables.Damage(hit.DisplayDamage,1);
+     Text=HitAmount(hit);
      ToolTip=hit.DisplayLabel+"，不计入本体扣血。排序和合计按实际计入的伤害。";
     }else if((item??DataContext) is MainWin.TargetLine line&&line.Other>0){
      if(value==0)Text=(line.First.Kind=="duck"?"机关 ":"盾 ")+PreferenceTables.Damage(line.Other,1);

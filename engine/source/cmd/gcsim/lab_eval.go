@@ -11,11 +11,11 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core/rotation"
 	"github.com/genshinsim/gcsim/pkg/core/rules"
 	"github.com/genshinsim/gcsim/pkg/gcs/ast"
-	"github.com/genshinsim/gcsim/pkg/gcs/eval"
 	"github.com/genshinsim/gcsim/pkg/model"
 	"github.com/genshinsim/gcsim/pkg/simulation"
 	"github.com/genshinsim/gcsim/pkg/simulator"
 	"google.golang.org/protobuf/encoding/protojson"
+	"io"
 	"math/rand/v2"
 	"os"
 	"strconv"
@@ -37,7 +37,6 @@ func labSeededRun(filename string, seed uint64, batch *rotation.Batch, onEnd fun
 	if n < 1 || n > 1000 {
 		return nil, fmt.Errorf("种子模式允许 1 到 1000 个样本")
 	}
-	cfg.Settings.NumberOfWorkers = 1
 	cfg.OnEncounterEnd = onEnd
 	if cfg.Rotation != nil {
 		cfg.Rotation.Batch = batch
@@ -67,6 +66,10 @@ type labTrace struct {
 
 // Keep the same seeds and aggregation order for every candidate. No full debug log.
 func labEvaluate(filename string) error {
+	return evaluateCandidate(filename, os.Stdin, os.Stdout)
+}
+
+func evaluateCandidate(filename string, input io.Reader, output io.Writer) error {
 	var query struct {
 		RuleTrace    bool
 		ElementSteps bool
@@ -74,7 +77,7 @@ func labEvaluate(filename string) error {
 		Frames       []int
 		Hits         bool
 	}
-	if err := json.NewDecoder(os.Stdin).Decode(&query); err != nil {
+	if err := json.NewDecoder(input).Decode(&query); err != nil {
 		return err
 	}
 	raw, err := os.ReadFile(filename)
@@ -102,20 +105,8 @@ func labEvaluate(filename string) error {
 	if cfg.Rotation != nil {
 		cfg.Rotation.Batch = &rotation.Batch{}
 	}
-	for i := range traces {
-		team := cfg.Copy()
-		c, err := simulation.NewCore(int64(rng.Uint64()), false, team)
-		if err != nil {
-			return err
-		}
-		ev, err := eval.NewEvaluator(file, actions.Copy(), c)
-		if err != nil {
-			return err
-		}
-		s, err := simulation.New(team, ev, c)
-		if err != nil {
-			return err
-		}
+	observe := func(i int, s *simulation.Simulation) func() {
+		c := s.C
 		if len(query.Frames) > 0 {
 			s.LabFrames = make(map[int][]any)
 			for _, f := range query.Frames {
@@ -149,17 +140,15 @@ func labEvaluate(filename string) error {
 				traces[i].Hits = append(traces[i].Hits, hit.Row)
 			}, "lab-optimizer")
 		}
-		res, err := s.Run()
-		if err != nil {
-			return err
-		}
 		if c.Rules != nil {
-			traces[i].Rules = c.Rules.Records
+			return func() { traces[i].Rules = c.Rules.Records }
 		}
-		summary := agg.Summarize(&res)
-		for _, a := range aggs {
-			a.Add(&summary)
-		}
+		return nil
+	}
+	if err := simulator.Batch(context.Background(), file, cfg, actions, func() int64 {
+		return int64(rng.Uint64())
+	}, aggs, observe); err != nil {
+		return err
 	}
 	st := &model.SimulationStatistics{}
 	for _, a := range aggs {
@@ -173,5 +162,5 @@ func labEvaluate(filename string) error {
 	if cfg.Rotation != nil {
 		reply["inputBatch"] = cfg.Rotation.Batch.Totals()
 	}
-	return json.NewEncoder(os.Stdout).Encode(reply)
+	return json.NewEncoder(output).Encode(reply)
 }

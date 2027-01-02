@@ -27,9 +27,17 @@ partial class MainWin {
    for(int i=0;i<currentTab.Back.Count;i++)
      if(currentTab.Back[i].Leaves().Contains(leaf))currentTab.Back[i]=ReplaceLeaf(currentTab.Back[i],leaf,previous);
  }
- static Area PreviousView(Area a)=>new(a.Kind){Live=a.Live,Views=a.Views,PendingRestore=a.PendingRestore,PendingResult=a.PendingResult,Frozen=a.Frozen,Curves=a.Curves,Battlefield=a.Battlefield,MissingId=a.MissingId,Extra=a.Extra};
+ static Area PreviousView(Area a)=>new(a.Kind){Live=a.Live,Views=a.Views,LastEditors=a.LastEditors,PendingRestore=a.PendingRestore,PendingResult=a.PendingResult,Frozen=a.Frozen,Curves=a.Curves,Battlefield=a.Battlefield,MissingId=a.MissingId,Extra=a.Extra};
  static Area NewView(Area a)=>CloneTree(a);
  Rect BoundsOf(FrameworkElement el)=>new(el.TranslatePoint(new Point(0,0),rootGrid),el.RenderSize);
+ // Rounding star-sized cells can leave a split grid one pixel wider than
+ // its slot. Use the parent's allocation so linked dividers save the same
+ // ratio even when their editors request slightly different render sizes.
+ Rect SplitBounds(Grid grid){
+   var slot=System.Windows.Controls.Primitives.LayoutInformation.GetLayoutSlot(grid);
+   if(slot.IsEmpty||VisualTreeHelper.GetParent(grid) is not UIElement parent)return BoundsOf(grid);
+   return new Rect(parent.TranslatePoint(slot.TopLeft,rootGrid),slot.Size);
+ }
  Rect WorkspaceRect=>new(rootGrid.RenderSize);
  static double Along(Point p,bool across)=>across?p.X:p.Y;
  static double LengthOf(Rect r,bool across)=>across?r.Width:r.Height;
@@ -54,7 +62,7 @@ partial class MainWin {
    // Retain keyboard resizing for focused dividers.
    bar.KeyUp+=(_,e)=>{
      if(e.Key is not (Key.Left or Key.Right or Key.Up or Key.Down))return;
-     var bounds=BoundsOf(g);double n=LengthOf(bounds,a.Across)-SplitGap;
+     var bounds=SplitBounds(g);double n=LengthOf(bounds,a.Across)-SplitGap;
      if(n<=0)return;
      priorLayout=CopySplits(workspace);
      a.Ratio=Math.Clamp((a.Across?g.ColumnDefinitions[0].ActualWidth:g.RowDefinitions[0].ActualHeight)/n,.01,.99);
@@ -184,16 +192,17 @@ partial class MainWin {
    var line=BoundsOf(e.Handle);double origin=EdgeCenter(line,axis);
    double delta=Along(d.Last,axis)-d.GrabOffset-origin;
    if(Math.Abs(delta)<.5)return;
-   var bounds=BoundsOf(e.Grid);
+   var bounds=SplitBounds(e.Grid);
    if(keys.HasFlag(ModifierKeys.Control)){
      double first=origin-OriginOf(bounds,axis)-SplitGap*.5;
      delta=SnapTo(first+delta,LengthOf(bounds,axis)-SplitGap)-first;
    }
    var group=keys.HasFlag(ModifierKeys.Shift)?
-     edges.Where(x=>x.Node.Across==axis&&Math.Abs(EdgeCenter(BoundsOf(x.Handle),axis)-origin)<=6).ToArray():[e];
+     edges.Where(x=>x.Handle.IsVisible&&x.Node.Across==axis&&Math.Abs(EdgeCenter(BoundsOf(x.Handle),axis)-origin)<=6).ToArray():[e];
    double lo=double.NegativeInfinity,hi=double.PositiveInfinity;
    foreach(var part in group){
-     var r=BoundsOf(part.Grid);double left=OriginOf(r,axis)+SplitGap*.5;
+     var r=ReferenceEquals(part,e)?bounds:SplitBounds(part.Grid);
+     double left=OriginOf(r,axis)+SplitGap*.5;
      lo=Math.Max(lo,left+Minimum(part.Node.A,axis));
      hi=Math.Min(hi,left+LengthOf(r,axis)-SplitGap-Minimum(part.Node.B,axis));
    }
@@ -201,7 +210,7 @@ partial class MainWin {
    double boundary=Math.Clamp(origin+delta,lo,hi);
    if(Math.Abs(boundary-origin)<.5)return;
    foreach(var part in group){
-     var r=BoundsOf(part.Grid);
+     var r=ReferenceEquals(part,e)?bounds:SplitBounds(part.Grid);
      var total=LengthOf(r,axis)-SplitGap;
      d.Sizing[part]=(boundary-OriginOf(r,axis)-SplitGap*.5)/total;
      GuideLine(r,boundary,axis);

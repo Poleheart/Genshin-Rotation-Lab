@@ -126,10 +126,15 @@ func SetupResonance(s *core.Core) {
 		count[c.Base.Element]++
 	}
 
-	for k, v := range count {
-		if v < 2 {
+	// Replay and per-hit links use stable event indices. With two resonances
+	// Go map iteration could reorder the frame-zero modifiers between runs.
+	// Register once per element, in order of its first member in the party.
+	for _, member := range chars {
+		k := member.Base.Element
+		if count[k] < 2 {
 			continue
 		}
+		delete(count, k)
 		switch k {
 		case attributes.Pyro:
 			m := make([]float64, attributes.EndStatType)

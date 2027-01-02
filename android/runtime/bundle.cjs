@@ -19,6 +19,11 @@ function modify(source, key, replacement) {
 }
 
 function adapt(name, source) {
+  // This module also runs on Node worker threads. Its worker entry occurs
+  // between reusable functions, unlike the standalone CLIs at end of file.
+  if (name==='advice-comparison') {
+    source=modify(source,'if(require.main===module)trials.serve(damageTrial)','')
+  }
   let s = source.split('\nif(require.main===module)')[0]
   const edit = (needle, value) => { s = modify(s, needle, value) }
   // Carry asynchronous process completion through the specific desktop call
@@ -34,6 +39,10 @@ function adapt(name, source) {
     }
   }
   switch (name) {
+    case 'compute':
+      // No Node process or environment in WebView. Match the native runner's
+      // four-worker ceiling without launching extra lanes for a single sample.
+      return 'module.exports={budget:n=>({workers:Number.isSafeInteger(n)&&n>0?Math.min(n,4):1,env:{}})}'
     case 'live': {
       // Only reuse input compilation and localization. Go owns the local
       // checkpoint driver and all session ids, sequence numbers and clocks.
@@ -44,6 +53,9 @@ function adapt(name, source) {
       break
     }
     case 'bridge': {
+      // The desktop CLI streams long replays through stdout. WebView calls
+      // execute() directly and has no process streams or node:events.
+      edit(/\nasync function output\(\)\{[\s\S]*$/,'')
       const match = s.match(/^const src=\[([^\]]+)\].*\nconst api=eval\(src\+'\\n;\(\{([\w,]+)\}\)'\);/m)
       if (!match) throw Error('Desktop core loader changed')
       const scripts = match[1].split(',').map(file => {
@@ -57,7 +69,8 @@ function adapt(name, source) {
       edit("if(q.cmd==='newAvatar')return api.newAvatar(q.id,q.base);",'')
       edit('process.versions.node', "'Android WebView'")
       // The mobile adapter calls the asynchronous analysis worker with progress.
-      edit(",'rotation-advice']", "]")
+      edit(",'rotation-advice','lunaris']", "]")
+      edit("if(q.cmd==='lunaris')return require('./lunaris.cjs').handle(api,execute,q)", '')
       edit("if(q.cmd==='rotation-advice')return require('./rotation-advice.cjs').main(q)", '')
       asyncFunctions('execute ruleTools')
       edit('const t=spawnSync(', 'const t=await spawnSync(')
@@ -99,7 +112,13 @@ function adapt(name, source) {
       awaitCalls('probe')
       break
     case 'advice-comparison':
-      asyncFunctions('runDamage verifyCutoff runEncounter')
+      // Android sends one job at a time to the native bridge. Await both
+      // individual and paired comparisons before ranking or publishing results.
+      edit("const trials=require('./trial-pool.cjs')",'')
+      edit("index,run=require('./bridge.cjs').damageReplay)",'index,run)')
+      edit(/ const lanes=run===[^\n]+\n const pool=trials\.parallel[^\n]+/,' const pool=null')
+      edit(/ \/\/ The arrival order[\s\S]*?(?=\n}\nfunction runDamage\()/,'')
+      asyncFunctions('runDamage verifyCutoff runEncounter comparePhase damageTrial')
       edit('const left=run(extend).hits','const left=(run(extend)).hits')
       edit('const right=run({...extend,steps:worst.steps}).hits','const right=(run({...extend,steps:worst.steps})).hits')
       edit('const add=(report,m)=>{','const add=async (report,m)=>{')
@@ -108,9 +127,9 @@ function adapt(name, source) {
       edit('add(alt,other)','await add(alt,other)')
       edit("add(run(alternate('auto'))","await add(run(alternate('auto'))")
       edit('s.walk=walk.study(ctx,','s.walk=await walk.study(ctx,')
-      awaitCalls('verifyCutoff run execute')
+      awaitCalls('verifyCutoff run execute comparePhase damageTrial')
       // Cancellation is a property of the entire operation, never one bad candidate.
-      edit('}catch(err){',"}catch(err){if(err.code==='ROTATION_ENGINE')throw err;")
+      edit('}catch{return {seed:fixedSeed,failed:true}',"}catch(err){if(err.code==='ROTATION_ENGINE')throw err;return {seed:fixedSeed,failed:true}")
       edit("catch{summary.notes.push('未能复核末秒命中", "catch(err){if(err.code==='ROTATION_ENGINE')throw err;summary.notes.push('未能复核末秒命中")
       edit("catch{summary.notes.push('插入冲刺", "catch(err){if(err.code==='ROTATION_ENGINE')throw err;summary.notes.push('插入冲刺")
       break
@@ -171,7 +190,7 @@ function pack(file) {
 }
 for (const entry of entries) pack(entry+'.cjs')
 for (const file of visited) {
-  if (/^(?:video-|advice-energy|energy-)/.test(file)) throw Error('Desktop worker in mobile bundle: '+file)
+  if (/^(?:video-|advice-energy|energy-|trial-pool\.|lunaris\.)/.test(file)) throw Error('Desktop worker in mobile bundle: '+file)
 }
 const examples = []
 for (const [folder, pattern] of [

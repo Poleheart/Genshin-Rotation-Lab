@@ -18,6 +18,7 @@ partial class MainWin {
    readonly Border dot=new(){CornerRadius=new CornerRadius(5)};
    int[] rows=[];
    int pressed=-1;
+   StepRow editOnRelease;
    Point origin,pointer;
    StepTarget? target;
    bool copy;
@@ -38,6 +39,14 @@ partial class MainWin {
        pressed=-1;
        if(!Active)return;
        e.Handled=true;
+       if(editOnRelease is {} step){
+         var source=table.InputHitTest(e.GetPosition(table)) as DependencyObject;
+         bool same=source!=null&&ItemsControl.ContainerFromElement(table,source) is DataGridRow row&&ReferenceEquals(row.Item,step);
+         Cancel();
+         if(same&&revision==win.planRevision&&host.Tag==table&&step.Step.Parent==win.Steps)
+           win.EditStep(host,step.Index-1);
+         return;
+       }
        pointer=e.GetPosition(surface);Update(Keyboard.Modifiers.HasFlag(ModifierKeys.Control));
        var drop=target;
        var selection=rows;
@@ -59,16 +68,30 @@ partial class MainWin {
      // Shift extends the native DataGrid selection. A small unintentional
      // pointer motion while choosing the range must not move a single row.
      if(Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))return;
-     if(e.ClickCount>=2&&!Keyboard.Modifiers.HasFlag(ModifierKeys.Control)){
-       e.Handled=true;win.EditStep(host,row.Index-1);return;
+     if(e.ClickCount%2==0&&!Keyboard.Modifiers.HasFlag(ModifierKeys.Control)){
+       // Opening a dismissible popup on the second down lets the same
+       // gesture's outside mouse-up dismiss it. Finish the click first.
+       e.Handled=true;
+       if(BeginCapture())editOnRelease=row;
+       return;
      }
      pressed=row.Index-1;
      var selected=SelectedSteps(table);
      rows=selected.Contains(pressed)?selected:[pressed];
      origin=e.GetPosition(surface);
    }
+   bool BeginCapture(){
+     win.activeStepDrag?.Cancel();
+     if(!surface.CaptureMouse())return false;
+     revision=win.planRevision;win.activeStepDrag=this;
+     win.Deactivated+=Deactivate;
+     win.DpiChanged+=Dpi;
+     win.PreviewKeyUp+=KeyUp;
+     return true;
+   }
    void OnMove(object sender,MouseEventArgs e){
      if(e.LeftButton!=MouseButtonState.Pressed){pressed=-1;if(Active)Cancel();return;}
+     if(editOnRelease!=null)return;
      if(pressed<0&&!Active)return;
      pointer=e.GetPosition(surface);
      if(!Active){
@@ -76,12 +99,7 @@ partial class MainWin {
        if(Math.Abs(delta.X)<SystemParameters.MinimumHorizontalDragDistance&&Math.Abs(delta.Y)<SystemParameters.MinimumVerticalDragDistance)return;
        pressed=-1;
        if(!win.FinishWorkspaceInput()||table!=host.Tag||!surface.IsVisible)return;
-       win.activeStepDrag?.Cancel();
-       if(!surface.CaptureMouse())return;
-       revision=win.planRevision;win.activeStepDrag=this;
-       win.Deactivated+=Deactivate;
-       win.DpiChanged+=Dpi;
-       win.PreviewKeyUp+=KeyUp;
+       if(!BeginCapture())return;
        surface.ForceCursor=true;
        var from=SelectedSteps(table);
        if(!rows.SequenceEqual(from)){
@@ -95,16 +113,16 @@ partial class MainWin {
    void Deactivate(object sender,EventArgs e)=>Cancel();
    void Dpi(object sender,DpiChangedEventArgs e)=>Cancel();
    void KeyUp(object sender,KeyEventArgs e){
-     if(e.Key is Key.LeftCtrl or Key.RightCtrl)Update(Keyboard.Modifiers.HasFlag(ModifierKeys.Control));
+     if(editOnRelease==null&&e.Key is Key.LeftCtrl or Key.RightCtrl)Update(Keyboard.Modifiers.HasFlag(ModifierKeys.Control));
    }
    internal void KeyDown(KeyEventArgs e){
      e.Handled=true;
      if(e.Key==Key.Escape)Cancel();
-     else if(e.Key is Key.LeftCtrl or Key.RightCtrl)Update(true);
+     else if(editOnRelease==null&&e.Key is Key.LeftCtrl or Key.RightCtrl)Update(true);
    }
    internal void Cancel(){
      if(!Active)return;
-     win.activeStepDrag=null;pressed=-1;timer.Stop();
+     win.activeStepDrag=null;pressed=-1;editOnRelease=null;timer.Stop();
      win.Deactivated-=Deactivate;win.DpiChanged-=Dpi;win.PreviewKeyUp-=KeyUp;
      guide.Children.Clear();feedback(null);
      surface.ForceCursor=false;surface.ClearValue(FrameworkElement.CursorProperty);

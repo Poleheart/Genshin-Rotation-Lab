@@ -913,7 +913,7 @@ static class Blueprint {
 
 // Undo, autosave and file recovery live in one place so every pane over the
 // same document sees the same state.
-sealed class BlueprintSession {
+sealed partial class BlueprintSession {
   public BlueprintDoc Doc { get; private set; }
   public string Folder { get; }
   public string File { get; private set; }
@@ -947,8 +947,8 @@ sealed class BlueprintSession {
     Refresh();
   }
 
-  // Opens the most recently saved blueprint; falls back to the sample so the
-  // editor is never empty on a fresh machine.
+  // Explicit recent-file lookup only. Merely entering a workspace must
+  // neither create a sample nor silently choose a document.
   public static BlueprintSession Open(string folder, out string notice) {
     Directory.CreateDirectory(folder);
     BlueprintDoc best = null; string file = null;
@@ -964,11 +964,8 @@ sealed class BlueprintSession {
       notice = broken > 0 ? $"有 {broken} 个蓝图文件无法读取，已忽略。" : "";
       return new BlueprintSession(folder, best, file);
     }
-    var session = new BlueprintSession(folder, Blueprint.Example());
-    session.Doc.Name = "示例 · 攻击力 × 倍率 + 固定值";
-    session.Save();
-    notice = broken > 0 ? $"有 {broken} 个蓝图文件无法读取，已载入示例。" : "已载入蓝图示例。";
-    return session;
+    notice = broken > 0 ? $"有 {broken} 个蓝图文件无法读取。" : "";
+    return null;
   }
 
   public bool CanUndo => undo.Count > 0;
@@ -1004,8 +1001,7 @@ sealed class BlueprintSession {
     string before = Snapshot();
     change?.Invoke();
     if (before != Snapshot()) {
-      undo.Push(before); redo.Clear(); Dirty = true;
-      if (save) Save();
+      undo.Push(before); redo.Clear(); Checkpoint(save);
     }
     if(layoutOnly)Revision++;else Refresh();
     Changed?.Invoke(structural);
@@ -1020,21 +1016,21 @@ sealed class BlueprintSession {
     if (pending == null) return;
     string before = pending; pending = null;
     if (before == Snapshot()) return;
-    undo.Push(before); redo.Clear(); Dirty = true; Save();
+    undo.Push(before); redo.Clear(); Checkpoint();
     Refresh(); Changed?.Invoke(structural);
   }
   public bool Undo() {
     if(Rules!=null)return Rules.History(true);
     if (undo.Count == 0) return false;
     redo.Push(Snapshot());
-    Doc = Blueprint.Parse(undo.Pop()); Dirty = true; Save();
+    Doc = Blueprint.Parse(undo.Pop()); Checkpoint();
     Refresh(); Changed?.Invoke(true); return true;
   }
   public bool Redo() {
     if(Rules!=null)return Rules.History(false);
     if (redo.Count == 0) return false;
     undo.Push(Snapshot());
-    Doc = Blueprint.Parse(redo.Pop()); Dirty = true; Save();
+    Doc = Blueprint.Parse(redo.Pop()); Checkpoint();
     Refresh(); Changed?.Invoke(true); return true;
   }
 
@@ -1042,6 +1038,13 @@ sealed class BlueprintSession {
   // disk can never replace the last blueprint that actually loaded.
   public void Save() {
     if (Fragment || Embedded) return;
+    var stamp=Doc.Updated;
+    try{WriteDocument();}
+    catch{Doc.Updated=stamp;throw;}
+    Dirty=false;
+    if(ExplicitSave)MarkSaved();
+  }
+  void WriteDocument(){
     Doc.Updated = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
     var json = Blueprint.Serialize(Doc, true);
     Blueprint.Parse(json);
@@ -1058,7 +1061,6 @@ sealed class BlueprintSession {
       System.IO.File.Copy(File, File + ".bak", true);
     }
     Store.Atomic(File, json);
-    Dirty = false;
   }
   public void SaveAs(string path) {
     if (!path.EndsWith(Blueprint.Ext, StringComparison.OrdinalIgnoreCase)) path += Blueprint.Ext;
@@ -1073,35 +1075,33 @@ sealed class BlueprintSession {
       EvidenceBook.Retain(doc);doc.Id=Blueprint.NewObjectId();doc.Name+=" · 恢复副本";
       path=Path.Combine(Folder,doc.Id+Blueprint.Ext);
     }
-    Doc = doc; File = path; Dirty = false;
+    Doc = doc; File = path; Dirty = false;pending=null;
     undo.Clear(); redo.Clear();
+    if(ExplicitSave)MarkSaved();
     Refresh(); Changed?.Invoke(true);
   }
   internal void DetachDraft(){
     Doc=Blueprint.CopyGraph(Doc);EvidenceBook.Retain(Doc);Doc.Id=Blueprint.NewObjectId();
     File=Path.Combine(Folder,Doc.Id+Blueprint.Ext);Dirty=false;
-    undo.Clear();redo.Clear();Refresh();Changed?.Invoke(true);
+    undo.Clear();redo.Clear();pending=null;if(ExplicitSave)MarkSaved();
+    Refresh();Changed?.Invoke(true);
   }
   public void NewDoc(string name = null) {
     var doc = new BlueprintDoc {
       Id = Blueprint.NewObjectId(), Name = name ?? "未命名蓝图",
       Created = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
     };
-    Doc = doc; File = Path.Combine(Folder, doc.Id + Blueprint.Ext);
-    undo.Clear(); redo.Clear();
-    Save(); Refresh(); Changed?.Invoke(true);
+    LoadTemplate(doc);
   }
   public void LoadExample() {
-    var doc = Blueprint.Example();
-    Doc = doc; File = Path.Combine(Folder, doc.Id + Blueprint.Ext);
-    undo.Clear(); redo.Clear();
-    Save(); Refresh(); Changed?.Invoke(true);
+    LoadTemplate(Blueprint.Example());
   }
   public void LoadTemplate(BlueprintDoc doc) {
     StackBindings.ImportLegacy(doc);
     Doc = doc; File = Path.Combine(Folder, doc.Id + Blueprint.Ext);
-    undo.Clear(); redo.Clear();
-    Save(); Refresh(); Changed?.Invoke(true);
+    undo.Clear(); redo.Clear();pending=null;
+    if(ExplicitSave)MarkSaved();else Save();
+    Refresh(); Changed?.Invoke(true);
   }
 }
 

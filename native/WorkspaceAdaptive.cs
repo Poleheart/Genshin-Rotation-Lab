@@ -42,6 +42,7 @@ partial class MainWin {
  void RevealArea(Area area){
    if(area==null||!workspace.Leaves().Contains(area)||!FinishWorkspaceInput())return;
    if(maximized!=null&&maximized!=area)maximized=null;
+   if(OuterFolded(true)||OuterFolded(false))UnfoldFor(area);
    if(compactMode)currentTab.CompactLeaf=area;
    if(area.Panel==null||!area.Panel.IsVisible)DrawWorkspace();
    lastWorkspaceArea=area;
@@ -72,55 +73,63 @@ partial class MainWin {
  }
 
  sealed partial class ModManager {
-   UIElement BrowserCommands(WrapPanel commands,WrapPanel filters){
-     var full=Col(commands,filters);
-     var query=Box();query.ToolTip=search.ToolTip;
-     query.SetBinding(TextBox.TextProperty,new Binding("Text"){Source=search,Mode=BindingMode.TwoWay,UpdateSourceTrigger=UpdateSourceTrigger.PropertyChanged});
-     bool expanded=false,compact=false;
-     var more=Btn("更多 ▾",()=>{},false,"新建、筛选、发布和其他模组命令");
-     var shortRow=Docked(query,left:T("搜索",Dim,12),right:more);
-     var host=Block(full,Bar);
-     var stack=Col(shortRow,host);
-     var scroll=Scroll(null);
-     more.Click+=(_,_)=>{expanded=!expanded;Arrange();};
-     void Arrange(){
-       shortRow.Visibility=compact?Visibility.Visible:Visibility.Collapsed;
-       more.Content=expanded?"收起 ▴":"更多 ▾";
-       if(compact&&host.Child!=scroll){
-         host.Child=null;scroll.Content=full;host.Child=scroll;
-       }else if(!compact&&host.Child!=full){
-         scroll.Content=null;host.Child=full;
-       }
-       scroll.MaxHeight=Math.Clamp(ActualHeight*.42,94,315);
-       host.Visibility=compact&&!expanded?Visibility.Collapsed:Visibility.Visible;
+   UIElement BrowserCommands(){
+     void Builtins(string key){
+       selectBusy=true;
+       try{types.SelectedIndex=0;states.SelectedIndex=Array.FindIndex(filters,x=>x.key==key);search.Clear();}
+       finally{selectBusy=false;}
+       Filter();
      }
-     SizeChanged+=(_,_)=>{compact=ActualWidth<725;Arrange();};
-     Arrange();return stack;
+     var menus=w.LibraryMenus("mods",
+       ("文件",[
+         new("导入",Import,"导入单个模组文件"),
+         new("迁移与发布",()=>ReleaseDialog(),"批量打包、预检导入、升级方案和回退"),
+         null,new("刷新",Reload,"重新读取本机模组")]),
+       ("新建",[
+         new("新建角色",NewActor),new("新建武器",()=>New("weapon")),new("新建套装",()=>New("set")),
+         new("新建节点组",()=>New("modifier")),
+         null,new("新建目标",()=>OpenTarget(EnemyLayout.New("新目标"))),new("新建规则集",()=>NewRules()),
+         null,new("新建元素",()=>EditElement("element")),new("新建反应",()=>EditElement("reaction")),new("新建元素规则集",()=>EditElement("elementRules"))]),
+       ("内置",[
+         new("内置对象",()=>Builtins("Native")),new("内置节点",()=>Builtins("NodeSources"),"筛选有可编辑节点的角色、武器和圣遗物套装"),
+         new("原版规则",()=>EditElement("original")),
+         null,new("秘星典谕 · 武器",()=>w.EditGear(BuffMigration.Template(BlueprintTemplates.Edict))),
+         new("乐园遗落之花 · 套装",()=>w.EditGear(BuffMigration.Template(BlueprintTemplates.Flower))),
+         new("精通组模板",()=>w.EditGear(BuffMigration.Template(BlueprintTemplates.Modifier)),"打开可调整元素精通的节点组示例")]),
+       ("工具",[
+         new("角色工坊",w.ActorWorkshop),new("怪物工坊",()=>{w.OpenEnemyEditor();Refresh();}),
+         new("战斗规则",()=>w.OpenModArea("战斗规则")),new("元素与反应",()=>w.OpenModArea("元素与反应")),
+         null,new("参数依据",()=>ShowEvidenceList(null),"按版本、状态与参数名筛选，双击定位节点")]));
+     var top=Docked(menus,right:summary);
+     var query=Docked(search,left:T("搜索",Dim,12),right:QuietAction("清除",()=>Select(null),"清除搜索并重置类型和状态"));
+     var picks=new UniformGrid{Rows=1,Columns=2,Width=254};
+     types.Width=states.Width=double.NaN;
+     picks.Children.Add(types);picks.Children.Add(states);
+     var bar=new Grid();
+     bar.RowDefinitions.Add(new(){Height=GridLength.Auto});bar.RowDefinitions.Add(new(){Height=GridLength.Auto});
+     bar.ColumnDefinitions.Add(new(){Width=GridLength.Auto});bar.ColumnDefinitions.Add(new());
+     Place(bar,picks,0);Place(bar,query,1);
+     void Fit(){
+       double width=UiUnits(bar.ActualWidth);
+       bool stacked=width<452;
+       Display(summary,width>=350);
+       picks.Width=stacked?double.NaN:254*PreferenceTheme.FontRatio;
+       Grid.SetColumnSpan(picks,stacked?2:1);
+       Grid.SetColumn(query,stacked?0:1);Grid.SetColumnSpan(query,stacked?2:1);
+       Grid.SetRow(query,stacked?1:0);
+     }
+     bar.SizeChanged+=(_,_)=>Fit();Fit();
+     return Col(top,bar);
    }
  }
 }
 
 sealed partial class BlueprintPane {
  Border workspaceTimelineCover;
- bool compactCanvasTools,compactInspector;
- bool toolsBefore,inspectorBefore;
+ UIElement workspaceTimelineContent;
  UIElement WorkspaceGraphBar(UIElement commands){
-   if(workspaceCamera==null)return commands;
-   SizeChanged+=(_,e)=>{
-     double width=e.NewSize.Width,height=e.NewSize.Height;
-     bool tools=width<970||height<350;
-     if(compactCanvasTools!=tools){
-       if(tools)toolsBefore=hideTools;
-       compactCanvasTools=tools;hideTools=tools||toolsBefore;
-       RefreshProblems();
-     }
-     bool detail=width<716||height<267;
-     if(compactInspector!=detail){
-       if(detail)inspectorBefore=inspector.Visibility==Visibility.Collapsed;
-       compactInspector=detail;
-       inspector.Visibility=detail||inspectorBefore?Visibility.Collapsed:Visibility.Visible;
-     }
-   };
+   if(workspaceCamera!=null||s.Doc.Kind=="enemy"||s.Fragment)
+     SizeChanged+=(_,_)=>ArrangeGraphSides();
    return commands;
  }
  UIElement WorkspaceGraphBody(UIElement main){
@@ -132,7 +141,7 @@ sealed partial class BlueprintPane {
      Para("打开一张技能蓝图后，此处分轨显示施放和事件。上方节点图会同步显示同一份文档。"),actions);
    content.MaxWidth=540;content.VerticalAlignment=VerticalAlignment.Center;
    workspaceTimelineCover=Block(content,PanelBg,14);
-   workspaceTimelineCover.Visibility=s.Doc.Kind=="skill"?Visibility.Collapsed:Visibility.Visible;
+   workspaceTimelineContent=main;
    var grid=new Grid();grid.Children.Add(main);grid.Children.Add(workspaceTimelineCover);return grid;
  }
 }

@@ -47,27 +47,21 @@ sealed partial class GuideReader:Border {
     back=Tool("←","后退  Alt + ←",()=>Traverse(-1));
     next=Tool("→","前进  Alt + →",()=>Traverse(1));
     var home=Tool("首页","从第一条命中开始",()=>Visit(new("faq/flow")));
-    var here=Tool("当前对象","回到最近一次 F1 查询的对象",()=>Visit(session.Latest));
     star=Tool("☆ 收藏","收藏当前内置条目",ToggleStar);
     pin=Tool("固定","固定本页，下次 F1 另开阅读区",()=>{
       Pinned=!Pinned;pin.Content=Pinned?"已固定":"固定";pin.Foreground=B(Pinned?Green:White);
       notice.Text=Pinned?"已固定。新的上下文查询将在其他阅读区打开。":"已取消固定";
     });
     compare=Tool("对比","保留本篇，在旁边阅读下一篇",Compare);
-    catalog=Tool("目录","展开或隐藏目录",()=>{if(narrow)browse=!browse;else hide=!hide;LayoutGuide();});
-    var options=Tool("⋯","阅读设置与最近阅读",OpenOptions);
-    var launch=Tool("独立窗口","在另一个窗口打开本页",()=>session.Owner.ShowGuide(current,true));
-    var findButton=Tool("页内查找","页内查找  Ctrl + F",()=>ShowFind(!showFinder));
-    var copyButton=Tool("复制链接","复制条目链接。可粘贴到手册搜索框。",CopyLink);
-    buttons=Wrap(back,next,home,here,star,pin,compare,findButton,copyButton);
-    if(!separate)buttons.Children.Add(launch);
-    buttons.Children.Add(options);
+    catalog=Tool("目录","展开或隐藏左侧目录。T",ToggleSidebar);
+    var options=Tool("⋯","当前对象、页内查找、复制链接、阅读设置与独立窗口",OpenOptions);
+    buttons=Wrap(back,next,home,star,pin,compare,options);
     var query=new Grid();query.Children.Add(Search);query.Children.Add(placeholder);
     placeholder.IsHitTestVisible=false;placeholder.Margin=M(11,0);Search.MaxLength=280;
     Search.ToolTip="Ctrl + K 搜索。输入两个关键词可缩小范围，按 Enter 打开第一项。";
     Find.MaxLength=100;NameControl(Search,"搜索使用手册");NameControl(Find,"当前条目查找");
     NameControl(filter,"筛选收藏与版本");NameControl(category,"手册分类");NameControl(Matches,"条目列表");
-    var bar=Docked(query,left:Row(catalog,T("使用手册",Green,14,true)),right:Tool("清空","清空搜索并恢复所有分类",ClearSearch));
+    var bar=Docked(query,left:catalog,right:Tool("清空","清空搜索并恢复所有分类",ClearSearch));
     var header=Col(Block(bar,Bar,4),Block(buttons,PanelBg,3));
     searchPanel=Docked(Find,left:T("查找",Dim),right:Row(Tool("上一处","上一处匹配",()=>StepFind(-1)),Tool("下一处","下一处匹配",()=>StepFind(1)),Tool("×","关闭查找",()=>ShowFind(false))));
     searchPanel.Visibility=Visibility.Collapsed;
@@ -115,6 +109,7 @@ sealed partial class GuideReader:Border {
     article.Children.Add(T("正在打开使用手册…",Dim,14));SetNav();
   }
   readonly DockPanel searchPanel;
+  internal void ToggleSidebar(){if(narrow)browse=!browse;else hide=!hide;LayoutGuide();}
   void LayoutGuide(){
     bool list=narrow?browse:!hide;
     catalog.Content=narrow&&browse?"正文":list?"收起目录":"目录";
@@ -159,6 +154,7 @@ sealed partial class GuideReader:Border {
     else if(Keyboard.Modifiers==ModifierKeys.Control&&key==Key.F)ShowFind(true);
     else if(Keyboard.Modifiers==ModifierKeys.Alt&&key is Key.Left or Key.Right)Traverse(key==Key.Left?-1:1);
     else if(key==Key.Escape&&showFinder)ShowFind(false);
+    else if(key==Key.T&&Keyboard.Modifiers==ModifierKeys.None&&!PreferenceKeys.InputActive){if(!e.IsRepeat)ToggleSidebar();}
     else if(key==Key.Escape&&narrow&&browse){browse=false;LayoutGuide();}
     else if(key==Key.Escape&&separate)Window.GetWindow(this)?.Close();
     else return;

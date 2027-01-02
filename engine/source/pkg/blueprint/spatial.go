@@ -63,5 +63,8 @@ func (b *signalBus) LabSpatial(t *spatial.Tape) {
 			name = x.slot.key
 		}
 		t.Add(id, kind, name, x.slot.actor, p)
+		if kind == "field" && x.slot.key == "外景之域" && x.graph != nil {
+			x.graph.observeEnigmas(t, x.instance)
+		}
 	}
 }

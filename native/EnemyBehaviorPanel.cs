@@ -127,7 +127,7 @@ partial class MainWin {
   flow.Children.Add(title);
   flow.Children.Add(BehaviorControls(p,Show));
   flow.Children.Add(list);
-  flow.Children.Add(Para("图鉴招式用于排轴估算，帧数、距离和伤害倍率可在「敌人蓝图 → 新建 → 从当前敌人复制行动」中调整。"));
+  flow.Children.Add(Para("图鉴招式用于排轴估算，帧数、距离和伤害倍率可在「怪物工坊 → 新建 → 从当前敌人复制行动」中调整。"));
   var foot=Wrap();
   bool applying=false;
   async void Apply(bool run){

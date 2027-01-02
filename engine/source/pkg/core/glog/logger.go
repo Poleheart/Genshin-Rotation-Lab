@@ -97,6 +97,12 @@ func New(f *int, size int) Logger {
 func (c *Ctrl) RecordedCount() int { return len(c.events) }
 
 func (c *Ctrl) Dump() ([]byte, error) {
+	return easyjson.Marshal(c.Recorded())
+}
+
+// Recorded returns the non-drained events in insertion order. The entries
+// are read-only and may be encoded concurrently once the simulation ends.
+func (c *Ctrl) Recorded() EventArr {
 	r := make(EventArr, 0, c.count)
 	for i := 0; i < c.count; i++ {
 		v, ok := c.events[i]
@@ -104,7 +110,7 @@ func (c *Ctrl) Dump() ([]byte, error) {
 			r = append(r, v)
 		}
 	}
-	return easyjson.Marshal(r)
+	return r
 }
 
 func (c *Ctrl) NewEventBuildMsg(typ Source, srcChar int, msg ...string) Event {

@@ -26,23 +26,25 @@ partial class MainWin {
  // Stable ids also form the suffix of editor.* commands. Keep Shift+F1…F12
  // in their historical order independent of the grouping in the picker.
  static readonly (string Title,string Icon,string Group,string Id)[] editors=[
-   ("队伍与环境","\uE77B","配置","team"),("动作编辑器","\uE70F","配置","actions"),("综合分析","\uE8A1","配置","analysis"),
-   ("战斗时间轴","\uE916","排轴","timeline"),("出伤时间轴","\uE9D2","排轴","damage"),("逐帧","\uE768","排轴","frame"),
-   ("逐击伤害","\uE9F9","战斗数据","hits"),("战斗日志","\uE8A5","战斗数据","log"),
-   ("伤害构成","\uE9D2","战斗数据","sources"),("目标伤害","\uE7C1","战斗数据","targets"),
-   ("能量与等待","\uE945","战斗数据","energy"),("敌人阶段","\uE81C","战斗数据","phases"),
-   ("反应记录","\uE9D9","战斗数据","reactions"),("添加动作","\uE710","排轴","actions.add"),
-   ("圣遗物优化","\uE9D9","配置","optimizer"),("蓝图编辑器","\uE943","配置","blueprint"),
-   ("技能时间轴","\uE916","排轴","skills"),("模组管理器","\uE8F1","配置","mods"),
-   ("战斗规则","\uE943","配置","rules"),("逐帧调试","\uE943","战斗数据","debug"),
-   ("敌人蓝图","\uE81C","配置","enemy"),("数据曲线","\uE9D2","战斗数据","curves"),
-   ("元素与反应","\uE916","配置","elements"),("二维战场","\uE7C1","战斗数据","battlefield"),
-   ("参数反演","\uE9D9","配置","inversion"),("交互排轴","\uE7C1","排轴","interactive"),
-   ..(inventoryPane==null?Array.Empty<(string,string,string,string)>():[("练度与背包","\uE7B8","配置","inventory")]),
-   ("结果对照","\uE8FD","战斗数据","difference"),
-   ..(manualPane==null?Array.Empty<(string,string,string,string)>():[("使用手册","\uE897","配置","manual")])
+   ("队伍与环境","\uE77B","队伍与配装","team"),("动作编辑器","\uE70F","排轴编辑","actions"),("综合分析","\uE8A1","战斗分析","analysis"),
+   ("战斗时间轴","\uE916","排轴编辑","timeline"),("出伤时间轴","\uE9D2","排轴编辑","damage"),("逐帧","\uE768","战斗分析","frame"),
+   ("逐击伤害","\uE9F9","战斗分析","hits"),("战斗日志","\uE8A5","战斗分析","log"),
+   ("伤害构成","\uE9D2","战斗分析","sources"),("目标伤害","\uE7C1","战斗分析","targets"),
+   ("能量与等待","\uE945","战斗分析","energy"),("敌人阶段","\uE81C","战斗分析","phases"),
+   ("反应记录","\uE9D9","战斗分析","reactions"),("添加动作","\uE710","排轴编辑","actions.add"),
+   ("圣遗物优化","\uE9D9","队伍与配装","optimizer"),("蓝图编辑器","\uE943","工坊与蓝图","blueprint"),
+   ("技能时间轴","\uE916","工坊与蓝图","skills"),("模组管理器","\uE8F1","工坊与蓝图","mods"),
+   ("战斗规则","\uE943","规则与调试","rules"),("逐帧调试","\uE943","规则与调试","debug"),
+   ("怪物工坊","\uE81C","工坊与蓝图","enemy"),("数据曲线","\uE9D2","实战与对照","curves"),
+   ("元素与反应","\uE916","规则与调试","elements"),("二维战场","\uE7C1","实战与对照","battlefield"),
+   ("参数反演","\uE9D9","实战与对照","inversion"),("交互排轴","\uE7C1","排轴编辑","interactive"),
+   ..(inventoryPane==null?Array.Empty<(string,string,string,string)>():[("练度与背包","\uE7B8","队伍与配装","inventory")]),
+   ("结果对照","\uE8FD","实战与对照","difference"),
+   ("角色工坊","\uE77B","工坊与蓝图","actor"),
+   ("排轴分析","\uE9D2","战斗分析","advice"),("录像转排轴","\uE714","排轴编辑","video"),
+   ..(manualPane==null?Array.Empty<(string,string,string,string)>():[("使用手册","\uE897","帮助与工具","manual")])
  ];
- static string EditorId(string title)=>editors.FirstOrDefault(e=>e.Title==title).Id;
+ static string EditorId(string title)=>title=="敌人蓝图"?"enemy":editors.FirstOrDefault(e=>e.Title==title).Id;
  static string EditorTitle(string id)=>editors.FirstOrDefault(e=>e.Id==id).Title;
  static string WorkspaceId()=>Guid.NewGuid().ToString("N");
 
@@ -68,8 +70,15 @@ partial class MainWin {
    yield return new("rules","规则与调试","定位首个差异帧并检查公式端口",()=>
      new(true,.34,new("战斗规则"),new(false,.67,new("逐帧调试"),
        new(true,.5,new("战斗日志"),new("逐击伤害")))));
-   yield return new("enemies","敌人","检查敌人蓝图、阶段和命中范围",()=>
-     new(true,.42,new("敌人蓝图"),new(false,.65,new("二维战场"),
+   yield return new("advice","排轴分析","比较容错、伤害、能量与实战表现",()=>new("排轴分析"));
+   yield return new("video","录像转排轴","扫描录像，核对输入与伤害，另存排轴",()=>new("录像转排轴"));
+   yield return new("characters","角色工坊","编辑角色和原型，拖入队伍试排",()=>
+     new(true,.72,new("角色工坊"),new("队伍与环境")));
+   yield return new("elements","元素与反应","编辑反应规则，核对实战中的元素变化",()=>
+     new(false,.69,new("元素与反应"),new(true,.57,new("战斗时间轴"),new("反应记录"))));
+   if(manualPane!=null)yield return new("manual","使用手册","查找操作、快捷键与示例",()=>new("使用手册"));
+   yield return new("enemies","怪物工坊","在怪物工坊编辑阶段与行动，检查命中范围",()=>
+     new(true,.42,new("怪物工坊"),new(false,.65,new("二维战场"),
        new(true,.48,new("敌人阶段"),new("目标伤害")))));
    if(inventoryPane!=null)yield return new("inventory","练度与背包","查看档案、装备和占用",()=>new("练度与背包"));
    yield return new("comparison","排轴对照","记录一份基准，改动作后核对每项变化",()=>

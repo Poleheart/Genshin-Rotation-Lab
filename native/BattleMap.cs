@@ -52,6 +52,7 @@ sealed partial class BattleMap:FrameworkElement {
  }
  internal void Select(string id,bool center=false){
    Selected=id;
+   if(Selection is {Kind:"manifest"} mark&&Batch.FirstOrDefault(a=>a.Manifest==mark) is {} attack)Attack=attack;
    if(center&&Selection?.At(Frame) is {} q)MoveCenter(q.Center);
    InvalidateVisual();Changed?.Invoke();
  }

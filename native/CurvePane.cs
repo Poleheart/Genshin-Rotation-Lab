@@ -159,6 +159,7 @@ partial class MainWin {
      extent.ToolTip=$"显示区间  {plot.First/60d:0.####} 到 {plot.Last/60d:0.####} 秒，共 {plot.Last-plot.First+1} 帧";
      UpdateNumbers();
    }
+   internal void ToggleSidebar()=>OpenPicker(!PickerOn);
    void OpenPicker(bool on){
      if(small)floatOpen=on;
      else{settings.Collapsed=!on;Save();}
@@ -208,7 +209,7 @@ partial class MainWin {
      // The text fields are reused. Remove them before rebuilding compact rows.
      foreach(FrameworkElement e in new FrameworkElement[]{frame,stamp,sample,extent})
        if(e.Parent is Panel p)p.Children.Remove(e);
-     choose=Chip((size<1?"选数据":"选择数据")+"  "+lines.Count,()=>OpenPicker(true),true,"勾选曲线   Ctrl + F 搜索");
+     choose=Chip((size<1?"选数据":"选择数据")+"  "+lines.Count,()=>OpenPicker(true),true,"勾选曲线   T 收放选择栏   Ctrl + F 搜索");
      choose.Visibility=!small&&!settings.Collapsed?Visibility.Collapsed:Visibility.Visible;
      export=Chip("导出 CSV",Export,false,"导出当前可见曲线，可选显示区间或全部帧");export.IsEnabled=lines.Any(l=>l.Visible);
      var last=Chip("秒",()=>TimeUnit(true),plot.Seconds);

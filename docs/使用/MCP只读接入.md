@@ -40,6 +40,7 @@
 
 | 工具 | 用途 | 主要参数 |
 |---|---|---|
+| `inspect_lunaris` | 离线核对一份 Lunaris v1 战斗记录。可查总伤与取整差、队伍、前台分段、技能汇总和逐击 | `record` 传 JSON 对象，`section` 可选 `summary / team / windows / groups / hits`，用 `offset` 和 `limit` 分页，每页最多 100 条 |
 | `list_instances` | 列出已开启连接的桌面实例和工作台档位（不返回 token/管道） | 无 |
 | `get_context` | 当前计划、结果摘要、工作区区域、可读文档、活动文档与选择集 | `instanceId?` |
 | `list_documents` | 所有可读蓝图/技能时间轴文档，含修订、节点/连线和诊断计数 | 无 |
@@ -54,6 +55,10 @@
 | `list_hits` | 筛选单次样本逐击 | `frameFrom?`、`frameTo?`、`actorIndex?`、`target?`、`skill?`、`element?`、`reaction?`、`critical?`、`offset?`、`limit?`、`includeDetails?` |
 
 文档解析顺序：传 `documentId` 就只读该文档；不传时使用桌面当前悬停/聚焦的蓝图视图；只有一个文档时可用唯一文档；多个文档且无悬停/聚焦目标时返回 `ambiguous_document` 及候选，不猜测。`read_graph` 默认返回当前文档最多 60 个节点（`limit` 上限 200），`nextOffset` 用于继续分页；`read_timeline` 分页按事件；`list_hits` 默认 50、上限 200。工具错误以 MCP `isError: true` 和 `structuredContent.error.code` 返回，未知工具是 JSON-RPC `-32602`。
+
+用 `inspect_lunaris` 时，传入解析后的完整记录，无需开启桌面端。工具不读取文件路径。整条请求上限为 999000 字节。大文件可在桌面端用 Ctrl+O 打开。
+
+要查询已经模拟过的萍末，调用 `read_workbench_field`，选择 `section=objects`，用 `query=enigma` 查元虚判定中心、数量和主目标，用 `query=manifest` 查显化帧的景色。余迹仅供画面回看。
 
 ## 只读资源
 

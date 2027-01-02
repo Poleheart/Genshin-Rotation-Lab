@@ -5,7 +5,7 @@ partial class MainWin {
    FrameworkElement Sketch(Area a){
      if(a.A==null){
        string color=a.MissingId!=null?"#754833":a.Kind switch{
-         "战斗时间轴" or "二维战场" or "逐击伤害" or "蓝图编辑器" or "数据曲线" or "参数反演" or "逐帧调试" or "圣遗物优化" or "敌人蓝图"=>"#385E84",
+         "战斗时间轴" or "二维战场" or "逐击伤害" or "蓝图编辑器" or "数据曲线" or "参数反演" or "逐帧调试" or "圣遗物优化" or "怪物工坊"=>"#385E84",
          "队伍与环境" or "模组管理器" or "逐帧"=>"#344350",_=>"#2B333F"
        };
        var shortName=a.Kind switch{"队伍与环境"=>"队伍","模组管理器"=>"模组","战斗时间轴"=>"战斗时间轴","元素与反应"=>"反应",_=>a.Kind};
@@ -32,9 +32,12 @@ partial class MainWin {
  }
  void ShowWorkspaceDirectory(){
    var d=DirectoryWindow("添加工作区");
-   var body=Col();var filter=Box("",182);
+   var body=Col();var filter=Box();
    filter.ToolTip="查找工作区名称、编辑器或用途";
-   var head=Docked(T("添加工作区",White,17,true),right:Row(T("查找",Dim,12),filter));
+   var groups=editors.Select(e=>e.Group).Distinct().ToArray();
+   var category=WorkspaceControl(Pick(["全部功能",..groups],0,null,139),"directory.group","按功能筛选布局");
+   category.ToolTip="列出包含这类编辑器的布局。";
+   var head=Docked(filter,left:Row(category,T("查找",Dim,12)));
    var cancel=Btn("关闭",d.Close);cancel.IsCancel=true;
    var footer=Docked(T("每个标签独立保存布局。切换标签沿用当前排轴和模拟。",Dim,12),
       right:Row(Btn("导入布局…",()=>{d.Close();ImportWorkspaces();}),cancel));
@@ -44,6 +47,7 @@ partial class MainWin {
      void Section(string title,IEnumerable<(string name,string hint,Area tree,Func<bool> add,Action remove)> layouts){
        var cards=Wrap();
        foreach(var item in layouts){
+         if(category.SelectedIndex>0&&!item.tree.Leaves().Any(a=>editors.Any(e=>e.Title==a.Kind&&e.Group==groups[category.SelectedIndex-1])))continue;
          var types=string.Join("、",item.tree.Leaves().Select(a=>a.MissingId??a.Kind));
          if(!(item.name+item.hint+types).Contains(query,StringComparison.OrdinalIgnoreCase))continue;
          var card=Btn("",()=>{if(item.add())d.Close();},false,item.name+"　/　"+item.hint+"\n"+types);
@@ -68,6 +72,7 @@ partial class MainWin {
      if(body.Children.Count==0)body.Children.Add(Para("没有匹配的布局。请尝试编辑器名称，例如“逐击伤害”。"));
    }
    d.Content=Block(Docked(Scroll(body),head,footer),PanelBg,11);
+   category.SelectionChanged+=(_,_)=>Render();
    filter.TextChanged+=(_,_)=>Render();Render();d.Loaded+=(_,_)=>filter.Focus();d.ShowDialog();
  }
  string SerializeLayoutGroup(WorkspaceTab single){

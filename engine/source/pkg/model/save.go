@@ -2,6 +2,8 @@ package model
 
 import (
 	"compress/zlib"
+	"errors"
+	"io"
 	"os"
 )
 
@@ -15,17 +17,32 @@ func (s *Sample) Save(fpath string, gz bool) error {
 
 // WriteJSON writes data to fpath, or zlib-compressed to fpath.gz.
 func WriteJSON(fpath string, data []byte, gz bool) error {
-	if !gz {
-		return os.WriteFile(fpath, data, 0o644)
+	return WriteJSONParts(fpath, gz, data)
+}
+
+// WriteJSONParts writes already encoded fragments without a second copy of
+// the complete document. All fragments belong to one compression stream.
+func WriteJSONParts(fpath string, gz bool, parts ...[]byte) (err error) {
+	mode := os.FileMode(0o644)
+	if gz {
+		fpath += ".gz"
+		mode = 0o755
 	}
-	f, err := os.OpenFile(fpath+".gz", os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0o755)
+	f, err := os.OpenFile(fpath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, mode)
 	if err != nil {
 		return err
 	}
-	defer f.Close()
-	zw := zlib.NewWriter(f)
-	if _, err := zw.Write(data); err != nil {
-		return err
+	defer func() { err = errors.Join(err, f.Close()) }()
+	var w io.Writer = f
+	if gz {
+		zw := zlib.NewWriter(f)
+		defer func() { err = errors.Join(err, zw.Close()) }()
+		w = zw
 	}
-	return zw.Close()
+	for _, part := range parts {
+		if _, err := w.Write(part); err != nil {
+			return err
+		}
+	}
+	return nil
 }

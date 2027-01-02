@@ -3,7 +3,8 @@ using System.Text.Json.Serialization;
 namespace Rotation;
 
 partial class MainWin {
- const int WorkspaceVersion=1,MaxWorkspaceTabs=40,MaxWorkspaceLeaves=40;
+ const int WorkspaceVersion=1,MaxWorkspaceLeaves=40;
+ internal const int MaxWorkspaceTabs=40;
  const long WorkspaceSizeLimit=8*1024*1024;
  const string LayoutFormat="genshin-rotation/workspaces";
  string WorkspaceFile=>Path.Combine(Home,"workspaces.json");
@@ -19,6 +20,7 @@ partial class MainWin {
    internal List<Area> Back=[],Forward=[];
    internal WeakReference<FrameworkElement> Focus;
    internal Area CompactLeaf;
+   internal Area LeftFold,RightFold;
    internal long PlanVersion,ReportVersion;
    internal WorkspaceTab Copy(string name,bool keepId=false)=>new(){
      Id=keepId?Id:WorkspaceId(),Name=name,Source=Source,Root=CloneTree(Root),Original=CloneTree(Original)
@@ -32,6 +34,9 @@ partial class MainWin {
    public List<WorkspaceTab> Closed {get;set;}=[];
    public List<WorkspaceTab> Templates {get;set;}=[];
    public List<string> Favorites {get;set;}=[];
+   public Dictionary<string,int> CommandUses {get;set;}=[];
+   [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+   public bool FixedCommandOrder {get;set;}
    public List<HitBookmark> HitViews {get;set;}=[];
    public List<WorkspaceTab> Startup {get;set;}=[];
    public string StartAt {get;set;}
@@ -145,6 +150,11 @@ partial class MainWin {
        }catch(Exception ex)when(LayoutError(ex)){repairs++;}
      if(data["Favorites"] is Arr commands)
        book.Favorites=commands.Select(c=>c.Str()).Where(x=>x.Length is >0 and <=80).Distinct().Take(12).ToList();
+     book.FixedCommandOrder=data["FixedCommandOrder"]?.GetValueKind()==JsonValueKind.True;
+     if(data["CommandUses"] is Obj uses)
+       foreach(var id in frequentCommands)
+         if(uses[id] is JsonValue v&&v.TryGetValue<int>(out var n)&&n is >0 and <=1000)
+           book.CommandUses[id]=n;
    }
    if(!book.Tabs.Any(t=>t.Id==book.Active))book.Active=book.Tabs[0].Id;
    repaired=repairs;
@@ -184,6 +194,7 @@ partial class MainWin {
  void InitWorkspace(){
    workspaceLoading=true;
    try{
+     switchSave?.Stop();ResetWorkspaceCache();
      maximized=null;
      workspaceBook=LoadWorkspaceBook();
      currentTab=workspaceBook.Tabs.Single(t=>t.Id==workspaceBook.Active);
@@ -193,7 +204,18 @@ partial class MainWin {
    if(!primaryValid&&!workspaceReadOnly)SaveWorkspace();
    if(workspaceNotice!=""){status.Text=workspaceNotice;status.ToolTip=workspaceNotice;}
  }
+ // Merge successive tab activations. Explicit saves, structural edits and
+ // closing the window still synchronously flush the latest selection.
+ DispatcherTimer switchSave;
+ void SaveAfterSwitch(){
+   if(switchSave==null){
+     switchSave=new DispatcherTimer(DispatcherPriority.Background){Interval=TimeSpan.FromMilliseconds(220)};
+     switchSave.Tick+=(_,_)=>SaveWorkspace();
+   }
+   switchSave.Stop();switchSave.Start();
+ }
  void SaveWorkspace(){
+   switchSave?.Stop();
    if(workspace==null||workspaceLoading||workspaceSaving||workspaceReadOnly||TemporaryWorkspace)return;
    workspaceSaving=true;
    try{

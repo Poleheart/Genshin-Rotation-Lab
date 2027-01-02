@@ -19,35 +19,72 @@ partial class MainWin {
    readonly Border selector=new(),detail=Block(null,Back,6);
    readonly TextBox query=Box("",146);
    readonly CheckBox trace;
-   readonly Button inspect,activate,unhook;
+   readonly Button inspect,activate;
    readonly List<Entry> all=[];
    internal readonly DataGrid Rows=Table(("帧","Frame",63),("触发者","Actor",88),("目标","Target",52),("步骤","Label",194),("结算记录","Detail",0));
    internal J Snapshot;
    List<ModEntry> sets=[];
    ModEntry chosen;
+   int setRevision;
+   bool parked,reportPending;
    int group;
    bool choosing,following;
    internal ElementWorkspace(MainWin win){
      w=win;Tag="元素与反应";Background=B(Back);ClipToBounds=true;
      trace=Check("记录节点",w.BoundElements?["trace"]?.Yes()??true,_=>{});
      trace.ToolTip="应用时记录公式快照和跳过原因，可双击复算或按节点画曲线。长排轴可关闭以节省内存，仍保留反应和附着记录。";
-     var build=Wrap(T("元素与反应",White,15,true),Btn("新建元素",()=>Edit(EL.Element)),Btn("新建反应",()=>Edit(EL.Reaction)),
-       Btn("原版规则",()=>Edit("original"),true,"打开七元素、反应和产物的可编辑副本。"),
-       Btn("用原版模拟",()=>_=UseOriginal(),false,"保留当前队伍与排轴，用内置原版节点图重算。"),
-       Btn("新建规则集",()=>Edit(EL.Set)),Btn("辉光示例",()=>Edit("example"),false,"打开示例规则集副本。"),
-       Btn("载入示例排轴",LoadExample,false,"切换到示例队伍、动作与辉光规则。"),
-       Btn("模组管理器",()=>w.OpenModArea("模组管理器")),Btn("战斗规则",()=>w.OpenModArea("战斗规则")));
-     var run=Wrap(T("规则集",Dim),selector,Btn("刷新",ReloadSets),Btn("编辑",EditChosen),trace,
-       Btn("只读对照",()=>_=Use("compare"),false,"不映射攻击，只对照原生公式。"),
-       activate=Btn("应用并模拟",()=>_=Use("local"),true),Btn("同种子对照",()=>_=Compare(),false,"原生与实验各试算一次，保留当前排轴。"),
-       unhook=Btn("切回原生",()=>_=Use("native")));
-     var filter=Pick(["结算步骤","附着与消耗","反应与产物","命中与伤害","未触发原因","公式快照","原生公式","所有步骤"],0,i=>{group=i;Filter();},136);
-     query.ToolTip="搜索反应、元素、帧、队员或步骤，空格分词。";
+     bool Available()=>chosen!=null||w.BoundElements!=null;
+     var menus=w.LibraryMenus("elements",
+       ("新建",[
+         new("新建元素",()=>Edit(EL.Element),"定义一种可附着的自定义元素。"),
+         new("新建反应",()=>Edit(EL.Reaction),"设置触发元素、消耗和产物。"),
+         new("新建规则集",()=>Edit(EL.Set),"把元素和反应组合为可模拟的规则集。")]),
+       ("规则",[
+         new("原版规则",()=>Edit("original"),"编辑七元素、反应和产物的副本。"),
+         new("用原版模拟",()=>_=UseOriginal(),"保留当前队伍与排轴，用内置原版节点图重算。"),
+         new("刷新",ReloadSets,"重新读取本机已发布的规则集。"),null,
+         new("只读对照",()=>_=Use("compare"),"保留原生结算，只核对挂载的公式。",Available),
+         new("同种子对照",()=>_=Compare(),"两套结算使用同一随机种子，保留当前排轴。",Available),
+         new("切回原生",()=>_=Use("native"),"解除当前排轴的元素规则绑定并重算。",()=>w.BoundElements!=null)]),
+       ("记录",[
+         new("定位当前帧",()=>SelectNear(w.current),"定位到最接近播放头的记录。",()=>all.Count>0),
+         new("查看公式",()=>_=Inspect(),"检查选中记录的公式、输入和计算结果。",()=>inspect.IsEnabled),
+         new("记录节点",()=>trace.IsChecked=trace.IsChecked!=true,trace.ToolTip.ToString(),null,
+           ()=>trace.IsChecked==true?"✓ 记录节点":"记录节点")]),
+       ("示例",[
+         new("辉光示例",()=>Edit("example"),"在副本中查看辉光示例规则。"),
+         new("载入示例排轴",LoadExample,"确认后切换到示例队伍、动作和规则。")]),
+       ("工具",[
+         new("模组管理器",w.ShowMods,EditorHelp("mods")),
+         new("战斗规则",()=>w.OpenModArea("战斗规则"),EditorHelp("rules"))]));
+     var edit=Btn("编辑",EditChosen,false,"编辑选中的规则集副本。");
+     activate=Btn("应用并模拟",()=>{if(Available())_=Use("local");else _=UseOriginal();},true);
+     var filter=Pick(["结算步骤","附着与消耗","反应与产物","命中与伤害","未触发原因","公式快照","原生公式","所有步骤"],0,i=>{group=i;Filter();},122);
+     query.Width=double.NaN;query.MinWidth=42;
+     query.ToolTip="按反应、元素、帧、队员或步骤搜索，多个词用空格分隔。";
      query.TextChanged+=(_,_)=>Filter();
-     var tools=Wrap(filter,query,Btn("清除",()=>{filter.SelectedIndex=0;query.Clear();}),
-        Btn("定位当前帧",()=>SelectNear(w.current)),inspect=Btn("查看公式",()=>_=Inspect()),size);
-     var top=Col(Block(Col(build,run),Bar,4),Block(Col(info,tools),PanelBg,4));
-     ForColumn(3,"Ink","Label");ForColumn(4,null,"Detail");Rows.Columns[4].MinWidth=190;
+     var clear=QuietAction("清除",()=>{filter.SelectedIndex=0;query.Clear();},"清除搜索并恢复结算步骤。");
+     var locate=QuietAction("定位当前帧",()=>SelectNear(w.current),"滚动到当前战斗帧的附近。");
+     inspect=QuietAction("查看公式",()=>_=Inspect(),"双击带有公式输入的记录也可以查看。");
+     var tools=Docked(query,left:filter,right:Row(clear,locate,inspect,size));
+     var caption=T("规则集",Dim);
+     var run=Docked(selector,left:caption,right:Row(edit,trace,activate));
+     var heading=Docked(info,left:menus);
+     heading.Background=run.Background=Brushes.Transparent;
+     var top=Col(Block(Col(heading,run),Bar,4),Block(tools,PanelBg,3));
+     ForColumn(1,null,"Actor");ForColumn(3,"Ink","Label");ForColumn(4,null,"Detail");
+     Rows.Columns[1].MinWidth=66;Rows.Columns[2].MinWidth=47;Rows.Columns[3].MinWidth=90;Rows.Columns[4].MinWidth=85;
+     SizeChanged+=(_,e)=>{
+       if(!e.WidthChanged)return;
+       double width=UiUnits(e.NewSize.Width);
+       Display(trace,width>=510);Display(caption,width>=475);Display(info,width>=478);
+       Display(locate,width>=580);Display(inspect,width>=476);Display(size,width>=340);
+       filter.Width=width>=344?124:93;
+       Rows.Columns[0].Width=width>=490?63:50;
+       Rows.Columns[1].Visibility=width>=376?Visibility.Visible:Visibility.Collapsed;
+       Rows.Columns[2].Visibility=width>=530?Visibility.Visible:Visibility.Collapsed;
+       Rows.Columns[3].Width=width>=650?194:width>=442?136:94;
+     };
      Rows.Tag="元素流程记录";
      Rows.SelectionChanged+=(_,_)=>SelectRow();
      Rows.MouseDoubleClick+=(_,e)=>{
@@ -55,7 +92,7 @@ partial class MainWin {
      };
      detail.MaxHeight=148;
      Child=Docked(Rows,top:top,bottom:Col(detail,Block(notice,Bar,4)));
-     Loaded+=(_,_)=>{w.RuleResult-=Report;w.RuleResult+=Report;ReloadSets();Report();};
+     Loaded+=(_,_)=>{parked=reportPending=false;w.RuleResult-=Report;w.RuleResult+=Report;ReloadSets();Report();};
      Unloaded+=(_,_)=>w.RuleResult-=Report;
      void ForColumn(int i,string brush,string tooltip){
        var style=new Style(typeof(TextBlock));
@@ -67,21 +104,33 @@ partial class MainWin {
      }
    }
    void Say(string text,string color=Dim){notice.Text=text;notice.Foreground=B(color);notice.ToolTip=text;}
+   internal void Park()=>parked=true;
+   internal void Resume(bool planChanged,bool reportChanged){
+     parked=false;
+     if(planChanged||setRevision!=w.modRevision)ReloadSets();
+     if(reportPending||reportChanged)Report();
+     reportPending=false;
+   }
    internal void ReloadSets(){
      var prior=chosen?.Id;
      sets=new ModCatalog(Home).Search(EL.Set,"Published").ToList();
+     setRevision=w.modRevision;
      var bound=w.BoundElements?["package"];
      bool pinned=bound!=null;
      if(pinned)sets.Insert(0,null);
      int start=prior==null?0:Math.Max(sets.FindIndex(x=>x?.Id==prior),0);
      var box=Pick(sets.Select(x=>x==null?"排轴快照 · "+Title(bound["source"])+"  v"+bound["source"]["revision"]:x.Name+"   "+x.Version),
-       start,i=>Choose(sets[i]),214);
-     if(sets.Count==0){box=Pick(["尚无规则集"],0,null,214);box.IsEnabled=false;}
+       start,i=>Choose(sets[i]));
+     if(sets.Count==0){box=Pick(["内置原版"],0);box.IsEnabled=false;}
+     box.Width=double.NaN;box.MinWidth=36;box.ToolTip="选择已发布的规则集，或使用当前排轴的规则快照。";
      box.Tag="选择元素规则集";selector.Child=box;
-     Choose(sets.ElementAtOrDefault(start));unhook.IsEnabled=pinned;
+     Choose(sets.ElementAtOrDefault(start));
    }
    void Choose(ModEntry item){
-     chosen=item;activate.IsEnabled=item!=null||w.BoundElements!=null;
+     chosen=item;
+     bool ready=item!=null||w.BoundElements!=null;
+     activate.Content=ready?"应用并模拟":"用原版模拟";
+     activate.ToolTip=ready?"在当前排轴应用选定的规则集并重算。":"用内置七元素规则重算当前排轴。";
    }
    async void Edit(string type,J source=null){
      try{
@@ -96,7 +145,7 @@ partial class MainWin {
        var draft=new ModCatalog(Home).Items.FirstOrDefault(x=>x.Key==chosen.Key&&x.Revision==chosen.Revision&&x.State==ModState.Draft);
        Edit(EL.Set,draft?.Data??chosen.Data);
      }else if(EL.SetOfPlan(w.plan) is {} src)Edit(EL.Set,EL.CopyObject(EL.Wrap(EL.Set,src)));
-     else Edit(EL.Set);
+     else Edit("original");
    }
    async Task Run(Func<Task> work){
      if(choosing)return;
@@ -142,11 +191,12 @@ partial class MainWin {
      Say("已载入辉光示例。试试筛选「反应与产物」，或对照同种子下的原生结果。",Green);
    });
    internal void Report(){
+     if(parked){reportPending=true;return;}
      var run=w.result?["elementRun"];
      all.Clear();Snapshot=null;
      if(run==null){
-       info.Text="原生反应    ·    选择规则集后模拟，可逐帧查看元素变化。";
-       Say("选择「原版规则」编辑附着与反应，或点「用原版模拟」直接重算当前排轴。");
+       info.Text="原生反应";info.ToolTip="当前排轴使用原生反应。";
+       Say("从「规则」编辑原版副本，或选择规则集进行模拟。");
        Filter();return;
      }
      var pkg=w.actual?["elementRules"]?["package"];

@@ -3,7 +3,7 @@ using System.Windows.Shapes;
 namespace Rotation;
 
 sealed partial class BlueprintPane {
-  bool modalMove,detach,panMoved,hideTools;
+  bool modalMove,detach,panMoved;
   Point panOrigin;
   Handle resizing;
   readonly List<FrameworkElement> copies=new();
@@ -27,8 +27,6 @@ sealed partial class BlueprintPane {
       case Key.X:DeleteSelection();return true;
       case Key.G:StartMove(Mouse.GetPosition(world),true);return true;
       case Key.H:Fold(selected);return true;
-      case Key.T:hideTools=!hideTools;toolPanel.Visibility=hideTools?Visibility.Collapsed:Visibility.Visible;return true;
-      case Key.N:inspector.Visibility=inspector.IsVisible?Visibility.Collapsed:Visibility.Visible;return true;
       case Key.Home:if(rules!=null)rules.Fit();else Fit();return true;
       case Key.Decimal:
         if(single==null)Fit();else if(s.Doc.Kind=="enemy")SeeEnemy(single.Id);else CenterOn(single.Id);
@@ -49,7 +47,8 @@ sealed partial class BlueprintPane {
   void SelectionChanged(){Paint();SyncTree();RefreshProps();}
   void ViewportDown(object sender,MouseButtonEventArgs e){
     if(e.ChangedButton is not (MouseButton.Middle or MouseButton.Right))return;
-    if(Ancestor<NumericField>(e.OriginalSource as DependencyObject)?.Interacting==true||Ancestor<TextBox>(e.OriginalSource as DependencyObject)!=null)return;
+    var source=e.OriginalSource as DependencyObject;
+    if(Ancestor<NumericField>(source)?.Interacting==true||Ancestor<TextBox>(source)!=null||Ancestor<ComboBox>(source)!=null)return;
     e.Handled=true;
     if(mode!=Mode.None){CancelDrag();return;}
     viewport.Focus();
@@ -115,7 +114,9 @@ sealed partial class BlueprintPane {
     if(modalMove){EndMove(p);e.Handled=true;return;}
     if(mode!=Mode.None)return;
     var source=e.OriginalSource as DependencyObject;
-    if(source==null||Ancestor<TextBox>(source)!=null||Ancestor<NumericField>(source)!=null)return;
+    // The original source can be the dropdown's arrow or its text. Let the
+    // control receive the press before the canvas takes focus and capture.
+    if(source==null||Ancestor<TextBox>(source)!=null||Ancestor<NumericField>(source)!=null||Ancestor<ComboBox>(source)!=null)return;
     viewport.Focus();
     e.Handled=true;
     if(AtSocket(p,source) is {} tag){

@@ -22,7 +22,7 @@ partial class MainWin {
     owner.SeekDecision(frame);
     if(Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))owner.InspectDecisions(step:row.Index-1);
    });
-   button.Background=Brushes.Transparent;button.MinWidth=0;button.MinHeight=0;button.Padding=M(2,0);button.Margin=new();button.IsTabStop=false;
+   button.Background=Brushes.Transparent;button.MinWidth=0;button.MinHeight=0;button.Padding=new();button.Margin=new();button.IsTabStop=false;
    button.DataContextChanged+=(_,_)=>owner.RenderDecision(button);
    var link=new WeakReference<Button>(button);
    button.Loaded+=(_,_)=>{owner.verdicts.Add(link);owner.RenderDecision(button);};
@@ -42,9 +42,22 @@ partial class MainWin {
  void RenderDecision(Button b){
   if(b.DataContext is not StepRow row)return;
   void Set(string label,string color,string tip,bool enabled=true){
-   var caption=T(label,color,12);caption.TextTrimming=TextTrimming.CharacterEllipsis;
-   b.Content=caption;b.IsEnabled=enabled;
-   var text=Para(tip,White);text.MaxWidth=500;b.ToolTip=Block(text,PanelBg,6);
+   if(b.Content is not AdaptiveCaption caption){
+     caption=new AdaptiveCaption{Margin=new Thickness(0),TextAlignment=TextAlignment.Center};
+     PreferenceTheme.SetTextSize(caption,12);
+     b.Content=caption;
+   }
+   caption.Foreground=B(color);
+   string brief=label switch{
+     "已施放未命中"=>"未中","上次结果"=>"上次","未请求"=>"未请","未执行"=>"未行",
+     _ when label.StartsWith("等待 ")=>"等"+label[3..].Replace(" 帧",""),
+     _ when label.StartsWith('F')=>label[1..],
+     _=>label
+   };
+   caption.Set(label,brief);caption.ToolTip=null;
+   b.IsEnabled=enabled;
+   if(b.ToolTip is Border {Child:TextBlock text})text.Text=tip;
+   else{var description=Para(tip,White);description.MaxWidth=500;b.ToolTip=Block(description,PanelBg,6);}
    ToolTipService.SetShowOnDisabled(b,true);ToolTipService.SetShowDuration(b,30000);
   }
   if(result==null||result["why"]==null){Set("—",Dim,"模拟后显示本步的执行情况",false);return;}

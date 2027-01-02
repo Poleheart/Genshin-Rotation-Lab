@@ -23,7 +23,7 @@ import (
 	"github.com/genshinsim/gcsim/pkg/gcs/parser"
 	"github.com/genshinsim/gcsim/pkg/model"
 	"github.com/genshinsim/gcsim/pkg/result"
-	"github.com/genshinsim/gcsim/pkg/stats"
+	"github.com/genshinsim/gcsim/pkg/simulation"
 	"github.com/genshinsim/gcsim/pkg/worker"
 )
 
@@ -33,6 +33,7 @@ type Options struct {
 	InputBatch       *rotation.Batch
 	SpatialPath      string // optional sidecar for a single replay only
 	DecisionPath     string // enemy choices for the detailed replay, never batch workers
+	DamageTrial      bool   // omit serialized party panels on internal DPS trials only
 	ResultSaveToPath string // file name (excluding ext) to save the result file; if "" then nothing is saved to file
 	GZIPResult       bool   // should the result file be gzipped; only if ResultSaveToPath is not ""
 	ConfigPath       string // path to the config file to read
@@ -152,52 +153,15 @@ func run(ctx context.Context, file *ast.File, cfg string, simcfg *info.ActionLis
 		aggregators = append(aggregators, a)
 	}
 
-	// set up a pool
-	respCh := make(chan stats.Result)
-	errCh := make(chan error)
-	pool := worker.New(simcfg.Settings.NumberOfWorkers, respCh, errCh)
-	pool.StopCh = make(chan bool)
-
-	// spin off a go func that will queue jobs for as long as the total queued < iter
-	// this should block as queue gets full
-	go func() {
-		// make all the seeds
-		wip := 0
-		for wip < simcfg.Settings.Iterations {
-			pool.QueueCh <- worker.Job{
-				File:    file,
-				Cfg:     simcfg.Copy(),
-				Actions: gcsl.Copy(),
-				Seed:    seedFunc(),
-			}
-			wip++
-		}
-	}()
-
-	defer close(pool.StopCh)
-
-	// start reading respCh, queueing a new job until wip == number of iterations
-	count := 0
-	for count < simcfg.Settings.Iterations {
-		select {
-		case result := <-respCh:
-			summary := agg.Summarize(&result)
-			for _, a := range aggregators {
-				a.Add(&summary)
-			}
-			count += 1
-		case err := <-errCh:
-			// error encountered
-			return &model.SimulationResult{}, err
-		case <-ctx.Done():
-			return &model.SimulationResult{}, ctx.Err()
-		}
+	if err := Batch(ctx, file, simcfg, gcsl, seedFunc, aggregators, nil); err != nil {
+		return &model.SimulationResult{}, err
 	}
 
 	result, err := GenerateResult(cfg, simcfg)
 	if err != nil {
 		return result, err
 	}
+	result.SimulatorSettings.NumberOfWorkers = uint32(worker.Width(simcfg.Settings.NumberOfWorkers, simcfg.Settings.Iterations))
 
 	// generate final agg results
 	stats := &model.SimulationStatistics{}
@@ -207,6 +171,38 @@ func run(ctx context.Context, file *ast.File, cfg string, simcfg *info.ActionLis
 	result.Statistics = stats
 
 	return result, nil
+}
+
+// Batch shares the same deterministic reduction between regular runs and
+// optimization. The optional observer owns only its numbered sample. It may
+// set up selective frame/hit capture and return a post-run callback.
+func Batch(ctx context.Context, file *ast.File, cfg *info.ActionList, actions ast.Node, seed func() int64,
+	aggregators []agg.Aggregator, observe func(int, *simulation.Simulation) func()) error {
+	return worker.Ordered(ctx, cfg.Settings.Iterations, cfg.Settings.NumberOfWorkers, func(_ int) worker.Job {
+		return worker.Job{File: file, Cfg: cfg.Copy(), Actions: actions.Copy(), Seed: seed()}
+	}, func(i int, job worker.Job) (agg.Summary, error) {
+		s, err := job.Simulation()
+		if err != nil {
+			return agg.Summary{}, err
+		}
+		var done func()
+		if observe != nil {
+			done = observe(i, s)
+		}
+		res, err := s.Run()
+		if err != nil {
+			return agg.Summary{}, err
+		}
+		if done != nil {
+			done()
+		}
+		// Reduce per-event arrays here so only compact summaries wait in line.
+		return agg.Summarize(&res), nil
+	}, func(summary *agg.Summary) {
+		for _, a := range aggregators {
+			a.Add(summary)
+		}
+	})
 }
 
 // Note: this generation should be iteration independent (iterations do not change output)

@@ -54,6 +54,7 @@ partial class MainWin {
      ruler=Tool("测距",()=>map.SetMeasure(!map.Measuring),"在图中拖动测距，吸附对象中心。Alt 自由测量，Esc 清除    M");
      details=Tool("详情",ToggleInfo,"查看对象、领域和攻击判定    N");
      layers=Tool("图层 ▾",OpenLayers,"选择绘制内容和判定保留帧数");
+     enigmaButton=Tool("元虚 ▾",OpenEnigmas,"查看萍末的元虚数量，定位生成与显化。圆环标记蓝图的主目标判定中心。");
      position.Text=PointerHelp;
      position.ToolTip="滚轮以鼠标位置缩放，中键或右键拖动平移。单击选择，重复单击轮选重叠对象。双击命中的对象查看伤害。按住 Shift 单击空地选取重叠的领域。";
      RowDefinitions.Add(new(){Height=GridLength.Auto});
@@ -102,6 +103,7 @@ partial class MainWin {
      Add(bar,fit,147);Add(bar,follow,229);Add(bar,ruler,292);Add(bar,layers,109);Add(bar,details,215);
      Add(bar,Tool("适配范围",map.FitArea,"显示当前全部对象、领域和攻击范围    A"),473);
      Add(bar,Tool("布置…",()=>{Pause();w.EditFieldLayout();},"布置训练木桩或调整遭遇部件"),412);
+     bar.Children.Add(enigmaButton);enigmaButton.Visibility=Visibility.Collapsed;
      Add(bar,count,786);
      var head=Docked(position,left:bar);head.Background=Brushes.Transparent;
      header.Child=head;header.Padding=M(3,2);
@@ -131,6 +133,7 @@ partial class MainWin {
      Light(follow,settings.Follow);Light(ruler,map.Measuring);Light(details,inspector.Visibility==Visibility.Visible);
      if(scene==null)return;
      int f=map.Frame;
+     RefreshEnigmas();
      prev.IsEnabled=scene.Next(f,-1)>=0;next.IsEnabled=scene.Next(f,1)>=0;
      bool tail=map.Attack!=null&&map.Attack.F!=f;
      stamp.Text=$"/ {scene.End}   {f/60d:0.000} s";
@@ -189,7 +192,7 @@ partial class MainWin {
        case Key.S:ToggleSolo();break;
        case Key.PageUp:Cycle(-1);break;
        case Key.PageDown:Cycle(1);break;
-       case Key.N:ToggleInfo();break;
+       case Key.N:if(!e.IsRepeat)ToggleInfo();break;
        case Key.Escape:Pause();map.Clear();break;
        default:return false;
      }
@@ -219,7 +222,7 @@ partial class MainWin {
      Option("元素附着",settings.Aura,x=>settings.Aura=x);
      Option("移动轨迹 · 最近 90 帧",settings.Trails,x=>settings.Trails=x);
      popup.Items.Add(new Separator());
-     Option("召唤物、草原核与岩造物",settings.Objects,x=>settings.Objects=x);
+     Option("召唤物、元虚、草原核与岩造物",settings.Objects,x=>settings.Objects=x);
      Option("领域与索敌范围",settings.Fields,x=>settings.Fields=x);
      Option("敌人行动、预警与危险区域",settings.Threats,x=>settings.Threats=x);
      Option("攻击判定",settings.Attacks,x=>settings.Attacks=x);

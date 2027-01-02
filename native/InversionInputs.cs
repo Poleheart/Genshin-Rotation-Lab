@@ -86,9 +86,7 @@ partial class MainWin {
        limits.Children.Add(Card(box));
      }
      if(Inputs.Count==0){
-       limits.Children.Add(Card(Col(T("试一次已知样本",White,14,true),
-         Para("示例已准备一张角色技能图、两条排轴和实测值。可以直接反推冰元素战技倍率，再核对第二条排轴。"),
-         Wrap(Btn("打开霜脉示例",async()=>await LoadExample(),true)))));
+       limits.Children.Add(Para("从「实验」打开霜脉示例，可试算已有观测数据。",Dim));
      }else limits.Children.Add(Wrap(Btn("设置拟合观测 →",()=>Show(1),true)));
      limits.Children.Add(Para("步长从下限起算，不跨过上限。相同输入接到多处时统一取值，分别挂载的实例可以独立调整。"));
      if(wide){

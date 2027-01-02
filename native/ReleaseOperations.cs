@@ -96,7 +96,7 @@ partial class MainWin {
       actions.Children.Add(TaskButton("预检所选分卷",PreviewImport,true));
       Hint("请选择一卷或完整压缩包。");
     }
-    internal async Task LoadBundle(string path){
+    internal async Task LoadBundle(string path,J confirmed=null){
       incoming=null;filename=path;volume=null;volumeIndex=-1;
       if(Path.GetExtension(path).Equals(".zip",StringComparison.OrdinalIgnoreCase)){
         volume=await Task.Run(()=>ReleaseVolume.Inspect(path));
@@ -105,7 +105,7 @@ partial class MainWin {
         return;
       }
       Change(1);
-      var doc=await Task.Run(()=>ReleaseCodec.ReadFile(path));
+      var doc=confirmed??await Task.Run(()=>ReleaseCodec.ReadFile(path));
       incoming=await Prepare(progress=>ReleaseCodec.Open(Home,doc,w.db,progress));
       await PreviewImport();
     }

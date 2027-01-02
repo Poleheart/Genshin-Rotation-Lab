@@ -15,7 +15,8 @@ partial class MainWin {
    readonly Border body=new(){ClipToBounds=true},inspect=new(){Background=B(PanelBg),ClipToBounds=true};
    readonly ScrollViewer infoScroll;
    readonly List<Button> tabs=[];
-   readonly Button back,copy,compact;
+   readonly Button compact;
+   readonly Action updateCommands;
    readonly StackPanel page=new();
    readonly ColumnDefinition left=new(){Width=new(56,GridUnitType.Star)};
    readonly ColumnDefinition middle=new(){Width=new(5)};
@@ -28,28 +29,52 @@ partial class MainWin {
    internal DebugPane(MainWin win){
      w=win;Focusable=true;Background=B(Back);ClipToBounds=true;
      position=new NumericField("0",0,MaxPlanFrames,true,s=>w.Seek(int.Parse(s)),74);
-     var start=Btn("采集",()=>Capture(),true,"仅本次模拟采集。平常运行不开启调试。");
-     var options=Btn("设置",CaptureDialog,false,"选择样本、帧范围、队员、端口和记录上限");
-     compact=Btn("详情 ▸",()=>{detailOnly=!detailOnly;Responsive();}) ;compact.Visibility=Visibility.Collapsed;
-     var actions=Row(Btn("◀",()=>w.TraceStep("step",-1),false,"上一步    Shift + F10"),
-       Btn("单步",()=>w.TraceStep("step"),false,"下一条实际执行指令    F10"),
-       Btn("下一事件",()=>w.TraceStep("event"),false,"下一事件    F11    ·    上一事件    Shift + F11"),
-       Btn("下一帧",()=>w.TraceStep("frame"),false,"下一战斗帧    F8    ·    上一帧    Shift + F8"),
-       Btn("继续",()=>w.TraceStep("continue"),true,"下一断点或失败的断言    F5    ·    上一处    Shift + F5"),
-       T("F",Blue,12,true),position,Btn("断点",()=>w.TogglePoint(),false,"当前指令添加或移除断点    F9"),
-       Btn("观察",()=>w.TogglePoint("观察"),false,"固定同一节点或端口的已求值结果"));
-     copy=Btn("固定对照",PinRun,false,"保留当前记录。修改方案后再次采集，可比较两次执行顺序。");
-     back=Btn("首个差异",Difference,false,"优先比较固定记录。没有固定记录时检查直伤公式对照。");
      bool archived=w.archive!=null;
-     var strip=Row(actions,Btn("本帧数据",FrameDetails,false,"查看当前帧的属性、状态、命中和资源"));
-     if(!archived||w.comparison!=null)strip.Children.Add(copy);
-     strip.Children.Add(back);
-     strip.Children.Add(Btn("导出记录",Export,false,"包含战斗日志、逐帧数据与已匹配的源图，可用打开记录离线回看"));
-     tools=strip;
-     var access=archived?Row(Btn("返回保存位置",()=>w.GoTrace(Run.BySeq.GetValueOrDefault(w.archive.Seq),at:w.archive.Frame))):
-       Row(start,options,Btn("打开记录",w.OpenArchive,false,"在独立窗口回看导出的调试记录，无需重新模拟"));
-     var head=Docked(Horizontal(strip),left:access,right:compact);
+     bool Live()=>Run!=null;
+     compact=Btn("详情 ▸",()=>{detailOnly=!detailOnly;Responsive();},false,"切换指令列表和当前指令详情。");
+     compact.Visibility=Visibility.Collapsed;
+     var files=new List<LibraryCommand>();
+     if(!archived){
+       files.Add(new("采集当前排轴",()=>Capture(),"仅在这一次模拟中采集指令。"));
+       files.Add(new("设置样本与帧段…",CaptureDialog,"选择样本、帧段、队员、端口和记录上限。"));
+       files.Add(new("打开历史记录",w.OpenArchive,"在独立窗口回看已保存的记录。"));
+     }else files.Add(new("返回保存位置",()=>w.GoTrace(Run.BySeq.GetValueOrDefault(w.archive.Seq),at:w.archive.Frame),"跳回打开记录时保存的帧。"));
+     files.Add(new("导出记录",Export,"包含日志、逐帧数据与已匹配的源图，供离线回看。",Live));
+     var groups=new List<(string,LibraryCommand[])>{("文件",files.ToArray())};
+     groups.Add(("调试",[
+       new("上一步",()=>w.TraceStep("step",-1),"返回前一条指令。Shift + F10",Live),
+       new("单步",()=>w.TraceStep("step"),"执行下一条指令。F10",Live),
+       new("下一事件",()=>w.TraceStep("event"),"下一事件 F11，上一事件 Shift + F11。",Live),
+       new("下一帧",()=>w.TraceStep("frame"),"下一帧 F8，上一帧 Shift + F8。",Live),
+       new("继续",()=>w.TraceStep("continue"),"跳到下一断点或失败断言。F5",Live),null,
+       new("断点",()=>w.TogglePoint(),"添加或移除断点。F9",Live),
+       new("观察",()=>w.TogglePoint("观察"),"固定当前节点或端口的值。",Live),
+       new("本帧数据",FrameDetails,"查看本帧的属性、状态、命中和资源。",Live)]));
+     groups.Add(("对照",[
+       new("固定对照",PinRun,"保留这次结果，在下次采集后对照指令顺序。",()=>Live()&&(!archived||w.comparison!=null),
+         ()=>w.comparison==null?"固定对照":"解除对照"),
+       new("首个差异",Difference,"优先比较固定记录，否则查看直伤公式对照。",Live)]));
+     if(!archived)groups.Add(("样例",DebugExamples()));
+     var menus=w.LibraryMenus("debug",groups.ToArray());
+     var start=Btn("采集",()=>Capture(),true,"采集当前排轴。普通模拟不采集调试记录。");
+     var tick=Btn("单步",()=>w.TraceStep("step"),false,"下一条指令  F10");
+     var next=Btn("下一帧",()=>w.TraceStep("frame"),false,"下一帧  F8");
+     var play=Btn("继续",()=>w.TraceStep("continue"),true,"跳到下一断点或失败断言  F5");
+     var point=Btn("断点",()=>w.TogglePoint(),false,"添加或移除断点  F9");
+     var jump=Row(T("F",Blue,12,true),position);
+     var strip=Wrap(tick,next,play,jump,point);tools=strip;
+     var access=Row(menus,start);
+     var header=Wrap(access,strip);
+     var head=Docked(header,right:compact);
      head.Background=B(Bar);
+     void Commands(){
+       double width=UiUnits(ActualWidth);
+       Display(start,!archived&&(Run==null||width>=620));
+       Display(strip,Run!=null);Display(point,width>=765);
+       Display(jump,Run!=null);Display(play,width>=390);Display(next,width>=306);
+     }
+     SizeChanged+=(_,_)=>Commands();Loaded+=(_,_)=>Commands();
+     updateCommands=Commands;
      list.CanUserSortColumns=false;list.RowHeight=27;
      list.SelectionChanged+=(_,_)=>{if(!updating&&list.SelectedItem is TraceRow row)w.GoTrace(row,reveal:false);};
      list.MouseDoubleClick+=(_,_)=>{if(list.SelectedItem is TraceRow)Show(1);};
@@ -62,18 +87,23 @@ partial class MainWin {
      ActionItem("复制记录",()=>{if(RowNow!=null)Clipboard.SetText(RowNow.Detail);});
      list.ContextMenu=menu;
      search.ToolTip="搜索名称、事件、端口、节点编号、路径或挂载编号";
-     var find=Row(filter,actor,target,search,Btn("清除",()=>Scope(0)),count);
+     var find=Wrap(filter,actor,target,search,QuietAction("清除",()=>Scope(0),"清除指令范围和筛选条件。"),count);
+     find.SizeChanged+=(_,e)=>{
+       var width=UiUnits(e.NewSize.Width);Display(count,width>=486);
+       filter.Width=width<370?106:127;actor.Width=target.Width=width<370?88:103;
+       search.Width=width<370?158:126;
+     };
      filter.SelectionChanged+=(_,_)=>{if(filter.SelectedIndex==13)Relate();FilterChanged();};search.TextChanged+=(_,_)=>FilterChanged();
      actor.SelectionChanged+=(_,_)=>FilterChanged();target.SelectionChanged+=(_,_)=>FilterChanged();
      split.ColumnDefinitions.Add(left);split.ColumnDefinitions.Add(middle);split.ColumnDefinitions.Add(right);
-     Place(split,Docked(list,Horizontal(find)),0);Place(split,splitBar=Divider(true),1);
+     Place(split,Docked(list,find),0);Place(split,splitBar=Divider(true),1);
      infoScroll=Scroll(page);
-     var nav=Row();
+     var nav=Wrap();
      foreach(string title in new[]{"指令","源图与事件块","逐击对照","断点与观察"}){
        int i=tabs.Count;var button=Btn(title,()=>Show(i));
        tabs.Add(button);nav.Children.Add(button);
      }
-     Place(split,Docked(inspect,Horizontal(nav)),2);
+     Place(split,Docked(inspect,nav),2);
      var footer=Docked(notice,left:statusText);
      footer.Background=B(Back);
      Child=Docked(body,head,footer);
@@ -81,8 +111,17 @@ partial class MainWin {
      Loaded+=(_,_)=>{Rebind();Responsive();};
    }
    static ScrollViewer Horizontal(UIElement line)=>new(){Content=line,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled};
+   readonly SideColumns sideColumns=new();
+   internal bool ToggleSidebar(bool leftPanel){
+     if(Run==null||!split.IsVisible)return false;
+     if(small){detailOnly=!detailOnly;Responsive();}
+     else sideColumns.Toggle(split,leftPanel);
+     return true;
+   }
    void Responsive(){
      bool single=ActualWidth<830;
+     if(single!=small)sideColumns.Reset();
+     else if(sideColumns.FoldedLeft!=null)return;
      if(single!=small){left.Width=new(56,GridUnitType.Star);right.Width=new(44,GridUnitType.Star);}
      small=single;compact.Visibility=small&&Run!=null?Visibility.Visible:Visibility.Collapsed;
      compact.Content=detailOnly?"◂ 记录":"详情 ▸";
@@ -118,7 +157,7 @@ partial class MainWin {
      try{
        GraphView=null;MarkedBlock="";located=null;related=null;
        if(sourceHint.Parent is Panel old)old.Children.Remove(sourceHint);
-       body.Child=Run==null?Empty():split;tools.IsEnabled=Run!=null;
+       body.Child=Run==null?Empty():split;tools.IsEnabled=Run!=null;updateCommands();
        if(Run==null){
          list.ItemsSource=null;visible=null;page.Children.Clear();inspect.Child=null;
          statusText.Text="未采集";notice.Text="普通模拟不记录节点轨迹";statusText.ToolTip=null;return;
@@ -176,7 +215,7 @@ partial class MainWin {
        if(reveal&&RowNow!=null&&visible?.Contains(RowNow)!=true){actor.SelectedIndex=target.SelectedIndex=filter.SelectedIndex=0;search.Clear();RefreshList();}
        SelectCurrent();
        position.Text=Frame.ToString();
-       copy.Content=w.comparison==null?"固定对照":"解除对照";
+
        notice.Text=w.debugNotice!=""?w.debugNotice:RowNow==null?"本帧无记录":$"F{Frame}   ·   事件 #{RowNow.Event}    "+(RowNow.Hit>0?$"命中 {RowNow.Hit}   ·   目标 {RowNow.Target}":"")+(RowNow.Local==null?"":$"   局部 F{RowNow.Local}");
        notice.ToolTip=notice.Text;
        RenderDetails();

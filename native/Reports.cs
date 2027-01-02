@@ -20,11 +20,11 @@ partial class MainWin {
     if(row.Actor>=hitActorIds.Length||plan["team"].At(row.Actor)?["id"].Str()!=hitActorIds[row.Actor]){
      status.Text="队伍已变化，请重新模拟后选择队员。";return;
     }
-    OpenRotationAdvice(false,energyGoal:(row.Actor+1)+" 号位能少带多少充能？");
+    OpenRotationAdvice(false,energySlot:row.Actor+1);
    },false,"选中一名队员，按当前排轴验证降低充能后会不会推迟爆发。");
    lower.IsEnabled=false;
    energy.SelectionChanged+=(_,_)=>lower.IsEnabled=energy.SelectedItem is Item {Actor:>=0};
-   var chargeTools=Wrap(Btn("全队充能诊断",()=>OpenRotationAdvice(false,energyGoal:"全队充能诊断"),false,
+   var chargeTools=Wrap(Btn("全队充能诊断",()=>OpenRotationAdvice(false,energySlot:0),false,
     "用当前排轴重新核对缺能、冷却和接球。"),lower);
    Tab("逐帧",Scroll(frameBody));Tab("逐击",Docked(hits,forHits));Tab("战斗日志",Docked(log,forEvents));Tab("伤害构成",sources);Tab("能量",Docked(energy,chargeTools));Tab("敌人",enemy);
    eventFilter=Pick(["全部事件"],0,null,119);actorFilter=Pick(["全部角色"],0,null,107);
@@ -43,9 +43,12 @@ partial class MainWin {
      if(!changing)Filter();
    };
    LinkDebugTable(log);LinkDebugTable(hits);
+   _=new ReportFollower(this,hits,"逐击");
+   _=new ReportFollower(this,log,"日志");
+   _=new ReportFollower(this,enemy,"敌人");
    log.SelectionChanged+=(_,_)=>{if(log.SelectedItem is Item a)ReportPosition(a.Frame,a.Index,false);};
    hits.SelectionChanged+=(_,_)=>{if(hits.SelectedItem is Hit a)ReportPosition(a.Frame,a.Index,true);};
-   enemy.SelectionChanged+=(_,_)=>{if(enemy.SelectedItem is Item a)Seek(a.Frame);};
+   enemy.SelectionChanged+=(_,_)=>{if(!linkReports&&enemy.SelectedItem is Item a)Seek(a.Frame);};
    hits.MouseDoubleClick+=(_,_)=>{if(hits.SelectedItem is Hit h)InspectHit(h);};
    foreach(var t in new[]{log,enemy})t.MouseDoubleClick+=(_,_)=>{if(t.SelectedItem is Item a)InspectEvent(a,t==log);};
    viewHost.Child=Docked(tabs);
@@ -102,12 +105,17 @@ partial class MainWin {
    mainHitLens.Refresh(filterCount);
   }else if(tabs.SelectedIndex==0)PaintFrame();
  }
+ Dictionary<string,string> reportInitials=new();
+ FrameSkillStates frameSkillStates;
+ FrameSkillStates FrameSkills=>frameSkillStates??=new FrameSkillStates(result,actual??recording?.Plan);
  void BindReport(TraceRun recorded=null){
-  ForgetPreviousHit();reportRevision++;
+  ForgetPreviousHit();reportRevision++;frameSkillStates=null;
   decisionRevision=J.DeepEquals(plan,actual)?planRevision:-1;decisionIndex=null;
   recording=recorded;
   var d=result;changing=true;
   chart.Names=d["ids"].AsArray().Select(i=>Name(i.Str())).ToArray();chart.Colors=d["ids"].AsArray().Select(i=>ColorOf(i.Str())).ToArray();
+  reportInitials=StepInitials(chart.Names);
+  foreach(var grid in new[]{log,hits,sources,energy})BattleColumn.UseRoster(grid,reportInitials);
   chart.Total=d["frames"].AsArray().Count-1;
   chart.Hits=d["hits"].AsArray().Select((h,i)=>new Hit(h[0].I(),h[1].I(),Who(h[1].I()),h[2].Str(),h[3].Str(),h[4].Str(),h[5].Yes(),h[6].I(),h[7].D(),h[8].Str(),i){
    Kind=h.At(9)?["kind"].Str()??"",DisplayDamage=h.At(9)?["display"].D(h[7].D())??h[7].D()
@@ -143,6 +151,10 @@ partial class MainWin {
   UpdateDecisionCells();RefreshPanelData();Metrics();BindDebug();Seek(recording==null?Math.Min(current,chart.Total):instruction?.Frame??recording.Start);Filter();
  }
  void Seek(int f){
+  StopTableFollow();
+  SeekCore(f);
+ }
+ void SeekCore(int f){
   if(archivePane!=null){current=Math.Clamp(f,0,chart.Total);FollowFrame();return;}
   if(result==null)return;
   current=Math.Clamp(f,0,chart.Total);changing=true;timelineSlider.Value=current;frameNum.Maximum=chart.Total;frameNum.Text=current.ToString();changing=false;
@@ -152,7 +164,7 @@ partial class MainWin {
  }
  void Jump(int dir){
   var next=dir>0?chart.Hits.FirstOrDefault(h=>h.Frame>current):chart.Hits.LastOrDefault(h=>h.Frame<current);
-  if(next!=null){Seek(next.Frame);tabs.SelectedIndex=0;}
+  if(next!=null)SeekTimeline(next.Frame,next);
  }
  static string[] attributes=["当前生命值","生命值上限","当前元素能量","能量上限","战技冷却帧","爆发冷却帧","战技次数","生命之契","攻击力","防御力","元素精通","元素充能效率%","暴击率%","暴击伤害%"];
  static bool EmptyResource(KeyValuePair<string,J> entry)=>entry.Value.D(double.NaN)==0;
@@ -163,42 +175,50 @@ partial class MainWin {
      $"{name} {value.D():0.###}":name+" "+value;
  }
  new string Resources(J u)=>string.Join("    ",u[15].Pairs().Select(ResourceValue));
- UIElement FrameResources(Border host,J data,EffectVisibility settings){
-   var rows=Col();int zeroCount=0;
+ void FrameResources(FrameDisplay settings,J data,FrameSkillStates.View skills){
+   int zeroCount=0;
    var team=data[7].AsArray();
    // Collapse identical values only if every party member actually reports them.
    // Expanded mode shows each raw entry in the original order.
    var shared=new HashSet<string>();
-   void AddRow(string who,string color,IEnumerable<KeyValuePair<string,J>> values){
-     var items=Wrap();
-     foreach(var entry in values){
-       if(EmptyResource(entry)){zeroCount++;if(!settings.ShowZeros)continue;}
-       var item=T(ResourceValue(entry),White,12);
-       item.Margin=M(5,3);item.ToolTip=entry.Key+" "+entry.Value;
-       items.Children.Add(item);
+   void AddRow(IEnumerable<KeyValuePair<string,J>> values,int actor=-1){
+     var items=settings.Rows[actor+1];
+     HashSet<string> combined=null;
+     foreach(var skill in skills.Active){
+       if(skill.Actor!=actor)continue;
+       // A skill can also have a character-specific counter. Merge only
+       // matching timers, and always retain the raw fields in expanded mode.
+       var resources=team[actor][15];
+       var key=skill.Name+"剩余帧";
+       if(resources?[key]==null)key=skill.Name+" · 剩余帧";
+       if(resources?[key].I()>0){
+         if(settings.ShowZeros||skill.End-current!=resources[key].I())continue;
+         (combined??=[]).Add(key);
+       }
+       if(skill==skills.Primary)continue;
+       items.Add(skill.Name+" · "+skill.Duration(current),Who(actor)+"  "+skill.Describe(current)+"\n"+skill.Range,true);
      }
-     if(items.Children.Count==0)return;
-     var title=T(who,color,12,true);
-     title.Width=PreferenceTheme.TypeSize(75);title.ToolTip=who;title.VerticalAlignment=VerticalAlignment.Top;
-     rows.Children.Add(Docked(items,left:title));
+     foreach(var entry in values){
+       if(combined?.Contains(entry.Key)==true)continue;
+       if(EmptyResource(entry)){zeroCount++;if(!settings.ShowZeros)continue;}
+       items.Add(ResourceValue(entry),entry.Key+" "+entry.Value);
+     }
+     items.Finish();
    }
    if(team.Count>1&&!settings.ShowZeros){
      var common=team[0][15].Pairs().Where(pair=>!EmptyResource(pair)&&team.Skip(1).All(u=>
        u[15] is Obj other&&other.TryGetPropertyValue(pair.Key,out var val)&&J.DeepEquals(val,pair.Value))).ToList();
      foreach(var pair in common)shared.Add(pair.Key);
-     AddRow("全队",Dim,common);
+     AddRow(common);
+   }else settings.Rows[0].Finish();
+   for(int i=0;i<team.Count;i++)AddRow(team[i][15].Pairs().Where(pair=>!shared.Contains(pair.Key)),i);
+   var target=FrameTargets(data);
+   if(settings.TargetText!=target){
+     settings.TargetText=target;settings.Targets.Inlines.Clear();
+     BattleColors.Highlight(settings.Targets.Inlines,target);
    }
-   for(int i=0;i<team.Count;i++)AddRow(Who(i),chart.Colors[i],team[i][15].Pairs().Where(pair=>!shared.Contains(pair.Key)));
-   var target=BattleColors.Paragraph(FrameTargets(data));
-   if(zeroCount==0)rows.Children.Add(target);
-   else{
-     var toggle=QuietAction((settings.ShowZeros?"▾ 收起":"▸ 展开")+"零值 · "+zeroCount+" 项",()=>{
-       settings.ShowZeros=!settings.ShowZeros;DrawFrame(host);SaveWorkspace();
-     },"切换当前分区的零值资源。角色完整属性、本帧 JSON 和全帧 CSV 始终保留所有值。");
-     WorkspaceControl(toggle,"frame.zeros","显示或收起零值资源");
-     rows.Children.Add(Docked(target,right:toggle));
-   }
-   return rows;
+   Display(settings.Zeros,zeroCount>0);
+   if(zeroCount>0)settings.Zeros.Content=(settings.ShowZeros?"▾ 收起":"▸ 展开")+"零值 · "+zeroCount+" 项";
  }
  string Effects(J u,int f)=>string.Join("    ",result["mods"][u[14].I()].AsArray().Select(e=>e[0].Str()+" "+(e[1].I()<0?"常驻":(e[1].I()-f)+"帧")));
  static string PhaseTarget(J t){
@@ -269,50 +289,11 @@ partial class MainWin {
    var spec=t.At(10)!=null?$"引爆倍率 ×{t[10].D():0.######}    半径 {t[11].D():0.######} 米":t[3].I()>=3?"大风旋":"小风旋";
    return (t[4].Yes()?"流荡风旋":"星辉风旋")+$" #{t[1]}    {t[3]}/{t.At(7)?.I()??6}    {spec}    距自然引爆 {t[2]} 帧";
   }));
- void PaintFrame(){DrawFrame(frameBody);}
+ void PaintFrame()=>DrawFrame(frameBody);
  static TextBlock FrameDamageLabel(double amount,bool total){
    var label=total?T("累计 "+PreferenceTables.Damage(amount)):T("当帧 "+PreferenceTables.Damage(amount,1),Green,13,true);
    label.ToolTip=total?"截至本帧采样时已经结算的伤害。回调可能晚于命中，尚未结算的命中会在稍后计入。":"按逐击日志的命中帧合计。结算时点可能不同，可对照「累计」和下一帧。";
    return label;
- }
- void DrawFrame(Border frameBody,bool standalone=false){
-  if(result==null)return;
-  var x=result["frames"][current];int active=x[0].I();
-  var box=Col(Block(Wrap(T("F"+current,Blue,14,true),T(Who(active),chart.Colors[active],13,true),T(x[1]+$" · 第 {current-x[2].I()+1} 帧"),T("体力 "+x[3]),T("切人 "+(x[4].I()==0?"就绪":x[4]+"帧")),FrameDamageLabel(x[5].D(),false),FrameDamageLabel(x[6].D(),true)),"#283342",3));
-  var localEffects=frameEffects.GetOrCreateValue(frameBody);
-  box.Children.Add(FrameResources(frameBody,x,localEffects));
-  if(x[10].AsArray().Count>0)box.Children.Add(BattleColors.Paragraph(Stars(x)));
-  if(Shields(x[9])!="")box.Children.Add(Para(Shields(x[9]),Gold));
-  var p=Table(("角色","Who",95),("生命值","Value",88),("能量","Extra",86),("战技 / 爆发","Kind",113),("攻击 · 防御 · 精通","Desc",199),("充能 · 暴击率 · 暴伤 %","Info",183));
-  p.Height=50+PreferenceTheme.RowHeight*chart.Names.Length;
-  static string PanelReading(J row,int index)=>Math.Round((decimal)row[index].D(),2,MidpointRounding.AwayFromZero).ToString("F2",CultureInfo.InvariantCulture);
-  p.ItemsSource=x[7].AsArray().Select((u,i)=>new Item(current,Who(i),$"{u[4]}f ×{u[6]} / {u[5]}f",PanelReading(u,8)+" · "+PanelReading(u,9)+" · "+F(u[10].D()),PanelReading(u,11)+" · "+PanelReading(u,12)+" · "+PanelReading(u,13),F(u[0].D()),$"{u[2].D():0.#} / {u[3]}")).ToList();
-  p.MouseDoubleClick+=(_,_)=>{if(p.SelectedIndex>=0){var u=x[7][p.SelectedIndex];Info(Who(p.SelectedIndex)+" · F"+current,string.Join("\n",attributes.Select((l,j)=>l+"   "+u[j]))+"\n\n"+Resources(u)+"\n\n"+Effects(u,current));}};
-  box.Children.Add(p);
-  bool showMods=localEffects.Expanded;
-  box.Children.Add(Wrap(QuietAction(showMods?"▾ 收起状态":"▸ 状态与增益",()=>{
-    localEffects.Expanded=!showMods;DrawFrame(frameBody,standalone);SaveWorkspace();
-  },emphasis:true),QuietAction("核对开局面板",()=>new PanelCheckDesk(this,actual).View.ShowDialog()),QuietAction("本帧 JSON",ExportFrame),T("双击队员查看完整属性",Dim,11)));
-  if(showMods)foreach(var (u,i) in x[7].AsArray().Select((u,i)=>(u,i)))box.Children.Add(Para(Who(i)+"    "+Effects(u,current),chart.Colors[i]));
-  foreach(var hit in FrameHits(current)){
-    var btn=Btn("",()=>InspectHit(hit));btn.Background=B("#283342");
-    var line=T("",White,13);BattleColors.AddName(line.Inlines,hit.Who,true);
-    BattleColors.Highlight(line.Inlines,$"   {hit.Skill}   {hit.Reaction}   ");
-    line.Inlines.Add(PreferenceTheme.Ink(hit.DisplayLabel,hit.Separate?Blue:hit.Kind=="feedback"?Gold:Green));
-    btn.Content=line;box.Children.Add(btn);
-  }
-  var notes=FrameEvents(current).OrderByDescending(e=>e.Kind=="草种子"||e.Kind=="星烁反应").ToArray();
-  box.Children.Add(T("本帧事件   "+notes.Length,Dim,12,true));
-  if(notes.Length>0){
-    var rows=Para("",White);
-    foreach(var a in notes){
-      if(rows.Inlines.Count>0)rows.Inlines.Add(new System.Windows.Documents.LineBreak());
-      BattleColors.AddName(rows.Inlines,a.Who);
-      BattleColors.Highlight(rows.Inlines,$"   {a.Kind}   {a.Desc}");
-    }
-    box.Children.Add(rows);
-  }
-  frameBody.Child=box;
  }
  void Info(string name,string value,int? frame=null){
   var d=Dialog(this,name,580,535);var t=new RichTextBox{IsReadOnly=true,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Background=B("#171A1F"),Foreground=B(White),BorderThickness=new Thickness(0),Padding=new Thickness(12),SelectionBrush=B("#4984B9")};
@@ -323,13 +304,19 @@ partial class MainWin {
  }
  void ExportFrame(){
   if(result==null)return;var x=result["frames"][current];
-  var data=new {帧=current,二维战场=SceneFor(result).Export(current),秒=current/60d,前台=Who(x[0].I()),动作=x[1],体力=x[3],切换冷却=x[4],当帧伤害=x[5],累计伤害=x[6],队伍=x[7].AsArray().Select((u,i)=>new {角色=Who(i),属性=attributes.Select((s,n)=>(s,n)).ToDictionary(z=>z.s,z=>u[z.n]),状态=Effects(u,current),资源=u[15]}),目标=FrameTargets(x),目标位移与攻击力=(x.At(11) as Arr??new Arr()).Select(t=>new {目标=t[0],X=t[1],Y=t[2],重量=t[3],攻击力系数=t[4]}),护盾=Shields(x[9]),星烁反应=Stars(x),星烁对象=x[10],事件=FrameEvents(current).Select(e=>e.Details),逐击=FrameHits(current).Select(h=>h.Details)};
+  var skills=FrameSkills.At(current,x);
+  var effects=skills.Active.Select(s=>new {角色=Who(s.Actor),技能=s.Name,起始帧=s.Start,剩余帧=s.End-current,前台姿态=s.Stance&&s.Actor==x[0].I()});
+  var data=new {帧=current,二维战场=SceneFor(result).Export(current),秒=current/60d,前台=Who(x[0].I()),动作=x[1],显示动作=skills.Action,持续技能=effects,体力=x[3],切换冷却=x[4],当帧伤害=x[5],累计伤害=x[6],队伍=x[7].AsArray().Select((u,i)=>new {角色=Who(i),属性=attributes.Select((s,n)=>(s,n)).ToDictionary(z=>z.s,z=>u[z.n]),状态=Effects(u,current),资源=u[15]}),目标=FrameTargets(x),目标位移与攻击力=(x.At(11) as Arr??new Arr()).Select(t=>new {目标=t[0],X=t[1],Y=t[2],重量=t[3],攻击力系数=t[4]}),护盾=Shields(x[9]),星烁反应=Stars(x),星烁对象=x[10],事件=FrameEvents(current).Select(e=>e.Details),逐击=FrameHits(current).Select(h=>h.Details)};
   WriteFile("单帧数据|*.json","F"+current+".json",JsonSerializer.Serialize(data,Pretty));
  }
  static string Csv(IEnumerable<IEnumerable<object>> rows)=>string.Join("\r\n",rows.Select(r=>string.Join(",",r.Select(v=>"\""+(v?.ToString()??"").Replace("\"","\"\"")+"\""))));
  IEnumerable<IEnumerable<object>> FrameRows(){
-  yield return new object[]{"帧","秒","角色","动作","体力","切换冷却","当帧伤害","累计伤害","目标","护盾","星烁反应"}.Concat(chart.Names.SelectMany(n=>attributes.Append("专属资源").Select(k=>n+" "+k)));
-  int f=0;foreach(var x in result["frames"].AsArray())yield return new object[]{f,f++/60d,Who(x[0].I()),x[1],x[3],x[4],x[5],x[6],FrameTargets(x),Shields(x[9]),Stars(x)}.Concat(x[7].AsArray().SelectMany(u=>u.AsArray().Take(14).Cast<object>().Append(Resources(u))));
+  yield return new object[]{"帧","秒","角色","动作","体力","切换冷却","当帧伤害","累计伤害","目标","护盾","星烁反应"}.Concat(chart.Names.SelectMany(n=>attributes.Append("专属资源").Select(k=>n+" "+k))).Append("显示动作").Append("持续技能");
+  int f=0;foreach(var x in result["frames"].AsArray()){
+    var skills=FrameSkills.At(f,x);
+    yield return new object[]{f,f/60d,Who(x[0].I()),x[1],x[3],x[4],x[5],x[6],FrameTargets(x),Shields(x[9]),Stars(x)}.Concat(x[7].AsArray().SelectMany(u=>u.AsArray().Take(14).Cast<object>().Append(Resources(u)))).Append(skills.Action).Append(skills.Summary(f,Who));
+    f++;
+  }
  }
  IEnumerable<IEnumerable<object>> HitRows(){
    var labels=new object[]{"帧","秒","角色","来源","元素","反应","暴击","目标","伤害"};

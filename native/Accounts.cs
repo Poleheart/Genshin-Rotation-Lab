@@ -33,11 +33,12 @@ partial class MainWin {
    return saved;
  }
  void Accounts(int slot)=>OpenAccounts(slot,false);
- void OpenArtifactImport()=>OpenAccounts(0,true);
+ void OpenArtifactImport()=>OpenAccounts(-1,true);
  void OpenAccounts(int slot,bool importing,string prefer=null){
    if(InLesson){Warn("练习只使用示例库存。查看或导入个人资料请返回原工作区。");return;}
-   var d=Dialog(this,"练度与背包",1120,754);
-   d.Content=AccountsPane(slot,d.Close,!importing,importing,prefer);d.ShowDialog();
+   if(!importing&&prefer==null)RecordCommandUse("inventory.open");
+   var area=OpenEditorWorkspace("练度与背包");
+   if(area?.Live?.Content is InventoryShelf shelf)shelf.Navigate(slot,importing,prefer);
  }
  FrameworkElement CreateInventoryPane()=>AccountsPane();
  FrameworkElement AccountsPane(int slot=-1,Action close=null,bool showcase=false,bool importing=false,string prefer=null){

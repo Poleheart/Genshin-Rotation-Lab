@@ -29,7 +29,10 @@ sealed class Timeline:FrameworkElement {
  public int Total=1320,CursorFrame,DefeatFrame=-1;
  public double Zoom=1,Offset;
  public TextBlock AuraReadout=T("",Dim,12);
+ // Programmatic seeks preserve a deliberately selected row. A pointer
+ // gesture also identifies the precise hit on densely populated frames.
  public Action<int> Seek;
+ public Action<int,object> Navigate;
  public Action<Hit> OpenHit;
  public Action<Item[]> OpenEvents;
  public Action<string> Hint;
@@ -79,8 +82,15 @@ sealed class Timeline:FrameworkElement {
    _=>Math.Max(HeightPer*.42,Math.Min(PreferenceTheme.TypeSize(15)+5,HeightPer-9))
  };
  protected override Size MeasureOverride(Size available)=>new(0,Math.Max(80,Top+Names.Length*PreferenceTheme.TypeSize(18)+MarkerSpace));
- public void Clamp(){InvalidateMeasure();Zoom=Math.Clamp(Zoom,1,Math.Max(2,Total/45d));Offset=Math.Clamp(Offset,0,Math.Max(0,Total-Span));InvalidateVisual();}
- public void Center(int f){CursorFrame=f;if(f<Offset||f>Offset+Span)Offset=f-Span*.36;Clamp();}
+ public void Clamp(){
+   tracks=null;stamp=default;
+   InvalidateMeasure();Zoom=Math.Clamp(Zoom,1,Math.Max(2,Total/45d));Offset=Math.Clamp(Offset,0,Math.Max(0,Total-Span));InvalidateVisual();
+ }
+ public void Center(int f){
+   CursorFrame=f;
+   if(f<Offset||f>Offset+Span){Offset=f-Span*.36;Clamp();}
+   else InvalidateVisual();
+ }
  public void Magnify(double mul,double fraction=.5){var f=Offset+fraction*Span;Zoom*=mul;Clamp();Offset=f-fraction*Span;Clamp();}
  public void Fit(){Zoom=1;Offset=0;Clamp();}
  public double X(double f)=>Gutter+(f-Offset)*Scale;
@@ -139,7 +149,9 @@ sealed class Timeline:FrameworkElement {
    text=$"F{f}   {s.Who}   {s.Desc}"+(rows.Length>1?$"   同帧 {rows.Length} 条，双击查看":"");
    if(open){if(IsMouseCaptured)ReleaseMouseCapture();OpenEvents?.Invoke(rows);}
   }
-  Hint?.Invoke(text);if(select)Seek?.Invoke(f);
+  Hint?.Invoke(text);
+  if(!select)return;
+  if(Navigate!=null)Navigate(f,datum);else Seek?.Invoke(f);
  }
  static readonly Typeface face=new(PreferenceTheme.FontStack);
  internal static string Tick(int f)=>Tick(f,Preferences.Current.Text("timeline.unit")=="帧");
@@ -149,7 +161,34 @@ sealed class Timeline:FrameworkElement {
    if(raw>0)return raw*Math.Max(1,(int)Math.Ceiling(59*PreferenceTheme.FontRatio/(raw*Scale)));
    return new[]{1,2,5,10,15,30,60,120,180,300,600,900,1200,1800,3600}.FirstOrDefault(s=>s*Scale>59*PreferenceTheme.FontRatio,3600);
  }
+ // Series are immutable for the life of a report. The cursor is the only
+ // part that normally changes on a seek, so keep one vector drawing per view.
+ readonly record struct TrackStamp(string[] Names,string[] Colors,Segment[] Bars,Hit[] Hits,Item[] Seeds,Item[] Stars,
+   Size Size,double Dpi,double Zoom,double Offset,int Total,int Defeat,int Mode,bool Numbers,bool Frames,int Step,int Theme);
+ TrackStamp stamp;
+ DrawingGroup tracks;
  protected override void OnRender(DrawingContext dc){
+   double w=ActualWidth,h=ActualHeight,dpi=VisualTreeHelper.GetDpi(this).PixelsPerDip;
+   var next=new TrackStamp(Names,Colors,Bars,Hits,Seeds,Stars,RenderSize,dpi,Zoom,Offset,Total,DefeatFrame,DisplayMode,ShowNumbers,UseFrames,Step(),PreferenceTheme.Revision);
+   if(tracks==null||stamp!=next){
+     var layer=new DrawingGroup();
+     using(var canvas=layer.Open())DrawTracks(canvas);
+     layer.Freeze();tracks=layer;stamp=next;
+   }
+   dc.DrawDrawing(tracks);
+   var at=X(CursorFrame);
+   if(Names.Length==0||w<Gutter+31||h<79||at<Gutter||at>w)return;
+   string label="F"+CursorFrame;
+   double width=Math.Max(53,Math.Ceiling(label.Length*PreferenceTheme.TypeSize(8)+12));
+   var brush=B("@timeline.cursor");
+   double x=Math.Clamp(at-17,Gutter,Math.Max(w-width-2,Gutter));
+   dc.PushClip(new RectangleGeometry(new Rect(Gutter,0,Plot+10,h)));
+   dc.DrawLine(new Pen(brush,1.5),new Point(at,0),new Point(at,h));
+   dc.DrawRoundedRectangle(brush,null,new Rect(x,2,width,Top-5),3,3);
+   dc.DrawText(new FormattedText(label,CultureInfo.CurrentCulture,FlowDirection.LeftToRight,face,PreferenceTheme.TypeSize(12),B("#101C2B"),dpi),new Point(x+6,5));
+   dc.Pop();
+ }
+ void DrawTracks(DrawingContext dc){
   double w=ActualWidth,h=ActualHeight,rh=HeightPer;
   void Rect(double x,double y,double width,double height,string color,double radius=0){if(width>0&&height>0)dc.DrawRoundedRectangle(B(color),null,new Rect(x,y,width,height),radius,radius);}
   void Stroke(double x,double y,double a,double b,string color,double width=1)=>dc.DrawLine(new Pen(B(color),width),new Point(x,y),new Point(a,b));
@@ -255,13 +294,6 @@ sealed class Timeline:FrameworkElement {
      Text(label,left+6,Top+4,Green,11,width-8);
     }
    }
-   var at=X(CursorFrame);
-  if(at>=Gutter&&at<=w){
-   string label="F"+CursorFrame;
-   double width=Math.Max(53,Math.Ceiling(label.Length*PreferenceTheme.TypeSize(8)+12));
-   Stroke(at,0,at,h,"@timeline.cursor",1.5);double x=Math.Clamp(at-17,Gutter,Math.Max(w-width-2,Gutter));
-   Rect(x,2,width,Top-5,"@timeline.cursor",3);Text(label,x+6,5,"#101C2B",12);
-  }
   dc.Pop();
  }
 }

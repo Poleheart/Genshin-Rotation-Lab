@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
 namespace Rotation;
@@ -6,6 +7,8 @@ namespace Rotation;
 // creates a document undo step or commits an unfinished group.
 sealed class WorkspaceCamera {
  public bool Grid {get;set;}=true;
+ public bool? TreeOpen {get;set;}
+ public bool? InspectorOpen {get;set;}
  public double Zoom {get;set;}
  public double X {get;set;}
  public double Y {get;set;}
@@ -40,6 +43,10 @@ partial class MainWin {
    public ColumnPrefs[] Columns {get;set;}
    public double ScrollX {get;set;}
    public double ScrollY {get;set;}
+   // Keep a manual header sort across a cache eviction, without persisting
+   // column binding names in a layout file or retaining any report rows.
+   internal SortDescription[] Sort;
+   internal string HitOrder;
    internal TablePrefs WithNewHitColumns(DataGrid grid)=>new(){ScrollX=ScrollX,ScrollY=ScrollY,Columns=[..Columns,..ReadTableView(new(grid)).Columns.Skip(6)]};
  }
  sealed class LocalView {
@@ -87,21 +94,27 @@ partial class MainWin {
    else if(area.Kind=="动作编辑器"&&content is Border {Tag:DataGrid steps})yield return new(steps);
  }
  Timeline ChartFor(Area area)=>area.Live?.Content==graph?chart:area.Live?.Charts.FirstOrDefault().view;
+ // Stored offsets for grids are in rows, including layouts saved before
+ // hit lists supported pixel scrolling. Preserve the fractional row too.
+ static double ScrollScale(FrameworkElement el,ScrollViewer scroll)=>
+   el is DataGrid g&&VirtualizingPanel.GetScrollUnit(g)==ScrollUnit.Pixel&&g.Items.Count>0&&scroll?.ExtentHeight>0
+     ?scroll.ExtentHeight/g.Items.Count:1;
  static TablePrefs ReadTableView(TableBinding view){
    var scroll=Scroller(view.Grid);
    return new(){
      Query=view.Query?.Text,Filter=view.Filter?.SelectedItem as string,Hits=view.Lens?.Choice,
-     ScrollX=scroll?.HorizontalOffset??0,ScrollY=scroll?.VerticalOffset??0,
+     ScrollX=scroll?.HorizontalOffset??0,ScrollY=(scroll?.VerticalOffset??0)/ScrollScale(view.Grid,scroll),
      Columns=view.Grid.Columns.Select(c=>new ColumnPrefs(c.DisplayIndex,PreferenceTables.OriginalWidth(view.Grid,c).Value,c.Width.IsStar,c.Visibility!=Visibility.Visible)).ToArray()
    };
  }
- static void ApplyTableView(TableBinding view,TablePrefs prefs,bool restoreScroll=true){
+ void ApplyTableView(TableBinding view,TablePrefs prefs,bool restoreScroll=true){
    if(prefs==null)return;
-   if(view.Query!=null)view.Query.Text=prefs.Query??"";
-   if(view.Filter!=null&&prefs.Filter!=null&&view.Filter.Items.Contains(prefs.Filter))view.Filter.SelectedItem=prefs.Filter;
+   if(view.Query!=null&&view.Query.Text!=(prefs.Query??""))view.Query.Text=prefs.Query??"";
+   if(view.Filter!=null&&prefs.Filter!=null&&!Equals(view.Filter.SelectedItem,prefs.Filter)&&
+      view.Filter.Items.Contains(prefs.Filter))view.Filter.SelectedItem=prefs.Filter;
    if(view.Lens!=null&&prefs.Hits?.Valid==true){
      var value=prefs.Hits with{Query=LogQuery(prefs.Query??"")};
-     if(value.Valid)view.Lens.Apply(value);
+     if(value.Valid&&value!=view.Lens.Current)view.Lens.Apply(value);
    }
    var cols=view.Grid.Columns;
    if(view.Lens!=null&&prefs.Columns?.Length==6&&cols.Count==8)
@@ -109,18 +122,38 @@ partial class MainWin {
    if(prefs.Columns?.Length==cols.Count&&prefs.Columns.All(x=>x!=null&&x.Index>=0&&x.Index<cols.Count)&&
       prefs.Columns.Select(c=>c.Index).Distinct().Count()==cols.Count&&prefs.Columns.Any(x=>!x.Hidden)){
      foreach(var pair in cols.Zip(prefs.Columns).OrderBy(p=>p.Second.Index)){
-       var c=pair.First;var data=pair.Second;c.DisplayIndex=data.Index;
-       c.Visibility=data.Hidden?Visibility.Collapsed:Visibility.Visible;
+       var c=pair.First;var data=pair.Second;
+       if(c.DisplayIndex!=data.Index)c.DisplayIndex=data.Index;
+       var visibility=data.Hidden?Visibility.Collapsed:Visibility.Visible;
+       if(c.Visibility!=visibility)c.Visibility=visibility;
        var width=data.Star?new DataGridLength(Math.Clamp(data.Width,.01,128),DataGridLengthUnitType.Star):new DataGridLength(Math.Clamp(data.Width,24,2400));
-       PreferenceTables.ApplyWidth(view.Grid,c,width);
+       var prior=PreferenceTables.OriginalWidth(view.Grid,c);
+       if(prior.UnitType!=width.UnitType||Math.Abs(prior.Value-width.Value)>.001)
+         PreferenceTables.ApplyWidth(view.Grid,c,width);
+     }
+   }
+   if(prefs.Sort is {Length:>0} order&&view.Grid.Items.CanSort&&
+      (prefs.HitOrder==null||prefs.HitOrder==Preferences.Current.Text("table.sort"))&&
+      order.All(s=>cols.Any(c=>c.SortMemberPath==s.PropertyName))){
+     using(view.Grid.Items.DeferRefresh()){
+       view.Grid.Items.SortDescriptions.Clear();
+       foreach(var col in cols)col.SortDirection=null;
+       foreach(var sort in order){
+         view.Grid.Items.SortDescriptions.Add(sort);
+         cols.First(c=>c.SortMemberPath==sort.PropertyName).SortDirection=sort.Direction;
+       }
      }
    }
    if(restoreScroll&&(prefs.ScrollX>0||prefs.ScrollY>0))RestoreScroll(view.Grid,prefs.ScrollX,prefs.ScrollY);
  }
- static void RestoreScroll(FrameworkElement container,double x,double y){
+ void RestoreScroll(FrameworkElement container,double x,double y){
    container.Dispatcher.BeginInvoke(DispatcherPriority.Loaded,new Action(()=>{
      if(container.IsVisible&&Scroller(container) is {} scroll){
-       scroll.ScrollToHorizontalOffset(Math.Clamp(x,0,1e6));scroll.ScrollToVerticalOffset(Math.Clamp(y,0,1e6));
+       scroll.ScrollToHorizontalOffset(Math.Clamp(x,0,1e6));
+       // A seek on the first visible timeline supersedes the saved vertical
+       // position of a log or hit table which only just finished loading.
+       if(followingTimeline&&visibleFollowers.Any(f=>f.Table==container))QueueTableFollow();
+       else scroll.ScrollToVerticalOffset(Math.Clamp(y,0,1e6)*ScrollScale(container,scroll));
      }
    }));
  }
@@ -168,7 +201,7 @@ partial class MainWin {
    bool ready=result!=null;
    foreach(var area in workspace.Leaves()){
      bool initial=area.PendingRestore;
-     if(area.Live==null||!initial&&!(ready&&area.PendingResult))continue;
+     if(area.Live==null||pendingPanels.ContainsKey(area)||!initial&&!(ready&&area.PendingResult))continue;
      area.PendingRestore=false;area.PendingResult=!ready&&area.MissingId==null;
      if(area.MissingId!=null)continue;
      var state=LocalState(area);var content=area.Live.Content;

@@ -41,7 +41,7 @@ static partial class Handbook {
     "event" or "shared" or "host"=>("事件与挂载","核对对象所能提供的上下文、事件定义、公开版本和读写权限，分别检查行为来源及实际目标。","faq/source"),
     "attack" or "launch" or "strike" or "reaction"=>("攻击与命中","沿执行线从发射攻击检查判定与可选设置。攻击、命中和结算的引用应在对应回调内读取。","node/skillLaunch"),
     "aura" or "touch"=>("受击与附着","先检查接收者是队员、敌人还是召唤物，再检查元素量和本次附着的时点。","node/skillSelfAura"),
-    "enemy"=>("敌人蓝图","核对首个登场事件、生命值、阶段和退出条件，用单个木桩检查触发帧。","node/enemyProfile"),
+    "enemy"=>("怪物工坊","核对首个登场事件、生命值、阶段和退出条件，用单个木桩检查触发帧。","node/enemyProfile"),
     "gate"=>("上场限制","检查目标队员、来源、换人等待和依附对象的存续，分别查看受理与实际到场。","node/skillGate"),
     "object" or "objects" or "pull" or "travel" or "construct"=>("对象与集合","确认对象种类、实际成员和槽位的用途。让依附对象先创建，重叠生效的不同对象使用独立槽。","node/skillSlot"),
     _=>("校验","从问题列表定位节点、端口和关联输入。确认字段的类型、允许范围和作用域。","faq/noflow")

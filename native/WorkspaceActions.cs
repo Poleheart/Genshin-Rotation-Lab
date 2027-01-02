@@ -54,8 +54,11 @@ partial class MainWin {
      labels.Add((choose,name,detail));zones.Children.Add(choose);
    }
    var loop=QuietAction("划定循环区",Loop,"多选后以首尾两步预填循环区");
+   var analyze=FlatTool("排轴分析",()=>OpenRotationAdvice(false),"actions.analysis","检查动作容错、DPS 损失与实战影响");
+   analyze.IsEnabled=Steps.Count>0;
+   var video=FlatTool("录像转排轴",()=>OpenRotationAdvice(true),"actions.video","从战斗录像识别队伍与动作，先预览再带入");
    var add=FlatTool("＋ 添加动作",()=>OpenActionInput(host),"actions.add","在"+Areas[zone]+"添加动作");
-   add.Foreground=B(Blue);add.FontWeight=FontWeights.SemiBold;
+   add.Background=B("#365D88");add.Foreground=B(White);add.FontWeight=FontWeights.SemiBold;
    var hint=T("双击编辑　拖动排序　Shift 选段　Shift+D 复制",Dim,11);
    var order=T("",Dim,11);
    var edit=WorkspaceControl(QuietAction("编辑",Edit,"编辑选中动作　Enter / F2",true),"actions.edit","编辑选中动作");
@@ -65,12 +68,13 @@ partial class MainWin {
    var down=GlyphTool("\uE74B",()=>Shift(1),"actions.down","下移　Alt + ↓");
    var transfer=QuietAction("移入"+Areas[zone],Transfer,"移到"+Areas[zone]+"末尾");
    var trash=GlyphTool("\uE74D",Remove,"actions.delete","删除选中动作　Delete");
+   trash.Content=ToolGlyph("\uE74D","#FFA795");
    Button more=null;
    more=GlyphTool("\uE712",()=>OpenActions(null),"actions.more","排轴分析、录像转排轴、导出按键宏、特殊手法、划定循环区");
-   var tools=Docked(new Border(),left:zones,right:Row(loop,add,more));
+   var tools=Docked(new Border(),left:zones,right:Row(video,analyze,loop,add,more));
    tools.ClipToBounds=true;
    var history=Row(ToolRule(4),up,down);
-   var selectionTools=Row(edit,insert,copy,history,transfer,trash);
+   var selectionTools=Row(edit,insert,copy,history,transfer,ToolRule(5),trash);
    var footer=Docked(order,right:Row(hint,selectionTools));footer.MinHeight=28;footer.Margin=M(4,1);
    var dragging=T("",Blue,12,true);dragging.Visibility=Visibility.Collapsed;
    var lower=new Grid{MinHeight=30};
@@ -92,20 +96,22 @@ partial class MainWin {
        Options(list,"上移",()=>Shift(-1),up.IsEnabled,"Alt + ↑");
        Options(list,"下移",()=>Shift(1),down.IsEnabled,"Alt + ↓");
        Options(list,"移入"+Areas[zone],Transfer,transfer.IsEnabled);
-       Options(list,many?"删除选中动作":"删除这一步",Remove,true,"Delete",true);
        list.Children.Add(MenuSeparator());
      }
+     Options(list,selected.Length>1?"按选区首尾划定循环…":"划定循环区…",Loop,Steps.Count>0);
      if(selected.Length<=1&&GapAt(selected.Length==1?selected[0]:-1) is J gap)
       Options(list,"试排空档…",()=>OpenGapDesk(this,gap),true);
      if(!InLesson){
-      Options(list,"排轴分析 · 容错、DPS 与实战…",()=>OpenRotationAdvice(false,row!=null&&selected.Length==1?selected[0]:-1),Steps.Count>0);
+      Options(list,"排轴分析…",()=>OpenRotationAdvice(false,row!=null&&selected.Length==1?selected[0]:-1),Steps.Count>0);
       Options(list,"录像转排轴…",()=>OpenRotationAdvice(true),true);
      }
      Options(list,"查看动作与逐击判定…",()=>InspectDecisions(step:selected.Length==1&&planRevision==decisionRevision?selected[0]:-1),result?["why"]!=null);
-     Options(list,selected.Length>1?"按选区首尾划定循环…":"划定循环区…",Loop,Steps.Count>0);
      if(!InLesson)Options(list,"导出按键宏…",()=>OpenActionMacro(selected,row!=null||selected.Length>1),Steps.Count>0);
+     if(grid.Tag is ActionColumnLayout columns)Options(list,"自动调整列宽",columns.Reset);
      Options(list,"特殊手法…",Tech);
      if(row==null&&!InLesson)Options(list,"练习 · 冷却空档能补几下？",()=>OpenTutorials("topic.gap"));
+     list.Children.Add(MenuSeparator());
+     if(selected.Length>0)Options(list,selected.Length>1?"删除选中动作":"删除这一步",Remove,true,"Delete",true);
      Options(list,"清空动作…",Clear,Steps.Count>0,"",true);
      ShowWorkspacePopup(row??more,ScrollCommands(list));
    }
@@ -114,14 +120,34 @@ partial class MainWin {
      if(w<=0||host.Tag!=grid||Steps.Count!=grid.Items.Count)return;
      var selected=Selection();
      bool any=selected.Length>0,many=selected.Length>1;
-     Display(loop,w>=416);
      foreach(var (b,name,detail) in labels){
-       b.Content=w>=337?detail:name;
-       b.Padding=M(w<310?4:7,3);
+       b.Content=w>=340?detail:name[..1];
+       b.Padding=M(w<340?5:7,3);
      }
-     add.Content=w>=305?"＋ 添加动作":"＋";
+     add.Content=w>=298?"＋ 添加动作":"＋";
+     // Counts vary with the plan. Never clip the add button or the menu to fit
+     // an optional tool next to a long loop label.
+     double Need(FrameworkElement item){
+       item.Measure(new Size(double.PositiveInfinity,double.PositiveInfinity));return item.DesiredSize.Width;
+     }
+     double free=tools.ActualWidth-Need(add)-Need(more)-Need(zones)-4;
+     if(free<0){
+       foreach(var (b,name,_) in labels)b.Content=w<340?name[..1]:name;
+       free=tools.ActualWidth-Need(add)-Need(more)-Need(zones)-4;
+     }
+     if(free<0){add.Content="＋";free=tools.ActualWidth-Need(add)-Need(more)-Need(zones)-4;}
+     void Offer(Button item,bool available){
+       Display(item,available);
+       if(!available)return;
+       var width=Need(item);
+       if(width>free)Display(item,false);else free-=width;
+     }
+     Offer(loop,w>=418);
+     Offer(analyze,w>=395&&!InLesson);
+     Offer(video,w>=518&&!InLesson);
+     hint.Text=w<365?"双击编辑　拖动排序":"双击编辑　拖动排序　Shift 选段　Shift+D 复制";
      Display(hint,!any&&w>=250);Display(selectionTools,any);
-     Display(edit,!many);Display(insert,w>=300);Display(history,w>=260);Display(transfer,w>=416);
+     Display(edit,!many);Display(insert,w>=300);Display(history,w>=260);Display(transfer,w>=436);
      Display(order,!any||w>=(many?291:352));
      order.Text=!any?$"共 {Steps.Count} 步":many?$"已选 {selected.Length} 步":$"第 {selected[0]+1} 步";
      up.IsEnabled=any&&selected[0]>0;down.IsEnabled=any&&selected[^1]+1<Steps.Count;

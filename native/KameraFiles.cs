@@ -4,8 +4,9 @@ namespace Rotation;
 // persisted inventory receives the file, its path, its digest or its balances.
 sealed record KameraFiles(Arr Files,string[] Labels,KameraWallet Wallet){
  internal static Match Part(string name)=>Regex.Match(name,@"\AgenshinData_(GOOD|obtained|currency)_(\d{4}_\d{2}_\d{2}_\d{2}_\d{2}(?:_\d{2})?)\.json\z",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
- internal static KameraFiles Open(string[] paths,CancellationToken token){
-  var packets=InventoryStore.ReadFiles(paths,token);
+ internal static KameraFiles Open(string[] paths,CancellationToken token)=>
+  Parse(paths,InventoryStore.ReadFiles(paths,token),token);
+ internal static KameraFiles Parse(string[] paths,Arr packets,CancellationToken token){
   var labels=new List<string>();var inputs=new Arr();
   var groups=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
   KameraWallet wallet=null;

@@ -13,8 +13,28 @@ partial class MainWin {
   readonly string[] categories=["",..Kinds,"history"];
   readonly Dictionary<string,Button> filters=new();
   readonly ComboBox compactCategory=Pick([],0,null,94);
-  readonly Button toggleDetails,more;
+  readonly Button toggleDetails,more,resetFilters;
+  readonly ScrollViewer info,welcome;
+  readonly Grid center;
+  readonly Border partyTargets;
+  readonly Button selectAccount;
+  bool resetting;
   bool compact,moreOpen,showingDetails;
+  readonly SideColumns sideColumns=new();
+  readonly Border categoriesPanel;
+  bool? showCategories;
+  internal bool ToggleSidebar(bool left){
+   if(!center.IsVisible)return false;
+   if(left){
+    if(showingDetails){toggleDetails.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));return true;}
+    bool show=!categoriesPanel.IsVisible;
+    showCategories=show==(ActualWidth>=500)?null:show;
+    Display(categoriesPanel,show);Display(compactCategory,!show);
+   }else if(compact){
+    toggleDetails.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+   }else sideColumns.Toggle(center,false);
+   return true;
+  }
   readonly ComboBox availability=Pick(["全部状态","在库","未找到","空闲装备","已装备","禁借或预留"],0,null,116);
   List<InventoryProfile> profiles=[];
   List<InventoryLine> lines=[];
@@ -33,7 +53,7 @@ partial class MainWin {
    var title=T("账号",White,13,true);
    System.Windows.Automation.AutomationProperties.SetName(Profiles,"UID 与离线档案");
    var refresh=Btn("刷新",()=>RefreshList(Selected?.Key,keepView:true));
-   var delete=Requires("删除背包",Delete);
+   var delete=Requires("删除背包",Delete);delete.Foreground=B("#FFA795");
    bind=Btn("绑定 UID",BindOffline,false,"只给当前离线档案指定一个尚无背包的 UID。");
    element=Pick(new[]{"全部元素"}.Concat(win.db["elements"].Pairs().Select(v=>v.Value.Str()).Where(v=>v!="物理")),0,null,108);
    element.SelectionChanged+=(_,_)=>Filter();order.SelectionChanged+=(_,_)=>Filter();
@@ -53,14 +73,17 @@ partial class MainWin {
    cancelSync=Btn("取消同步",CancelSync);cancelSync.IsEnabled=false;
    forget=Btn("删除同步记录",Forget);
    applyTeam=Btn("更新全队同名角色",async()=>await EquipSyncedTeam(),false,"使用当前 UID 的完整同步配装。缺件、未匹配和自定义队员保留原配装。");
-   import=Btn("导入圣遗物与背包",()=>BeginImport(),true);
+   import=Btn("导入圣遗物与背包",()=>BeginImport(),true,
+    "选择 GOOD、莫娜、原魔、材料 CSV 或 GenshinData 目录。拖入 JSON 后先确认，更新和冲突会另行预览。");
+   ToolTipService.SetShowOnDisabled(import,true);
+   var equipped=Requires("已装备配装",()=>Equipped(),false,"按当前队伍核对扫描配装，确认后带入排轴");
+   var trial=Requires("从背包试配",Trial);
    syncTools=Block(Col(Wrap(scan,phonePage,T("展柜 UID",Dim),uidBox,Btn("同步公开展柜",async()=>await SyncShowcase()),cancelSync),
     Wrap(applyTeam,forget),syncStatus),PanelBg,4);
    ShowSync(showcase&&prefer==null);
    Button[] extra=[Requires("同步配装转入背包",Showcase,false,"只预览当前 UID 的同步记录，确认后才写入背包。"),Requires("补录材料",Manual),Requires("导出材料",Export),
      Requires("脱敏摘要",Summary),Requires("回退最近批次",Undo),delete];
    more=Btn("更多 ▾",()=>{moreOpen=!moreOpen;UpdateHeader();});
-   if(importing)status.Text="导入前请选定目标档案。无 UID 的文件也可导入离线档案。";
    foreach(var key in categories){
     var b=Btn(Label(key),()=>SelectKind(key));b.HorizontalContentAlignment=HorizontalAlignment.Left;
     filters[key]=b;menu.Children.Add(b);
@@ -75,8 +98,10 @@ partial class MainWin {
    };
    System.Windows.Automation.AutomationProperties.SetName(compactCategory,"背包分类");
    System.Windows.Automation.AutomationProperties.SetName(Search,"搜索库存");
-   var controls=Wrap(compactCategory,searchLabel,Search,availability,element,order,count);
-   Search.ToolTip="查找角色、地区、武器、套装、副词条、来源或编号";
+   resetFilters=Btn("重置",()=>{ResetFilters();Search.Focus();},false,"清空关键词并重置筛选和排序，保留当前分类。");
+   var controls=Wrap(compactCategory,searchLabel,Search,availability,element,order,resetFilters,count);
+   Search.ToolTip="查找角色、地区、武器、套装、副词条、来源或编号  ·  Ctrl+F 搜索，Esc 清空";
+   Search.PreviewKeyDown+=(_,e)=>{if(e.Key==Key.Escape&&Search.Text.Length>0){e.Handled=true;Search.Clear();}};
    Search.TextChanged+=(_,_)=>Filter();availability.SelectionChanged+=(_,_)=>Filter();
    bool resizeQueued=false;
    TableView.SizeChanged+=(_,_)=>{
@@ -87,18 +112,38 @@ partial class MainWin {
     }));
    };
    TableView.Columns[1].SortMemberPath="Rank";TableView.SelectionChanged+=(_,_)=>Show();
-   var categoriesPanel=Block(menu,Back,3);
+   categoriesPanel=Block(menu,Back,3);
+   categoriesPanel.ToolTip="按物品类型筛选。T 收放分类，N 收放右侧详情。";
+   compactCategory.ToolTip="按物品类型筛选。按 T 展开分类栏。";
    var list=Docked(TableView,top:Block(controls,Back,4),left:categoriesPanel);
-   var info=Scroll(Block(details,PanelBg,7));
-   var center=Split(true,list,info,.72,496,226);
+   info=Scroll(Block(details,PanelBg,7));
+   center=Split(true,list,info,.72,496,226);
+   selectAccount=Btn("选择档案",()=>{
+    if(Profiles.Items.Count==0)NewProfile();
+    else{Profiles.Focus();Profiles.IsDropDownOpen=true;}
+   },true);
+   selectAccount.HorizontalAlignment=HorizontalAlignment.Left;selectAccount.MinWidth=120;
+   selectAccount.MinHeight=32;selectAccount.Margin=new Thickness(5,10,0,16);
+   var intro=Col(T(importing?"先选择导入到哪个档案":"选择练度档案",White,18,true),
+    Para("每个 UID 的练度和背包独立保存。没有 UID 也可以新建离线档案。"),
+    selectAccount,T("从本机文件导入",Blue,14,true),
+    Para("Inventory Kamera 请选 genshinData_GOOD_*.json，也可拖入 GenshinData 目录，按时间选择扫描批次。",White),
+    Para("支持 GOOD v1–3、莫娜、原魔、Amenoma 材料包和材料 CSV。拖入 JSON 后先确认，更新已有数据会先预览。"),
+    T("从游戏账号同步",Blue,14,true),Para("展开「同步角色」，可用米游社扫码、手机详情页或公开展柜。"));
+   intro.MaxWidth=530;intro.VerticalAlignment=VerticalAlignment.Center;
+   welcome=Scroll(Block(intro,PanelBg,14));welcome.VerticalContentAlignment=VerticalAlignment.Stretch;
+   welcome.Tag="inventory-welcome";
+   var mainArea=new Grid();mainArea.Children.Add(center);mainArea.Children.Add(welcome);
    var footer=Block(Wrap(T("操作只影响选定的本机档案。排轴中的练度快照独立保存。",Dim,12)),Back,4);
    // On slim docks use the same controls and the same virtualized table.
    // Avoid replacing their data or bringing the selection back to the first row.
    var cols=center.ColumnDefinitions;
    GridLength leftRatio=cols[0].Width,rightRatio=cols[2].Width;
    void Details(bool open){
+    var returning=showingDetails&&!open;
     showingDetails=compact&&open;
     toggleDetails.Content=showingDetails?"返回列表":"查看详情";
+    toggleDetails.ToolTip=showingDetails?"返回原来的列表和选中项  ·  Esc":"双击物品或在列表中按回车查看详情";
     list.Visibility=showingDetails?Visibility.Collapsed:Visibility.Visible;
     info.Visibility=compact&&!open?Visibility.Collapsed:Visibility.Visible;
     if(compact){
@@ -106,11 +151,24 @@ partial class MainWin {
       cols[2].Width=new GridLength(showingDetails?1:0,GridUnitType.Star);
     }
     if(moreOpen){moreOpen=false;UpdateHeader();}
+    if(returning&&TableView.IsVisible)TableView.Focus();
    }
    toggleDetails=Btn("查看详情",()=>Details(!showingDetails),false,"双击物品或在列表中按回车查看详情");
+   PreviewKeyDown+=(_,e)=>{
+     if(e.Handled||HandleBack(e)||Keyboard.Modifiers!=ModifierKeys.None||PreferenceKeys.InputActive||
+        e.Key is not (Key.T or Key.N))return;
+     e.Handled=e.IsRepeat||ToggleSidebar(e.Key==Key.T);
+   };
+   KeyDown+=(_,e)=>{
+    if(!e.Handled&&e.Key==Key.F&&Keyboard.Modifiers==ModifierKeys.Control&&center.IsVisible){
+     if(showingDetails)Details(false);
+     Search.Focus();Search.SelectAll();e.Handled=true;
+    }
+   };
    void UpdateHeader(){
      var extended=moreOpen?Visibility.Visible:Visibility.Collapsed;
      refresh.Visibility=compact?extended:Visibility.Visible;
+     trial.Visibility=equipped.Visibility=compact?extended:Visibility.Visible;
      bind.Visibility=Selected is {Uid:"",Bag:not null}&&(!compact||moreOpen)?Visibility.Visible:Visibility.Collapsed;
      foreach(var b in extra)b.Visibility=extended;
      accountHint.Visibility=compact?Visibility.Collapsed:Visibility.Visible;
@@ -122,15 +180,25 @@ partial class MainWin {
    status.SetBinding(ToolTipProperty,new Binding("Text"){Source=status});
    var header=Block(Col(
     Wrap(title,Profiles,Btn("新建档案",NewProfile),bind,refresh,accountHint),
-    Wrap(toggleSync,import,Requires("已装备配装",()=>Equipped(),false,"按当前队伍核对扫描配装，确认后带入排轴"),Requires("从背包试配",Trial),toggleDetails,more),syncTools,
+    Wrap(import,toggleSync,toggleDetails,equipped,trial,more),syncTools,
     Wrap(extra),
     status),Bar,5);
    var headerView=Scroll(header);
-   var root=Docked(center,headerView,footer);
+   var dropLabel=T("拖入队伍",Dim,12,true);
+   partyTargets=Block(Docked(partyStrip,left:dropLabel),Back,3);
+   partyStrip.SizeChanged+=(_,_)=>{
+    int count=partyStrip.Children.Count;
+    if(count>0)partyStrip.Columns=partyStrip.ActualWidth<count*78?2:count;
+   };
+   partyTargets.Visibility=Visibility.Collapsed;
+   partyTargets.ToolTip="从角色列表拖到这里，或拖到主窗口「队伍与环境」中的队员位置。";
+   win.DragSource(TableView,StartRole);
+   var root=Docked(mainArea,headerView,Col(partyTargets,footer));
    void Reflow(){
     double width=root.Width;
     bool narrow=width<760;
     if(narrow!=compact){
+      sideColumns.Reset();
       if(narrow){leftRatio=cols[0].Width;rightRatio=cols[2].Width;}
       compact=narrow;
       center.Children[1].Visibility=compact?Visibility.Collapsed:Visibility.Visible;
@@ -141,40 +209,71 @@ partial class MainWin {
       Details(false);
     }
     bool tiny=width<500;
-    categoriesPanel.Visibility=searchLabel.Visibility=tiny?Visibility.Collapsed:Visibility.Visible;
-    compactCategory.Visibility=tiny?Visibility.Visible:Visibility.Collapsed;
+    dropLabel.Visibility=tiny?Visibility.Collapsed:Visibility.Visible;
+    Display(searchLabel,!tiny);
+    bool categoriesVisible=showCategories??!tiny;
+    Display(categoriesPanel,categoriesVisible);
+    Display(compactCategory,!categoriesVisible);
     Profiles.Width=compact?Math.Clamp(width-155,156,248):280;
-    Search.Width=tiny?Math.Clamp(width-306,70,184):184;
-    count.Visibility=width<377?Visibility.Collapsed:Visibility.Visible;
+    Search.Width=tiny?Math.Clamp(width-294,64,184):Math.Clamp(width-410,108,184);
+    count.Visibility=tiny?Visibility.Collapsed:Visibility.Visible;
     footer.Visibility=compact||root.Height<340?Visibility.Collapsed:Visibility.Visible;
     headerView.MaxHeight=Math.Max(114,root.Height-164);
     UpdateHeader();
    }
-   Content=Fit(root,338,308);
+   Content=Fit(root,208,308);
    root.SizeChanged+=(_,_)=>Reflow();
    Reflow();
    TableView.MouseDoubleClick+=(_,e)=>{
-    if(compact&&e.OriginalSource is DependencyObject item&&ItemsControl.ContainerFromElement(TableView,item) is DataGridRow){
+    if(e.OriginalSource is DependencyObject item&&ItemsControl.ContainerFromElement(TableView,item) is DataGridRow){
+     if(!compact){sideColumns.Reset();return;}
      e.Handled=true;Details(true);toggleDetails.Focus();
     }
    };
    TableView.PreviewKeyDown+=(_,e)=>{
-    if(compact&&e.Key==Key.Enter&&Keyboard.Modifiers==ModifierKeys.None&&TableView.SelectedItem!=null){
+    if(e.Key==Key.Enter&&Keyboard.Modifiers==ModifierKeys.None&&TableView.SelectedItem!=null){
+     if(!compact){sideColumns.Reset();return;}
      e.Handled=true;Details(true);toggleDetails.Focus();
     }
    };
    Profiles.SelectionChanged+=async(_,_)=>{if(!switching)await Switch();};
    Loaded+=(_,_)=>{
+    parkedShelf=false;
+    win.RosterChanged+=RefreshParty;
     RefreshList(Selected?.Key??initialUid,keepView:true);initialUid=null;
+    RefreshParty();
    };
-   Unloaded+=(_,_)=>{ticket++;CancelSync();};
-   AllowDrop=true;Drop+=(_,e)=>{if(e.Data.GetData(DataFormats.FileDrop) is string[] paths){e.Handled=true;BeginImport(paths);}};
-   SelectKind(showcase?"characters":"");
+   Unloaded+=(_,_)=>{win.RosterChanged-=RefreshParty;ticket++;pendingDrop=null;CancelSync();CancelPanel();CancelDrop();};
+   AllowDrop=true;
+   SelectKind(showcase||close!=null&&!importing?"characters":"");
   }
+  internal bool HandleBack(KeyEventArgs e){
+   if(e.Handled||e.Key!=Key.Escape||Keyboard.Modifiers!=ModifierKeys.None)return false;
+   var target=e.OriginalSource as DependencyObject;
+   if(WorkspaceParent<ComboBox>(target)?.IsDropDownOpen==true||Profiles.IsDropDownOpen)return false;
+   if(!showingDetails&&Search.IsKeyboardFocusWithin&&Search.Text.Length>0)return false;
+   if(e.IsRepeat)return e.Handled=true;
+   if(showingDetails)toggleDetails.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+   else if(pendingDrop!=null){pendingDrop=null;status.Text="已取消待导入的文件。";}
+   else if(moreOpen)more.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+   else if(SyncOpen)ShowSync(false);
+   else if(close!=null&&Owner.Content==this&&dropRequest==null&&!quickApplying&&process==null)close();
+   else return false;
+   return e.Handled=true;
+  }
+  DataGridLength? fullValueWidth;
+  double fullNameMin;
   void AdaptColumns(){
    // The item and its value have priority. Extra columns use whatever space
    // is left after accounting for the user's table scale and the scrollbar.
    var columns=TableView.Columns;
+   if(TableView.ActualWidth is >0 and <322){
+    if(fullValueWidth==null){fullValueWidth=columns[1].Width;fullNameMin=columns[0].MinWidth;}
+    columns[0].MinWidth=82;
+    columns[1].Width=new DataGridLength(Math.Clamp(Math.Floor((TableView.ActualWidth-20)*.47),82,135));
+   }else if(fullValueWidth!=null){
+    columns[0].MinWidth=fullNameMin;columns[1].Width=fullValueWidth.Value;fullValueWidth=null;
+   }
    double required=Math.Max(columns[0].MinWidth,132)+20;
    bool changed=false;
    for(int n=1;n<columns.Count;n++){
@@ -202,7 +301,7 @@ partial class MainWin {
    foreach(var k in categories)filters[k].Content=Label(k)+"  "+(k==""?total:stats.GetValueOrDefault(k));
    var updates=snapshot?.State["updates"].Pairs().Select(pair=>Label(pair.Key)+" "+Day(pair.Value)).ToList();
    status.Text=snapshot==null?"可直接载入同步角色。导入背包后可在同一角色下切换配装来源。":
-    updates.Count==0?"可在上方导入或拖入文件，背包和同步配装分别保留。":"最近更新  ·  "+string.Join("    ",updates);
+    updates.Count==0?"拖入 JSON 后确认导入，也可选择材料 CSV 或 GenshinData 目录。":"最近更新  ·  "+string.Join("    ",updates);
    UpdateAccountControls();Filter();
   }
   internal void SelectKind(string key){
@@ -213,8 +312,21 @@ partial class MainWin {
    element.Visibility=order.Visibility=key=="characters"?Visibility.Visible:Visibility.Collapsed;
    Filter();
   }
+  void ResetFilters(){
+   resetting=true;
+   try{Search.Clear();element.SelectedIndex=availability.SelectedIndex=order.SelectedIndex=0;}
+   finally{resetting=false;}
+   Filter();
+  }
   internal void Filter(){
-   if(element==null)return;
+   if(element==null||resetting)return;
+   bool noAccount=Selected==null&&Snapshot==null;
+   welcome.Visibility=noAccount?Visibility.Visible:Visibility.Collapsed;
+   center.Visibility=noAccount?Visibility.Collapsed:Visibility.Visible;
+   toggleDetails.IsEnabled=!noAccount;
+   selectAccount.Content=accounts.Count==0?"创建第一个档案":"选择档案";
+   resetFilters.IsEnabled=Search.Text.Length>0||(category=="characters"?
+     element.SelectedIndex>0||order.SelectedIndex>0:category!="history"&&availability.SelectedIndex>0);
    var words=Search.Text.Split(' ',StringSplitOptions.RemoveEmptyEntries);
    var visible=lines.Where(x=>(category==""?x.Type!="history":x.Type==category)&&words.All(w=>x.Search.Contains(w,StringComparison.OrdinalIgnoreCase)));
    if(category=="characters"){
@@ -227,13 +339,20 @@ partial class MainWin {
      5=>x.Item["pinned"].Yes()||x.Item["reserve"].Str()!="",_=>true});
    var view=visible.ToList();
    count.Text=$"{view.Count} 条";
-   TableView.ItemsSource=view;TableView.SelectedIndex=view.Count==0?-1:0;Show();
+   var prior=TableView.SelectedItem as InventoryLine;
+   TableView.ItemsSource=view;
+   // Preserve the same object only inside this snapshot, never across accounts.
+   TableView.SelectedItem=prior!=null&&view.Contains(prior)?prior:view.FirstOrDefault();
+   if(TableView.SelectedItem!=null)TableView.ScrollIntoView(TableView.SelectedItem);
+   Show();
   }
   void Show(){
+   CancelPanel();
+   partyTargets.Visibility=Visibility.Collapsed;
    choiceVersion++;
    if(quickMessage!=null&&status.Text==quickMessage)status.Text=accountHint.Text;
    quickMessage=null;
-   details.Children.Clear();
+   details.Children.Clear();info.ScrollToTop();
    if(TableView.SelectedItem is not InventoryLine row){
     var empty=Selected==null;
     details.Children.Add(T(empty?"选择目标档案":"没有匹配记录",White,15,true));
@@ -335,9 +454,10 @@ partial class MainWin {
   }
   internal void Import(string[] paths=null,Arr files=null){
    if(Snapshot==null)return;
+   if(files==null)win.RecordCommandUse("inventory.import");
    var dlg=new InventoryImport(win,Owner,Snapshot,paths,files);
    dlg.ShowDialog();
-   if(dlg.Saved is InventorySnapshot updated){if(Selected?.Bag?.Id!=updated.Profile.Id)return;UseSnapshot(updated);if(updated.Items.Any(x=>x["kind"].Str()=="characters")){Search.Clear();SelectKind("characters");}status.Text=$"本机批次已保存，共 {updated.Items.Count} 条库存。可在历史中核对或回退。";}
+   if(dlg.Saved is InventorySnapshot updated)ShowImport(updated,dlg.Report);
   }
   void Summary(){
    if(Snapshot==null)return;

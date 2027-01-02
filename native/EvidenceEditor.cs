@@ -134,6 +134,7 @@ partial class MainWin {
    d.ContentRendered+=(_,_)=>pane.RevealEvidence(row.Note);d.ShowDialog();
   }
   internal void ShowEvidenceList(ModEntry single){
+   if(single==null&&catalog==null)Refresh();
    var rows=new List<EntryEvidence>();
    foreach(var item in single!=null?[single]:catalog.Items.Where(e=>!e.Builtin&&e.State!=ModState.Trash)){
     var list=EvidenceFor(item);if(list.Count>0)rows.AddRange(list);else rows.Add(new(item,null));

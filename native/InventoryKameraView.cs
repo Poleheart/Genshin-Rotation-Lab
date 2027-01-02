@@ -31,7 +31,7 @@ partial class MainWin {
   }
   void RefreshKamera(){
    tabs.Children.Clear();body.Children.Clear();Dates=null;WalletVisible=false;
-   commit.IsEnabled=running==null&&Report?["state"]!=null;
+   RefreshImportView();
    var summary=Report?["obtained"];var pieces=Report?["sections"]?["artifacts"]?["storedOnly"].I()??0;
    if(summary==null||summary["rows"]?.AsArray().Count==0)showDates=false;
    if(files is not {Count:0}){
@@ -68,7 +68,7 @@ partial class MainWin {
   internal void ShowWallet(){
    if(Wallet==null||running!=null)return;
    if(WalletVisible){RefreshKamera();return;}
-   body.Children.Clear();WalletVisible=true;commit.IsEnabled=false;
+   body.Children.Clear();WalletVisible=true;RefreshImportView();
    sections.Visibility=Visibility.Collapsed;tabs.Visibility=Visibility.Collapsed;
    var rows=Col(Wrap(T("祈愿与货币",Blue,16,true),Btn("隐藏并返回",RefreshKamera)),
      Para("仅供本机核对。数值不会写入背包或交给助手。未读出表示文件中没有可靠数量。",Dim));

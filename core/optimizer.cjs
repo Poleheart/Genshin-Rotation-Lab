@@ -11,14 +11,15 @@ const fixed=(s,min,max)=>Number.isInteger(s)&&s>=min&&s<=max;
 const at=(obj,path)=>path.reduce((v,k)=>v!=null&&Object.hasOwn(v,k)?v[k]:undefined,obj);
 const mean=a=>a.reduce((v,w)=>v+w,0)/a.length;
 function evaluate(p,goals,n,seed,dir){
- const config=api.config({...p,iterations:n});
+ const {workers,env}=require('./compute.cjs').budget(n)
+ const config=api.config({...p,iterations:n},undefined,undefined,workers);
  const frames=[...new Set(goals.filter(g=>g.kind==='frame').map(g=>g.frame))];
  const hits=goals.some(g=>g.kind==='hit');
  const ruleTrace=!!p.rules&&p.rules.mode!=='native'&&goals.some(g=>g.kind==='frame'&&(g.path?g.path[1]==='rules':p.rules.trace||g.inspectRules));
  const elementSteps=elementTools.isActive(p)&&goals.some(g=>g.kind==='frame'&&(!g.path||g.path[1]==='elementRules'));
  fs.writeFileSync(path.join(dir,'case.txt'),config);
  const run=spawnSync(path.resolve(__dirname,'../engine/gcsim.exe'),['-c','case.txt','-lab-eval',...(p.interactive?.enabled!==false&&p.interactive?['-lab-track']:[]),...blueprintArgs(p,dir)],{
-   cwd:dir,windowsHide:true,encoding:'utf8',timeout:180000,maxBuffer:256*1024*1024,input:JSON.stringify({seed,frames,hits,elementSteps,ruleTrace})});
+   cwd:dir,env,windowsHide:true,encoding:'utf8',timeout:180000,maxBuffer:256*1024*1024,input:JSON.stringify({seed,frames,hits,elementSteps,ruleTrace})});
  if(run.error)throw run.error;
  assert(run.status===0,'模拟失败，检查动作和参数。\n'+(run.stderr+run.stdout).slice(0,420));
  const out=JSON.parse(run.stdout);

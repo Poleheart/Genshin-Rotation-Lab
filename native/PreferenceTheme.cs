@@ -163,6 +163,7 @@ internal static partial class PreferenceTheme {
     res[SystemColors.HighlightTextBrushKey]=res[SystemColors.InactiveSelectionHighlightTextBrushKey]=BrushFor(White);
     foreach(string template in nodeCaptions)res["NodeKeys"+template]=NodeKeys(template);
     res["HintDelay"]=cfg.Number("table.delay");
+    res["HintFontSize"]=TypeSize(13);
     res["NormalPadding"]=cfg.Text("appearance.density") switch {"紧凑"=>M(6,3),"宽松"=>M(12,7),_=>M(9,5)};
     res["ParagraphHeight"]=Math.Max(18,TypeSize(20));
     res["ReportRowHeight"]=RowHeight;

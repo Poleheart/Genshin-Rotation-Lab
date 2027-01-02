@@ -13,9 +13,12 @@ partial class MainWin {
  }
  sealed class StepActionColumn(MainWin owner,Border host):DataGridTextColumn {
    protected override FrameworkElement GenerateElement(DataGridCell cell,object item){
-     var label=new TextBlock{VerticalAlignment=VerticalAlignment.Center,TextTrimming=TextTrimming.CharacterEllipsis};
-     label.SetBinding(TextBlock.TextProperty,Binding);
-     label.SetBinding(FrameworkElement.ToolTipProperty,Binding);
+     var label=new AdaptiveCaption();
+     void Show(object value){
+       if(value is StepRow row)label.Set(row.Action,owner.ActionInitial(row));
+     }
+     label.DataContextChanged+=(_,e)=>Show(e.NewValue);
+     Show(item);
      var pencil=GlyphTool("\uE70F",()=>{
        if(cell.DataContext is StepRow row&&row.Step.Parent==owner.Steps)owner.EditStep(host,row.Index-1);
      },"actions.pencil","编辑本步　双击或 F2");
@@ -63,8 +66,7 @@ partial class MainWin {
    var shell=Docked(edit,head);
    shell.Width=Math.Min(Math.Max(360,425*PreferenceTheme.FontRatio),DesktopBounds.Visible.Width*.84);
    shell.MaxHeight=Math.Min(596*PreferenceTheme.FontRatio,Math.Max(250,DesktopBounds.Visible.Height*.77));
-   ShowWorkspacePopup(anchor,shell,PlacementMode.Right);
+   ShowWorkspacePopup(anchor,shell,PlacementMode.Right,edit);
    popup=areaPopup;
-   edit.Dispatcher.BeginInvoke(DispatcherPriority.Input,new Action(()=>{if(popup.IsOpen)edit.Focus();}));
  }
 }

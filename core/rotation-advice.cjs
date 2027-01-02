@@ -215,7 +215,9 @@ function main(q,progress=()=>{}){
  }
  if(options.focus!=='video'&&!plan.steps.length)throw Error('当前没有动作，请先打开排轴或导入录像。')
  const rows=[]
- const run=options.focus==='energy'?require('./bridge.cjs').energyReplay:options.focus==='video'?require('./video-resample.cjs').replay:
+ const run=options.focus==='energy'?require('./bridge.cjs').energyReplay:
+  options.focus==='damage'?require('./bridge.cjs').damageReplay:
+  options.focus==='video'?require('./trial-pool.cjs').replay:
   plan=>execute({cmd:'run',plan,spatial:false,decisions:false,series:false,survival:options.focus==='encounter'})
  progress({stage:'基线',done:0,limit:options.budget+1})
  const ctx={options,plan,api,execute,summary,rows,run,progress}

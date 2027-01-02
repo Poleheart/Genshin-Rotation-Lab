@@ -61,13 +61,16 @@ partial class MainWin {
       var totals=new double[frames.Count];
       for(int i=0;i<frames.Count;i++)totals[i]=(i==0?0:totals[i-1])+frames[i][5].D();
       var frame=Para("",White);
+      var skills=new FrameSkillStates(data,sample);
       var bar=new Slider{Minimum=0,Maximum=frames.Count-1,TickFrequency=1,IsSnapToTickEnabled=true,IsMoveToPointEnabled=true,Margin=M(9,6)};
       var index=new NumericField("0",0,frames.Count-1,true,s=>bar.Value=int.Parse(s),90);
       void At(){
         int i=(int)bar.Value;
         index.Text=i.ToString();
         var f=frames[i];
-        frame.Text="F"+i+"   "+Who(f[0].I())+"    "+f[1]+"    ·    体力 "+F(f[3].D(),1)+"    ·    当帧伤害 "+F(f[5].D(),2)+"    ·    命中累计 "+F(totals[i],2);
+        var state=skills.At(i,f);
+        frame.Text="F"+i+"   "+Who(f[0].I())+"    "+state.Caption+"    ·    体力 "+F(f[3].D(),1)+"    ·    当帧伤害 "+F(f[5].D(),2)+"    ·    命中累计 "+F(totals[i],2);
+        frame.ToolTip=state.Active.Count==0?null:state.Summary(i,Who);
       }
       bar.ValueChanged+=(_,_)=>At();
       hits.SelectionChanged+=(_,_)=>{if(hits.SelectedItem is ReplayHit h)bar.Value=h.F;};

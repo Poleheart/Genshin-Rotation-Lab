@@ -121,6 +121,7 @@ internal sealed class PreferenceEditor:Window {
         "数值与表格"=>"小数位填 −1 时沿用各视图的精度。伤害格式影响总览、逐击、伤害构成、目标伤害与时间轴。原始值和导出保留精度。",
         "输入"=>"关闭单击输入后，可双击数字或按 Enter 编辑。Shift 精调和 Ctrl 整档调整仍可用。",
         "快捷键"=>"单击按键后按新组合，Esc 取消录制。输入中文和数字时暂停全局快捷键。蓝图和排轴可分别使用 Shift + A。",
+        "模拟性能"=>$"本机可用 {Environment.ProcessorCount} 个逻辑处理器。自动分配时最多同时计算 8 个样本，边玩边算可选 2 到 4 路。\n并行上限从下次计算生效。布局切换在应用后立即生效。",
         "保存与隐私"=>"最近文件和副本仅保存在本机。副本间隔填 0 表示关闭。米游社扫码仅在主动同步时联网，登录凭据不会写入练度库。",
         "新建排轴"=>"只用于新建的空白方案，起始队员为凯亚，动作列表为空。不会修改当前排轴、预设或打开的文件。",
         _=>""
@@ -150,13 +151,38 @@ internal sealed class PreferenceEditor:Window {
     var title=Col(name,info);
     title.MinWidth=compact?142:166;
     var line=Docked(title,right:Row(field,reset));line.Background=Brushes.Transparent;
+    WrapPanel presets=null;
+    if(id=="compute.workers"){
+      presets=Wrap(T("常用设置",Dim,12));
+      foreach(var (n,label) in new[]{(0,"自动分配"),(2,"2 路"),(4,"4 路"),(1,"串行复核")}){
+        if(n>Environment.ProcessorCount)continue;
+        var choice=Btn(label,()=>{Set(id,n);Render(false);});
+        choice.Tag=n;
+        AutomationProperties.SetAutomationId(choice,$"compute.preset.{n}");
+        presets.Children.Add(choice);
+      }
+    }
+    UIElement content=presets==null?line:Col(line,presets);
+    TextBlock cacheHint=null;
+    if(id==WorkspaceCachePolicy.Id){
+      cacheHint=Para("",Dim);
+      cacheHint.Margin=new Thickness(2,5,6,1);
+      content=Col(line,cacheHint);
+    }
     var border=new Border{BorderThickness=new(0,0,0,1),BorderBrush=B(Line),Background=B(PanelBg),
-      Child=line,Padding=M(6,7),Tag=id,MinWidth=compact?402:435};
+      Child=content,Padding=M(6,7),Tag=id,MinWidth=compact?402:435};
     AutomationProperties.SetAutomationId(field,id);AutomationProperties.SetName(field,spec.Name);
     void Refresh(){
       name.Foreground=B(Modified(spec)?Blue:White);
       name.Text=spec.Name+(Dirty(spec)?"  ·":"");
       reset.IsEnabled=Modified(spec)||invalid.ContainsKey(id);
+      if(cacheHint!=null){
+        cacheHint.Text=WorkspaceCachePolicy.Describe((string)draft[id]);
+        field.ToolTip=cacheHint.Text;
+        AutomationProperties.SetHelpText(field,cacheHint.Text);
+      }
+      if(presets!=null)foreach(var b in presets.Children.OfType<Button>())
+        b.Background=B(Equals(b.Tag,draft[id])?"#396AA3":"#363A41");
     }
     update[id]=Refresh;Refresh();
     return border;
@@ -172,9 +198,14 @@ internal sealed class PreferenceEditor:Window {
         return check;
       }
       case PreferenceKind.Number:{
-        var control=new NumericField(value.ToString(),spec.Min,spec.Max,true,x=>Set(id,int.Parse(x,CultureInfo.InvariantCulture)),90);
-        control.ToolTip=$"{spec.Min} – {spec.Max}{spec.Unit}　·　拖动或输入数值";
-        var suffix=T(spec.Unit.Trim(),Dim,11);suffix.Width=41;
+        string Suffix(int number)=>id!="compute.workers"?spec.Unit.Trim():number switch{0=>"自动",1=>"串行",_=>"路"};
+        var suffix=T(Suffix((int)value),Dim,11);suffix.Width=41;
+        var control=new NumericField(value.ToString(),spec.Min,spec.Max,true,x=>{
+          int n=int.Parse(x,CultureInfo.InvariantCulture);
+          suffix.Text=Suffix(n);
+          Set(id,n);
+        },90);
+        control.ToolTip=id=="compute.workers"?"0 自动分配　·　1 串行　·　2 到 32 路并行":$"{spec.Min} – {spec.Max}{spec.Unit}　·　拖动或输入数值";
         return Row(control,suffix);
       }
       case PreferenceKind.Color:return ColorField(spec);
@@ -268,6 +299,7 @@ internal sealed class PreferenceEditor:Window {
   void Status(string explanation=null){
     if(rendering)return;
     int pending=PreferenceCatalog.All.Count(Dirty);
+    bool deferred=pending>0&&!PreferenceCatalog.All.Any(s=>(s.Portable||s.Group=="输入")&&Dirty(s));
     count.Text=$"已修改 {PreferenceCatalog.All.Count(Modified)}　·　待应用 {pending}";
     foreach(var (name,b) in categories){
       int n=PreferenceCatalog.All.Count(s=>s.Group==name&&Modified(s));
@@ -282,6 +314,7 @@ internal sealed class PreferenceEditor:Window {
     message.Text=explanation??(recording!=null?"正在录制，按 Esc 取消。":
       invalid.Count>0?"请修正「"+PreferenceCatalog.ById[invalid.Keys.First()].Name+"」的色值，格式为 #RRGGBB。":
       conflict.First!=null?$"快捷键冲突　{draft[conflict.First.Id]}　{conflict.First.Name} / {conflict.Second.Name}":
+      deferred?(compact?"待应用　·　Esc 取消":"更改尚未生效，点击「应用」或「确定」保存。"):
       pending>0?(compact?"预览中　·　取消可还原":"正在预览　·　取消将还原到最近一次应用的设置。"):
         (compact?"Ctrl + F 搜索　·　Esc 取消":"仅保存在本机　·　Ctrl + F 搜索　·　Esc 取消"));
     message.ToolTip=message.Text;

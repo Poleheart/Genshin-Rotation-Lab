@@ -65,11 +65,12 @@ sealed partial class BlueprintPane : Border {
     viewport.MouseWheel += WheelZoom;
     viewport.LostMouseCapture += (_, _) => { if (mode == Mode.Pan) mode = Mode.None; };
 
-    tree.DisplayMemberPath = "Text";
+    if(Application.Current?.TryFindResource("BlueprintTreeRow") is DataTemplate rowTemplate)tree.ItemTemplate=rowTemplate;
+    else tree.DisplayMemberPath="Text";
     foreach (var list in new[] { tree, problems }) {
       list.Background = B("#222528"); list.Foreground = B(White);
       list.BorderThickness = new Thickness(0); list.Padding = new Thickness(2);
-      list.HorizontalContentAlignment = list==tree?HorizontalAlignment.Left:HorizontalAlignment.Stretch;
+      list.HorizontalContentAlignment = HorizontalAlignment.Stretch;
       ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Disabled);
     }
     tree.SelectionChanged += (_, _) => {
@@ -142,9 +143,14 @@ sealed partial class BlueprintPane : Border {
     Child=editorStack;
     }
 
+    // A newly constructed workspace pane already has its node controls.
+    // Build them again only after a revision, a theme change or a reattach.
+    long preparedRevision=workspaceCamera==null?-1:s.Revision;
+    int preparedTheme=PreferenceTheme.Revision;
     Loaded += (_, _) => {
       if (!attached) { s.Changed += OnChanged; attached = true; }
-      Render();
+      if(preparedRevision!=s.Revision||preparedTheme!=PreferenceTheme.Revision)Render();
+      preparedRevision=-1;
       if(RestoreWorkspaceCamera())return;
       ResetView();
       if (s.Doc.Zoom == 1 && s.Doc.PanX == 0 && s.Doc.PanY == 0) Fit();
@@ -183,7 +189,7 @@ sealed partial class BlueprintPane : Border {
     openButton = Btn("打开 ▾", () => OpenMenu(openButton), false, "打开已保存的蓝图或从文件载入");
     Button templateButton = null;
     var toolbar = Wrap(
-      Btn("新建", NewDoc, false, "新建通用行为蓝图，当前图已自动保存"),
+      Btn("新建", NewDoc, false, "新建通用行为蓝图，换图前可保存当前修改"),
       Btn("新建技能", NewSkill, false, "新建行为蓝图并预选角色动作，支持编辑时间轴"),
       openButton,
       Btn("保存",SaveGraph),
@@ -218,12 +224,20 @@ sealed partial class BlueprintPane : Border {
       toolbar.Children.Add(Btn("重做",()=>s.Redo()));
       toolbar.Children.Add(Btn("适应",Fit));
     }
+    if(rules==null&&(s.Doc.Kind=="enemy"||s.Fragment)){
+      toolbar.Children.Add(GraphSideButton(true));
+      toolbar.Children.Add(GraphSideButton(false));
+    }
     return toolbar;
   }
 
   void Render() {
     if (suppress) return;
-    if(workspaceTimelineCover!=null)workspaceTimelineCover.Visibility=s.Doc.Kind=="skill"?Visibility.Collapsed:Visibility.Visible;
+    if(workspaceTimelineCover!=null){
+      bool skill=s.Doc.Kind=="skill";
+      workspaceTimelineCover.Visibility=skill?Visibility.Collapsed:Visibility.Visible;
+      workspaceTimelineContent.Visibility=skill?Visibility.Visible:Visibility.Collapsed;
+    }
     suppress = true;
     try {
       world.Children.Clear();
@@ -1144,7 +1158,7 @@ sealed partial class BlueprintPane : Border {
   void RefreshProblems() {
     lastIssues=s.Issues;
     resizeGraphTree?.Invoke();
-    toolPanel.Visibility = hideTools||timelineMode && !SplitVisible && s.Issues.Count==0 ? Visibility.Collapsed : Visibility.Visible;
+    ArrangeGraphSides();
     problems.ItemsSource = s.Issues.Select(i=>{
       bool error=i.Level==IssueLevel.Error;
       string heading=(error?"错误":"提醒")+(i.Related==null?"":" · "+(i.Related.Length+1)+" 处");
@@ -1255,54 +1269,22 @@ sealed partial class BlueprintPane : Border {
 
   // ---------- commands ----------
 
-  void NewSkill() {
-    selected.Clear();
-    s.LoadTemplate(new BlueprintDoc { Id=Blueprint.NewObjectId(), Name="新建技能", Kind="skill", Ability=new() });
-    ResetView();
-    Tell("已新建空白技能。添加入口节点或在时间轴添加事件。");
-  }
-
-  void NewDoc() {
-    s.NewDoc();
-    selected.Clear(); ResetView();
-    Tell("已新建空白蓝图，上一张蓝图仍保存在 " + IOPath.GetFileName(s.Folder));
-  }
+  void NewSkill()=>w.NewBlueprint(true);
+  void NewDoc()=>w.NewBlueprint(false);
 
   void SaveAs() {
     var dialog = new Microsoft.Win32.SaveFileDialog {
       Filter = "蓝图文件|*.json", FileName = s.Doc.Name, InitialDirectory = s.Folder
     };
     if (dialog.ShowDialog() == true) {
-      try{s.SaveAs(dialog.FileName); Tell("已另存为 " + IOPath.GetFileName(s.File));}
+      try{if(!ApplyChildren())return;s.SaveAs(dialog.FileName); Tell("已另存为 " + IOPath.GetFileName(s.File));}
       catch(Exception ex){Tell("未能另存为，请使用新文件名。"+ex.Message,Gold);}
     }
   }
 
-  void TemplateMenu(Button anchor) {
-    var popup = new Popup {
-      PlacementTarget = anchor, Placement = PlacementMode.Bottom, StaysOpen = false,
-      AllowsTransparency = true, VerticalOffset = 2
-    };
-    var menu = new StackPanel { Background = B("#1C1E22") };
-    menu.Children.Add(T("模板", Dim, 11, true));
-    void Item(string name, Func<BlueprintDoc> make) {
-      var button = Btn(name, () => {
-        popup.IsOpen = false;
-        try{
-          var template=make();
-          if(!name.Contains("旧图"))template=StrikeMigration.Template(template);
-          s.LoadTemplate(template);
-        }catch(Exception ex){Tell("模板打开失败 · "+ex.Message,Gold);return;}
-        selected.Clear();
-        if(s.Doc.Kind=="skill")SetTimeline(s.Doc.Nodes.Count==0&&s.Doc.Tracks.Count>0);
-        Fit();
-        Tell("已载入" + name + "。");
-      }, false);
-      button.HorizontalContentAlignment = HorizontalAlignment.Left;
-      button.Width = 258; button.Margin = M(0, 1);
-      menu.Children.Add(button);
-    }
-    Item("攻击力 × 倍率 + 固定值（阶段 01）", Blueprint.Example);
+  void TemplateMenu(Button anchor)=>w.BlueprintTemplateMenu(anchor);
+  internal static void Templates(Action<string,Func<BlueprintDoc>> Item){
+    Item("攻击力 × 倍率 + 固定值", Blueprint.Example);
     Item("接口 · 双输出与创建 Buff",SocketExample.Complete);
     Item("接口 · 组输入与组输出",SocketExample.Pair);
     Item("公式组 · 连线覆盖与恢复",Blueprint.FormulaExample);
@@ -1363,58 +1345,8 @@ sealed partial class BlueprintPane : Border {
     Item("05A · 遗世冥域互斥验证",()=>ObjectExamples.Realm(true));
     Item("时间轴 · 节点组控制",SkillFlow.ControlExample);
     Item("桑多涅重击（旧图对照）", SkillTemplates.SandroneCharge);
-    popup.Child = new Border {
-      Child = new ScrollViewer{Content=menu,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,MaxHeight=DesktopBounds.Visible.Height*.72}, BorderThickness = new Thickness(1), BorderBrush = B("#535862"),
-      Background = B("#1C1E22"), CornerRadius = new CornerRadius(4), Padding = new Thickness(4)
-    };
-    popup.IsOpen = true;
   }
-
-  void OpenMenu(Button anchor) {
-    var popup = new Popup {
-      PlacementTarget = anchor, Placement = PlacementMode.Bottom, StaysOpen = false,
-      AllowsTransparency = true, VerticalOffset = 2
-    };
-    var menu = new StackPanel { Background = B("#1C1E22") };
-    menu.Children.Add(T("已保存的蓝图", Dim, 11, true));
-    int shown = 0;
-    foreach (var file in Directory.EnumerateFiles(s.Folder, "*" + Blueprint.Ext)) {
-      string title;
-      try { title = Blueprint.Parse(System.IO.File.ReadAllText(file)).Name; } catch { continue; }
-      var button = Btn(title, () => { popup.IsOpen = false; LoadFile(file); }, false, IOPath.GetFileName(file));
-      button.HorizontalContentAlignment = HorizontalAlignment.Left;
-      button.Width = 262; button.Margin = M(0, 1);
-      menu.Children.Add(button);
-      if (++shown >= 20) break;
-    }
-    if (shown == 0) menu.Children.Add(T("还没有保存过蓝图", Dim, 11));
-    string original=s.File+".v1.bak";
-    if(File.Exists(original))menu.Children.Add(Btn("从 v1 原件恢复为副本",()=>{popup.IsOpen=false;LoadFile(original);}));
-    menu.Children.Add(Btn("从文件打开…", () => { popup.IsOpen = false; OpenFile(); }));
-    popup.Child = new Border {
-      Child = menu, BorderThickness = new Thickness(1), BorderBrush = B("#535862"),
-      Background = B("#1C1E22"), CornerRadius = new CornerRadius(4), Padding = new Thickness(4)
-    };
-    popup.IsOpen = true;
-  }
-
-  void OpenFile() {
-    var dialog = new Microsoft.Win32.OpenFileDialog {
-      Filter = "蓝图文件|*.json|从备份恢复为副本|*.bak", InitialDirectory = s.Folder
-    };
-    if (dialog.ShowDialog() == true) LoadFile(dialog.FileName);
-  }
-
-  void LoadFile(string path) {
-    try {
-      s.Load(path);
-      selected.Clear(); ResetView();
-      Tell("已打开 " + IOPath.GetFileName(path));
-      if(StrikeMigration.Has(s.Doc))PreviewStrikes();
-    } catch (Exception e) {
-      Tell("无法打开蓝图：" + e.Message, Gold);
-    }
-  }
+  void OpenMenu(Button anchor)=>w.BlueprintOpenMenu(anchor);
 
   void Validate() {
     if (s.Doc.Kind == "character") { AbilityIr.Compile(s.Doc.Ability); Tell("重击规则、间隔与天赋倍率表校验通过。", Green); return; }
@@ -1683,7 +1615,8 @@ sealed partial class BlueprintPane : Border {
     double maxY = visibleNodes.Values.Max(n => n.Y + Blueprint.NodeHeight(n));
     double width = Math.Max(1, maxX - minX), height = Math.Max(1, maxY - minY);
     double vw = Math.Max(240, viewport.ActualWidth), vh = Math.Max(180, viewport.ActualHeight);
-    double zoom = Math.Clamp(Math.Min((vw - 80) / width, (vh - 80) / height), .1, 1.4);
+    double margin = workspaceCamera==null ? 40 : Math.Clamp(Math.Min(vw,vh)*.035,16,40);
+    double zoom = Math.Clamp(Math.Min((vw - 2*margin) / width, (vh - 2*margin) / height), .1, 1.4);
     scale.ScaleX = scale.ScaleY = zoom;
     shift.X = (vw - width * zoom) / 2 - minX * zoom;
     shift.Y = (vh - height * zoom) / 2 - minY * zoom;
@@ -1743,6 +1676,9 @@ sealed partial class BlueprintPane : Border {
   }
   internal static bool EditModifier(ModifierKeys mods)=>mods==ModifierKeys.Control;
   public bool HandleKey(KeyEventArgs e) {
+    if(s.ExplicitSave&&e.Key==Key.S&&Keyboard.Modifiers==ModifierKeys.Control){
+      if(!e.IsRepeat)SaveGraph();return e.Handled=true;
+    }
     if(activeChild!=null)return activeChild.HandleKey(e);
     if(searchLayer!=null)return false;
     if(mode!=Mode.None){
@@ -1760,6 +1696,11 @@ sealed partial class BlueprintPane : Border {
       return e.Handled=true;
     }
     if(NodeMenuKey(e.Key==Key.System?e.SystemKey:e.Key,Keyboard.Modifiers)){e.Handled=true;return true;}
+    if(rules==null&&Keyboard.Modifiers==ModifierKeys.None&&e.Key is Key.T or Key.N&&
+       workspaceTimelineCover?.Visibility!=Visibility.Visible&&!Preferences.Matches("blueprint.mute",e)){
+      if(!e.IsRepeat)ToggleGraphSide(e.Key==Key.T);
+      return e.Handled=true;
+    }
     if (timelineMode && (!SplitVisible || timelineFocus) && TimelineKey(e)) {e.Handled=true;return true;}
     bool inCanvas=NodeCanvasActive;
     if(inCanvas&&CanvasKey(e.Key==Key.System?e.SystemKey:e.Key,Keyboard.Modifiers)){
@@ -1791,17 +1732,6 @@ sealed partial class BlueprintPane : Border {
 }
 
 partial class MainWin {
-  BlueprintSession blueprints;
-
-  // One session per run: every blueprint area edits the same document, and its
-  // autosave keeps the last usable version on disk.
-  public BlueprintSession Blueprints() {
-    if (blueprints == null) {
-      blueprints = BlueprintSession.Open(IOPath.Combine(Home, "blueprints"), out var notice);
-      if (!string.IsNullOrEmpty(notice) && status != null) status.Text = notice;
-    }
-    return blueprints;
-  }
 
   // The editor owns undo, delete and clipboard keys while the pointer is over
   // it or one of its fields has focus.

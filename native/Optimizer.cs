@@ -9,6 +9,7 @@ partial class MainWin {
    var temp=tempRoot==null?Directory.CreateTempSubdirectory("rotation-study-"):null;
    try{
      var info=StartInfo(Path.Combine(Root,"engine/js/node.exe"),Root,"core/optimizer.cjs");
+     ApplySimulationBudget(info);
      info.Environment["TEMP"]=info.Environment["TMP"]=tempRoot??temp.FullName;
      using var proc=Process.Start(info);
      using var stop=token.Register(()=>{try{proc.Kill(true);}catch{}});

@@ -48,6 +48,7 @@ type Intent struct {
 
 type Pose struct {
 	Intent  *Intent  `json:"intent,omitempty"`
+	Count   int      `json:"count,omitempty"` // stacks sharing one logical position
 	Frame   int      `json:"f"`
 	X       float64  `json:"x"`
 	Y       float64  `json:"y"`
@@ -106,7 +107,7 @@ func finite(values ...float64) bool {
 }
 func (p Pose) same(q Pose) bool {
 	return (p.Intent == q.Intent || p.Intent != nil && q.Intent != nil && *p.Intent == *q.Intent) && p.X == q.X && p.Y == q.Y && p.DX == q.DX && p.DY == q.DY && p.Radius == q.Radius &&
-		p.Primary == q.Primary && (p.Area == q.Area || p.Area != nil && q.Area != nil && *p.Area == *q.Area) &&
+		p.Primary == q.Primary && p.Count == q.Count && (p.Area == q.Area || p.Area != nil && q.Area != nil && *p.Area == *q.Area) &&
 		slices.Equal(p.Members, q.Members)
 }
 

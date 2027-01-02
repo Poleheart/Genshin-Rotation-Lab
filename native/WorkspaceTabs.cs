@@ -43,7 +43,8 @@ partial class MainWin {
    };
    compactAreas=FlatTool("分区 ▾",()=>ExecuteWorkspaceCommand("workspace.areas"),"workspace.areas","小窗口切换分区。放宽窗口可恢复原比例。");
    compactAreas.Visibility=Visibility.Collapsed;
-   var rightPanel=Row(arrows,tabPlus,tabMenu,compactAreas);
+   restoreLeft=RestoreSideButton(true);restoreRight=RestoreSideButton(false);
+   var rightPanel=Row(arrows,tabPlus,tabMenu,restoreLeft,restoreRight,compactAreas);
    rootGrid.SizeChanged+=(_,_)=>CheckWorkspaceSize();
    var bar=Docked(workspaceScroller,right:rightPanel);bar.Background=Brushes.Transparent;
    workspaceStrip.Child=bar;
@@ -141,8 +142,12 @@ partial class MainWin {
      }
    }
    foreach(var (tab,button) in workspaceButtons){
-     var label=T(tab.Name,tab==currentTab?White:Dim,13,tab==currentTab);label.Margin=new Thickness(11,5,11,4);label.HorizontalAlignment=HorizontalAlignment.Center;
-     button.Content=new Border{Child=label,BorderThickness=new Thickness(0,0,0,2)};
+     if(button.Content is Border {Child:TextBlock currentLabel})currentLabel.Text=tab.Name;
+     else{
+       var label=T(tab.Name,tab==currentTab?White:Dim,13,tab==currentTab);
+       label.Margin=new Thickness(11,5,11,4);label.HorizontalAlignment=HorizontalAlignment.Center;
+       button.Content=new Border{Child=label,BorderThickness=new Thickness(0,0,0,2)};
+     }
      button.ToolTip=tab.Name+"　/　"+string.Join("、",tab.Root.Leaves().Select(a=>a.Kind))+
        "\n双击或按 F2 改名，拖动或按 Alt + ← / → 排序，右键管理";
      System.Windows.Automation.AutomationProperties.SetName(button,tab.Name);
@@ -163,7 +168,7 @@ partial class MainWin {
    return e.Handled=true;
  }
  void HideWorkspacePopup(){if(areaPopup!=null)areaPopup.IsOpen=false;}
- void ShowWorkspacePopup(FrameworkElement anchor,UIElement content,PlacementMode placement=PlacementMode.Bottom){
+ void ShowWorkspacePopup(FrameworkElement anchor,UIElement content,PlacementMode placement=PlacementMode.Bottom,UIElement initialFocus=null){
    HideWorkspacePopup();
    var body=Block(content,Back,5);
    body.BorderThickness=new Thickness(1);body.CornerRadius=new CornerRadius(4);body.BorderBrush=B(Line);
@@ -182,7 +187,9 @@ partial class MainWin {
    KeyboardNavigation.SetTabNavigation(body,KeyboardNavigationMode.Cycle);
    areaPopup=popup;popup.IsOpen=true;
    body.Dispatcher.BeginInvoke(DispatcherPriority.Input,new Action(()=>{
-     if(popup.IsOpen)body.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+     if(!popup.IsOpen)return;
+     if(initialFocus!=null)initialFocus.Focus();
+     else body.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
    }));
  }
  void ShowTabOptions(WorkspaceTab tab,Button anchor){

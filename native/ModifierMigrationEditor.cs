@@ -64,6 +64,7 @@ sealed partial class BlueprintPane {
         copy.Gear.Id=GearDefinition.NewId();copy.Gear.Revision=0;
         previous.Gear=copy.Gear.Clone();
       }
+      if(!w.MayReplaceBlueprint(s))return;
       s.LoadTemplate(previous);
     }
     selected.Clear();

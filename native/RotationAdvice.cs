@@ -1,22 +1,12 @@
 namespace Rotation;
 
 partial class MainWin {
- void OpenRotationAdvice(bool video,int step=-1,string energyGoal=null){
+ void OpenRotationAdvice(bool video,int step=-1,int? energySlot=null){
   if(!FinishWorkspaceInput())return;
   if(plan["custom"].Yes()&&!video){status.Text="请先切换到结构化动作编辑器。";return;}
-  var original=plan.Copy();long doc=planDocument,revision=planRevision;
-  if(original["custom"].Yes()){
-   original["custom"]=false;original["steps"]=new Arr();original["script"]="";original.AsObject().Remove("interactive");
-  }
-  var names=original["team"].AsArray().Select(m=>WorkActor(m)["name"].Str()).ToArray();
-  bool Fresh()=>doc==planDocument&&revision==planRevision;
-  if(video&&names.Length==0)VideoDesk.CaptureSlots(this,original,Fresh,true);
-  else if(video)new VideoDesk(this,original,names,Fresh).View.ShowDialog();
-  else{
-   var desk=new AdviceDesk(this,original,names,Fresh,step);
-   if(energyGoal!=null)desk.RunOnOpen(energyGoal);
-   desk.View.ShowDialog();
-  }
+  RecordCommandUse(video?"tools.video":"tools.analysis");
+  var target=OpenEditorWorkspace(video?"录像转排轴":"排轴分析");
+  if(target?.Live?.Content is StudyWorkspace study)study.SelectContext(step,energySlot);
  }
  // This same transformation is used by the desktop save dialog and the MCP
  // preview command. It never edits the input or applies an unverified patch.
@@ -209,7 +199,12 @@ partial class MainWin {
 
  sealed class AdviceDesk {
   internal readonly Window View;
-  internal readonly TextBox Goal=Box("怎样提高这套排轴的 DPS？");
+  internal readonly Border Surface=new(){ClipToBounds=true,Background=B(PanelBg)};
+  internal bool Busy=>work!=null;
+  internal void Release(){closed=true;work?.Cancel();}
+  internal void RefreshAvailability(){if(!current()){go.IsEnabled=false;Select();}}
+  internal void RestoreInputs(AdviceDesk previous)=>Form.Restore(previous.Form);
+  internal readonly AdviceForm Form;
   internal readonly DataGrid Rows=Table(("步骤","Step",74),("试算内容","Action",202),("对照条件","Basis",177),
     ("结论","State",88),("依据","Detail",0));
   internal J Result;
@@ -217,23 +212,21 @@ partial class MainWin {
   readonly J source;
   readonly Func<bool> current;
   readonly string[] names;
-  readonly TextBlock headline=Para("选择一个常用问题或输入目标，试算使用当前方案的副本。",Blue),
+  readonly TextBlock headline=Para("",Blue),
    result=Para(""),detail=Para(""),runStatus=Para("");
-  readonly ComboBox tries=Pick(["自动试算次数","快速 · 8 次","详细 · 16 次","扩展 · 32 次","深入 · 64 次","最多 · 96 次"],0,null,125),
-   seeds=Pick(["自动样本数","复测 3 组","复测 5 组","单样本"],0,null,118);
   readonly Button go,cancel,save,report,checkReserve,offline;
-  readonly StackPanel settings;
+  readonly Border overviewPanel,footer;
   readonly ProgressBar progress=new(){Height=3,Maximum=1,Background=B(Back),Foreground=B(Green),BorderThickness=new Thickness(0)};
   CancellationTokenSource work;
   bool closed;
   internal record Item(int Index,string Step,string Action,string Basis,string State,string Detail,J Value);
   Item Selected=>Rows.SelectedItem as Item;
-  internal AdviceDesk(Window owner,J p,string[] labels,Func<bool> fresh,int step=-1){
+  internal AdviceDesk(MainWin owner,J p,string[] labels,Func<bool> fresh,int step=-1,bool docked=false){
    source=p;current=fresh;names=labels;
-   View=Dialog(owner,"排轴分析",Math.Min(1100,SystemParameters.WorkArea.Width-30),Math.Min(712,SystemParameters.WorkArea.Height-48));
-   View.MinWidth=Math.Min(810,View.Width);View.MinHeight=Math.Min(525,View.Height);
-   go=Btn("开始分析",()=>Last=Start(),true);
-   cancel=Btn("停止",()=>work?.Cancel());cancel.IsEnabled=false;
+   View=docked?owner:Dialog(owner,"排轴分析",Math.Min(1100,SystemParameters.WorkArea.Width-30),Math.Min(712,SystemParameters.WorkArea.Height-48));
+   if(!docked){View.MinWidth=Math.Min(810,View.Width);View.MinHeight=Math.Min(525,View.Height);}
+   go=Btn("开始分析",()=>Last=Start(),true,"按所选条件试算当前排轴的副本，原排轴和装备保持不变。");
+   cancel=Btn("停止",()=>work?.Cancel(),false,"停止当前试算，保留已选条件。");
    report=Btn("保存报告…",()=>Save(false));report.IsEnabled=false;
    save=Btn("另存试排…",()=>Save(true));save.IsEnabled=false;
    offline=Btn("离线复盘…",()=>{
@@ -247,59 +240,68 @@ partial class MainWin {
     if(!current()||work!=null||Result==null)return;
     int extra=ValidationCount();
     if(extra>0){
-     Goal.Text=Goal.Text.Trim().TrimEnd('？','?','。','，',',')+"，另验 "+extra+" 组";
-     Last=Start();return;
+     Last=Start(extra);return;
     }
     if(Selected?.Value is not J row||row["kind"].Str()!="energy")return;
     int slot=row["slot"].I();
-    Goal.Text=slot+" 号位能少带多少充能？";
+    Form.SetMode(StudyMode.Reserve,-slot);
     Last=Start();
    },false,"按当前队员整条排轴复测，保持其他词条不变。不会改写装备。");
    checkReserve.Visibility=Visibility.Collapsed;checkReserve.IsEnabled=false;
-   Goal.MaxLength=300;
-   Goal.KeyDown+=(_,e)=>{if(e.Key==Key.Enter&&go.IsEnabled){e.Handled=true;Last=Start();}};
-   void Preset(string value){Goal.Text=value;Last=Start();}
-   var selectedKey=step>=0?p["steps"].At(step)?["key"].Str():null;
-   string damageGoal=selectedKey switch{
-    "wait"=>"第 "+(step+1)+" 步等待增减几帧会影响多少 DPS？",
-    "attack"=>"第 "+(step+1)+" 步普攻次数对 DPS 有什么影响？",
-    _=>"怎样提高这套排轴的 DPS？"
-   };
-   var title=Docked(T("排轴分析",White,18,true),right:T(p["duration"]+" 秒   /   "+string.Join("  ·  ",labels),Dim));
-   settings=Col(Docked(Goal,right:go),
-    Wrap(Btn("动作容错",()=>Preset("检查"+(step>=0?"第 "+(step+1)+" 步的":"")+"衔接容错")),
-     Btn("逐帧容错",()=>Preset("逐帧容错"+(step>=0?"，第 "+(step+1)+" 步":"")),false,"只动该键和连同后续一起移动分别回放。显示连续通过区间、第一处失败与未测边界。"),
-     Btn("DPS 损失",()=>Preset(damageGoal)),
-     Btn("充能诊断",()=>Preset(selectedKey=="burst"?"第 "+(step+1)+" 步充能诊断":"谁缺充能，哪些大招没放出来？"),false,
-      "核对施放前的读数、接球、冷却与后续动作。默认 3 组种子，选中队员可继续试降充能。"),
-     Btn("组合试排",()=>Preset("组合试排，稳定优先，比较 DPS"),false,"从整条排轴选两步等待或普攻，分别试改后再一起复算。默认 3 组种子，按最差组收益排序。"),
-     Btn("实战对照",()=>Preset("对比当前敌人的自主行为")),
-     Btn("走位规避",()=>Preset("实战侧移躲避，试算回位"),false,"默认用 3 组种子核对同一走位、回位和各方向来袭，检查新增受击、掉招及 DPS。"),
-     Btn("多波关卡",()=>Preset("两波木桩，每波 2 万血，间隔 30 帧，通关率")),
-     Btn("录像转排轴…",()=>new VideoDesk(View,p,labels,fresh).View.ShowDialog()),tries,seeds));
-   var heading=Block(Col(title,settings,Docked(runStatus,right:cancel),progress),PanelBg,9);
+   Form=new AdviceForm(owner,p,labels,step,()=>{
+     if(docked)owner.OpenRotationAdvice(true);
+     else new VideoDesk(View,p,labels,fresh).View.ShowDialog();
+   },Changed);
+   var title=T(string.Join(" · ",labels)+"    "+p["duration"]+" 秒",Dim,12);title.ToolTip=title.Text;
+   title.TextTrimming=TextTrimming.CharacterEllipsis;title.Margin=M(4,2);
+   var launch=Row(go,cancel);launch.VerticalAlignment=VerticalAlignment.Top;
+   var fields=Scroll(Form.View);
+   var heading=Block(Col(title,Docked(Form.Families,right:launch),fields,runStatus,progress),PanelBg,7);
    var overview=new ScrollViewer{Content=Col(headline,result),MaxHeight=140,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,
     HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};
-   View.SizeChanged+=(_,_)=>overview.MaxHeight=Math.Clamp(View.ActualHeight*.25-47,72,165);
-   var header=Col(heading,Block(overview,Back,10));
+   Surface.SizeChanged+=(_,_)=>{
+     overview.MaxHeight=Math.Clamp(Surface.ActualHeight*.25-47,62,165);
+     var width=UiUnits(Surface.ActualWidth);
+     Rows.Columns[2].Visibility=width>=702?Visibility.Visible:Visibility.Collapsed;
+     Rows.Columns[1].Visibility=width>=426?Visibility.Visible:Visibility.Collapsed;
+     Rows.Columns[0].MinWidth=60;Rows.Columns[3].MinWidth=70;
+   };
+   overviewPanel=Block(overview,Back,8);
+   var header=Col(heading,overviewPanel);
    Rows.SelectionChanged+=(_,_)=>Select();
    var explanation=new ScrollViewer{Content=detail,MaxHeight=104,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,
     HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};
-   View.Content=Docked(Rows,header,Block(Col(explanation,Docked(Para("选中一行查看原因。所有试算均保留原方案。"),
-    right:Row(checkReserve,report,offline,save,Btn("关闭",View.Close)))),PanelBg,9));
-   View.Closed+=(_,_)=>{closed=true;work?.Cancel();};
-   Goal.TextChanged+=(_,_)=>Invalidate();
-   tries.SelectionChanged+=(_,_)=>Invalidate();seeds.SelectionChanged+=(_,_)=>Invalidate();
-   runStatus.Text="可指定步骤，如「第 17 步首枪容错」或「前 21 步第一段裁灭后会断」。";
-   if(step>=0)Goal.Text=selectedKey=="burst"?"第 "+(step+1)+" 步充能诊断":selectedKey=="wait"?damageGoal:"检查第 "+(step+1)+" 步的衔接容错";
+   var actions=Wrap(checkReserve,report,offline,save);
+   if(!docked)actions.Children.Add(Btn("关闭",View.Close));
+   footer=Block(Col(explanation,actions),PanelBg,6);
+   Surface.Child=Docked(Rows,header,footer);
+   Surface.SizeChanged+=(_,_)=>{
+    fields.MaxHeight=Math.Clamp(Surface.ActualHeight*.38,72,255);
+    explanation.MaxHeight=Math.Clamp(Surface.ActualHeight*.16,48,104);
+   };
+   if(!docked){View.Content=Surface;View.Closed+=(_,_)=>Release();}
+   Changed();
   }
-  internal void RunOnOpen(string goal){
-   Goal.Text=goal;
-   View.Loaded+=Run;
+  internal void RunEnergy(bool lower=false,int slot=0){
+   Form.SetMode(lower?StudyMode.Reserve:StudyMode.Energy,-slot);
+   if(Surface.IsLoaded){Last=Start();return;}
+   Surface.Loaded+=Run;
    void Run(object sender,RoutedEventArgs args){
-    View.Loaded-=Run;
+    Surface.Loaded-=Run;
     Last=Start();
    }
+  }
+  void Ready(){
+   bool busy=Busy;
+   Form.Families.IsEnabled=Form.View.IsEnabled=!busy;
+   Display(go,!busy);Display(cancel,busy);Display(progress,busy);
+   go.IsEnabled=!busy&&current()&&Form.Error==null;
+   Display(runStatus,!string.IsNullOrEmpty(runStatus.Text));
+   Display(overviewPanel,Result!=null||headline.Text.Length>0);
+   Display(footer,Result!=null||View.Content==Surface);
+  }
+  void Changed(){
+   Invalidate();headline.Text=result.Text=runStatus.Text="";Ready();
   }
   void Invalidate(){
    if(Result==null)return;
@@ -308,16 +310,13 @@ partial class MainWin {
    checkReserve.IsEnabled=offline.IsEnabled=false;
    headline.Text="分析条件已变化，请重新试算。";detail.Text=result.Text="";
   }
-  internal async Task Start(){
-   if(work!=null||closed)return;
-   if(!current()){runStatus.Text="方案已变化，请重新打开分析。";return;}
-   if(string.IsNullOrWhiteSpace(Goal.Text)){runStatus.Text="请先输入目标。";return;}
+  internal async Task Start(int verification=0){
+   if(work!=null||closed||Form.Error!=null)return;
+   if(!current()){RefreshAvailability();return;}
    Invalidate();using var cts=new CancellationTokenSource(TimeSpan.FromSeconds(WorkTimeout));work=cts;
-   settings.IsEnabled=false;cancel.IsEnabled=true;progress.Value=0;runStatus.Text="正在模拟当前排轴…";headline.Text="正在读取动作与命中记录。";
+   progress.Value=0;runStatus.Text="正在模拟当前排轴…";headline.Text="";Ready();
    try{
-    var options=new Obj{["goal"]=Goal.Text.Trim()};
-    if(tries.SelectedIndex>0)options["budget"]=new[]{8,16,32,64,96}[tries.SelectedIndex-1];
-    if(seeds.SelectedIndex>0)options["damageSamples"]=seeds.SelectedIndex switch{1=>3,2=>5,_=>1};
+    var options=Form.Request(verification);
     var data=await AdviceRun(source,options,cts.Token,msg=>{
      if(closed)return;
      progress.Value=Math.Clamp(msg["done"].D()/Math.Max(1,msg["limit"].D()),0,1);
@@ -328,14 +327,14 @@ partial class MainWin {
     Show(data);
    }catch(Exception ex){
     runStatus.Text=cts.IsCancellationRequested?"分析已取消或超时。":ex.Message;headline.Text="未生成报告。";
-   }finally{work=null;settings.IsEnabled=true;cancel.IsEnabled=false;Select();}
+   }finally{work=null;Ready();Select();}
   }
   internal void Show(J data){
    Result=data;var s=data["summary"];var b=s["baseline"];
    var rows=data["rows"].AsArray();var scan=s["timing"];var comp=s["comparison"];
    var energy=s["energy"];
    var basis=energy?["baseDps"]??comp?["baseDps"]??b?["dps"];
-   var label=s["focus"].Str() switch{"timing"=>"动作容错","damage"=>"DPS 损失","energy"=>"充能诊断","encounter"=>"实战对照",_=>"录像核对"};
+   var label=Form.Caption;
    runStatus.Text=label+"   ·   参考 DPS "+basis.D().ToString("N2")+"   ·   种子 "+s["seed"]+
     (scan!=null?"   ·   "+scan["inputs"]+" 次输入   ·   "+(scan["pacing"].Str()=="measured"?"04 实测节奏":"原始节奏"):
     energy!=null?"   ·   "+s["samples"]+" 组   ·   "+energy["candidates"]+" 个充能档位"+
@@ -420,8 +419,7 @@ partial class MainWin {
   }
   int ValidationCount(){
    int available=Result?["summary"]?["energy"]?["verificationLimit"]?.I()??0;
-   int count=Math.Min(available,8);
-   return count>0&&Goal.Text.Trim().Length+("，另验 "+count+" 组").Length<=Goal.MaxLength?count:0;
+   return Math.Min(available,8);
   }
   void Select(){
    var r=Selected?.Value;

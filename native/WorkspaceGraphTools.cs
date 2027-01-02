@@ -74,25 +74,66 @@ sealed partial class BlueprintPane {
      if(popup.IsOpen)shell.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
    }));
  }
+ static string GraphHint(string label)=>label switch{
+   "菜单 ▾"=>"新建、保存或关闭蓝图，编辑节点并调整视图。",
+   "蓝图 ▾" or "蓝图"=>"新建、打开、保存或关闭当前文档，校验蓝图并查看编译来源。",
+   "编辑 ▾" or "编辑"=>"撤销和重做修改，查找节点或管理节点组。",
+   "视图 ▾" or "视图"=>"切换节点和时间轴，调整缩放。T 切换左栏，N 切换右栏。",
+   "新建行为蓝图"=>"从空白画布开始编排触发条件和效果。",
+   "新建技能"=>"创建可编辑释放动作、伤害与触发帧的技能蓝图。",
+   "打开蓝图"=>"从本机文件、最近保存的蓝图或草稿副本中选择。",
+   "从模板新建"=>"选择公式、装备或技能示例，创建独立蓝图。",
+   "关闭蓝图"=>"关闭节点与时间轴中的当前文档。有未保存修改时会先询问。",
+   "保存"=>"应用已修改的子图并写入当前蓝图文件。",
+   "另存为…"=>"将蓝图写入指定文件，并继续编辑新文件。",
+   "校验"=>"检查节点、连线和参数。在左侧问题列表中点击条目可定位。",
+   "计算"=>"按现有参数计算输出，查看各节点产生的数值。",
+   "编译来源" or "编译来源…"=>"把编译结果与源节点对应起来，定位效果的来源。",
+   "撤销"=>"还原这张蓝图的上一次修改。",
+   "重做"=>"重新应用这张蓝图中刚撤销的修改。",
+   "查找已有节点"=>"按名称定位画布上已有的节点。",
+   "添加节点"=>"按名称、分类或英文编号搜索，选中后放到画布上。",
+   "组输入"=>"设置节点组从外部接收的值或执行入口。",
+   "组输出"=>"设置提供给外部节点的值或执行出口。",
+   "成组"=>"将选中的节点及其连线封装成节点组。",
+   "解组"=>"将选中的节点组展开到当前画布。",
+   "节点" or "节点视图"=>"用节点和连线查看或修改蓝图逻辑。",
+   "时间轴" or "技能时间轴"=>"按帧编辑技能轨道中的动作、事件和持续时间。",
+   "节点与时间轴并排"=>"在同一分区对照技能的逻辑和事件时间。",
+   "收起左侧栏" or "展开左侧栏"=>"切换对象树和问题列表，保留当前节点选择。",
+   "收起右侧栏" or "展开右侧栏"=>"切换属性面板，保留所选节点及其参数。",
+   "适应全部节点"=>"调整画布缩放与位置，让全部节点进入视野。",
+   "放大"=>"以画布中心为基准，放大节点和连线。",
+   "缩小"=>"缩小节点和连线，查看更多画布内容。",
+   _=>null
+ };
  static Button GraphTool(string title,Action run,string hint=null){
-   var b=Btn(title,run,false,hint??title);b.Background=Brushes.Transparent;b.Padding=M(7,3);b.Margin=M(1,1);b.MinHeight=25;
+   var b=Btn(title,run,false,hint??GraphHint(title)??title);b.Background=Brushes.Transparent;b.Padding=M(7,3);b.Margin=M(1,1);b.MinHeight=25;
    return b;
  }
- void SaveGraph(){s.Save();Tell("已保存 "+System.IO.Path.GetFileName(s.File));}
+ void SaveGraph(){
+   try{
+     if(!ApplyChildren())return;
+     s.Save();Tell("已保存 "+System.IO.Path.GetFileName(s.File));
+   }catch(Exception ex){Tell("保存失败。"+ex.Message,Gold);}
+ }
  void GraphUndo(){if(!s.Undo())Tell("没有可撤销的操作。",Dim);}
  void GraphRedo(){if(!s.Redo())Tell("没有可重做的操作。",Dim);}
- void ToggleGraphTree(){hideTools=!hideTools;RefreshProblems();}
- void ToggleGraphInspector(){inspector.Visibility=inspector.Visibility==Visibility.Visible?Visibility.Collapsed:Visibility.Visible;}
  void GraphCommandMenu(Button origin,string group){
    if(group=="all"){
      var choices=Col();
-     foreach(var (id,label) in new[]{("file","蓝图"),("edit","编辑"),("view","视图")})
-       choices.Children.Add(MainWin.MenuAction(label,()=>GraphCommandMenu(origin,id),true,"›"));
+     foreach(var (id,label) in new[]{("file","蓝图"),("edit","编辑"),("view","视图")}){
+       var item=MainWin.MenuAction(label,()=>GraphCommandMenu(origin,id),true,"›");
+       item.ToolTip=GraphHint(label);choices.Children.Add(item);
+     }
      GraphPopup(origin,choices);return;
    }
    var items=Col();
    void Entry(string text,Action click,string key="",bool enabled=true){
-     items.Children.Add(MainWin.MenuAction(text,()=>{DismissGraphMenu();click();},enabled,key));
+     var button=MainWin.MenuAction(text,()=>{DismissGraphMenu();click();},enabled,key);
+     button.ToolTip=(GraphHint(text)??text)+(key is "" or "›"?"":"   "+key)+(enabled?"":"\n请先打开技能蓝图。");
+     ToolTipService.SetShowOnDisabled(button,true);
+     items.Children.Add(button);
    }
    void Divide()=>items.Children.Add(MainWin.MenuSeparator());
    if(group=="file"){
@@ -101,7 +142,8 @@ sealed partial class BlueprintPane {
      Entry("打开蓝图",()=>OpenMenu(origin),"›");
      Entry("从模板新建",()=>TemplateMenu(origin),"›");
      Divide();
-     Entry("保存",SaveGraph);Entry("另存为…",SaveAs);
+     Entry("保存",SaveGraph,"Ctrl + S");Entry("另存为…",SaveAs);
+     if(s.ExplicitSave)Entry("关闭蓝图",w.CloseBlueprint);
      Divide();
      Entry("校验",Validate);Entry("计算",Calculate);Entry("编译来源…",ShowSources);
    }
@@ -121,8 +163,8 @@ sealed partial class BlueprintPane {
      Entry("技能时间轴",()=>SetTimeline(true),"",s.Doc.Kind=="skill");
      Entry("节点与时间轴并排",ShowSplit,"",s.Doc.Kind=="skill");
      Divide();
-     Entry(hideTools?"显示对象树":"隐藏对象树",ToggleGraphTree,"T");
-     Entry(inspector.Visibility==Visibility.Visible?"隐藏属性":"显示属性",ToggleGraphInspector,"N");Divide();
+     Entry(TreeShown?"收起左侧栏":"展开左侧栏",ToggleGraphTree,"T");
+     Entry(InspectorShown?"收起右侧栏":"展开右侧栏",ToggleGraphInspector,"N");Divide();
      Entry("适应全部节点",Fit);Entry("放大",()=>SetZoom(scale.ScaleX*1.2));Entry("缩小",()=>SetZoom(scale.ScaleX/1.2));
    }
    GraphPopup(origin,items);
@@ -185,7 +227,7 @@ sealed partial class BlueprintPane {
    }
    var compact=Menu("菜单","all");var files=Menu("蓝图","file");var edit=Menu("编辑","edit");var view=Menu("视图","view");
    var newSkill=GraphTool("新建技能",NewSkill,"新建技能蓝图并预选角色动作");
-   var save=GraphTool("保存",SaveGraph);
+   var save=GraphTool("保存",SaveGraph,GraphHint("保存")+"   Ctrl + S");
    var shortcuts=Row(MainWin.ToolRule(5),newSkill,save);
    var nodes=GraphTool("节点",()=>SetTimeline(false));var timeline=GraphTool("时间轴",()=>SetTimeline(true));
    var split=GraphTool("并排",ShowSplit,"节点和时间轴并排");
@@ -195,10 +237,13 @@ sealed partial class BlueprintPane {
    var sources=GraphTool("编译来源",ShowSources);
    var zoom=Row(MainWin.ToolRule(5),GraphTool("−",()=>SetZoom(scale.ScaleX/1.2),"缩小"),zoomText,GraphTool("＋",()=>SetZoom(scale.ScaleX*1.2),"放大"));
    var fit=GraphTool("适应",Fit,"缩放到全部节点");
-   var row=Docked(new Border(),left:Row(compact,files,edit,view,shortcuts,modes),right:Row(validate,calculate,sources,zoom,fit));
+   var sides=Row(GraphSideButton(true),GraphSideButton(false));
+   var row=Docked(new Border(),left:Row(compact,files,edit,view,sides,shortcuts,modes),right:Row(validate,calculate,sources,zoom,fit));
    row.ClipToBounds=true;row.Margin=M(3,1);
    void Reflow(){
-     double n=row.ActualWidth/Math.Max(1,PreferenceTheme.FontRatio);
+     double width=row.ActualWidth/Math.Max(1,PreferenceTheme.FontRatio);
+     MainWin.Display(sides,width>=164);
+     double n=width-(sides.Visibility==Visibility.Visible?88:0);
      bool skill=s.Doc.Kind=="skill";
      MainWin.Display(shortcuts,n>=898);
      MainWin.Display(modes,skill&&n>=650);

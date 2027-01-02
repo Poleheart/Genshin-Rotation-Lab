@@ -20,7 +20,18 @@ partial class MainWin {
   readonly Button toggleSync,import,bind,forget,applyTeam,cancelSync;
   readonly FrameworkElement syncTools;
   readonly Action close;
-  readonly int targetSlot;
+  int targetSlot;
+  internal void Navigate(int slot,bool importing,string prefer){
+   targetSlot=slot;importOnSelect=importing;
+   if(!IsLoaded)initialUid=prefer;
+   if(prefer!=null&&IsLoaded)RefreshList(prefer);
+   if(!importing){
+     if(category!="characters"||slot>=0)SelectKind("characters");
+     if(slot>=0&&TableView.SelectedItem!=null)RefreshParty();
+   }else if(IsLoaded&&(Snapshot!=null||Selected is {Bag:null,Synced:true})){
+     importOnSelect=false;BeginImport();
+   }else status.Text="选择档案后将打开文件导入。";
+  }
   string initialUid;
   Obj roster;
   string rosterText;
@@ -164,16 +175,18 @@ partial class MainWin {
     foreach(var group in Enumerable.Range(0,labels.Length).GroupBy(i=>labels[i]).Where(g=>g.Count()>1)){
      int seq=0;foreach(var index in group)labels[index]+=" · "+(++seq);
     }
-    Profiles.ItemsSource=labels;
+    if(Profiles.ItemsSource is not string[] current||!labels.SequenceEqual(current))Profiles.ItemsSource=labels;
     Profiles.SelectedIndex=accounts.FindIndex(a=>a.Key==prefer||a.Bag!=null&&a.Bag.Id==prefer);
     switching=false;
-    if(keepView&&Selected!=null&&prior==Selected.Key&&Snapshot!=null&&Selected.Bag==Snapshot.Profile&&ReadSynced()==rosterText){UpdateAccountControls();return;}
+    if(keepView&&Selected!=null&&prior==Selected.Key&&Selected.Bag==Snapshot?.Profile&&ReadSynced()==rosterText&&
+      (Snapshot!=null||roster!=null)){UpdateAccountControls();return;}
     _=Switch(created,keepView&&prior!=null&&prior==Selected?.Key);
     if(problem!=null)status.Text=problem;
    }catch(Exception e){switching=false;ticket++;CancelSync();ClearSnapshot();status.Text=e.Message;}
   }
   string ReadSynced()=>HasSelectedUid&&Selected.Synced?ReadRoster(SelectedUid).ToJsonString():null;
   void ClearSnapshot(){
+   CancelDrop();panelCache.Clear();
    Snapshot=null;equipment=null;roster=null;rosterText=null;lines.Clear();UpdateAccountControls();
    foreach(var (key,button) in filters)button.Content=Label(key);
    Filter();
@@ -182,11 +195,13 @@ partial class MainWin {
    var request=++ticket;var account=Selected;
    CancelSync();ClearSnapshot();ClearSyncInput();
    if(account==null){
-    status.Text=accounts.Count==0?"暂无本机记录。可同步角色或新建档案，导入练度与背包。":"请先选择 UID 或离线档案。";
+    status.Text=importOnSelect?"选择档案后将打开文件导入。":"请选择 UID 或离线档案，也可以先同步角色。";
+    if(pendingDrop!=null)PendingStatus();
     return;
    }
+   var dropped=pendingDrop;pendingDrop=null;
    if(showingDetails)toggleDetails.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-   if(!keepFilters){Search.Clear();element.SelectedIndex=0;availability.SelectedIndex=0;}
+   if(!keepFilters)ResetFilters();
    string warning=null;
    try{
     rosterText=ReadSynced();
@@ -195,7 +210,8 @@ partial class MainWin {
    if(account.Bag==null){
     SelectKind("characters");UseSnapshot(null);
     if(warning!=null)status.Text=warning;
-    if(importOnSelect){importOnSelect=false;BeginImport();}
+    if(dropped!=null)await ReceiveDrop(dropped);
+    else if(importOnSelect){importOnSelect=false;BeginImport();}
     return;
    }
    status.Text="正在读取本机快照…";
@@ -205,7 +221,8 @@ partial class MainWin {
     if(result.Profile.Id!=account.Bag.Id||result.Profile.Uid!=account.Uid)throw new InvalidOperationException("目标账号已改变，请重新选择档案。");
     UseSnapshot(result);
     if(warning!=null)status.Text=warning;
-    if(importOnSelect){importOnSelect=false;BeginImport();}
+    if(dropped!=null||pendingDrop!=null)await ReceiveDrop(pendingDrop??dropped);
+    else if(importOnSelect){importOnSelect=false;BeginImport();}
    }catch(Exception e){
     if(ticket!=request)return;
     UseSnapshot(null);status.Text="背包不可用。"+e.Message;

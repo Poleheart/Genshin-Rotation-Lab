@@ -66,6 +66,9 @@ func (o *abilityOverride) storeNumber(name string, value float64, delta bool) {
 		cell.team.SetLabTeamSlot(cell.slot, value)
 	}
 	o.recordNumber(name, old, value, origin{}, "")
+	if name == "元虚 · 显化次数" && value > old && o.c != nil && o.c.Combat != nil && o.c.Combat.Scene != nil {
+		o.observeManifestation(o.c.Combat.Scene, int(value))
+	}
 	o.changed(name, old, value)
 }
 

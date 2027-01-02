@@ -6,7 +6,7 @@ partial class MainWin {
  J lastExperiment;
  void SwapStudy(Border pane,string kind){
    var area=workspace.Leaves().FirstOrDefault(a=>a.Live?.Content==pane);
-   if(area!=null)ChangeArea(area,kind);
+   if(area!=null)OpenEditorWorkspace(kind);
  }
  sealed partial class FitPane:Border {
    const string Format="genshin-rotation/inversion";
@@ -127,7 +127,7 @@ partial class MainWin {
      frames[0]=Math.Clamp(w.current,0,End(false));frames[1]=Validation!=null?Math.Clamp(w.current,0,End(true)):0;
      if(Variables.Count>0||Goals(false).Count>0||Validation!=null)w.lastExperiment=Study;
      Render();
-     Tell(Inputs.Count==0?"此方案没有可用的公开输入。可打开「霜脉示例」查看完整流程。":
+     Tell(Inputs.Count==0?"此方案没有可用的公开输入。可从「实验」打开「霜脉示例」查看完整流程。":
        $"已读取 {Inputs.Count} 个公开输入。实验持有独立副本，主排轴变动后可重新取用。",Inputs.Count==0?Gold:Green);
    });
    internal async Task ReplaceAxis(bool test,J plan){
@@ -186,10 +186,13 @@ partial class MainWin {
      var tabs=Wrap();
      var names=new[]{"公开参数  "+Variables.Count,"拟合观测  "+Goals(false).Count,"独立验证  "+(Goals(true)?.Count??0),"误差报告"};
      foreach(int i in Enumerable.Range(0,4))tabs.Children.Add(Btn(names[i],()=>Show(i),page==i));
-     tabs.Children.Add(Btn("圣遗物优化 ↗",()=>w.SwapStudy(this,"圣遗物优化"),false,"切换回仅调整合法副词条的正式模式"));
-     var tools=Wrap(T("实验副本",Green,13,true),Btn("霜脉示例",async()=>await LoadExample(),false,"载入已知样本替换当前实验，主排轴不变"),
-       Btn("打开实验…",async()=>await Open(null)),Btn("保存实验…",()=>w.WriteFile("参数反演实验|*.json","参数反演实验.json",Study.ToJsonString(Pretty))));
-     nav.Child=Block(Col(tools,tabs),Bar,4);
+     var tools=w.LibraryMenus("inversion",
+       ("实验",[
+         new("打开实验…",async()=>await Open(null),"从文件读取实验、参数范围和观测数据。"),
+         new("保存实验…",()=>w.WriteFile("参数反演实验|*.json","参数反演实验.json",Study.ToJsonString(Pretty)),"仅导出实验副本。"),
+         null,new("霜脉示例",async()=>await LoadExample(),"载入示例并替换当前实验，保留主排轴。")]),
+       ("工具",[new("圣遗物优化",()=>w.OpenOptimizer(),EditorHelp("optimizer"))]));
+     nav.Child=Block(Wrap(tools,tabs),Bar,4);
      var doc=page switch{0=>Parameters(),1=>Observations(false),2=>Observations(true),_=>Report()};
      doc.Margin=M(10,7);body.Child=Scroll(doc);
    }

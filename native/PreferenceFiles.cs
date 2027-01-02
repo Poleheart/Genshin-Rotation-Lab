@@ -50,7 +50,12 @@ partial class MainWin {
   }
   async void OpenRecentPlan(string path){
     try{
-      var p=J.Parse(await File.ReadAllTextAsync(path));await Bridge("check",p);
+      var p=J.Parse(await File.ReadAllTextAsync(path),documentOptions:new(){AllowDuplicateProperties=false});
+      if(IsLunarisRecord(p)){
+         if(new FileInfo(path).Length>8*1024*1024)throw new InvalidDataException("战斗记录不能超过 8 MiB。");
+         ShowLunaris(p,path);return;
+      }
+      await Bridge("check",p);
       Use(p);OnPlanOpened(path);
     }catch(Exception e){Warn("打开方案失败。\n"+e.Message);}
   }
@@ -97,6 +102,8 @@ partial class MainWin {
     Closed+=(_,_)=>{recoveryClock.Stop();Preferences.Changed-=AppearanceChanged;};
   }
   void AppearanceChanged(PreferenceSnapshot old,PreferenceSnapshot currentSettings){
+    if(ParkedLimit<WorkspaceCachePolicy.Limit(old.Text(WorkspaceCachePolicy.Id)))
+      TrimWorkspaceCache(changed:true);
     if(run!=null)RefreshPlanStatus();
     if(PreferenceCatalog.Keys.Any(k=>!Equals(old.Values[k.Id],currentSettings.Values[k.Id])))manualSession?.RefreshKeys();
     if(result==null)return;

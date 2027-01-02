@@ -26,11 +26,15 @@ static partial class Handbook {
   }
   internal static string AreaGuide(string kind)=>kind switch{
     "动作编辑器" or "添加动作"=>"faq/loop",
+    "排轴分析"=>"faq/advice",
+    "录像转排轴"=>"doc/排轴分析与录像还原/2",
+    "角色工坊"=>"doc/制作角色课程/0",
     "战斗时间轴" or "出伤时间轴" or "逐击伤害" or "目标伤害"=>"faq/hit",
     "逐帧"=>"faq/frame",
     "结果对照" or "伤害构成" or "综合分析" or "能量与等待"=>"doc/排轴与逐帧/0",
     "战斗日志" or "反应记录"=>"faq/bloom",
-    "敌人阶段" or "敌人蓝图"=>"node/enemyProfile",
+    "怪物工坊"=>"doc/敌人行动/19",
+    "敌人阶段"=>"node/enemyProfile",
     "二维战场"=>"doc/二维战场/0",
     "交互排轴"=>"doc/交互排轴/0",
     "圣遗物优化"=>"doc/圣遗物优化/0",

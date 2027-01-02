@@ -2,28 +2,40 @@ namespace Rotation;
 partial class MainWin {
  bool reuseSeed=true;
  sealed partial class DebugPane{
+   LibraryCommand[] DebugExamples()=>[
+       new("奈芙尔 · 双草露",()=>Demo("04/dew-plan"),"载入示例并采集，会替换当前排轴，可用 Ctrl + Z 撤销。"),
+       new("冰翎 · 最后一次",()=>Demo("03H/quill-local"),"载入示例并采集，会替换当前排轴，可用 Ctrl + Z 撤销。"),
+       new("桑多涅 · 事件块",()=>Demo("03F/sandrone-plan"),"载入示例并采集，会替换当前排轴，可用 Ctrl + Z 撤销。"),
+       new("独立乘区 · 差异",()=>Demo("接口/three-zones-plan"),"载入示例并采集，会替换当前排轴，可用 Ctrl + Z 撤销。"),
+       new("效果 2 · 跨修改器",()=>Demo("接口/public-plan"),"载入示例并采集，会替换当前排轴，可用 Ctrl + Z 撤销。"),
+       null,new("召唤物 · 周期",()=>Demo("05A/summon-plan"),"载入示例并采集，会替换当前排轴，可用 Ctrl + Z 撤销。"),
+       new("境界互斥 · 白厄先开",()=>Demo("05A/realms-plan"),"载入示例并采集，会替换当前排轴，可用 Ctrl + Z 撤销。"),
+       new("遐蝶先开",()=>Demo("05A/reverse-plan"),"载入示例并采集，会替换当前排轴，可用 Ctrl + Z 撤销。"),
+       new("双领域 · 双目标",()=>Demo("05B/overlap-plan"),"载入示例并采集，会替换当前排轴，可用 Ctrl + Z 撤销。"),
+       null,new("境界互斥 · 领域减抗",()=>Demo("05B/sanctuary-plan"),"载入示例并采集，会替换当前排轴，可用 Ctrl + Z 撤销。"),
+       new("联合排轴 · 来古士",()=>Demo("05H/joint-plan"),"载入示例并采集，会替换当前排轴，可用 Ctrl + Z 撤销。"),
+       new("芙宁娜",()=>Demo("05D/salon-plan"),"载入示例并采集，会替换当前排轴，可用 Ctrl + Z 撤销。"),
+       new("白厄",()=>Demo("05E/ember-plan"),"载入示例并采集，会替换当前排轴，可用 Ctrl + Z 撤销。"),
+       new("遐蝶",()=>Demo("05F/ice-plan"),"载入示例并采集，会替换当前排轴，可用 Ctrl + Z 撤销。"),
+       null,new("临时爆发许可",()=>Demo("05G/zandar-plan"),"载入示例并采集，会替换当前排轴，可用 Ctrl + Z 撤销。"),
+       new("继续 · 重排一次",()=>Demo("05C1/then-plan"),"载入示例并采集，会替换当前排轴，可用 Ctrl + Z 撤销。"),
+       new("命中时 · 逐目标重排",()=>Demo("05C1/contact-plan"),"载入示例并采集，会替换当前排轴，可用 Ctrl + Z 撤销。"),
+       new("汇总 · 有效才重排",()=>Demo("05C1/complete-plan"),"载入示例并采集，会替换当前排轴，可用 Ctrl + Z 撤销。"),
+       new("按序 · 第二个目标",()=>Demo("05C1/second-plan"),"载入示例并采集，会替换当前排轴，可用 Ctrl + Z 撤销。"),
+       null,new("纯附着",()=>Demo("05C1/aura-plan"),"载入示例并采集，会替换当前排轴，可用 Ctrl + Z 撤销。"),
+       new("周期 · 逐次加速",()=>Demo("05B1/cycle-plan"),"载入示例并采集，会替换当前排轴，可用 Ctrl + Z 撤销。"),
+       new("动作参数 · 范围",()=>Demo("05B1/shape-plan"),"载入示例并采集，会替换当前排轴，可用 Ctrl + Z 撤销。"),
+       new("角色 · 创建 Buff",()=>Demo("05B1/host-buff-plan"),"载入示例并采集，会替换当前排轴，可用 Ctrl + Z 撤销。"),
+       new("装备 · 召唤物",()=>Demo("05B1/host-attack-plan"),"载入示例并采集，会替换当前排轴，可用 Ctrl + Z 撤销。"),
+       new("三份领域与角色 Buff",()=>Demo("05B1/host-mixed-plan"),"载入示例并采集，会替换当前排轴，可用 Ctrl + Z 撤销。")
+   ];
    UIElement Empty(){
-     var card=Col(T("逐帧调试",White,21,true),
-       Para("点击「采集」记录当前排轴的一个样本。采集结束后再单步回看，不会重复造成伤害或消耗资源。"),
-       Wrap(Btn("采集当前排轴",()=>Capture(),true),Btn("设置样本与帧段…",CaptureDialog),Btn("打开历史记录",w.OpenArchive)),
-       T("载入样例并采集",Blue,14,true),
-       Wrap(Btn("奈芙尔 · 双草露",()=>Demo("04/dew-plan")),Btn("冰翎 · 最后一次",()=>Demo("03H/quill-local")),
-         Btn("桑多涅 · 事件块",()=>Demo("03F/sandrone-plan")),Btn("独立乘区 · 差异",()=>Demo("接口/three-zones-plan")),
-         Btn("效果 2 · 跨修改器",()=>Demo("接口/public-plan")),
-         Btn("召唤物 · 周期",()=>Demo("05A/summon-plan")),Btn("境界互斥 · 白厄先开",()=>Demo("05A/realms-plan")),Btn("遐蝶先开",()=>Demo("05A/reverse-plan")),
-         Btn("双领域 · 双目标",()=>Demo("05B/overlap-plan")),Btn("境界互斥 · 领域减抗",()=>Demo("05B/sanctuary-plan"))),
-       T("角色与首领",Blue,14,true),
-       Wrap(Btn("联合排轴 · 来古士",()=>Demo("05H/joint-plan"),true),Btn("芙宁娜",()=>Demo("05D/salon-plan")),Btn("白厄",()=>Demo("05E/ember-plan")),Btn("遐蝶",()=>Demo("05F/ice-plan")),Btn("临时爆发许可",()=>Demo("05G/zandar-plan"))),
-       T("发射攻击",Blue,14,true),
-       Wrap(Btn("继续 · 重排一次",()=>Demo("05C1/then-plan")),Btn("命中时 · 逐目标重排",()=>Demo("05C1/contact-plan")),
-         Btn("汇总 · 有效才重排",()=>Demo("05C1/complete-plan")),Btn("按序 · 第二个目标",()=>Demo("05C1/second-plan")),Btn("纯附着",()=>Demo("05C1/aura-plan"))),
-       T("周期与通用行为蓝图",Blue,14,true),
-       Wrap(Btn("周期 · 逐次加速",()=>Demo("05B1/cycle-plan")),Btn("动作参数 · 范围",()=>Demo("05B1/shape-plan")),
-         Btn("角色 · 创建 Buff",()=>Demo("05B1/host-buff-plan")),Btn("装备 · 召唤物",()=>Demo("05B1/host-attack-plan")),
-         Btn("三份领域与角色 Buff",()=>Demo("05B1/host-mixed-plan"))),
-       Para("样例会替换当前排轴，可用 Ctrl + Z 撤销。采集范围仅本次会话有效，断点保存在本机。"),
-       Para("F10 单步    F11 下一事件    F8 下一帧    F5 继续    F9 断点\n按住 Shift 可反向回看。Ctrl + 空格最大化当前区域。",Dim));
-     card.MaxWidth=690;card.HorizontalAlignment=HorizontalAlignment.Center;card.Margin=M(16,20);
+     var card=Col(T("采集一次，再逐帧回看",White,17,true),
+       Para("点上方「采集」记录当前排轴。回看时可以单步前进、后退或跳到断点。"),
+       Para("在「文件」中设置样本与帧段，也可打开历史记录。",Dim),
+       T("F10 单步　F11 下一事件　F8 下一帧",Blue,12),
+       T("F5 继续　F9 断点　按住 Shift 反向",Dim,12));
+     card.MaxWidth=450;card.HorizontalAlignment=HorizontalAlignment.Center;card.Margin=M(12,18);
      return Scroll(card);
    }
    internal async void Demo(string id)=>await LoadExample(id);

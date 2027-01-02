@@ -5,7 +5,9 @@ partial class MainWin {
   internal GearLibrary GearMods=>gearLibrary??=new GearLibrary(Path.Combine(Home,"mods"),db);
 
   void ShowMods()=>OpenModArea("模组管理器");
+  int modRevision;
   internal void RefreshMods(){
+    modRevision++;
     foreach(var pane in workspace.Leaves().Select(a=>a.Live?.Content).OfType<ModManager>())pane.Refresh();
     foreach(var pane in workspace.Leaves().Select(a=>a.Live?.Content).OfType<ElementWorkspace>())pane.ReloadSets();
   }
@@ -16,11 +18,10 @@ partial class MainWin {
       graph.Name+=" · 副本";
       if(graph.Gear!=null){graph.Gear.Id="";graph.Gear.Revision=0;}
     }
-    Blueprints().LoadTemplate(graph);
-    var area=workspace.Leaves().FirstOrDefault(a=>a.Kind=="蓝图编辑器")??maximized??workspace.Leaves().Last();
-    maximized=area;
-    if(area.Kind=="蓝图编辑器")DrawWorkspace();else ChangeArea(area,"蓝图编辑器");
-    // Fit after WPF measures the maximized viewport, not its initial zero size.
+    if(!StartBlueprint(graph))return;
+    var area=OpenEditorWorkspace("蓝图编辑器");
+    if(area==null)return;
+    // Let WPF measure the destination panel before fitting the graph.
     Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle,new Action(()=>{
       if(area.Live?.Content is BlueprintPane pane && pane.IsVisible && pane.Session.Doc==graph)
         pane.FitView();

@@ -1,7 +1,9 @@
 package simulator
 
 import (
+	"context"
 	"encoding/json"
+	"encoding/json/jsontext"
 	"os"
 	"strconv"
 
@@ -11,6 +13,7 @@ import (
 	"github.com/genshinsim/gcsim/pkg/gcs/eval"
 	"github.com/genshinsim/gcsim/pkg/model"
 	"github.com/genshinsim/gcsim/pkg/simulation"
+	"github.com/genshinsim/gcsim/pkg/worker"
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
@@ -20,16 +23,18 @@ func GenerateSampleWithSeed(cfg string, seed uint64, opts Options) (*model.Sampl
 	return GenerateTrackedSample(cfg, seed, opts, nil)
 }
 
-func GenerateTrackedSample(cfg string, seed uint64, opts Options, tape *labtrace.Tape) (*model.Sample, error) {
+// runSample produces the same frame stream for the server and the CLI. Only the
+// server needs a materialized protobuf value for every node of the event tree.
+func runSample(cfg string, seed uint64, opts Options, tape *labtrace.Tape) (*model.Sample, glog.EventArr, error) {
 	file := ast.NewFile()
 	simcfg, gcsl, err := Parse(file, cfg)
 	if err != nil {
-		return &model.Sample{}, err
+		return nil, nil, err
 	}
 
 	c, err := simulation.NewCore(int64(seed), true, simcfg)
 	if err != nil {
-		return &model.Sample{}, err
+		return nil, nil, err
 	}
 	if opts.DecisionPath != "" {
 		c.EnemyDecisions = &labtrace.EnemyLog{}
@@ -59,58 +64,47 @@ func GenerateTrackedSample(cfg string, seed uint64, opts Options, tape *labtrace
 	}
 	eval, err := eval.NewEvaluator(file, gcsl, c)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	// create a new simulation and run
 	s, err := simulation.New(simcfg, eval, c)
 	if err != nil {
-		return &model.Sample{}, err
+		return nil, nil, err
 	}
+	s.LabDamageTrial = opts.DamageTrial && tape == nil && opts.SpatialPath == ""
 	_, err = s.Run()
 	if err != nil {
-		return &model.Sample{}, err
+		return nil, nil, err
 	}
 
 	if scene := c.Combat.Scene; scene != nil {
 		scene.Finish()
 		file, err := os.Create(opts.SpatialPath)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		err = json.NewEncoder(file).Encode(scene)
 		closeErr := file.Close()
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if closeErr != nil {
-			return nil, closeErr
+			return nil, nil, closeErr
 		}
 	}
 	if rows := c.EnemyDecisions.Drain(); len(rows) > 0 {
 		data, err := json.Marshal(rows)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if err = os.WriteFile(opts.DecisionPath, data, 0600); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
-	}
-
-	// capture the log
-	logs, err := c.Log.Dump()
-	if err != nil {
-		return &model.Sample{}, err
-	}
-
-	// TODO: Log.Dump() should not marshal the data. Embedding json as a string in json is just bad
-	var events []map[string]any
-	if err := json.Unmarshal(logs, &events); err != nil {
-		return &model.Sample{}, err
 	}
 
 	chars, err := GenerateCharacterDetails(simcfg)
 	if err != nil {
-		return &model.Sample{}, err
+		return nil, nil, err
 	}
 
 	sample := &model.Sample{
@@ -119,10 +113,8 @@ func GenerateTrackedSample(cfg string, seed uint64, opts Options, tape *labtrace
 		CharacterDetails: chars,
 		Seed:             strconv.FormatUint(seed, 10),
 		TargetDetails:    make([]*model.Enemy, len(simcfg.Targets)),
-		Logs:             make([]*structpb.Struct, len(events)),
 	}
 
-	sample.TargetDetails = make([]*model.Enemy, len(simcfg.Targets))
 	for i := range simcfg.Targets {
 		target := &simcfg.Targets[i]
 		resist := make(map[string]float64)
@@ -147,6 +139,72 @@ func GenerateTrackedSample(cfg string, seed uint64, opts Options, tape *labtrace
 		}
 	}
 
+	return sample, c.Log.(*glog.Ctrl).Recorded(), nil
+}
+
+// SaveSample writes the existing JSON schema without decoding the log into
+// maps, reboxing each field as a structpb and then walking it a third time.
+// Keep object names sorted as in protojson: report labels use their key order.
+func SaveSample(cfg string, seed uint64, opts Options, tape *labtrace.Tape, output string, gz bool) error {
+	sample, logs, err := runSample(cfg, seed, opts, tape)
+	if err != nil {
+		return err
+	}
+	data, err := sample.MarshalJSON()
+	if err != nil {
+		return err
+	}
+	if len(logs) == 0 {
+		return model.WriteJSON(output, data, gz)
+	}
+	// Split only at event boundaries. Keep the order of same-frame hits and
+	// finish validation before opening the destination. A serial CPU budget
+	// uses the same code without starting any encoding goroutines.
+	const chunk = 512
+	n := (len(logs) + chunk - 1) / chunk
+	parts := make([][]byte, 1, n+1)
+	parts[0] = append(data[:len(data)-1], `,"logs":`...)
+	err = worker.Ordered(context.Background(), n, 4, func(i int) glog.EventArr {
+		return logs[i*chunk : min((i+1)*chunk, len(logs))]
+	}, func(i int, events glog.EventArr) ([]byte, error) {
+		raw, err := events.MarshalJSON()
+		if err != nil {
+			return nil, err
+		}
+		part, err := jsontext.AppendFormat(make([]byte, 0, len(raw)+1), raw, jsontext.ReorderRawObjects(true))
+		if err != nil {
+			return nil, err
+		}
+		if i > 0 {
+			part[0] = ','
+		}
+		if i+1 < n {
+			part = part[:len(part)-1]
+		} else {
+			part = append(part, '}')
+		}
+		return part, nil
+	}, func(part *[]byte) { parts = append(parts, *part) })
+	if err != nil {
+		return err
+	}
+	return model.WriteJSONParts(output, gz, parts...)
+}
+
+func GenerateTrackedSample(cfg string, seed uint64, opts Options, tape *labtrace.Tape) (*model.Sample, error) {
+	sample, recorded, err := runSample(cfg, seed, opts, tape)
+	if err != nil {
+		return nil, err
+	}
+	logs, err := recorded.MarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	var events []map[string]any
+	if err := json.Unmarshal(logs, &events); err != nil {
+		return &model.Sample{}, err
+	}
+	sample.Logs = make([]*structpb.Struct, len(events))
 	for i, event := range events {
 		es, err := structpb.NewStruct(event)
 		if err != nil {
@@ -154,5 +212,5 @@ func GenerateTrackedSample(cfg string, seed uint64, opts Options, tape *labtrace
 		}
 		sample.Logs[i] = es
 	}
-	return sample, err
+	return sample, nil
 }

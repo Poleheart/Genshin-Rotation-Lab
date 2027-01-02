@@ -151,6 +151,7 @@ sealed partial class BattleMap {
    }
  }
  void Glyph(DrawingContext dc,FieldTrack t){
+   if(t.Kind is "enigma" or "manifest"){EnigmaGlyph(dc,t);return;}
    var q=t.At(Frame);var p=Screen(q.Center);
    if(p.X < -16||p.Y < -16||p.X>ActualWidth+16||p.Y>ActualHeight+16)return;
    var color=Scene.Tint(t,Frame);
@@ -330,7 +331,7 @@ sealed partial class BattleMap {
      bool selected=tag.id==Selected||tag.id==Hover;
      dc.DrawRoundedRectangle(Alpha("#111821",234),Stroke(tag.tint,1,selected?210:90),box,4,4);
      dc.DrawText(ft,new(box.X+7,box.Y+(h-ft.Height)/2));
-     labels.Add((box,tag.id));
+     if(tag.id!="")labels.Add((box,tag.id));
    }
  }
  // Offset short measurements away from the two icons. Long ones use the
@@ -400,13 +401,14 @@ sealed partial class BattleMap {
      Stamp(dc,$"{Scene.Who(j)}   ·   {Scene.Row(Frame)[1]}",Scene.ActorColor(j),max:part);
      if(Attack is {} a&&w>=500){
        string state=a.F==Frame?"F"+Frame:"余迹 F"+a.F;
-       Stamp(dc,$"{state}   {a.Name}   ·   {a.Outcome}",a.Color,true,w-part-28);
+       Stamp(dc,$"{state}   {a.DisplayName}   ·   {a.Outcome}",a.Color,true,w-part-28);
      }else if(Attack is {} prior&&prior.F!=Frame&&h>=140){
        var history=Label($"余迹 F{prior.F}",Gold,11,true);
        dc.DrawText(history,new(13,38));busy.Add(new Rect(10,36,history.Width+8,history.Height+5));
      }else if(Measuring&&w>=500)Stamp(dc,"拖动测距 · Alt 取消吸附",Gold,true,w-part-28);
    }
    foreach(var t in VisibleObjects)Glyph(dc,t);
+   EnigmaAfterimages(dc);
    foreach(var a in Displayed.OrderByDescending(a=>a==Attack))Contacts(dc,a);
    if(!Measuring&&Selected!=null&&Selected!="t0"&&Selection?.At(Frame) is {} q&&Scene.Track("t0",Frame)?.At(Frame) is {} origin)
      Ruler(dc,origin.Center,q.Center,false);

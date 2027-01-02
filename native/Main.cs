@@ -21,11 +21,12 @@ partial class MainWin:Window {
   }
   if(!PrepareLessonLaunch(args))return;
   var app=new Application();
+  new WorkspaceInputLanguage().Install(app);
   app.Resources.MergedDictionaries.Add(new ResourceDictionary{Source=new Uri("Theme.xaml",UriKind.Relative)});
   Preferences.Start(Home,!InLesson&&Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
   PreferenceTheme.Install(app);
   app.DispatcherUnhandledException+=(_,e)=>{Warn(e.Exception.Message);e.Handled=true;};
-  try{app.Run(new MainWin());}finally{ReleaseLessonHome();}
+  try{var main=new MainWin();main.InstallFileDrops();app.Run(main);}finally{ReleaseLessonHome();}
  }
  J db,plan,result,actual;
  Dictionary<string,J> people;
@@ -78,7 +79,7 @@ partial class MainWin:Window {
     if(InLesson){await BeginLesson();return;}
     ShowFirstNotice();
     if(Environment.GetCommandLineArgs().Contains("--miyoushe"))OpenMiyoushe();
-    await SimulateIfReady();OfferTutorials();
+    await SimulateIfReady();ShowRuntimeNote();OfferTutorials();
    }catch(OperationCanceledException)when(startupStop.IsCancellationRequested){}
    catch(Exception e){Warn("启动遇到问题\n"+e.Message);}
   };
@@ -88,13 +89,17 @@ partial class MainWin:Window {
    if(e.Cancel||(!InLesson&&!ConfirmWorkspaceExit())){e.Cancel=true;return;}
    lessonCoach?.Dispose();
    foreach(var job in optTasks.Values.ToArray())job.Cancel();
+   if(workspaceBook!=null)foreach(var study in workspaceBook.Tabs.SelectMany(t=>t.Root.Leaves()).Select(a=>a.Live?.Content).OfType<StudyWorkspace>())study.Release();
    mcp?.Stop();SaveWorkspace();cancellation?.Cancel();if(plan!=null)Save();
   };
   PreviewKeyDown+=(_,e)=>{
    if(!runtimeLoaded)return;
    if(activeStepDrag is {} moving){moving.KeyDown(e);return;}
    if(lessonCoach?.Handle(e)==true)return;
-   if(e.Handled||DockKey(e)||PreferenceKey(e)||WorkspaceKey(e))return;
+   if(e.Handled||DockKey(e))return;
+   if(WorkspaceControlSpace(e))return;
+   if(e.Key==Key.Escape&&areaPopup?.IsOpen!=true&&WorkspaceParent<InventoryShelf>(e.OriginalSource as DependencyObject)!=null)return;
+   if(PreferenceKey(e)||WorkspaceKey(e))return;
    if(Handbook.Ancestor<GuideReader>(e.OriginalSource as DependencyObject)!=null&&Keyboard.Modifiers!=ModifierKeys.Shift)return;
    if(e.Key is Key.ImeProcessed or Key.DeadCharProcessed||PreferenceKeys.InputActive)return;
    if(DebugKey(e)||AreaKey(e))return;
@@ -103,23 +108,25 @@ partial class MainWin:Window {
      e.Handled=true;if(!e.IsRepeat)ExecuteWorkspaceCommand("run");return;
    }
    if(Keyboard.FocusedElement is NumericField or GridSplitter&&e.Key is Key.Left or Key.Right)return;
-   if(e.Key is Key.Left or Key.Right){Seek(current+(e.Key==Key.Left?-1:1)*(Keyboard.Modifiers==ModifierKeys.Shift?60:1));e.Handled=true;}
+   if(e.Key is Key.Left or Key.Right){SeekTimeline(current+(e.Key==Key.Left?-1:1)*(Keyboard.Modifiers==ModifierKeys.Shift?60:1));e.Handled=true;}
    if(WorkspaceMatch("undo",e,Key.Z,ModifierKeys.Control)){e.Handled=true;ExecuteWorkspaceCommand("undo");}
    else if(WorkspaceMatch("redo",e,Key.Y,ModifierKeys.Control)){e.Handled=true;ExecuteWorkspaceCommand("redo");}
   };
  }
  void Layout(){
   InitDocking();
-  chart.Seek=Seek;chart.OpenHit=InspectHit;chart.Hint=s=>{hint.Text=s;hint.ToolTip=s;};
+  chart.Seek=Seek;chart.Navigate=SeekTimeline;chart.OpenHit=InspectHit;chart.Hint=s=>{hint.Text=s;hint.ToolTip=s;};
   chart.OpenEvents=rows=>Info($"F{rows[0].Frame} · {rows[0].Kind} · {rows.Length} 条",string.Join("\n\n",rows.Select(e=>e.Details)),rows[0].Frame);
   var mode=Pick(["动作 + 出伤","仅看动作","仅看出伤"],0,i=>{chart.DisplayMode=i;chart.InvalidateVisual();},119);
   frameNum=FrameInput();
   var numbers=Check("伤害数值",true,b=>{chart.ShowNumbers=b;chart.InvalidateVisual();});
   timelineTools.Add(chart,new(numbers,mode));
   var top=TimelineControls(chart,frameLabel,numbers,mode,frameNum);
-  timelineSlider.ValueChanged+=(_,_)=>{if(!changing)Seek((int)Math.Round(timelineSlider.Value));};
+  TrackScrubbing(chart);TrackScrubbing(timelineSlider);
+  timelineSlider.ValueChanged+=(_,_)=>{if(!changing)SeekTimeline((int)Math.Round(timelineSlider.Value));};
   timelineSlider.SetResourceReference(FrameworkElement.StyleProperty,"TimelineScrubber");
   timelineSlider.IsMoveToPointEnabled=true;
+  timelineSlider.ToolTip="拖动定位到指定帧。逐击和日志跟随当前筛选结果，空白帧显示上一条记录。";
   System.Windows.Automation.AutomationProperties.SetName(timelineSlider,"拖动定位");
   graph=TimelinePanel(chart,top,Docked(timelineSlider,left:T("拖动定位",Dim,11),right:legend));
   InitTabs();
@@ -130,7 +137,7 @@ partial class MainWin:Window {
  void Save(){if(!preserveLast)Atomic(SavePath,plan.ToJsonString(Pretty));}
  void Mark(){
   InputTape.Reconcile(plan);
-  preserveLast=false;planRevision++;WorkPlanChanged();UpdateDecisionCells();interactive?.ChangedOutside();
+  preserveLast=false;planRevision++;RefreshStudies();WorkPlanChanged();UpdateDecisionCells();interactive?.ChangedOutside();
   lessonCoach?.Lab?.PlanEdited();
   dirty=true;status.Text="配置已修改   ·   请重新模拟，当前结果仍对应上次运行";status.Foreground=B(Gold);
   var now=plan.ToJsonString();if(previous!=null&&now!=previous){undo.Push(previous);redo.Clear();}previous=now;
@@ -146,6 +153,7 @@ partial class MainWin:Window {
   SyncActorSnapshots();
   previous=plan.ToJsonString();ReloadWorkspaceHeader();
   Sidebar();Editor();foreach(var opt in Optimizers())opt.RefreshPlan();
+  RosterChanged?.Invoke();
  }
  void Sidebar(){foreach(var holder in sidePanels)DrawSide(holder);DrawSide(side);if(workspace!=null)foreach(var p in EnemyPanes())p.Paint();}
  void RefreshSides(Border current){
@@ -155,24 +163,8 @@ partial class MainWin:Window {
   var p=plan;
   var col=Col(TeamHeading("队伍   "+Team.Count+" / 4",QuietAction("练度库",Accounts,"按 UID 查看已导入的角色练度",true)));
   DrawRoster(col);
-  var m=p["monster"];string mon=m==null?"训练目标":db["monsters"][m["id"].I()]["name"].Str();
-  var info=m==null?"无限生命":ModeName(m["difficulty"].Str())+"    "+F(m["hp"].D());
-  if(p["enemyBlueprint"]?["program"] is {} target){
-    mon=target["name"].Str()+" · 蓝图";info=target["scene"]!=null?"主目标 "+F(target["hp"].D())+"　·　"+p["targets"]+" 个对象":"生命值 "+F(target["hp"].D())+"　× "+p["targets"];
-  }
-  col.Children.Add(TeamHeading("敌人与环境",QuietAction("环境设置",EnvironmentEditor,"等级、抗性、目标位置和元素附着",true)));
-  col.Children.Add(TeamChoice(mon,Blue,info,"Lv."+p["enemy"],Enemies,mon+"　·　"+info+"　·　选择敌人"));
-  var behavior=QuietAction("敌人行动　·　"+BehaviorTitle(p),OpenEnemyBehavior,"行动方式、受击强度与招式一览",BehaviorMode(p)!="legacy");
-  behavior.Tag="behavior.open";behavior.HorizontalAlignment=HorizontalAlignment.Stretch;behavior.Margin=M(7,3);
-  col.Children.Add(behavior);
-  var enemyActions=Wrap();
-  enemyActions.Margin=M(5,1);
-  bool encounter=p["enemyBlueprint"]?["program"]?["scene"]!=null;
-  if(m==null&&!encounter)enemyActions.Children.Add(QuietAction("木桩附着",EnvironmentEditor,"木桩元素附着"));
-  enemyActions.Children.Add(QuietAction(SceneGraph.Known(p)?"预览多目标版本":"遭遇设置",OpenEncounter,"对象、护盾、关系交互和升级试算",encounter||SceneGraph.Known(p)));
-  enemyActions.Children.Add(QuietAction("敌人蓝图",OpenEnemyEditor,"新建、注册、导入和选择敌人蓝图",p["enemyBlueprint"]!=null||EnemyLibrary.OverlayOf(p)!=null));
-  if(p["enemyBlueprint"]!=null||EnemyLibrary.OverlayOf(p)!=null)enemyActions.Children.Add(QuietAction(EnemyLibrary.OverlayOf(p)==null?"切回原敌人":"移除行动方案",()=>{EnemyLibrary.Restore(plan);EnemyChanged();}));
-  col.Children.Add(enemyActions);
+  var m=p["monster"];
+  DrawEnemySection(col,p);
   if(p["polestarFrames"] is {} timer&&timer.I()!=360)
     col.Children.Add(Para($"极星辉域  ·  持续 {timer.I()} 帧（{timer.I()/60.0:0.##} 秒）",Blue));
   if(p["polestarPulseFrames"] is {} pulse&&pulse.I()!=240)
@@ -188,7 +180,13 @@ partial class MainWin:Window {
   foreach(var (label,key) in new[]{("时长 / 秒","duration"),("循环次数","cycles"),("模拟次数","iterations"),("切人延迟 / 帧","delay")})
   {
     var field=Number(p,key,double.NaN,key!="duration",()=>{Mark();RefreshSides(side);if(key=="cycles")Editor(stepsGrid?.SelectedIndex??-1);},v=>WorkSetting(p,key,v));
-    var caption=T(label,Dim,12);caption.ToolTip=label;
+    var caption=T(label,Dim,12);
+    caption.ToolTip=field.ToolTip=key switch{
+      "duration"=>"到达设定秒数后停止统计。排轴提前结束时，后台伤害仍结算至截止时间。",
+      "cycles"=>"循环区执行的总次数，包含第一次。起手和收尾各执行一次。",
+      "iterations"=>"重复模拟并统计平均伤害。次数越多，随机波动通常越小，耗时也越长。",
+      _=>"模拟每次切换队员的额外等待。60 帧等于 1 秒。"
+    };
     var row=Docked(field,left:caption);
     row.SizeChanged+=(_,e)=>{
       if(!e.WidthChanged)return;
@@ -207,8 +205,12 @@ partial class MainWin:Window {
   fixedSeed.ToolTip="用于复现暴击与随机事件。时间轴展示第一个样本，平均伤害统计整个批次。优化器种子请单独设置。";
   col.Children.Add(fixedSeed);
   if(p["fixedSeed"]!=null)col.Children.Add(Labelled("种子",Number(p,"fixedSeed",double.NaN,true,()=>{Mark();RefreshSides(side);},v=>WorkSetting(p,"fixedSeed",v)),62));
-  col.Children.Add(Check("计入命中停顿",p["hitlag"].Yes(),v=>{WorkSetting(p,"hitlag",v);Mark();RefreshSides(side);}));
-  col.Children.Add(WorkspaceControl(Check("忽略元素爆发能量限制",p["ignore"].Yes(),v=>{WorkSetting(p,"ignore",v);Mark();RefreshSides(side);}),"plan.ignoreEnergy","忽略元素爆发能量限制"));
+  var hitlag=Check("计入命中停顿",p["hitlag"].Yes(),v=>{WorkSetting(p,"hitlag",v);Mark();RefreshSides(side);});
+  hitlag.ToolTip="把攻击命中时产生的短暂停顿计入动作时间，后续动作可能顺延。";
+  col.Children.Add(hitlag);
+  var ignore=WorkspaceControl(Check("忽略元素爆发能量限制",p["ignore"].Yes(),v=>{WorkSetting(p,"ignore",v);Mark();RefreshSides(side);}),"plan.ignoreEnergy","忽略元素爆发能量限制");
+  ignore.ToolTip="允许角色在能量不足时释放元素爆发。检查充能和循环能否成立时请取消勾选。";
+  col.Children.Add(ignore);
   var motion=Check("模拟角色强制位移",p["simulateDisplacement"]==null||p["simulateDisplacement"].Yes(),v=>{
     WorkSetting(p,"simulateDisplacement",v);Mark();RefreshSides(side);
   });
@@ -220,7 +222,7 @@ partial class MainWin:Window {
  }
  void SavePlan()=>SavePlanAs();
  void LoadPlan(){
-  var d=new Microsoft.Win32.OpenFileDialog{Filter="排轴方案|*.json"};if(d.ShowDialog(this)==true)OpenRecentPlan(d.FileName);
+  var d=new Microsoft.Win32.OpenFileDialog{Filter="排轴方案或 Lunaris 记录|*.json"};if(d.ShowDialog(this)==true)OpenRecentPlan(d.FileName);
  }
  bool WriteFile(string filter,string file,string data){
   var d=new Microsoft.Win32.SaveFileDialog{Filter=filter,FileName=string.Concat(file.Split(Path.GetInvalidFileNameChars()))};
@@ -244,13 +246,20 @@ partial class MainWin:Window {
      TraceRun recorded=null;
      if(capture!=null&&replaySeed>0&&snapshot["fixedSeed"]==null)snapshot["fixedSeed"]=replaySeed;
      var draft=capture!=null&&blueprints!=null?Blueprint.Serialize(blueprints.Doc):null;
-     var data=await RunPlanModel(snapshot,cancellation.Token,capture);
+     var watch=System.Diagnostics.Stopwatch.StartNew();
+     var data=await RunPlanModel(snapshot,cancellation.Token,capture,workerInfo:true);
+     watch.Stop();
+     // Scheduling and elapsed time describe the local run, not the battle.
+     int workers=data["simulationWorkers"].I();
+     data.AsObject().Remove("simulationWorkers");
+     var timing=(workers>1?$"   ·   {workers} 路并行":workers==1&&data["iterations"].I()>1?"   ·   串行":"")+
+       $"   ·   计算 {watch.Elapsed.TotalSeconds:0.00} 秒";
      if(capture!=null){
        var token=cancellation.Token;
        status.Text="整理逐帧记录与节点来源…";
        recorded=await PrepareTrace(snapshot,data,draft,token);
      }
-     InstallReport(snapshot,data,before,document,recorded);
+     InstallReport(snapshot,data,before,document,recorded,timing);
    }catch(Exception e){
     if(e is RuntimeMismatch&&!cancellation.IsCancellationRequested){
      status.Text="模拟未启动   ·   请查看运行检查"+(result!=null?"   ·   保留上次结果":"");status.Foreground=B(Gold);
@@ -259,5 +268,5 @@ partial class MainWin:Window {
     status.Text=cancellation.IsCancellationRequested?"本次模拟已停止":"模拟失败，请核对设置";status.Foreground=B(Gold);if(!cancellation.IsCancellationRequested)Warn(e.Message);
    }finally{busy=false;RefreshPlanStatus();cancellation.Dispose();cancellation=null;}
  }
- void Help()=>Info("排轴操作","点击任一区域左上角选择编辑器，可左右或上下拆分、关闭区域。拖动边界改大小，Ctrl + 空格最大化或还原指针下的区域。布局单独保存。Shift + B 打开蓝图编辑器。在蓝图中按 Shift + A 搜索，左键放置。把连线拖到空心 ＋ 新建接口，拖到空白处搜索兼容节点。选中节点按 Ctrl + G 成组，Tab 进入或应用返回，Esc 取消。模板「接口 · 双输出与创建 Buff」可直接试用。\n\n角色工坊的 05A 样例可编辑召唤物和独占境界。技能图按 Shift + A，在「对象与集合」中选择「召唤物与领域」。独占境界冲突时跳过这次爆发，保留资源和冷却。战斗日志点击「领域」查看原因。\n\n按 Shift + J 打开逐帧调试，点击采集。F10 单步，F11 下一事件，F8 下一帧，F5 继续，Shift 加上述按键可回看。F9 在当前指令切换断点。普通模拟关闭追踪。\n\nShift + O 将指针所在区域切换为圣遗物优化。选择副词条范围和目标，搜索后可另存候选或应用到当前排轴。\n\n在普通排轴区域按 Shift + A 可切到添加动作面板。动作编辑器的添加和插入按钮可直接打开此面板。数值框可左右拖动、点击两侧微调或单击中间输入。Shift 精调，Ctrl 按整档调整，Esc 取消。\n\n动作分为起手、循环和收尾。选择分区后添加动作，也可将选中动作移入其他区。循环次数包含第一次。时长与循环次数分别控制截止时间和动作执行次数。能量不足、冷却等待也会阻塞后续动作。\n\n时间轴上方显示动作，下方的竖线是实际命中。同帧合计，按全队峰值的平方根缩放高度。滚轮缩放，右键平移，左键定位。上下帧可按 ← →，Shift 加方向键跨一秒。双击出伤点查看单次命中详情。\n\n二维战场　Shift + V 在当前区域打开。空格播放或暂停，↑ ↓ 跳转判定，滚轮缩放，拖动平移。M 测距，N 详情，Home 全览，A 适配范围，F 跟随前台。\n\n日志顶部点击星烁，查看极星辉域的冻存和释放、星辉风旋的生成和引爆。逐帧可看剩余时间。\n\n日志顶部选择草种子，可跟踪草原核生成、转化及反应。「目标伤害」按实例、归属角色与来源拆分，单击跳到首次命中。时间轴、目标伤害和帧记录来自同一样本，顶部与伤害构成是多次运行的均值。敌人基础数值和阶段模型请分开看，阶段为近似模拟。\n\n本机练度库和自动保存目录\n"+Home);
+ void Help()=>Info("排轴操作","点击任一区域左上角选择编辑器，可左右或上下拆分、关闭区域。拖动边界改大小，Ctrl + 空格最大化或还原指针下的区域。布局单独保存。Shift + B 打开蓝图编辑器。在蓝图中按 Shift + A 搜索，左键放置。把连线拖到空心 ＋ 新建接口，拖到空白处搜索兼容节点。选中节点按 Ctrl + G 成组，Tab 进入或应用返回，Esc 取消。模板「接口 · 双输出与创建 Buff」可直接试用。\n\n从「角色工坊 → 新建 → 从模板新建」选择召唤物或境界。技能图按 Shift + A，在「对象与集合」中选择「召唤物与领域」。独占境界冲突时跳过这次爆发，保留资源和冷却。战斗日志点击「领域」查看原因。\n\n按 Shift + J 打开逐帧调试，点击采集。F10 单步，F11 下一事件，F8 下一帧，F5 继续，Shift 加上述按键可回看。F9 在当前指令切换断点。普通模拟关闭追踪。\n\nShift + O 将指针所在区域切换为圣遗物优化。选择副词条范围和目标，搜索后可另存候选或应用到当前排轴。\n\n在普通排轴区域按 Shift + A 可切到添加动作面板。动作编辑器的添加和插入按钮可直接打开此面板。数值框可左右拖动、点击两侧微调或单击中间输入。Shift 精调，Ctrl 按整档调整，Esc 取消。\n\n动作分为起手、循环和收尾。选择分区后添加动作，也可将选中动作移入其他区。循环次数包含第一次。时长与循环次数分别控制截止时间和动作执行次数。能量不足、冷却等待也会阻塞后续动作。\n\n时间轴上方显示动作，下方的竖线是实际命中。同帧合计，按全队峰值的平方根缩放高度。滚轮缩放，右键平移，左键定位。上下帧可按 ← →，Shift 加方向键跨一秒。双击出伤点查看单次命中详情。\n\n二维战场　Shift + V 在当前区域打开。空格播放或暂停，↑ ↓ 跳转判定，滚轮缩放，拖动平移。M 测距，N 详情，Home 全览，A 适配范围，F 跟随前台。\n\n日志顶部点击星烁，查看极星辉域的冻存和释放、星辉风旋的生成和引爆。逐帧可看剩余时间。\n\n日志顶部选择草种子，可跟踪草原核生成、转化及反应。「目标伤害」按实例、归属角色与来源拆分，单击跳到首次命中。时间轴、目标伤害和帧记录来自同一样本，顶部与伤害构成是多次运行的均值。敌人基础数值和阶段模型请分开看，阶段为近似模拟。\n\n本机练度库和自动保存目录\n"+Home);
 }

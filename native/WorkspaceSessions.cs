@@ -26,6 +26,16 @@ partial class MainWin {
    return null;
  }
  void WatchWorkspaceInput(){
+   rootGrid.Focusable=true;rootGrid.FocusVisualStyle=null;
+   KeyboardNavigation.SetIsTabStop(rootGrid,false);
+   // Blank canvas and title regions do not normally receive keyboard focus.
+   // A plain click there should leave text editing just as a button click does.
+   rootGrid.MouseDown+=(_,e)=>{
+     if(e.ChangedButton!=MouseButton.Left||Keyboard.FocusedElement is not TextBoxBase {IsReadOnly:false} text||
+        e.OriginalSource is not DependencyObject hit||WorkspaceParent<TextBoxBase>(hit)!=null||
+        WorkspaceParent<ComboBox>(hit)!=null||WorkspaceParent<ScrollBar>(hit)!=null)return;
+     if(FinishWorkspaceInput()&&text.IsKeyboardFocused)rootGrid.Focus();
+   };
    rootGrid.AddHandler(Keyboard.GotKeyboardFocusEvent,new KeyboardFocusChangedEventHandler((_,e)=>{
      if(currentTab!=null&&e.NewFocus is FrameworkElement target&&target.IsVisible){
        var numeric=WorkspaceParent<NumericField>(target);
@@ -78,11 +88,13 @@ partial class MainWin {
  bool SwitchWorkspace(WorkspaceTab next){
    if(next==null||!workspaceBook.Tabs.Contains(next)||switchingWorkspace||dragArea!=null||!FinishWorkspaceInput())return false;
    if(currentTab==next)return true;
+   var previous=currentTab;
    switchingWorkspace=true;
    try{
      if(areaPopup!=null)areaPopup.IsOpen=false;
      CaptureWorkspaceState();
      currentTab.PlanVersion=planRevision;currentTab.ReportVersion=reportRevision;
+     ParkWorkspace();
      foreach(var leaf in workspace.Leaves()){
        if(leaf.Live?.Content is BattlefieldPane map)map.Pause();
        leaf.Panel=null;
@@ -91,15 +103,25 @@ partial class MainWin {
      currentTab=next;workspaceBook.Active=next.Id;
      bool resumed=next.Root.Leaves().Any(a=>a.Live!=null);
      DrawWorkspace();
+     if(ParkedLimit==0)ReleaseReportViews(previous);
      if(resumed&&next.PlanVersion!=planRevision){
        // Editors built against an older plan must not keep a callback to its
        // team, steps, or a replaced JsonNode after an undo in another tab.
-       Sidebar();Editor();
+       // Rebind only the editors in this tab. Recreating the primary action
+       // table while it is parked in another tab detaches its saved focus.
+       foreach(var host in sidePanels)DrawSide(host);
+       foreach(var host in actionPanels)DrawEditor(host,-1);
+       if(next.Root.Leaves().Any(a=>a.Live?.Content==side))DrawSide(side);
+       if(next.Root.Leaves().Any(a=>a.Live?.Content==editHost))DrawEditor(editHost,-1);
+       foreach(var pane in EnemyPanes())pane.Paint();
+       foreach(var pane in AddPanels())pane.Refresh();
        foreach(var opt in Optimizers().Where(o=>!optTasks.ContainsKey(o)))opt.RefreshPlan();
      }
      if(resumed&&next.ReportVersion!=reportRevision){RefreshPanelData();SyncSelectedHit();}
+     var activeEditor=next.Root.Leaves().Select(a=>a.Live?.Content).OfType<Border>().FirstOrDefault(b=>b==editHost||actionPanels.Contains(b));
+     if(activeEditor?.Tag is DataGrid activeGrid)stepsGrid=activeGrid;
      RefreshWorkspaceStrip();RestoreWorkspaceFocus(next);
-     SaveWorkspace();
+     SaveAfterSwitch();
      return true;
    }finally{switchingWorkspace=false;}
  }
@@ -130,14 +152,18 @@ partial class MainWin {
  bool CloseWorkspace(WorkspaceTab tab){
    int index=workspaceBook.Tabs.IndexOf(tab);
    if(index<0||workspaceBook.Tabs.Count<=1||!FinishWorkspaceInput())return false;
-   if(tab.Root.Leaves().Any(a=>a.Live?.Content is Border b&&optTasks.ContainsKey(b))){
+   if(tab.Root.Leaves().Any(a=>a.Live?.Content is StudyWorkspace {Busy:true}||a.Live?.Content is Border b&&optTasks.ContainsKey(b))){
      status.Text="此工作区仍有运行中的任务。可以切换标签，或先停止任务再关闭。";return false;
    }
    if(!LeavingDraft(tab.Root.Leaves()))return false;
    if(tab==currentTab&&!SwitchWorkspace(workspaceBook.Tabs[index+1<workspaceBook.Tabs.Count?index+1:index-1]))return false;
    workspaceBook.Tabs.RemoveAt(index);
+   if(parked.FirstOrDefault(p=>p.Tab==tab) is {} layer)DiscardLayer(layer);
    tab.Back.Clear();tab.Forward.Clear();tab.Focus=null;tab.CompactLeaf=null;
-   foreach(var a in tab.Root.Leaves()){a.Live=null;a.Panel=null;a.Frozen=null;}
+   foreach(var a in tab.Root.Leaves()){
+     if(a.Live?.Content is StudyWorkspace study)study.Release();
+     a.Live=null;a.Panel=null;a.Frozen=null;
+   }
    workspaceBook.Closed.Insert(0,tab);
    if(workspaceBook.Closed.Count>12)workspaceBook.Closed.RemoveAt(12);
    RefreshWorkspaceStrip();SaveWorkspace();return true;

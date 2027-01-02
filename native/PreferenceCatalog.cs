@@ -12,7 +12,7 @@ internal sealed record PreferenceSpec(string Id,string Group,string Name,object 
   internal bool Portable=>Group is "外观" or "战斗配色" or "蓝图与时间轴" or "数值与表格" or "快捷键";
   internal bool Restart=>Id=="save.start";
   internal string Scope=>Group=="新建排轴"?"仅新建空白方案":Restart?"本机 · 下次启动":Context.Length>0?"本机 · "+Context:"本机";
-  internal string Show(object value)=>value is bool b?b?"开启":"关闭":value+Unit;
+  internal string Show(object value)=>Id=="compute.workers"&&value is 0?"自动":value is bool b?b?"开启":"关闭":value+Unit;
   internal string Implementation=>Id.Split('.')[0] switch {
     "appearance"=>"PreferenceTheme / Shared / Theme.xaml",
     "battle"=>"BattleColors / BattleMapDraw / Timeline / CurvePlot",
@@ -20,16 +20,21 @@ internal sealed record PreferenceSpec(string Id,string Group,string Name,object 
     "timeline"=>"Timeline / CurvePlot","table"=>"PreferenceTables / Reports / BattleColors / TargetDamage",
     "input"=>"NumericField / Timeline / BlueprintEditor","key"=>"Main / Workspace / SocketSearch / SocketGestures",
     "save"=>"PreferenceFiles / Main / Accounts / About","blank"=>"PreferenceFiles.BlankPlan",
+    "compute"=>"Store / Optimizer / core/compute.cjs",
+    "workspace"=>"WorkspaceCache / WorkspaceSessions / PreferenceFiles",
     _=>throw new InvalidOperationException("未登记实现位置 "+Id)
   };
   internal string TestCase=>Id.Split('.')[0] switch {
     "appearance"=>"外观与安全缩放","battle"=>"语义配色与同帧预览","canvas"=>"网格、端口命中与连线",
     "timeline"=>"刻度与定位","table"=>"精确值、表格排序与布局","input"=>"数值拖动与编辑",
     "key"=>"按键录制与上下文","save"=>"本机记录与隐私","blank"=>"新建与既有方案隔离",
+    "compute"=>"固定种子串行与并行结果对照",
+    "workspace"=>"切换布局、缩减后台缓存和恢复视图",
     _=>throw new InvalidOperationException("未登记验收场景 "+Id)
   };
-  internal string Notification=>Restart?"启动读取":Group switch {
+  internal string Notification=>Restart?"启动读取":Id==WorkspaceCachePolicy.Id?"应用后立即生效":Group switch {
     "新建排轴"=>"创建时读取","保存与隐私"=>"应用后读取","快捷键" or "输入"=>"下一次输入",
+    "模拟性能"=>"应用后下一次模拟生效",
     _=>"外观快照变化"
   };
   internal bool Matches(string query,object value) {
@@ -130,6 +135,10 @@ internal static class PreferenceCatalog {
       if(id=="command.find"&&!typeof(MainWin).GetMethods(System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).Any(m=>m.Name=="WorkspaceKey"))continue;
       yield return new("key."+id,"快捷键",title,key,"按键 "+context,Context:context);
     }
+    yield return new("compute.workers","模拟性能","并行样本上限",0,"性能 多线程 核心 并发 CPU 自动 单线程 速度 优化器"," 路",0,32);
+    yield return new(WorkspaceCachePolicy.Id,"模拟性能","布局切换",WorkspaceCachePolicy.All,
+      "工作区 标签页 后台 缓存 内存占用 节约内存 更少内存 更快切换 响应 速度 加载 流畅 卡顿",
+      Choices:[WorkspaceCachePolicy.All,WorkspaceCachePolicy.Fast,WorkspaceCachePolicy.Balanced,WorkspaceCachePolicy.Lean]);
     yield return new("save.start",files,"启动时打开","上次方案","启动页",Choices:["上次方案","首个队伍预设","新建空白方案"]);
     yield return new("save.recent",files,"最近文件数量",8,"打开 历史记录 隐私 0 关闭"," 个",0,24);
     yield return new("save.interval",files,"自动保存恢复副本间隔",0,"备份 0 关闭"," 分钟",0,120);

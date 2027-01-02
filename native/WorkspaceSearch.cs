@@ -4,12 +4,15 @@ partial class MainWin {
  static string SearchKey(string text)=>string.Concat((text??"").Normalize(NormalizationForm.FormKC)
    .ToLowerInvariant().Where(c=>!char.IsWhiteSpace(c)&&c!='+'&&c!='·'&&c!='…'));
  IEnumerable<WorkCommand> SearchWorkspaceCommands(string query,Area area,bool keysOnly=false){
+   static int Priority(int index)=>index<0?int.MaxValue:index;
    var words=query.Split((char[])null,StringSplitOptions.RemoveEmptyEntries).Select(SearchKey).ToArray();
    string full=SearchKey(query);
    return CommandList(area).Where(c=>!keysOnly||c.Keys!="")
      .Where(c=>{var source=SearchKey(c.Path+c.Scope+c.Aliases+c.Id+c.Keys);return words.All(word=>source.Contains(word));})
      .OrderBy(c=>full==""?0:SearchKey(c.Title)==full||SearchKey(c.Id)==full?0:SearchKey(c.Title).Contains(full)?1:2)
-     .ThenByDescending(c=>workspaceBook.Favorites.Contains(c.Id));
+     .ThenBy(c=>Priority(workspaceBook.Favorites.IndexOf(c.Id)))
+     .ThenByDescending(c=>CommandFrequency(c.Id))
+     .ThenBy(c=>Priority(Array.IndexOf(frequentCommands,c.Id)));
  }
  void FindWorkspaceCommand(Area area,bool keysOnly=false){
    string current=area?.Kind??"当前工作区";

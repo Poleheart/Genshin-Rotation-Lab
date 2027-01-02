@@ -106,6 +106,7 @@ sealed partial class BlueprintPane {
     props.Children.Add(Btn("转换为新 Buff 副本",()=>{
       try{
         var d=BuffMigration.Convert(s.Doc,out var report);
+        if(!w.MayReplaceBlueprint(s))return;
         s.LoadTemplate(d);selected.Clear();FitView();
         Tell("已生成新 Buff 副本。原图和注册快照不变。");
         var dialog=NestedWindow("旧效果转换记录");

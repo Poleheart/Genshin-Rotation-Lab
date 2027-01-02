@@ -148,6 +148,11 @@ sealed partial class GuideReader {
     void Item(string label,Action fn){
       var row=new MenuItem{Header=label};row.Click+=(_,_)=>fn();menu.Items.Add(row);
     }
+    Item("当前对象",()=>Visit(session.Latest));
+    Item("页内查找　Ctrl + F",()=>ShowFind(!showFinder));
+    Item("复制链接",CopyLink);
+    if(!separate)Item("独立窗口",()=>session.Owner.ShowGuide(current,true));
+    menu.Items.Add(new Separator());
     var b=session.Marks;
     Item(b.History?"关闭并清空最近阅读":"在本机记录最近 30 个条目",()=>{
       b.KeepHistory(index,!b.History);Lookup(true);

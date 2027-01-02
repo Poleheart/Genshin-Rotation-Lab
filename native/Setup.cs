@@ -41,10 +41,10 @@ partial class MainWin {
    list.SelectionChanged+=(_,_)=>{if(list.SelectedValue is int n){choice=n;Describe();}};
    list.MouseDoubleClick+=(_,_)=>{if(list.SelectedIndex>=0)Apply();};
    family.SelectionChanged+=(_,_)=>Refresh();search.TextChanged+=(_,_)=>Refresh();Refresh();
-   d.Content=Docked(Split(true,list,Scroll(Block(pane,PanelBg,10)),.54,270,220),Block(Wrap(T("分类"),family,T("查找"),search,Btn("敌人蓝图",()=>{d.Close();OpenEnemyEditor();}),Btn("切回训练目标",()=>{ExecuteWork(plan,"enemy.dummy",new Obj());d.Close();Mark();Sidebar();})),Bar,6));d.ShowDialog();
+   d.Content=Docked(Split(true,list,Scroll(Block(pane,PanelBg,10)),.54,270,220),Block(Wrap(T("分类"),family,T("查找"),search,Btn("怪物工坊",()=>{d.Close();OpenEnemyEditor();},false,EditorHelp("enemy")),Btn("切回训练目标",()=>{ExecuteWork(plan,"enemy.dummy",new Obj());d.Close();Mark();Sidebar();})),Bar,6));d.ShowDialog();
  }
  void EnvironmentEditor()=>EnvironmentDialog().ShowDialog();
- Window EnvironmentDialog(){
+ Window EnvironmentDialog(bool focusAuras=false){
   var d=Dialog(this,"战斗环境与机制参数",650,710);var p=plan.Copy();var col=Col(T("目标与位置",Blue,14,true));
   void Fields(J a,params (string,string)[] items){foreach(var (key,title) in items)col.Children.Add(Labelled(title,Number(a,key,double.NaN,key is "hp" or "enemy" or "targets" or "freeze" or "hurt" or "pullWeight",assign:v=>{
     if(a==p)WorkEnvironmentField(p,key,v);else WorkMonsterField(a,key,v);
@@ -67,7 +67,7 @@ partial class MainWin {
   bool isScene=p["enemyBlueprint"]?["program"]?["scene"]!=null;
   if(isScene)col.Children.Add(Para("已启用多目标遭遇。对象数量、坐标、护盾和触达高度由敌人蓝图提供，交互方式在「遭遇」里设置。",Green));
   else if(p["enemyBlueprint"]?["program"] is {} target)
-    col.Children.Add(Para("已使用敌人蓝图「"+target["name"]+"」。目标数量仅指首领，每个首领单独结算血线与增援。生命值上限和阶段请在敌人蓝图中编辑。",Green));
+    col.Children.Add(Para("已使用敌人蓝图「"+target["name"]+"」。目标数量仅指首领，每个首领单独结算血线与增援。生命值上限和阶段请在怪物工坊中编辑。",Green));
   Fields(p,("enemy","等级"));
   NumericField amount=null;
   var radius=Number(p,"radius",double.NaN,false);var ahead=Number(p,"distance",double.NaN,false);
@@ -120,6 +120,7 @@ partial class MainWin {
     dummyRows.Children.Add(Para("开局施加 0.1 – 4 U，按引擎规则初始保留 80%，之后自然衰减。勾选持续附着会在消耗后补回，不额外造成伤害。"));
   }
   RefreshDummies();col.Children.Add(dummyRows);
+  if(focusAuras)d.ContentRendered+=(_,_)=>dummyRows.BringIntoView();
   col.Children.Add(T("敌人行动",Blue,14,true));col.Children.Add(BehaviorControls(p));
   col.Children.Add(T("星超导 · 极星辉域",Blue,14,true));
   void SetField(int frames){
@@ -217,10 +218,33 @@ partial class MainWin {
   }
   void Select(){
    if(list.SelectedValue is not string id)return;
+   if(busy||slot>Team.Count||!FinishWorkspaceInput())return;
    if(!SetMember(slot,all.First(x=>x["id"].Str()==id)["default"]))return;d.Close();Character(slot);
   }
   foreach(var f in new[]{el,type,region,star})f.SelectionChanged+=(_,_)=>Refresh();q.TextChanged+=(_,_)=>Refresh();list.MouseDoubleClick+=(_,_)=>Select();Refresh();
-  d.Content=Docked(list,Block(Wrap(T("查找"),q,el,type,region,star),Bar,5),Btn("选用角色",Select,true));d.ShowDialog();
+  var tray=new UniformGrid{Rows=1};
+  var hint=Para("将角色拖到下方或主窗口的队伍位置，使用图鉴默认配装。",Dim);
+  void RefreshTray()=>FillTeamStrip(tray);
+  RefreshTray();RosterChanged+=RefreshTray;d.Closed+=(_,_)=>RosterChanged-=RefreshTray;
+  DragSource(list,()=>{
+   if(list.SelectedValue is not string id)return null;
+   var revision=planRevision;
+   string Why(int target){
+    if(!d.IsLoaded||revision!=planRevision||list.SelectedValue as string!=id)return "队伍或选择已变化，请重新拖动。";
+    if(target<0||target>Team.Count||target>=4)return "请选择有效的队伍位置。";
+    if(Team.Where((_,i)=>i!=target).Any(m=>GearOwner(m["id"].Str())==GearOwner(id)))return "队内已有该角色或其他元素的旅行者。";
+    if(Team.At(target)?["id"].Str()==id)return "该位置已有此角色，原配装保留。";
+    if(InventoryShelf.ProtectedSlot(plan,target))return "该位置有自定义角色或装备，请先在工坊核对。";
+    return null;
+   }
+   Task Assign(int target){
+    if(!busy&&Why(target)==null&&FinishWorkspaceInput()&&SetMember(target,people[id]["default"]))
+     hint.Text=$"已将{Name(id)}放入第 {target+1} 位，可撤销。";
+    return Task.CompletedTask;
+   }
+   return new RoleDrag(Name(id),-1,Why,Assign,text=>hint.Text=text);
+  });
+  d.Content=Docked(list,Block(Wrap(T("查找"),q,el,type,region,star),Bar,5),Col(hint,tray,Btn("选用角色",Select,true)));d.Show();
  }
  bool SetMember(int slot,J c){
    try{WorkPutMember(plan,slot,c);}catch(McpException e){Warn(e.Message);return false;}
@@ -370,7 +394,7 @@ partial class MainWin {
       if(piece["modifiers"] is Arr {Count:0})piece.AsObject().Remove("modifiers");
     return updated;
    }
-   var header=Wrap(T(Name(id),ColorOf(id),17,true),Btn("更换角色",()=>{d.Close();Choose(slot);}),Btn("从练度库选取",()=>{d.Close();Accounts(slot);}),Btn("核对开局面板",()=>{
+   var header=Wrap(T(Name(id),ColorOf(id),17,true),Btn("从练度库选取",()=>{d.Close();Accounts(slot);},true),Btn("更换角色",()=>{d.Close();Choose(slot);}),Btn("核对开局面板",()=>{
     var draft=plan.Copy();draft["team"][slot]=EditedMember();new PanelCheckDesk(d,draft).View.ShowDialog();
    }));
    async void Apply(){
@@ -384,6 +408,9 @@ partial class MainWin {
     ExecuteWork(plan,"team.remove",McpObj(("slot",slot)));
     Mark();Reload();d.Close();
    }
-   d.Content=Docked(tab,Block(header,Bar,7),Block(Wrap(Btn("应用配置",Apply,true),Btn("取消",d.Close),Btn("移出队伍",Remove)),Bar,5));d.ShowDialog();
+   var remove=Btn("移出队伍",Remove);remove.Foreground=B("#FFA795");
+   var footer=Docked(new Border(),left:remove,right:Row(Btn("取消",d.Close),Btn("应用配置",Apply,true)));
+   footer.Background=B(Bar);
+   d.Content=Docked(tab,Block(header,Bar,7),Block(footer,Bar,5));d.ShowDialog();
  }
 }

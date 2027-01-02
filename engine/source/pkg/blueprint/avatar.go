@@ -354,6 +354,7 @@ type customActor struct {
 	def              Avatar
 	startArgs        map[string]int
 	graphs           map[string]*abilityOverride
+	labSlots         []string
 	resources        map[string]*sharedCell
 	samplingFollowup bool
 	samplingSupport  bool
@@ -410,7 +411,12 @@ func (a *customActor) LabActorResources() map[string]float64 {
 			values["资源 · "+k] = p.value
 		}
 	}
-	for _, slot := range a.def.slots() {
+	// Only the set and order of move slots are static. Read the live clocks
+	// on every frame, including transitions during a command.
+	if a.labSlots == nil {
+		a.labSlots = a.def.slots()
+	}
+	for _, slot := range a.labSlots {
 		if o := a.graphs[slot]; o != nil && o.clock != nil && !o.clock.finished {
 			c := o.clock
 			values["施放经过帧"] = float64(o.c.F - c.created)

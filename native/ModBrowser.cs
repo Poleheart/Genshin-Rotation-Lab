@@ -1,21 +1,23 @@
 namespace Rotation;
 
 partial class MainWin {
-  internal void OpenModArea(string kind){
-    var area=workspace.Leaves().FirstOrDefault(a=>a.Kind==kind)??maximized??workspace.Leaves().Last();
-    var previous=maximized;maximized=area;
-    if(area.Kind==kind)DrawWorkspace();else ChangeArea(area,kind);
-    if(area.Kind!=kind)maximized=previous;
-  }
+  internal void OpenModArea(string kind)=>OpenEditorWorkspace(kind);
 
   sealed partial class ModManager:Border {
     readonly MainWin w;
     readonly DataGrid list=Table(("类型","Type",94),("名称","DisplayName",0),("修订","Version",54),("状态","Status",72));
     readonly StackPanel detail=Col();
     readonly TextBlock summary=T("",Dim,12),message=Para("");
-    readonly TextBox search=Box("",176);
+    readonly TextBlock loading=T("正在读取模组…",Dim,12);
+    readonly TextBox search=Box();
+    readonly UniformGrid party=new(){Tag="模组队伍"};
     readonly ComboBox types,states;
     readonly Grid layout=new();
+    readonly SideColumns sideColumns=new();
+    internal bool ToggleSidebar(bool left){
+      if(narrow)return false;
+      sideColumns.Toggle(layout,left);return true;
+    }
     readonly Border panel;
     readonly (string key,string label)[] filters=[("","全部状态"),("Published","已发布"),("Disabled","已停用"),("Draft","草稿"),
       ("Trash","回收站"),("History","历史版本"),("Native","内置"),("NodeSources","内置节点")];
@@ -27,46 +29,57 @@ partial class MainWin {
       w=owner;Background=B(Back);
       types=KeyPick(ModCatalog.Kinds.Select(x=>(x.Key,x.Value)).Prepend(("","全部类型")),"",k=>{kind=k;Filter();},134);
       states=KeyPick(filters,"",k=>{state=k;Filter();},112);
+      types.ToolTip="按角色、武器、套装、目标或规则等内容类型筛选。";
+      states.ToolTip="按发布状态、来源或历史版本筛选。选择内置节点可查找能改编的对象。";
       search.ToolTip="按名称、编号、类型或版本搜索，空格分隔多个关键词";
       search.TextChanged+=(_,_)=>Filter();search.Tag="模组搜索";types.Tag="模组类型";states.Tag="模组状态";
-      void Cell(int index,string brush,string tooltip){
-        var style=new Style(typeof(TextBlock));
-        style.Setters.Add(new Setter(TextBlock.ForegroundProperty,new Binding(brush)));
-        style.Setters.Add(new Setter(TextBlock.TextTrimmingProperty,TextTrimming.CharacterEllipsis));
-        style.Setters.Add(new Setter(VerticalAlignmentProperty,VerticalAlignment.Center));
-        style.Setters.Add(new Setter(ToolTipProperty,new Binding(tooltip)));
-        ((DataGridTextColumn)list.Columns[index]).ElementStyle=style;
-      }
-      Cell(1,"NameBrush","Name");Cell(3,"StateBrush","Status");
+      LibraryCell(list,1,"NameBrush","Name");LibraryCell(list,3,"StateBrush","Status");
+      list.Columns[3].MinWidth=70;list.Columns[0].MinWidth=70;list.Columns[2].MinWidth=48;
       list.Tag="模组目录";list.SelectionChanged+=(_,_)=>{if(!selectBusy)Details();};
-      list.MouseDoubleClick+=(_,e)=>{if(Selected is { } item&&item.State!=ModState.Trash&&e.OriginalSource is DependencyObject o&&ItemsControl.ContainerFromElement(list,o) is DataGridRow)Edit(item,item.State==ModState.History);};
-      var header=Wrap(T("模组管理器",White,16,true),Btn("新建角色",NewActor,true),Btn("新建武器",()=>New("weapon")),Btn("新建套装",()=>New("set")),
-        Btn("新建节点组",()=>New("modifier")),Btn("精通组模板",()=>w.EditGear(BuffMigration.Template(BlueprintTemplates.Modifier)),false,"在蓝图编辑器打开可调元素精通示例"),
-        Btn("新建目标",()=>OpenTarget(EnemyLayout.New("新目标"))),Btn("新建规则集",()=>NewRules()),Btn("内置对象",()=>{Select(null);states.SelectedIndex=Array.FindIndex(filters,x=>x.key=="Native");}),
-        Btn("内置节点",()=>{Select(null);states.SelectedIndex=Array.FindIndex(filters,x=>x.key=="NodeSources");},false,"筛选有可编辑节点的角色、武器和圣遗物套装"),
-        Btn("角色工坊",w.ActorWorkshop),Btn("敌人蓝图",()=>{w.OpenEnemyEditor();Refresh();}),Btn("战斗规则",()=>w.OpenModArea("战斗规则")),
-        Btn("新建元素",()=>EditElement("element")),Btn("新建反应",()=>EditElement("reaction")),
-        Btn("新建元素规则集",()=>EditElement("elementRules")),Btn("原版规则",()=>EditElement("original")),Btn("元素与反应",()=>w.OpenModArea("元素与反应")));
-      var tools=Wrap(types,states,T("搜索",Dim),search,Btn("清除",()=>Select(null)),Btn("导入",Import),Btn("参数依据",()=>ShowEvidenceList(null),false,"按版本、状态与参数名筛选，双击定位节点"),Btn("迁移与发布",()=>ReleaseDialog(),true,"批量打包、预检导入、升级方案和回退"),Btn("刷新",Reload),summary);
+      list.MouseDoubleClick+=(_,e)=>{if(e.ChangedButton==MouseButton.Left&&Selected is { } item&&item.State!=ModState.Trash&&e.OriginalSource is DependencyObject o&&ItemsControl.ContainerFromElement(list,o) is DataGridRow)Edit(item,item.State==ModState.History);};
+      w.DragSource(list,StartRole);
+      loading.HorizontalAlignment=HorizontalAlignment.Center;
+      loading.VerticalAlignment=VerticalAlignment.Center;
+      loading.IsHitTestVisible=false;
       panel=Block(Scroll(detail),PanelBg,10);
       ArrangeView(false);
-      Child=Docked(layout,top:Block(BrowserCommands(header,tools),Bar,5),bottom:Block(message,Back,4));
+      Child=Docked(layout,top:Block(BrowserCommands(),Bar,4),bottom:Block(Col(party,message),Back,4));
+      list.SizeChanged+=(_,e)=>{
+        var width=UiUnits(e.NewSize.Width);
+        list.Columns[2].Visibility=width<362?Visibility.Collapsed:Visibility.Visible;
+        bool wasCompact=list.Columns[0].Visibility!=Visibility.Visible;
+        list.Columns[0].Visibility=width<315?Visibility.Collapsed:Visibility.Visible;
+        if(width<315)
+          list.Columns[1].Width=new DataGridLength(Math.Max(110,e.NewSize.Width-list.Columns[3].ActualWidth-SystemParameters.VerticalScrollBarWidth-2));
+        else if(wasCompact)list.Columns[1].Width=new DataGridLength(1,DataGridLengthUnitType.Star);
+      };
       SizeChanged+=(_,e)=>{if(narrow!=(e.NewSize.Width<815))ArrangeView(e.NewSize.Width<815);};
-      Loaded+=(_,_)=>Refresh();
+      Loaded+=(_,_)=>{
+        w.RosterChanged+=RefreshParty;RefreshParty();
+        if(Window.GetWindow(this)!=w)Refresh();
+        else if(IsVisible)QueueCatalog();
+      };
+      IsVisibleChanged+=(_,_)=>{
+        if(!IsVisible)CancelCatalog();
+        else if(IsLoaded&&Window.GetWindow(this)==w)QueueCatalog();
+      };
+      Unloaded+=(_,_)=>{w.RosterChanged-=RefreshParty;CancelCatalog();};
     }
     void ArrangeView(bool small){
+      sideColumns.Reset();
       narrow=small;
       layout.Children.Clear();layout.ColumnDefinitions.Clear();layout.RowDefinitions.Clear();
       var splitter=Divider(!small);
       if(small){
-        layout.RowDefinitions.Add(new(){Height=new(2,GridUnitType.Star),MinHeight=86});
-        layout.RowDefinitions.Add(new(){Height=new(5)});layout.RowDefinitions.Add(new(){Height=new(3,GridUnitType.Star),MinHeight=105});
+        layout.RowDefinitions.Add(new(){Height=new(5,GridUnitType.Star),MinHeight=83});
+        layout.RowDefinitions.Add(new(){Height=new(5)});layout.RowDefinitions.Add(new(){Height=new(4,GridUnitType.Star),MinHeight=66});
         Place(layout,list,0);Place(layout,splitter,0,1);Place(layout,panel,0,2);
       }else{
         layout.ColumnDefinitions.Add(new(){Width=new(5,GridUnitType.Star),MinWidth=360});
         layout.ColumnDefinitions.Add(new(){Width=new(5)});layout.ColumnDefinitions.Add(new(){Width=new(6,GridUnitType.Star),MinWidth=320});
         Place(layout,list,0);Place(layout,splitter,1);Place(layout,panel,2);
       }
+      Place(layout,loading,0);
     }
     void Tell(string text,bool bad=false){message.Text=text;message.Foreground=B(bad?Gold:Dim);}
     async void Reload(){
@@ -75,12 +88,54 @@ partial class MainWin {
       catch(Exception e){Tell(e.Message,true);}
       finally{IsEnabled=true;}
     }
+    DispatcherOperation pendingCatalog;
+    int catalogRevision;
+    long catalogPlan;
+    string retainedFile;
+    (string Path,long Bytes,long Write)[] files;
+    // Read metadata only on a revisit. External edits must also be noticed.
+    static (string,long,long)[] CatalogFiles(){
+      try{
+        string[] folders=["mods","characters","blueprints","character-drafts","enemies","rules",
+          ElementLibrary.Folder,"mod-storage/trash","mod-storage/history"];
+        return folders.Select(f=>new DirectoryInfo(Path.Combine(Home,f))).Where(d=>d.Exists)
+          .SelectMany(d=>d.EnumerateFiles("*.json")).Select(f=>(f.FullName,f.Length,f.LastWriteTimeUtc.Ticks))
+          .OrderBy(f=>f.FullName,StringComparer.Ordinal).ToArray();
+      }catch(Exception ex)when(ex is IOException or UnauthorizedAccessException){return null;}
+    }
+    void CancelCatalog(){
+      pendingCatalog?.Abort();pendingCatalog=null;
+    }
+    internal void ReleaseCatalog(){
+      if(IsVisible||catalog==null)return;
+      CancelCatalog();
+      retainedFile=Selected?.File;
+      catalog=null;files=null;
+      selectBusy=true;
+      try{list.ItemsSource=null;detail.Children.Clear();}
+      finally{selectBusy=false;}
+      summary.Text="";Display(loading,true);
+    }
+    void QueueCatalog(){
+      if(pendingCatalog!=null)return;
+      pendingCatalog=Dispatcher.BeginInvoke(DispatcherPriority.Background,new Action(()=>{
+        pendingCatalog=null;
+        if(!IsVisible||!IsLoaded)return;
+        // A switch away may have cancelled a previous refresh. Compare with
+        // the versions actually loaded, not the last visit to this layout.
+        if(catalog==null||catalogPlan!=w.planRevision||catalogRevision!=w.modRevision||
+           files==null||CatalogFiles() is not {} found||!files.SequenceEqual(found))Refresh();
+      }));
+    }
     public void Refresh(){
+      CancelCatalog();
+      catalogPlan=w.planRevision;catalogRevision=w.modRevision;files=CatalogFiles();
       catalog=new ModCatalog(Home,w.plan,w.db);
-      Filter();
+      Display(loading,false);
+      Filter(retainedFile);retainedFile=null;
       var errors=catalog.Errors.Concat(w.actors.Errors).Concat(w.GearMods.Errors).Concat(w.EnemyBook.Errors).Distinct().ToList();
       if(errors.Count>0){Tell("有 "+errors.Count+" 条读取提示    "+errors[0],true);message.ToolTip=string.Join("\n",errors);}
-      else {message.ToolTip=null;Tell("双击编辑对象    ·    入队和已导出的方案保留独立快照    ·    引用范围为本机库、草稿与当前排轴");}
+      else {message.ToolTip=null;ShowHint();}
     }
     void Filter(string file=null){
       if(selectBusy||catalog==null)return;
@@ -92,9 +147,11 @@ partial class MainWin {
         if(Selected!=null)list.ScrollIntoView(Selected);
       }finally{selectBusy=false;}
       summary.Text=$"{rows.Count} 项   ·   {catalog.Items.Count(x=>x.State==ModState.Published)} 已发布";
+      Display(party,rows.Any(CanJoin));
       Details();
     }
     internal void Select(ModEntry item){
+      if(catalog==null)Refresh();
       selectBusy=true;
       try{types.SelectedIndex=0;states.SelectedIndex=item==null?0:Array.FindIndex(filters,x=>x.key==item.State.ToString());search.Clear();}
       finally{selectBusy=false;}
@@ -102,12 +159,11 @@ partial class MainWin {
     }
     void Details(){
       detail.Children.Clear();
+      if(message.ToolTip==null)ShowHint();
       if(panel.Child is ScrollViewer v)v.ScrollToHome();
       if(Selected is not {} item){
         detail.Children.Add(T("没有匹配的对象",White,16,true));
-        detail.Children.Add(Para("可按名称或稳定编号搜索，或从上方新建、导入。"));
-        detail.Children.Add(Wrap(Btn("秘星典谕 · 武器",()=>w.EditGear(BuffMigration.Template(BlueprintTemplates.Edict))),
-               Btn("乐园遗落之花 · 套装",()=>w.EditGear(BuffMigration.Template(BlueprintTemplates.Flower)))));
+        detail.Children.Add(Para("请修改关键词，或清除筛选后重试。"));
         return;
       }
       detail.Children.Add(Wrap(T(item.Name,White,17,true),T(item.Type+"   "+item.Version,Blue),T(item.Status,item.State==ModState.Published?Green:item.Nodes is {Partial:false}?Blue:Gold)));
@@ -140,8 +196,8 @@ partial class MainWin {
         detail.Children.Add(related);
       }
       void Section(string title,List<ModUse> links,bool reverse){
+        if(links.Count==0)return;
         detail.Children.Add(T(title+"    "+links.Count,Blue,14,true));
-        if(links.Count==0){detail.Children.Add(Para(reverse?"当前范围内未找到引用。":"没有外部挂载。"));return;}
         foreach(var link in links){
           var dest=reverse?link.Owner:catalog.Find(link.Kind,link.Id,link.Revision)??catalog.Find(link.Kind,link.Id);
           string label=reverse?(link.Snapshot?"当前排轴 · ":"")+link.Owner.Name+"  "+link.Owner.Version+" / "+link.Location:link.Location;
@@ -211,7 +267,7 @@ partial class MainWin {
           var source=draft?.Source??item.Source;
           w.Rules.Open(source);Refresh();w.OpenModArea("战斗规则");
         }else if(item.State==ModState.Draft&&!copy){
-          w.Blueprints().Load(item.File);w.OpenModArea("蓝图编辑器");
+          if(w.OpenBlueprintFile(item.File))w.OpenModArea("蓝图编辑器");
         }else w.EditGear(Blueprint.Parse(item.Source.ToJsonString()),copy);
       }catch(Exception ex){Tell(ex.Message,true);}
     }

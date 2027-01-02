@@ -14,11 +14,13 @@ type Simulation struct {
 	actions decisionLog
 	// FrameBoundary, when present, owns the clock only between complete frames.
 	// The ordinary simulator never waits on a channel or a client.
-	FrameBoundary func(*Simulation, []any, bool) error
-	lastRow       []any
-	inputs        *inputQueue
-	LabFrames     map[int][]any
-	labLast       [4]map[string]int
+	FrameBoundary  func(*Simulation, []any, bool) error
+	lastRow        []any
+	inputs         *inputQueue
+	LabFrames      map[int][]any
+	LabDamageTrial bool
+	labLast        [4]map[string]int
+	labScratch     map[string]int
 	// f    int
 	preActionDelay int
 	C              *core.Core

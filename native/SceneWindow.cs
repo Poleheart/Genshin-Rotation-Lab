@@ -70,7 +70,7 @@ partial class MainWin {
    status.VerticalAlignment=VerticalAlignment.Center;status.Margin=M(6,0);
    var columns=Split(true,Block(Scroll(setup),"#242A33",9),Block(Scroll(Col(targets,report)),"#1E232B",10),.434,309,307);
    content=Block(columns,"#161C23",1);
-   Box.Content=Docked(content,top:Block(Docked(T("遭遇设置",White,16,true),right:T("近似参数   /   可从敌人蓝图修改",Dim,12)),"#303743",12),bottom:footer);
+   Box.Content=Docked(content,top:Block(Docked(T("遭遇设置",White,16,true),right:T("近似参数   /   可从怪物工坊修改",Dim,12)),"#303743",12),bottom:footer);
    Box.PreviewKeyDown+=(_,e)=>{if(e.Key==Key.Escape){e.Handled=true;Box.Close();}};
    Box.Closed+=(_,_)=>{cancel.Cancel();version++;};
   }
@@ -150,7 +150,7 @@ partial class MainWin {
      Add(targets,Hint($"主目标生命值   {info["oldHP"].D():N0}  →  {units[0]["hp"].D():N0}   （{change:+#,##0;-#,##0;0}）",change!=0?Gold:Green));
     }
     foreach(var n in info["notes"].AsArray())Add(targets,Hint(n.Str()));
-   }else Add(targets,Hint("保留当前蓝图中的位置、时钟和判定规则。修改对象属性可到敌人蓝图读取排轴中的版本。"));
+   }else Add(targets,Hint("保留当前蓝图中的位置、时钟和判定规则。可在「怪物工坊」按「排轴快照」筛选并编辑对象属性。"));
   }
   string Label(J item){
    var key=options.FirstOrDefault(o=>item["ref"].Str()==o.key&&item["action"].Str()==o.op).label??"引用已失效";

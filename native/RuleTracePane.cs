@@ -16,6 +16,7 @@ sealed partial class RulesPane {
   public string HP=>row["hasHP"].Yes()?F(row["hpDelta"].D(),2):"—";
  }
  void FromReport(){
+    if(parked){reportPending=true;return;}
     var data=w.RuleReport;
     if(data?["ruleHits"]!=null)SetTrace(data,false);
     else if(!standalone)SetTrace(null,false);
@@ -44,6 +45,7 @@ sealed partial class RulesPane {
    Inspector();QueuePreview();
  }
  internal async Task Preview(){
+   if(parked){previewPending=true;return;}
    if(doc==null||!IsLoaded)return;
    if(book.Embedded){await ElementPreview();return;}
    delay.Stop();

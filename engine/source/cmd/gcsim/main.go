@@ -96,6 +96,7 @@ can be viewed in the browser via "go tool pprof -http=localhost:3000 mem.prof" (
 	labSpatial := flag.String("lab-spatial", "", "write the selected sample geometry as JSON")
 	labTraceFile := flag.String("lab-trace", "", "record actual instructions for a selected sample")
 	labEval := flag.Bool("lab-eval", false, "evaluate a RotationLab optimization candidate")
+	labDamage := flag.Bool("lab-damage-trial", false, "omit party panels in a private damage comparison sample")
 	blueprintFile := flag.String("blueprint", "", "load blueprint IR for custom weapons and artifact sets")
 	flag.Parse()
 	if *labCapabilities {
@@ -269,6 +270,7 @@ can be viewed in the browser via "go tool pprof -http=localhost:3000 mem.prof" (
 			return err
 		}
 	} else if opt.sample != "" {
+		simopt.DamageTrial = *labDamage && *labSpatial == "" && !*labTrack
 		var err error
 		if opt.norun {
 			err = writeSample(
@@ -295,6 +297,7 @@ can be viewed in the browser via "go tool pprof -http=localhost:3000 mem.prof" (
 
 	simopt.SpatialPath = ""
 	simopt.DecisionPath = ""
+	simopt.DamageTrial = false
 	if opt.sampleMinDps != "" {
 		err := parseStrSeedAndWriteSample(
 			res.Statistics.MinSeed,
@@ -402,11 +405,9 @@ func writeSample(seed uint64, outputPath, config string, gz bool, simopt simulat
 		return err
 	}
 
-	sample, err := simulator.GenerateSampleWithSeed(cfg, seed, simopt)
-	if err != nil {
+	if err = simulator.SaveSample(cfg, seed, simopt, nil, outputPath, gz); err != nil {
 		return err
 	}
-	sample.Save(outputPath, gz)
 	fmt.Printf("Generated sample with seed %v to %s\n", seed, outputPath)
 
 	return nil
